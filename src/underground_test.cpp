@@ -32,6 +32,7 @@
 #include "tunnel_map.h"
 #include "tunnelbridge_cmd.h"
 #include "vehicle_cmd.h"
+#include "vehicle_func.h"
 #include "order_base.h"
 #include "order_cmd.h"
 #include "saveload/saveload_func.h"
@@ -40,6 +41,11 @@
 #include "station_cmd.h"
 #include "newgrf_station.h"
 #include "town.h"
+#include "strings_func.h"
+#include "tilearea_spiral.h"
+#include "cargotype.h"
+#include "landscape_cmd.h"
+#include "tile_map.h"
 #include "openttd.h"
 #include "timer/timer.h"
 #include "timer/timer_game_tick.h"
@@ -92,6 +98,42 @@ static EngineID FindTrainEngine(CompanyID company, RailType rt)
 	return EngineID::Invalid();
 }
 
+/**
+ * Find a passenger wagon the company can build for the given rail type.
+ * @param company The company.
+ * @param rt The rail type.
+ * @return The engine, or EngineID::Invalid().
+ */
+static EngineID FindPassengerWagon(CompanyID company, RailType rt)
+{
+	for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+		if (!IsEngineBuildable(e->index, VehicleType::Train, company)) continue;
+		if (e->VehInfo<RailVehicleInfo>().railveh_type != RailVehicleType::Wagon) continue;
+		if (!e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) continue;
+		CargoType cargo = e->GetDefaultCargoType();
+		if (!IsValidCargoType(cargo) || !IsCargoInClass(cargo, CargoClass::Passengers)) continue;
+		return e->index;
+	}
+	return EngineID::Invalid();
+}
+
+/**
+ * Count the houses on the surface within the catchment of a station area.
+ * @param area The station area, on any layer.
+ * @param radius The catchment radius.
+ * @return Number of house tiles.
+ */
+static int CountHousesAround(TileArea area, int radius)
+{
+	area.tile = TileOnLayer(area.tile, MAP_LAYER_SURFACE);
+	area.Expand(radius);
+	int houses = 0;
+	for (TileIndex t : area) {
+		if (IsTileType(t, TileType::House)) houses++;
+	}
+	return houses;
+}
+
 /** State of a running underground self-test. */
 struct UndergroundTestState {
 	std::optional<FileHandle> file; ///< File to write the results to.
@@ -108,6 +150,14 @@ struct UndergroundTestState {
 	StationID last_visited = StationID::Invalid(); ///< Last station the train stopped at.
 	int visits_a = 0; ///< Number of stops at the first station.
 	int visits_b = 0; ///< Number of stops at the second station.
+	CargoType passengers = INVALID_CARGO; ///< Passenger cargo to follow, if any.
+	uint max_waiting_b = 0; ///< Most passengers seen waiting at the second station.
+	uint max_on_board = 0; ///< Most passengers seen in the train.
+	uint delivered_before = 0; ///< Passengers the company had delivered when the test started.
+	CompanyID company = CompanyID::Invalid(); ///< Company running the train.
+	TileIndex demolish_ramp = INVALID_TILE; ///< Ramp of the demolish test.
+	CompanyID demolish_company = CompanyID::Invalid(); ///< Company of the demolish test.
+	bool demolish_ok = true; ///< Have all demolish checks passed so far?
 
 	/**
 	 * Write a line to the console and the result file.
@@ -159,6 +209,15 @@ static void WatchUndergroundTest()
 				test.Log(fmt::format("INFO tick {}: train stopped at station {} on layer {}", test.tick, test.last_visited.base(), GetTileLayer(Station::Get(test.last_visited)->xy)));
 			}
 		}
+		if (IsValidCargoType(test.passengers)) {
+			const Station *st = Station::GetIfValid(test.station_b);
+			if (st != nullptr) test.max_waiting_b = std::max(test.max_waiting_b, st->goods[test.passengers].TotalCount());
+			uint on_board = 0;
+			for (const Train *u = t; u != nullptr; u = u->Next()) {
+				if (u->cargo_type == test.passengers) on_board += u->cargo.StoredCount();
+			}
+			test.max_on_board = std::max(test.max_on_board, on_board);
+		}
 		if (t->vehstatus.Test(VehState::Crashed)) {
 			test.Log(fmt::format("FAIL train crashed at tick {}", test.tick));
 			done = true;
@@ -175,11 +234,47 @@ static void WatchUndergroundTest()
 		test.Log(fmt::format("INFO stops at surface station: {}, stops at underground station: {}", test.visits_a, test.visits_b));
 		pass = pass && test.visits_a >= 1 && test.visits_b >= 1 && test.visits_a + test.visits_b >= 3;
 	}
+	if (IsValidCargoType(test.passengers) && Company::IsValidID(test.company)) {
+		const Company *c = Company::Get(test.company);
+		uint delivered = c->cur_economy.delivered_cargo[test.passengers];
+		for (const CompanyEconomyEntry &e : c->old_economy) delivered += e.delivered_cargo[test.passengers];
+		delivered -= std::min(delivered, test.delivered_before);
+		test.Log(fmt::format("INFO passengers: most waiting at the underground station {}, most on board {}, delivered about {}", test.max_waiting_b, test.max_on_board, delivered));
+		bool passengers_ok = test.max_waiting_b > 0 && test.max_on_board > 0;
+		test.Log(fmt::format("{} passengers from the houses above board at the underground station", passengers_ok ? "OK  " : "FAIL"));
+		pass = pass && passengers_ok;
+	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
 		bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 		test.Log(fmt::format("{} saved the game as ug_test.sav", saved ? "OK  " : "FAIL"));
 	}
+	_test.reset();
+	_exit_game = true;
+}
+
+/** Per tick check of the demolish test: try to remove the ramp while the train is inside it. */
+static void WatchDemolishTest()
+{
+	UndergroundTestState &test = *_test;
+	test.tick++;
+	const Train *t = Train::GetIfValid(test.vehicle);
+	bool inside = t != nullptr && t->track == Track::Wormhole;
+	if (!inside && test.tick < 2000) return;
+
+	if (inside) {
+		Backup<CompanyID> cur_company(_current_company, test.demolish_company);
+		CommandCost cost = Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, test.demolish_ramp);
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		test.Log(fmt::format("{} removing the ramp with a train inside is refused (tick {})", cost.Failed() ? "OK  " : "FAIL", test.tick));
+		test.demolish_ok &= cost.Failed();
+	} else {
+		test.Log("FAIL the train never entered the ramp");
+		test.demolish_ok = false;
+	}
+	test.Log(fmt::format("RESULT {}: demolish test", test.demolish_ok ? "PASS" : "FAIL"));
+	_test_timer.reset();
 	_test.reset();
 	_exit_game = true;
 }
@@ -209,6 +304,7 @@ static bool CanBuildRouteAt(TileIndex tile, RailType rt)
 
 	/* Surface: a rail tile and a three tile station in front of the entrance. */
 	TileIndex s1 = TileAddByDiagDir(tile, back);
+	if (IsTileType(s1, TileType::Road)) return false; // Rail over a road becomes a level crossing, which cannot carry a signal.
 	if (Command<Commands::BuildRail>::Do({}, s1, rt, track, false).Failed()) return false;
 	TileIndex s2 = TileAddByDiagDir(s1, back);
 	TileIndex s4 = TileAddByDiagDir(TileAddByDiagDir(s2, back), back);
@@ -227,7 +323,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && argv[1] == "route";
-	size_t ticks_arg = (verify || route) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && argv[1] == "demolish")) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -242,7 +338,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		if (cost.Succeeded()) {
 			log(fmt::format("OK   {} (cost {})", what, cost.GetCost()));
 		} else {
-			log(fmt::format("FAIL {} (error string {})", what, cost.GetErrorMessage().base()));
+			log(fmt::format("FAIL {} ({})", what, GetString(cost.GetErrorMessage())));
 		}
 		return cost.Succeeded();
 	};
@@ -261,12 +357,36 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		Backup<CompanyID> cur_company(_current_company, company);
 		const RailType rt = RAILTYPE_RAIL;
 
+		/* Prefer a place where the underground station lies below a town, to see it collect passengers. */
 		TileIndex ramp = INVALID_TILE;
-		for (TileIndex tile : Map::Iterate()) {
-			if (CanBuildRouteAt(tile, rt)) {
-				ramp = tile;
-				break;
+		std::vector<const Town *> towns;
+		for (const Town *t : Town::Iterate()) towns.push_back(t);
+		std::sort(towns.begin(), towns.end(), [](const Town *a, const Town *b) { return a->cache.population > b->cache.population; });
+		int best_houses = 0;
+		for (const Town *t : towns) {
+			for (TileIndex tile : SpiralTileSequence(t->xy, 25)) {
+				if (!CanBuildRouteAt(tile, rt)) continue;
+				DiagDirection d = GetInclinedSlopeDirection(GetTileSlope(tile));
+				TileIndex u2 = TileAddByDiagDir(TileAddByDiagDir(TileAddByDiagDir(TileOnLayer(tile, MAP_LAYER_UNDERGROUND), d), d), d);
+				TileIndex u4 = TileAddByDiagDir(TileAddByDiagDir(u2, d), d);
+				int houses = CountHousesAround(TileArea(u2, u4), CA_TRAIN);
+				if (houses > best_houses) {
+					best_houses = houses;
+					ramp = tile;
+				}
 			}
+			if (best_houses >= 4) break;
+		}
+		if (ramp != INVALID_TILE) {
+			log(fmt::format("INFO route placed near a town: {} houses above the underground station's catchment", best_houses));
+		} else {
+			for (TileIndex tile : Map::Iterate()) {
+				if (CanBuildRouteAt(tile, rt)) {
+					ramp = tile;
+					break;
+				}
+			}
+			log("INFO no place below a town, passengers will not be checked");
 		}
 		if (ramp == INVALID_TILE) {
 			log("FAIL no place found for the route test");
@@ -317,7 +437,20 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			log("INFO no room next to the line for the curve tests");
 		}
 
-		/* A train running between both stations. */
+		/* A train running between both stations, with passenger wagons when there are houses above. */
+		CargoType passengers = INVALID_CARGO;
+		if (best_houses > 0) {
+			EngineID wagon = FindPassengerWagon(company, rt);
+			if (wagon != EngineID::Invalid()) {
+				for (int i = 0; i < 2; i++) {
+					auto [wagon_cost, wagon_id, wcap, wmail, wcaps] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, wagon, true, INVALID_CARGO, ClientID::Invalid);
+					check("build passenger wagon", wagon_cost);
+				}
+				passengers = Engine::Get(wagon)->GetDefaultCargoType();
+			} else {
+				log("INFO no passenger wagon available");
+			}
+		}
 		EngineID engine = FindTrainEngine(company, rt);
 		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, engine, true, INVALID_CARGO, ClientID::Invalid);
 		if (!check("build train", build_cost)) {
@@ -345,8 +478,106 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->ticks_left = ticks;
 		_test->station_a = surface_station;
 		_test->station_b = underground_station;
+		_test->passengers = passengers;
+		_test->company = company;
+		if (IsValidCargoType(passengers)) {
+			const Company *c = Company::Get(company);
+			uint delivered = c->cur_economy.delivered_cargo[passengers];
+			for (const CompanyEconomyEntry &e : c->old_economy) delivered += e.delivered_cargo[passengers];
+			_test->delivered_before = delivered;
+			const Train *front = Train::Get(vehicle);
+			uint capacity = 0;
+			for (const Train *u = front; u != nullptr; u = u->Next()) if (u->cargo_type == passengers) capacity += u->cargo_cap;
+			_test->Log(fmt::format("INFO train has {} vehicles and room for {} passengers", CountVehiclesInChain(front), capacity));
+		}
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 		_test->Log(fmt::format("INFO watching the train run between both stations for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "demolish") {
+		/* Build ramps and take them down again from either end. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		const Company *c = Company::Get(company);
+		uint infra_before = c->infrastructure.rail[rt];
+		bool ok = true;
+
+		TileIndex ramp = FindRampLocation(rt, 3);
+		if (ramp == INVALID_TILE) {
+			log("FAIL no place found for a ramp");
+			cur_company.Restore();
+			return true;
+		}
+		TileIndex below = TileOnLayer(ramp, MAP_LAYER_UNDERGROUND);
+
+		for (int round = 0; round < 2; round++) {
+			bool from_below = round == 1;
+			ok &= check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt));
+			UpdateSignalsInBuffer();
+			TileIndex exit = GetOtherTunnelEnd(ramp);
+			log(fmt::format("INFO rail infrastructure with the ramp: {} (before: {})", c->infrastructure.rail[rt], infra_before));
+
+			/* The tile below the entrance must stay untouched while the ramp is there. */
+			CommandCost cost = Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, below);
+			UpdateSignalsInBuffer();
+			log(fmt::format("{} digging below the ramp entrance is refused", cost.Failed() ? "OK  " : "FAIL"));
+			ok &= cost.Failed();
+
+			TileIndex target = from_below ? exit : ramp;
+			ok &= check(fmt::format("demolish the ramp from the {}", from_below ? "underground end" : "surface end"), Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, target));
+			UpdateSignalsInBuffer();
+			bool gone = !IsTileType(ramp, TileType::TunnelBridge) && IsTileType(exit, TileType::Rock) && IsRockExcavated(exit);
+			log(fmt::format("{} both ends are gone (surface tile is {}, underground end is {})", gone ? "OK  " : "FAIL", IsTileType(ramp, TileType::TunnelBridge) ? "still a tunnel" : "free", IsTileType(exit, TileType::Rock) ? (IsRockExcavated(exit) ? "excavated rock" : "solid rock") : "something else"));
+			ok &= gone;
+			bool infra_ok = c->infrastructure.rail[rt] == infra_before;
+			log(fmt::format("{} rail infrastructure back to {} (now {})", infra_ok ? "OK  " : "FAIL", infra_before, c->infrastructure.rail[rt]));
+			ok &= infra_ok;
+
+			/* The freed tiles can be used again. */
+			ok &= check("build rail where the ramp ended", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, exit, rt, DiagDirToDiagTrack(GetInclinedSlopeDirection(GetTileSlope(ramp))), false));
+			UpdateSignalsInBuffer();
+			ok &= check("remove that rail again", Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, exit));
+			UpdateSignalsInBuffer();
+			ok &= check("dig below the old entrance now that it is free", Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, below));
+			UpdateSignalsInBuffer();
+			UpdateSignalsInBuffer();
+		}
+
+		/* A ramp with a train inside cannot be removed. */
+		ok &= check("build ramp for the busy test", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt));
+		UpdateSignalsInBuffer();
+		TileIndex exit = GetOtherTunnelEnd(ramp);
+		DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(ramp));
+		TileIndex depot = TileAddByDiagDir(exit, dir);
+		ok &= check("build depot behind the exit", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, depot, rt, ReverseDiagDir(dir)));
+		UpdateSignalsInBuffer();
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		UpdateSignalsInBuffer();
+		ok &= check("build train", build_cost);
+		ok &= check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = 0;
+		_test->demolish_ramp = ramp;
+		_test->demolish_company = company;
+		_test->demolish_ok = ok;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
+		_test->Log("INFO waiting for the train to enter the ramp");
 		return true;
 	}
 
