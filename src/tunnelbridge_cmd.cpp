@@ -1405,7 +1405,9 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 		if (HasTunnelBridgeSnowOrDesert(ti->tile)) image += railtype_overlay != 0 ? 8 : 32;
 
 		image += to_underlying(tunnelbridge_direction) * 2;
-		DrawGroundSprite(image, PAL_NONE);
+		/* Tunnel mouths underground are cut into grey rock. */
+		const PaletteID tunnel_pal = IsUndergroundTile(ti->tile) ? PALETTE_NEWSPAPER : PAL_NONE;
+		DrawGroundSprite(image, tunnel_pal);
 
 		if (transport_type == TransportType::Road) {
 			RoadType road_rt = GetRoadTypeRoad(ti->tile);
@@ -1489,7 +1491,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 
 		if (railtype_overlay != 0 && !catenary) StartSpriteCombine();
 
-		AddSortableSpriteToDraw(image + 1, PAL_NONE, *ti, roof_bounds[tunnelbridge_direction], false);
+		AddSortableSpriteToDraw(image + 1, tunnel_pal, *ti, roof_bounds[tunnelbridge_direction], false);
 		/* Draw railtype tunnel portal overlay if defined. */
 		if (railtype_overlay != 0) AddSortableSpriteToDraw(railtype_overlay + to_underlying(tunnelbridge_direction), PAL_NONE, *ti, roof_bounds[tunnelbridge_direction], false);
 

@@ -2101,6 +2101,9 @@ static inline void DrawTrackSprite(SpriteID sprite, PaletteID pal, const TileInf
 static void DrawTrackBitsOverlay(TileInfo *ti, TrackBits track, const RailTypeInfo *rti)
 {
 	RailGroundType rgt = GetRailGroundType(ti->tile);
+	/* Underground there is only bare, dark ground. */
+	const bool underground = IsUndergroundTile(ti->tile);
+	if (underground) rgt = RailGroundType::Barren;
 	Foundation f = GetRailFoundation(ti->tileh, track);
 	Corner halftile_corner = Corner::Invalid;
 
@@ -2135,7 +2138,7 @@ static void DrawTrackBitsOverlay(TileInfo *ti, TrackBits track, const RailTypeIn
 
 		image += SlopeToSpriteOffset(ti->tileh);
 
-		DrawGroundSprite(image, PAL_NONE);
+		DrawGroundSprite(image, underground ? PALETTE_NEWSPAPER : PAL_NONE);
 	}
 
 	bool no_combine = ti->tileh == SLOPE_FLAT && rti->flags.Test(RailTypeFlag::NoSpriteCombine);
@@ -2296,6 +2299,9 @@ static void DrawTrackBits(TileInfo *ti, TrackBits track)
 	}
 
 	RailGroundType rgt = GetRailGroundType(ti->tile);
+	/* Underground there is only bare, dark ground. */
+	const bool underground = IsUndergroundTile(ti->tile);
+	if (underground) rgt = RailGroundType::Barren;
 	Foundation f = GetRailFoundation(ti->tileh, track);
 	Corner halftile_corner = Corner::Invalid;
 
@@ -2362,7 +2368,7 @@ static void DrawTrackBits(TileInfo *ti, TrackBits track)
 		}
 
 		switch (rgt) {
-			case RailGroundType::Barren: pal = PALETTE_TO_BARE_LAND; break;
+			case RailGroundType::Barren: pal = underground ? PALETTE_NEWSPAPER : PALETTE_TO_BARE_LAND; break;
 			case RailGroundType::SnowOrDesert: image += rti->snow_offset; break;
 			case RailGroundType::HalfTileWater: {
 				/* three-corner-raised slope */
@@ -2522,7 +2528,8 @@ static void DrawTile_Rail(TileInfo *ti)
 			}
 		}
 
-		DrawGroundSprite(image, GroundSpritePaletteTransform(image, PAL_NONE, pal));
+		/* Underground depots stand on grey rock. */
+		DrawGroundSprite(image, IsUndergroundTile(ti->tile) ? PALETTE_NEWSPAPER : GroundSpritePaletteTransform(image, PAL_NONE, pal));
 
 		if (rti->UsesOverlay()) {
 			SpriteID ground = GetCustomRailSprite(rti, ti->tile, RailSpriteType::Ground);

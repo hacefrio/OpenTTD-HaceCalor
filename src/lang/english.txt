@@ -479,6 +479,9 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Map of world
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Extra viewport
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow legend
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
+STR_MAP_MENU_SHOW_UNDERGROUND                                   :Show underground (Ctrl+U)
+STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+U)
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND {SILVER}- Ctrl+U: back to the surface
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Town directory

@@ -32,6 +32,8 @@
 #include "tunnel_map.h"
 #include "tunnelbridge_cmd.h"
 #include "vehicle_cmd.h"
+#include "saveload/saveload_func.h"
+#include "screenshot.h"
 #include "station_base.h"
 #include "station_cmd.h"
 #include "newgrf_station.h"
@@ -98,6 +100,7 @@ struct UndergroundTestState {
 	bool seen_surface = false; ///< Has the train been seen driving on the surface?
 	int layer_changes = 0; ///< Number of times the train changed layers.
 	int last_layer = -1; ///< Layer the train was on in the previous tick.
+	bool save_when_done = false; ///< Save the game when the test is done.
 
 	/**
 	 * Write a line to the console and the result file.
@@ -153,6 +156,10 @@ static void WatchUndergroundTest()
 
 	bool pass = test.seen_underground && test.seen_surface && test.layer_changes >= 2;
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
+	if (test.save_when_done) {
+		bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+		test.Log(fmt::format("{} saved the game as ug_test.sav", saved ? "OK  " : "FAIL"));
+	}
 	_test.reset();
 	_exit_game = true;
 }
@@ -166,8 +173,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	}
 
 	uint ticks = 3000;
-	if (argv.size() > 1) {
-		auto value = ParseInteger<uint>(argv[1]);
+	bool verify = argv.size() > 1 && argv[1] == "verify";
+	size_t ticks_arg = verify ? 2 : 1;
+	if (argv.size() > ticks_arg) {
+		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
 	}
 
@@ -184,6 +193,40 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		}
 		return cost.Succeeded();
 	};
+
+	if (verify) {
+		/* Check what was built by an earlier run, after saving and loading the game. */
+		uint layer_tunnels = 0;
+		uint underground_rails = 0;
+		uint underground_stations = 0;
+		for (TileIndex tile : Map::IterateAll()) {
+			if (IsLayerTunnelTile(tile)) layer_tunnels++;
+			if (!IsUndergroundTile(tile)) continue;
+			if (IsTileType(tile, TileType::Railway)) underground_rails++;
+			if (IsTileType(tile, TileType::Station)) underground_stations++;
+		}
+		log(fmt::format("{} after loading: {} ramp ends, {} underground rail tiles, {} underground station tiles", layer_tunnels == 2 && underground_rails > 0 && underground_stations > 0 ? "OK  " : "FAIL", layer_tunnels, underground_rails, underground_stations));
+
+		VehicleID vehicle = VehicleID::Invalid();
+		for (const Train *t : Train::Iterate()) {
+			if (t->IsFrontEngine()) {
+				vehicle = t->index;
+				break;
+			}
+		}
+		if (vehicle == VehicleID::Invalid()) {
+			log("FAIL no train found after loading");
+			return true;
+		}
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the loaded train for {} ticks", ticks));
+		return true;
+	}
 
 	CompanyID company = _local_company;
 	if (!Company::IsValidID(company)) {
@@ -260,11 +303,16 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	UpdateSignalsInBuffer();
 	cur_company.Restore();
 
+	/* Pictures of both ends of the ramp, to check how things look. */
+	log(fmt::format("{} screenshot of the underground", MakeTileScreenshot(rail_start, 800, 500, "ug_underground") ? "OK  " : "FAIL"));
+	log(fmt::format("{} screenshot of the surface", MakeTileScreenshot(ramp, 800, 500, "ug_surface") ? "OK  " : "FAIL"));
+
 	/* Let the game run and watch the train on every tick. */
 	_test = std::make_unique<UndergroundTestState>();
 	_test->file = std::move(file);
 	_test->vehicle = vehicle;
 	_test->ticks_left = ticks;
+	_test->save_when_done = true;
 	_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 	_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
 	return true;

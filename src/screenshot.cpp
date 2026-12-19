@@ -28,6 +28,7 @@
 #include "video/video_driver.hpp"
 #include "smallmap_gui.h"
 #include "screenshot_type.h"
+#include "spritecache.h"
 
 #include "table/strings.h"
 
@@ -293,6 +294,59 @@ static bool MakeLargeWorldScreenshot(ScreenshotType t, uint32_t width = 0, uint3
 			[&](void *buf, uint y, uint pitch, uint n) {
 				LargeWorldCallback(vp, buf, y, pitch, n);
 			}, vp.width, vp.height, BlitterFactory::GetCurrentBlitter()->GetScreenDepth(), _cur_palette.palette);
+}
+
+/**
+ * Make a screenshot of the area around a tile, on the map layer of that tile.
+ * Works without a main window, so it can be used in automated tests.
+ * @param center The tile in the centre of the screenshot.
+ * @param width Width of the screenshot in pixels.
+ * @param height Height of the screenshot in pixels.
+ * @param name File name of the screenshot, without extension.
+ * @return true on success
+ */
+bool MakeTileScreenshot(TileIndex center, uint width, uint height, const std::string &name)
+{
+	auto provider = GetScreenshotProvider();
+	if (provider == nullptr) return false;
+
+	Viewport vp{};
+	vp.zoom = ZoomLevel::Normal;
+	Point pt = RemapCoords(TileX(center) * TILE_SIZE + TILE_SIZE / 2, TileY(center) * TILE_SIZE + TILE_SIZE / 2, GetTilePixelZ(center));
+	vp.virtual_width = width << to_underlying(vp.zoom);
+	vp.virtual_height = height << to_underlying(vp.zoom);
+	vp.virtual_left = pt.x - vp.virtual_width / 2;
+	vp.virtual_top = pt.y - vp.virtual_height / 2;
+	vp.left = 0;
+	vp.top = 0;
+	vp.width = width;
+	vp.height = height;
+	vp.overlay = nullptr;
+
+	/* Without a video driver nothing is drawn; temporarily use a real blitter. */
+	std::string old_blitter{BlitterFactory::GetCurrentBlitter()->GetName()};
+	bool switch_blitter = BlitterFactory::GetCurrentBlitter()->GetScreenDepth() == 0;
+	if (switch_blitter) {
+		BlitterFactory::SelectBlitter("32bpp-simple");
+		GfxClearSpriteCache();
+	}
+
+	/* Only the tiles of the shown layer are drawn. */
+	uint old_layer = _view_layer;
+	_view_layer = GetTileLayer(center);
+
+	_screenshot_name = name;
+	bool ret = provider->MakeImage(MakeScreenshotName(SCREENSHOT_NAME, provider->GetName()),
+			[&](void *buf, uint y, uint pitch, uint n) {
+				LargeWorldCallback(vp, buf, y, pitch, n);
+			}, vp.width, vp.height, BlitterFactory::GetCurrentBlitter()->GetScreenDepth(), _cur_palette.palette);
+
+	_view_layer = old_layer;
+	if (switch_blitter) {
+		BlitterFactory::SelectBlitter(old_blitter);
+		GfxClearSpriteCache();
+	}
+	return ret;
 }
 
 /**

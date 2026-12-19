@@ -10,6 +10,8 @@
 #ifndef SCREENSHOT_H
 #define SCREENSHOT_H
 
+#include "tile_type.h"
+
 std::string_view GetCurrentScreenshotExtension();
 
 /** Type of requested screenshot */
@@ -27,6 +29,7 @@ bool MakeHeightmapScreenshot(std::string_view filename);
 void MakeScreenshotWithConfirm(ScreenshotType t);
 bool MakeScreenshot(ScreenshotType t, const std::string &name, uint32_t width = 0, uint32_t height = 0);
 bool MakeMinimapWorldScreenshot();
+bool MakeTileScreenshot(TileIndex center, uint width, uint height, const std::string &name);
 
 extern std::string _screenshot_format_name;
 extern std::string _full_screenshot_path;

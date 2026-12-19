@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "spritecache.h"
+#include "palette_func.h"
 #include "window_gui.h"
 #include "window_func.h"
 #include "viewport_func.h"
@@ -269,6 +270,18 @@ struct MainWindow : Window
 
 			int text_y = this->height - GetCharacterHeight(FontSize::Normal) * 2;
 			DrawString(0, this->width - 1, text_y, STR_INTRO_VERSION, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle});
+		}
+
+		if (_game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE) {
+			/* Show clearly that the view is underground, just below the main toolbar. */
+			const Window *toolbar = FindWindowById(WindowClass::MainToolbar, 0);
+			const int pad = ScaleGUITrad(4);
+			const Dimension d = GetStringBoundingBox(STR_UNDERGROUND_VIEW_INDICATOR);
+			const int top = (toolbar != nullptr ? toolbar->top + toolbar->height : 0) + pad;
+			const int left = (this->width - static_cast<int>(d.width)) / 2 - pad;
+			const int right = left + static_cast<int>(d.width) + 2 * pad;
+			GfxFillRect(left, top, right, top + static_cast<int>(d.height) + 2 * pad, PC_BLACK);
+			DrawString(left + pad, right - pad, top + pad, STR_UNDERGROUND_VIEW_INDICATOR);
 		}
 	}
 

@@ -480,6 +480,9 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Mapa del mundo
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Punto de vista extra
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de flujos de carga
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
+STR_MAP_MENU_SHOW_UNDERGROUND                                   :Ver subsuelo (Ctrl+U)
+STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+U)
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO {SILVER}- Ctrl+U: volver a la superficie
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Lista de municipios
