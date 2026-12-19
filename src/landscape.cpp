@@ -814,6 +814,24 @@ TileIndex _cur_tileloop_tile;
 /**
  * Gradually iterate over all tiles on the map, calling their TileLoopProcs once every TILE_UPDATE_FREQUENCY ticks.
  */
+/**
+ * Run the tile loop for the tiles below a surface tile, so the underground
+ * layers are updated at the same pace as the surface.
+ * @param tile The surface tile.
+ */
+uint64_t _underground_tile_loop_count = 0; ///< Number of underground tiles updated by the tile loop, for the self-test.
+
+static inline void RunTileLoopBelow(TileIndex tile)
+{
+	for (uint layer = 1; layer < MAP_LAYER_COUNT; layer++) {
+		TileIndex below = TileOnLayer(tile, layer);
+		TileType type = GetTileType(below);
+		if (type == TileType::Rock || type == TileType::Void) continue; // Nothing happens in plain rock.
+		_tile_type_procs[type]->tile_loop_proc(below);
+		_underground_tile_loop_count++;
+	}
+}
+
 void RunTileLoop()
 {
 	PerformanceAccumulator framerate(PerformanceElement::GameLoopLandscape);
@@ -841,11 +859,13 @@ void RunTileLoop()
 	/* Manually update tile 0 every TILE_UPDATE_FREQUENCY ticks - the LFSR never iterates over it itself.  */
 	if (TimerGameTick::counter % TILE_UPDATE_FREQUENCY == 0) {
 		_tile_type_procs[GetTileType(0)]->tile_loop_proc(TileIndex{});
+		RunTileLoopBelow(TileIndex{});
 		count--;
 	}
 
 	while (count--) {
 		_tile_type_procs[GetTileType(tile)]->tile_loop_proc(tile);
+		RunTileLoopBelow(tile);
 
 		/* Get the next tile in sequence using a Galois LFSR. */
 		tile = TileIndex{(tile.base() >> 1) ^ (-(int32_t)(tile.base() & 1) & feedback)};

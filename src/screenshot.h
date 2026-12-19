@@ -30,6 +30,7 @@ void MakeScreenshotWithConfirm(ScreenshotType t);
 bool MakeScreenshot(ScreenshotType t, const std::string &name, uint32_t width = 0, uint32_t height = 0);
 bool MakeMinimapWorldScreenshot();
 bool MakeTileScreenshot(TileIndex center, uint width, uint height, const std::string &name);
+bool MakeLayerMinimapScreenshot(uint layer, const std::string &name);
 
 extern std::string _screenshot_format_name;
 extern std::string _full_screenshot_path;

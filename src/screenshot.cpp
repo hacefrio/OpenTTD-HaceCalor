@@ -544,7 +544,7 @@ static void MinimapScreenCallback(void *buf, uint y, uint pitch, uint n)
 		uint row = y + (int)(i / pitch);
 		uint col = (Map::SizeX() - 1) - (i % pitch);
 
-		TileIndex tile = TileXY(col, row);
+		TileIndex tile = TileOnLayer(TileXY(col, row), _view_layer);
 		uint8_t val = GetSmallMapOwnerPixels(tile, GetTileType(tile), IncludeHeightmap::Never) & 0xFF;
 
 		uint32_t colour_buf = 0;
@@ -567,4 +567,20 @@ bool MakeMinimapWorldScreenshot()
 	if (provider == nullptr) return false;
 
 	return provider->MakeImage(MakeScreenshotName(SCREENSHOT_NAME, provider->GetName()), MinimapScreenCallback, Map::SizeX(), Map::SizeY(), 32, _cur_palette.palette);
+}
+
+/**
+ * Make a minimap screenshot of one layer of the map.
+ * @param layer The layer to show.
+ * @param name The name of the screenshot file.
+ * @return \c true iff the screenshot was made successfully.
+ */
+bool MakeLayerMinimapScreenshot(uint layer, const std::string &name)
+{
+	uint old_layer = _view_layer;
+	_view_layer = layer;
+	_screenshot_name = name;
+	bool ret = MakeMinimapWorldScreenshot();
+	_view_layer = old_layer;
+	return ret;
 }

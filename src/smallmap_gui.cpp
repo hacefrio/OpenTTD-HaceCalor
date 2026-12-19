@@ -38,6 +38,9 @@
 
 #include <bitset>
 
+#include "rock_map.h"
+#include "viewport_func.h"
+
 #include "safeguards.h"
 
 static int _smallmap_industry_count; ///< Number of used industries
@@ -378,6 +381,7 @@ static const EnumIndexArray<AndOr, TileType, TileType::MaxSize> _smallmap_contou
 	AndOr(MKCOLOUR_XXXX(PC_DARK_RED), MKCOLOUR_0000), // TileType::Industry
 	AndOr(MKCOLOUR_0000, MKCOLOUR_FFFF), // TileType::TunnelBridge
 	AndOr(MKCOLOUR_0XX0(PC_DARK_RED), MKCOLOUR_F00F), // TileType::Object
+	AndOr(MKCOLOUR_0000, MKCOLOUR_FFFF), // TileType::Rock
 };
 
 /** Colour masks for "Vehicles", "Industry", and "Vegetation" modes. */
@@ -393,6 +397,7 @@ static const EnumIndexArray<AndOr, TileType, TileType::MaxSize> _smallmap_vehicl
 	AndOr(MKCOLOUR_XXXX(PC_DARK_RED), MKCOLOUR_0000), // TileType::Industry
 	AndOr(MKCOLOUR_0000, MKCOLOUR_FFFF), // TileType::TunnelBridge
 	AndOr(MKCOLOUR_0XX0(PC_DARK_RED), MKCOLOUR_F00F), // TileType::Object
+	AndOr(MKCOLOUR_0000, MKCOLOUR_FFFF), // TileType::Rock
 };
 
 /** Mapping of tile type to importance of the tile (higher number means more interesting to show). */
@@ -408,6 +413,7 @@ static const EnumIndexArray<uint8_t, TileType, TileType::MaxSize> _tiletype_impo
 	6, // TileType::Industry
 	8, // TileType::TunnelBridge
 	2, // TileType::Object
+	1, // TileType::Rock
 };
 
 /**
@@ -601,6 +607,7 @@ uint32_t GetSmallMapOwnerPixels(TileIndex tile, TileType t, IncludeHeightmap inc
 
 	switch (t) {
 		case TileType::Void:     return MKCOLOUR_XXXX(PC_BLACK);
+		case TileType::Rock:     return (IsRockExcavated(tile) ? MKCOLOUR_XXXX(PC_GREY) : MKCOLOUR_XXXX(PC_DARK_GREY));
 		case TileType::Industry: return MKCOLOUR_XXXX(PC_DARK_GREY);
 		case TileType::House:    return MKCOLOUR_XXXX(PC_DARK_RED);
 		case TileType::Road:
@@ -887,6 +894,9 @@ protected:
 
 		Point upper_left_smallmap_coord  = InverseRemapCoords2(vp.virtual_left, vp.virtual_top);
 		Point lower_right_smallmap_coord = InverseRemapCoords2(vp.virtual_left + vp.virtual_width - 1, vp.virtual_top + vp.virtual_height - 1);
+		/* The smallmap works in coordinates of the layer that is shown. */
+		upper_left_smallmap_coord.y -= ViewLayerTileOffsetY() * TILE_SIZE;
+		lower_right_smallmap_coord.y -= ViewLayerTileOffsetY() * TILE_SIZE;
 
 		Point upper_left = this->RemapTile(upper_left_smallmap_coord.x / (int)TILE_SIZE, upper_left_smallmap_coord.y / (int)TILE_SIZE);
 		upper_left.x -= this->subscroll;
@@ -937,6 +947,7 @@ protected:
 				ta = TileArea(TileXY(xc, yc), this->zoom, this->zoom);
 			}
 			ta.ClampToMap(); // Clamp to map boundaries (may contain TileType::Void tiles!).
+			if (_view_layer != MAP_LAYER_SURFACE) ta.tile = TileOnLayer(ta.tile, _view_layer); // Show the layer of the main view.
 
 			uint32_t val = this->GetTileColours(ta);
 			uint8_t *val8 = (uint8_t *)&val;
@@ -960,8 +971,11 @@ protected:
 			if (v->type == VehicleType::Effect) continue;
 			if (v->vehstatus.Any({VehState::Hidden, VehState::Unclickable})) continue;
 
+			/* Only show vehicles on the layer of the main view. */
+			if (GetTileLayer(v->tile) != _view_layer) continue;
+
 			/* Remap into flat coordinates. */
-			Point pt = this->RemapTile(v->x_pos / (int)TILE_SIZE, v->y_pos / (int)TILE_SIZE);
+			Point pt = this->RemapTile(v->x_pos / (int)TILE_SIZE, v->y_pos / (int)TILE_SIZE - (int)ViewLayerTileOffsetY());
 
 			int y = pt.y - dpi->top;
 			if (!IsInsideMM(y, 0, dpi->height)) continue; // y is out of bounds.
@@ -1377,6 +1391,14 @@ protected:
 			}
 		}
 
+		if (tile != INVALID_TILE && IsUndergroundTile(tile)) {
+			/* Underground: rock in greys, constructions on top of it. */
+			if (et == TileType::Rock) return (IsRockExcavated(tile) ? MKCOLOUR_XXXX(PC_GREY) : MKCOLOUR_XXXX(PC_DARK_GREY));
+			if (et == TileType::Void) return MKCOLOUR_XXXX(PC_BLACK);
+			if (this->map_type == SmallMapType::Owners) return GetSmallMapOwnerPixels(tile, et, IncludeHeightmap::Never);
+			return ApplyMask(MKCOLOUR_XXXX(PC_DARK_GREY), _smallmap_contours_andor[et]);
+		}
+
 		switch (this->map_type) {
 			case SmallMapType::Contour:
 				return GetSmallMapContoursPixels(tile, et);
@@ -1489,6 +1511,7 @@ public:
 	{
 		const Viewport &vp = *GetMainWindow()->viewport;
 		Point viewport_center = InverseRemapCoords2(vp.virtual_left + vp.virtual_width / 2, vp.virtual_top + vp.virtual_height / 2);
+		viewport_center.y -= ViewLayerTileOffsetY() * TILE_SIZE;
 
 		int sub;
 		const NWidgetBase *wid = this->GetWidget<NWidgetBase>(WID_SM_MAP);
@@ -1525,7 +1548,7 @@ public:
 	{
 		switch (widget) {
 			case WID_SM_CAPTION:
-				return GetString(STR_SMALLMAP_CAPTION, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type));
+				return GetString(_view_layer != MAP_LAYER_SURFACE ? STR_SMALLMAP_CAPTION_UNDERGROUND : STR_SMALLMAP_CAPTION, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type));
 
 			default:
 				return this->Window::GetWidgetString(widget, stringid);
@@ -1712,7 +1735,7 @@ public:
 				Window *w = GetMainWindow();
 				int sub;
 				pt = this->PixelToTile(pt.x - wid->pos_x, pt.y - wid->pos_y, &sub);
-				ScrollWindowTo(this->scroll_x + pt.x * TILE_SIZE, this->scroll_y + pt.y * TILE_SIZE, -1, w);
+				ScrollWindowTo(this->scroll_x + pt.x * TILE_SIZE, this->scroll_y + (pt.y + ViewLayerTileOffsetY()) * TILE_SIZE, -1, w);
 
 				this->SetDirty();
 				break;

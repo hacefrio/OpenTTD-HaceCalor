@@ -2668,6 +2668,15 @@ static void TileLoop_Rail(TileIndex tile)
 		return;
 	}
 
+	if (IsUndergroundTile(tile)) {
+		/* No grass, snow, desert or fences underground. */
+		if (old_ground != RailGroundType::Barren) {
+			SetRailGroundType(tile, RailGroundType::Barren);
+			MarkTileDirtyByTile(tile);
+		}
+		return;
+	}
+
 	switch (_settings_game.game_creation.landscape) {
 		case LandscapeType::Arctic: {
 			auto [slope, z] = GetTileSlopeZ(tile);

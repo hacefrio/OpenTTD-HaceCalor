@@ -792,6 +792,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}Map - {STRING}
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Map - {STRING} (underground)
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :Contours

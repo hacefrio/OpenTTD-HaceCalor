@@ -26,6 +26,7 @@
 #include "engine_func.h"
 #include "fileio_func.h"
 #include "rail_cmd.h"
+#include "rail_map.h"
 #include "rock_map.h"
 #include "slope_func.h"
 #include "train.h"
@@ -54,6 +55,7 @@
 
 #include "safeguards.h"
 
+extern uint64_t _underground_tile_loop_count;
 extern Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid());
 
 /**
@@ -243,6 +245,16 @@ static void WatchUndergroundTest()
 		bool passengers_ok = test.max_waiting_b > 0 && test.max_on_board > 0;
 		test.Log(fmt::format("{} passengers from the houses above board at the underground station", passengers_ok ? "OK  " : "FAIL"));
 		pass = pass && passengers_ok;
+	}
+	{
+		/* The periodic tile update must also visit the underground, and keep the ground there bare. */
+		int not_barren = 0;
+		for (TileIndex t : Map::IterateAll()) {
+			if (IsUndergroundTile(t) && IsTileType(t, TileType::Railway) && GetRailGroundType(t) != RailGroundType::Barren) not_barren++;
+		}
+		bool loop_ok = _underground_tile_loop_count > 0 && not_barren == 0;
+		test.Log(fmt::format("{} periodic update reached {} underground tiles, {} underground rail tiles with grass or snow", loop_ok ? "OK  " : "FAIL", _underground_tile_loop_count, not_barren));
+		pass = pass && loop_ok;
 	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
@@ -471,6 +483,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 		log(fmt::format("{} screenshot of the underground line", MakeTileScreenshot(u2, 800, 500, "ug_route_underground") ? "OK  " : "FAIL"));
 		log(fmt::format("{} screenshot of the surface line", MakeTileScreenshot(s2, 800, 500, "ug_route_surface") ? "OK  " : "FAIL"));
+		log(fmt::format("{} minimap of the underground", MakeLayerMinimapScreenshot(MAP_LAYER_UNDERGROUND, "ug_minimap_underground") ? "OK  " : "FAIL"));
+		log(fmt::format("{} minimap of the surface", MakeLayerMinimapScreenshot(MAP_LAYER_SURFACE, "ug_minimap_surface") ? "OK  " : "FAIL"));
 
 		_test = std::make_unique<UndergroundTestState>();
 		_test->file = std::move(file);
