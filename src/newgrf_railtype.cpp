@@ -210,7 +210,7 @@ void ConvertRailTypes()
 
 	if (!needs_conversion) return;
 
-	for (const auto t : Map::Iterate()) {
+	for (const auto t : Map::IterateAll()) {
 		switch (GetTileType(t)) {
 			case TileType::Railway:
 				SetRailType(t, railtype_conversion_map[GetRailType(t)]);

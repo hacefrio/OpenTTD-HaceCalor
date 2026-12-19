@@ -12,6 +12,7 @@
 #include "water_map.h"
 #include "error_func.h"
 #include "pathfinder/water_regions.h"
+#include "rock_map.h"
 
 #include "safeguards.h"
 
@@ -53,10 +54,11 @@
 	Map::size = size_x * size_y;
 	Map::tile_mask = Map::size - 1;
 
-	Tile::base_tiles = std::make_unique<Tile::TileBase[]>(Map::size);
-	Tile::extended_tiles = std::make_unique<Tile::TileExtended[]>(Map::size);
+	Tile::base_tiles = std::make_unique<Tile::TileBase[]>(Map::TotalSize());
+	Tile::extended_tiles = std::make_unique<Tile::TileExtended[]>(Map::TotalSize());
 
 	AllocateWaterRegions();
+	InitializeUndergroundLayer();
 }
 
 /* static */ void Map::CountLandTiles()
@@ -96,8 +98,8 @@ TileIndex TileAdd(TileIndex tile, TileIndexDiff offset)
 	uint32_t y = TileY(tile) + dy;
 
 	assert(x < Map::SizeX());
-	assert(y < Map::SizeY());
-	assert(TileXY(x, y) == Map::WrapToMap(tile + offset));
+	assert(y < Map::SizeY() * MAP_LAYER_COUNT);
+	assert(TileXY(x, y) == tile + offset);
 
 	return TileXY(x, y);
 }
@@ -118,16 +120,17 @@ TileIndex TileAdd(TileIndex tile, TileIndexDiff offset)
  */
 TileIndex TileAddWrap(TileIndex tile, int addx, int addy)
 {
+	const uint layer = GetTileLayer(tile);
 	uint x = TileX(tile) + addx;
-	uint y = TileY(tile) + addy;
+	uint y = TileLayerY(tile) + addy;
 
-	/* Disallow void tiles at the north border. */
-	if ((x == 0 || y == 0) && _settings_game.construction.freeform_edges) return INVALID_TILE;
+	/* Disallow void tiles at the north border. The underground layer always has a void border. */
+	if ((x == 0 || y == 0) && (_settings_game.construction.freeform_edges || layer != MAP_LAYER_SURFACE)) return INVALID_TILE;
 
 	/* Are we about to wrap? */
 	if (x >= Map::MaxX() || y >= Map::MaxY()) return INVALID_TILE;
 
-	return TileXY(x, y);
+	return TileXY(x, y + layer * Map::SizeY());
 }
 
 /** 'Lookup table' for tile offsets given an Axis */
@@ -228,7 +231,7 @@ uint DistanceMaxPlusManhattan(TileIndex t0, TileIndex t1)
 uint DistanceFromEdge(TileIndex tile)
 {
 	const uint xl = TileX(tile);
-	const uint yl = TileY(tile);
+	const uint yl = TileLayerY(tile);
 	const uint xh = Map::SizeX() - 1 - xl;
 	const uint yh = Map::SizeY() - 1 - yl;
 	const uint minl = std::min(xl, yl);
@@ -246,9 +249,9 @@ uint DistanceFromEdgeDir(TileIndex tile, DiagDirection dir)
 {
 	switch (dir) {
 		case DiagDirection::NE: return             TileX(tile) - (_settings_game.construction.freeform_edges ? 1 : 0);
-		case DiagDirection::NW: return             TileY(tile) - (_settings_game.construction.freeform_edges ? 1 : 0);
+		case DiagDirection::NW: return             TileLayerY(tile) - (_settings_game.construction.freeform_edges ? 1 : 0);
 		case DiagDirection::SW: return Map::MaxX() - TileX(tile) - 1;
-		case DiagDirection::SE: return Map::MaxY() - TileY(tile) - 1;
+		case DiagDirection::SE: return Map::MaxY() - TileLayerY(tile) - 1;
 		default: NOT_REACHED();
 	}
 }

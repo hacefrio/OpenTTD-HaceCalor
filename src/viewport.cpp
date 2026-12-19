@@ -1255,8 +1255,9 @@ static void ViewportAddLandscape()
 			_cur_ti.x = tilecoord.x * TILE_SIZE;
 			_cur_ti.y = tilecoord.y * TILE_SIZE;
 
-			if (IsInsideBS(tilecoord.x, 0, Map::SizeX()) && IsInsideBS(tilecoord.y, 0, Map::SizeY())) {
-				/* This includes the south border at Map::MaxX / Map::MaxY. When terraforming we still draw tile selections there. */
+			if (IsInsideBS(tilecoord.x, 0, Map::SizeX()) && IsInsideBS(tilecoord.y, ViewLayerTileOffsetY(), Map::SizeY())) {
+				/* This includes the south border at Map::MaxX / Map::MaxY. When terraforming we still draw tile selections there.
+				 * Only the tiles of the map layer that is currently shown are drawn. */
 				_cur_ti.tile = TileXY(tilecoord.x, tilecoord.y);
 				tile_type = GetTileType(_cur_ti.tile);
 			} else {
@@ -2167,11 +2168,12 @@ static void SetSelectionTilesDirty()
 		assert(x_size >= 0);
 		assert(y_size >= 0);
 
+		const int layer_y = ViewLayerTileOffsetY() * TILE_SIZE;
 		int x_end = Clamp(x_start + x_size, 0, Map::SizeX() * TILE_SIZE - TILE_SIZE);
-		int y_end = Clamp(y_start + y_size, 0, Map::SizeY() * TILE_SIZE - TILE_SIZE);
+		int y_end = Clamp(y_start + y_size, layer_y, layer_y + Map::SizeY() * TILE_SIZE - TILE_SIZE);
 
 		x_start = Clamp(x_start, 0, Map::SizeX() * TILE_SIZE - TILE_SIZE);
-		y_start = Clamp(y_start, 0, Map::SizeY() * TILE_SIZE - TILE_SIZE);
+		y_start = Clamp(y_start, layer_y, layer_y + Map::SizeY() * TILE_SIZE - TILE_SIZE);
 
 		/* make sure everything is multiple of TILE_SIZE */
 		assert((x_end | y_end | x_start | y_start) % TILE_SIZE == 0);
@@ -2247,7 +2249,7 @@ static void SetSelectionTilesDirty()
 				uint x = (_thd.pos.x + (a + b) / 2) / TILE_SIZE;
 				uint y = (_thd.pos.y + (a - b) / 2) / TILE_SIZE;
 
-				if (x < Map::MaxX() && y < Map::MaxY()) {
+				if (x < Map::MaxX() && y >= ViewLayerTileOffsetY() && y < ViewLayerTileOffsetY() + Map::MaxY()) {
 					MarkTileDirtyByTile(TileXY(x, y));
 				}
 			}
@@ -2537,6 +2539,38 @@ void RebuildViewportOverlay(Window *w)
 	}
 }
 
+uint _view_layer = MAP_LAYER_SURFACE; ///< The map layer that is shown in all viewports.
+
+/**
+ * Switch all viewports to show another map layer (surface or underground).
+ * The viewports keep looking at the same X/Y location, just on the other layer.
+ * @param layer The layer to show.
+ */
+void SetViewLayer(uint layer)
+{
+	assert(layer < MAP_LAYER_COUNT);
+	if (layer == _view_layer) return;
+
+	/* Layers are stacked along the Y axis, so moving between them is a shift in world Y. */
+	const int delta_y = ((int)layer - (int)_view_layer) * (int)(Map::SizeY() * TILE_SIZE);
+	const Point delta = RemapCoords(0, delta_y, 0);
+	_view_layer = layer;
+
+	for (Window *w : Window::Iterate()) {
+		if (w->viewport == nullptr) continue;
+		ViewportData &vp = *w->viewport;
+		vp.scrollpos_x += delta.x;
+		vp.scrollpos_y += delta.y;
+		vp.dest_scrollpos_x += delta.x;
+		vp.dest_scrollpos_y += delta.y;
+		vp.virtual_left += delta.x;
+		vp.virtual_top += delta.y;
+		w->InvalidateData();
+	}
+
+	MarkWholeScreenDirty();
+}
+
 /**
  * Scrolls the viewport in a window to a given location.
  * @param x       Desired x location of the map to scroll to (world coordinate).
@@ -2548,10 +2582,16 @@ void RebuildViewportOverlay(Window *w)
  */
 bool ScrollWindowTo(int x, int y, int z, Window *w, bool instant)
 {
+	/* When scrolling the main window to a location on another map layer, show that layer. */
+	if (w->window_class == WindowClass::MainWindow && y >= 0) {
+		uint layer = y / (Map::SizeY() * TILE_SIZE);
+		if (layer < MAP_LAYER_COUNT && layer != _view_layer) SetViewLayer(layer);
+	}
+
 	/* The slope cannot be acquired outside of the map, so make sure we are always within the map. */
 	if (z == -1) {
 		if ( x >= 0 && x <= (int)Map::SizeX() * (int)TILE_SIZE - 1
-				&& y >= 0 && y <= (int)Map::SizeY() * (int)TILE_SIZE - 1) {
+				&& y >= 0 && y <= (int)(Map::SizeY() * MAP_LAYER_COUNT) * (int)TILE_SIZE - 1) {
 			z = GetSlopePixelZ(x, y);
 		} else {
 			z = TileHeightOutsideMap(x / (int)TILE_SIZE, y / (int)TILE_SIZE);
@@ -3143,11 +3183,14 @@ static void CalcRaildirsDrawstyle(int x, int y, int method)
 					}
 
 					/* Make sure we do not overflow the map! */
+					/* Work in coordinates relative to the shown map layer. */
+					y -= ViewLayerTileOffsetY() * TILE_SIZE;
 					CheckUnderflow(x, y, 1);
 					CheckUnderflow(y, x, 1);
 					CheckOverflow(x, y, (Map::MaxX() - 1) * TILE_SIZE, 1);
 					CheckOverflow(y, x, (Map::MaxY() - 1) * TILE_SIZE, 1);
 					assert(x >= 0 && y >= 0 && x <= (int)(Map::MaxX() * TILE_SIZE) && y <= (int)(Map::MaxY() * TILE_SIZE));
+					y += ViewLayerTileOffsetY() * TILE_SIZE;
 				}
 				break;
 
@@ -3178,11 +3221,14 @@ static void CalcRaildirsDrawstyle(int x, int y, int method)
 					}
 
 					/* Make sure we do not overflow the map! */
+					/* Work in coordinates relative to the shown map layer. */
+					y -= ViewLayerTileOffsetY() * TILE_SIZE;
 					CheckUnderflow(x, y, -1);
 					CheckUnderflow(y, x, -1);
 					CheckOverflow(x, y, (Map::MaxX() - 1) * TILE_SIZE, -1);
 					CheckOverflow(y, x, (Map::MaxY() - 1) * TILE_SIZE, -1);
 					assert(x >= 0 && y >= 0 && x <= (int)(Map::MaxX() * TILE_SIZE) && y <= (int)(Map::MaxY() * TILE_SIZE));
+					y += ViewLayerTileOffsetY() * TILE_SIZE;
 				}
 				break;
 
@@ -3598,7 +3644,7 @@ Point GetViewportStationMiddle(const Viewport &vp, const Station *st)
 {
 	int x = TileX(st->xy) * TILE_SIZE;
 	int y = TileY(st->xy) * TILE_SIZE;
-	int z = GetSlopePixelZ(Clamp(x, 0, Map::SizeX() * TILE_SIZE - 1), Clamp(y, 0, Map::SizeY() * TILE_SIZE - 1));
+	int z = GetSlopePixelZ(Clamp(x, 0, Map::SizeX() * TILE_SIZE - 1), Clamp(y, 0, Map::SizeY() * MAP_LAYER_COUNT * TILE_SIZE - 1));
 
 	Point p = RemapCoords(x, y, z);
 	p.x = UnScaleByZoom(p.x - vp.virtual_left, vp.zoom) + vp.left;

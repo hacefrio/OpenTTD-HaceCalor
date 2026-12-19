@@ -36,8 +36,8 @@ void ForAllStationsRadius(TileIndex center, uint radius, Func func)
 	uint16_t x1, y1, x2, y2;
 	x1 = (uint16_t)std::max<int>(0, TileX(center) - radius);
 	x2 = (uint16_t)std::min<int>(TileX(center) + radius + 1, Map::SizeX());
-	y1 = (uint16_t)std::max<int>(0, TileY(center) - radius);
-	y2 = (uint16_t)std::min<int>(TileY(center) + radius + 1, Map::SizeY());
+	y1 = (uint16_t)std::max<int>(TileLayerMinY(center), TileY(center) - radius);
+	y2 = (uint16_t)std::min<int>(TileY(center) + radius + 1, TileLayerMaxY(center) + 1);
 
 	_station_kdtree.FindContained(x1, y1, x2, y2, [&](StationID id) {
 		func(Station::Get(id));

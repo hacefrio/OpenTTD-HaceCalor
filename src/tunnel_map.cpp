@@ -23,6 +23,12 @@ TileIndex GetOtherTunnelEnd(TileIndex tile)
 {
 	DiagDirection dir = GetTunnelBridgeDirection(tile);
 	TileIndexDiff delta = TileOffsByDiagDir(dir);
+
+	if (IsLayerTunnel(tile)) {
+		/* The other end is one tile further, on the other map layer. */
+		uint other_layer = GetTileLayer(tile) == MAP_LAYER_SURFACE ? MAP_LAYER_UNDERGROUND : MAP_LAYER_SURFACE;
+		return TileOnLayer(tile + delta, other_layer);
+	}
 	int z = GetTileZ(tile);
 
 	dir = ReverseDiagDir(dir);

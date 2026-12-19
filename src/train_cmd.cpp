@@ -1852,7 +1852,7 @@ void UpdateLevelCrossing(TileIndex tile, bool sound, bool force_bar)
 
 	/* Check if an adjacent crossing is barred. */
 	for (DiagDirection dir : diagdirs) {
-		for (TileIndex t = tile; !forced_state && t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == axis; t = TileAddByDiagDir(t, dir)) {
+		for (TileIndex t = tile; !forced_state && t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == axis; t = TileAddByDiagDir(t, dir)) {
 			forced_state |= CheckLevelCrossing(t);
 		}
 	}
@@ -1861,7 +1861,7 @@ void UpdateLevelCrossing(TileIndex tile, bool sound, bool force_bar)
 	 * we need to update those tiles. We start with the tile itself, then look along the road axis. */
 	UpdateLevelCrossingTile(tile, sound, forced_state);
 	for (DiagDirection dir : diagdirs) {
-		for (TileIndex t = TileAddByDiagDir(tile, dir); t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == axis; t = TileAddByDiagDir(t, dir)) {
+		for (TileIndex t = TileAddByDiagDir(tile, dir); t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == axis; t = TileAddByDiagDir(t, dir)) {
 			UpdateLevelCrossingTile(t, sound, forced_state);
 		}
 	}
@@ -1876,7 +1876,7 @@ void MarkDirtyAdjacentLevelCrossingTiles(TileIndex tile, Axis road_axis)
 {
 	for (DiagDirection dir : AxisToDiagDirs(road_axis)) {
 		const TileIndex t = TileAddByDiagDir(tile, dir);
-		if (t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
+		if (t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
 			MarkTileDirtyByTile(t);
 		}
 	}
@@ -1892,18 +1892,18 @@ void UpdateAdjacentLevelCrossingTilesOnLevelCrossingRemoval(TileIndex tile, Axis
 	for (DiagDirection dir : AxisToDiagDirs(road_axis)) {
 		const TileIndexDiff diff = TileOffsByDiagDir(dir);
 		bool occupied = false;
-		for (TileIndex t = tile + diff; t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis; t += diff) {
+		for (TileIndex t = tile + diff; t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis; t += diff) {
 			occupied |= CheckLevelCrossing(t);
 		}
 		if (occupied) {
 			/* Mark the immediately adjacent tile dirty */
 			const TileIndex t = tile + diff;
-			if (t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
+			if (t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
 				MarkTileDirtyByTile(t);
 			}
 		} else {
 			/* Unbar the crossing tiles in this direction as necessary */
-			for (TileIndex t = tile + diff; t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis; t += diff) {
+			for (TileIndex t = tile + diff; t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis; t += diff) {
 				if (IsCrossingBarred(t)) {
 					/* The crossing tile is barred, unbar it and continue to check the next tile */
 					SetCrossingBarred(t, false);
@@ -3369,6 +3369,35 @@ static bool CheckTrainCollision(Train *moving_front)
  * @param reverse Set to false to not execute the vehicle reversing. This does not change any other logic.
  * @return True if the vehicle could be moved forward, false otherwise.
  */
+/**
+ * Move a vehicle inside the wormhole of a tunnel between map layers to the layer it is heading to.
+ * Vehicles are hidden inside tunnels, so they can simply be moved to the same X/Y position
+ * on the other layer, from where they continue to the tunnel exit as in a normal tunnel.
+ * @param v The vehicle inside a wormhole.
+ * @param gp The new position of the vehicle, updated when the vehicle changes layers.
+ */
+static void UpdateLayerTunnelPosition(Train *v, GetNewVehiclePosResult &gp)
+{
+	if (!IsLayerTunnelTile(v->tile)) return;
+
+	/* The exit we are heading to is the end whose wormhole faces us. */
+	TileIndex other_end = GetOtherTunnelEnd(v->tile);
+	DiagDirection vdir = DirToDiagDir(v->GetMovingDirection());
+	TileIndex target = GetTunnelBridgeDirection(v->tile) == ReverseDiagDir(vdir) ? v->tile : other_end;
+
+	const int layer_height = Map::SizeY() * TILE_SIZE;
+	int current_layer = gp.y / layer_height;
+	int target_layer = GetTileLayer(target);
+	if (current_layer == target_layer) return;
+
+	int delta_y = (target_layer - current_layer) * layer_height;
+	gp.y += delta_y;
+	gp.old_tile = TileVirtXY(v->x_pos, v->y_pos + delta_y);
+	gp.new_tile = TileVirtXY(gp.x, gp.y);
+	/* Tunnel exits are entered at the height of the tunnel tile. */
+	v->z_pos = GetTilePixelZ(target);
+}
+
 bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 {
 	Train *first = v->First();
@@ -3600,6 +3629,9 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 				}
 			}
 		} else {
+			/* Inside a tunnel between map layers we may have to move to the other layer. */
+			UpdateLayerTunnelPosition(v, gp);
+
 			if (IsTileType(gp.new_tile, TileType::TunnelBridge) && VehicleEnterTile(v, gp.new_tile, gp.x, gp.y).Test(VehicleEnterTileState::EnteredWormhole)) {
 				/* Perform look-ahead on tunnel exit. */
 				if (v->IsMovingFront()) {

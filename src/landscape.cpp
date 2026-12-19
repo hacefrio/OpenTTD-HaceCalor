@@ -21,6 +21,7 @@
 #include "command_func.h"
 #include "landscape.h"
 #include "void_map.h"
+#include "rock_map.h"
 #include "tgp.h"
 #include "genworld.h"
 #include "error_func.h"
@@ -61,7 +62,8 @@ extern const TileTypeProcs
 	_tile_type_void_procs,
 	_tile_type_industry_procs,
 	_tile_type_tunnelbridge_procs,
-	_tile_type_object_procs;
+	_tile_type_object_procs,
+	_tile_type_rock_procs;
 
 /**
  * Tile callback functions for each type of tile.
@@ -80,8 +82,8 @@ const EnumIndexArray<const TileTypeProcs *, TileType, TileType::MaxSize> _tile_t
 	&_tile_type_industry_procs, // Callback functions for TileType::Industry tiles
 	&_tile_type_tunnelbridge_procs, // Callback functions for TileType::TunnelBridge tiles
 	&_tile_type_object_procs, // Callback functions for TileType::Object tiles
+	&_tile_type_rock_procs, // Callback functions for TileType::Rock tiles
 	/* Explicitly initialize invalid elements to make sure that they are nullptr. */
-	nullptr,
 	nullptr,
 	nullptr,
 	nullptr,
@@ -128,9 +130,12 @@ Point InverseRemapCoords2(int x, int y, bool clamp_to_map, bool *clamped)
 	 * was completely flat on height 0. */
 	Point pt = InverseRemapCoords(x, y);
 
-	const uint min_coord = _settings_game.construction.freeform_edges ? TILE_SIZE : 0;
+	/* Clamp to the map layer that is currently shown. */
+	const int layer_y = ViewLayerTileOffsetY() * TILE_SIZE;
+	const uint min_coord = (_settings_game.construction.freeform_edges || _view_layer != MAP_LAYER_SURFACE) ? TILE_SIZE : 0;
+	const uint min_coord_y = layer_y + min_coord;
 	const uint max_x = Map::MaxX() * TILE_SIZE - 1;
-	const uint max_y = Map::MaxY() * TILE_SIZE - 1;
+	const uint max_y = layer_y + Map::MaxY() * TILE_SIZE - 1;
 
 	if (clamp_to_map) {
 		/* Bring the coordinates near to a valid range. At the top we allow a number
@@ -139,7 +144,7 @@ Point InverseRemapCoords2(int x, int y, bool clamp_to_map, bool *clamped)
 		int extra_tiles = CeilDiv(_settings_game.construction.map_height_limit * TILE_HEIGHT, TILE_PIXELS);
 		Point old_pt = pt;
 		pt.x = Clamp(pt.x, -extra_tiles * TILE_SIZE, max_x);
-		pt.y = Clamp(pt.y, -extra_tiles * TILE_SIZE, max_y);
+		pt.y = Clamp(pt.y, layer_y - extra_tiles * TILE_SIZE, max_y);
 		if (clamped != nullptr) *clamped = (pt.x != old_pt.x) || (pt.y != old_pt.y);
 	}
 
@@ -150,9 +155,9 @@ Point InverseRemapCoords2(int x, int y, bool clamp_to_map, bool *clamped)
 	 * So give it a z-malus of 4 in the first iterations. */
 	int z = 0;
 	if (clamp_to_map) {
-		for (int i = 0; i < 5; i++) z = GetSlopePixelZ(Clamp(pt.x + std::max(z, 4) - 4, min_coord, max_x), Clamp(pt.y + std::max(z, 4) - 4, min_coord, max_y)) / 2;
-		for (int m = 3; m > 0; m--) z = GetSlopePixelZ(Clamp(pt.x + std::max(z, m) - m, min_coord, max_x), Clamp(pt.y + std::max(z, m) - m, min_coord, max_y)) / 2;
-		for (int i = 0; i < 5; i++) z = GetSlopePixelZ(Clamp(pt.x + z,             min_coord, max_x), Clamp(pt.y + z,             min_coord, max_y)) / 2;
+		for (int i = 0; i < 5; i++) z = GetSlopePixelZ(Clamp(pt.x + std::max(z, 4) - 4, min_coord, max_x), Clamp(pt.y + std::max(z, 4) - 4, min_coord_y, max_y)) / 2;
+		for (int m = 3; m > 0; m--) z = GetSlopePixelZ(Clamp(pt.x + std::max(z, m) - m, min_coord, max_x), Clamp(pt.y + std::max(z, m) - m, min_coord_y, max_y)) / 2;
+		for (int i = 0; i < 5; i++) z = GetSlopePixelZ(Clamp(pt.x + z,             min_coord, max_x), Clamp(pt.y + z,             min_coord_y, max_y)) / 2;
 	} else {
 		for (int i = 0; i < 5; i++) z = GetSlopePixelZOutsideMap(pt.x + std::max(z, 4) - 4, pt.y + std::max(z, 4) - 4) / 2;
 		for (int m = 3; m > 0; m--) z = GetSlopePixelZOutsideMap(pt.x + std::max(z, m) - m, pt.y + std::max(z, m) - m) / 2;
@@ -164,7 +169,7 @@ Point InverseRemapCoords2(int x, int y, bool clamp_to_map, bool *clamped)
 	if (clamp_to_map) {
 		Point old_pt = pt;
 		pt.x = Clamp(pt.x, min_coord, max_x);
-		pt.y = Clamp(pt.y, min_coord, max_y);
+		pt.y = Clamp(pt.y, min_coord_y, max_y);
 		if (clamped != nullptr) *clamped = *clamped || (pt.x != old_pt.x) || (pt.y != old_pt.y);
 	}
 
@@ -329,7 +334,7 @@ int GetSlopePixelZ(int x, int y, bool ground_vehicle)
  */
 int GetSlopePixelZOutsideMap(int x, int y)
 {
-	if (IsInsideBS(x, 0, Map::SizeX() * TILE_SIZE) && IsInsideBS(y, 0, Map::SizeY() * TILE_SIZE)) {
+	if (IsInsideBS(x, 0, Map::SizeX() * TILE_SIZE) && IsInsideBS(y, 0, Map::SizeY() * MAP_LAYER_COUNT * TILE_SIZE)) {
 		return GetSlopePixelZ(x, y, false);
 	} else {
 		return _tile_type_procs[TileType::Void]->get_slope_pixel_z_proc(INVALID_TILE, x, y, false);
@@ -547,6 +552,13 @@ void DoClearSquare(TileIndex tile)
 	/* If the tile can have animation and we clear it, delete it from the animated tile list. */
 	if (MayAnimateTile(tile)) DeleteAnimatedTile(tile, true);
 
+	if (IsUndergroundTile(tile)) {
+		/* Underground there is no grass, only the dug out tunnel. */
+		MakeRock(tile, true);
+		MarkTileDirtyByTile(tile);
+		return;
+	}
+
 	bool remove = IsDockingTile(tile);
 	MakeClear(tile, ClearGround::Grass, _generating_world ? 3 : 0);
 	MarkTileDirtyByTile(tile);
@@ -748,7 +760,7 @@ CommandCost CmdLandscapeClear(DoCommandFlags flags, TileIndex tile)
  */
 std::tuple<CommandCost, Money> CmdClearArea(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal)
 {
-	if (start_tile >= Map::Size()) return { CMD_ERROR, 0 };
+	if (start_tile >= Map::TotalSize()) return { CMD_ERROR, 0 };
 
 	Money money = GetAvailableMoneyForCommand();
 	CommandCost cost(ExpensesType::Construction);

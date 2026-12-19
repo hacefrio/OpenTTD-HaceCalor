@@ -39,6 +39,15 @@ static const uint MAX_MAP_SIZE_BITS = 12;                      ///< Maximal size
 static const uint MIN_MAP_SIZE      = 1U << MIN_MAP_SIZE_BITS; ///< Minimal map size = 64
 static const uint MAX_MAP_SIZE      = 1U << MAX_MAP_SIZE_BITS; ///< Maximal map size = 4096
 
+/**
+ * Number of map layers. Layer 0 is the surface, layer 1 is the underground.
+ * Layers are stored stacked along the Y axis: layer L occupies the rows
+ * [L * Map::SizeY(), (L + 1) * Map::SizeY()).
+ */
+static const uint MAP_LAYER_COUNT   = 2;
+static const uint MAP_LAYER_SURFACE = 0; ///< Layer index of the surface.
+static const uint MAP_LAYER_UNDERGROUND = 1; ///< Layer index of the underground.
+
 /** Argument for CmdLevelLand describing what to do. */
 enum class LevelMode : uint8_t {
 	Level, ///< Level the land.

@@ -2861,7 +2861,7 @@ STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL_TO_WAYPOINT               :{BLACK}Build wa
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_STATION                 :{BLACK}Build railway station. Ctrl+Click to select another station to join. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_SIGNALS                 :{BLACK}Build signal on railway. Ctrl+Click to build the alternate signal style{}Click+Drag to fill the selected section of rail with signals at the chosen spacing. Ctrl+Click+Drag to fill signals up to the next junction, station, or signal. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_BRIDGE                  :{BLACK}Build railway bridge. Also press Shift to show cost estimate only
-STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Build railway tunnel. Also press Shift to show cost estimate only
+STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Build railway tunnel. Ctrl+Click on a hillside to build a ramp down to the underground. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR                :{BLACK}Toggle build/remove for railway track, signals, waypoints and stations. Ctrl+Click to also remove the rail of waypoints and stations
 STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL                           :{BLACK}Convert/Upgrade the type of rail. Also press Shift to show cost estimate only
 
@@ -3248,6 +3248,8 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :Rough land
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :Bare land
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :Grass
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :Fields
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :Solid rock (underground)
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :Excavated tunnel (underground)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :Desert
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :Snow-covered rocks
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :Snow-covered rough land
@@ -5372,6 +5374,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :Can't place riv
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :must be built on water
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :can't build on water
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :can't build on open sea
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :can't change the land underground
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :can't build on canal
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :can't build on river
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :must demolish canal first
@@ -5410,6 +5413,9 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :Can't build tun
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :site unsuitable for tunnel entrance
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :must demolish tunnel first
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :another tunnel in the way
+STR_ERROR_LAYER_TUNNEL_MUST_START_ON_SURFACE                    :the ramp down must start on the surface
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :the underground below must be unbuilt rock
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :a ramp from the surface comes down here
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :tunnel would end out of the map
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :unable to excavate land for other end of tunnel
 STR_ERROR_TUNNEL_TOO_LONG                                       :tunnel too long

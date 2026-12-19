@@ -408,7 +408,7 @@ static bool ConScrollToTile(std::span<std::string_view> argv)
 		case 1: {
 			auto result = ParseInteger(argv[arg_index], 0);
 			if (result.has_value()) {
-				if (*result >= Map::Size()) {
+				if (*result >= Map::TotalSize()) {
 					IConsolePrint(CC_ERROR, "Tile does not exist.");
 					return true;
 				}
@@ -1927,6 +1927,8 @@ static bool ConDebugLevel(std::span<std::string_view> argv)
 	return true;
 }
 
+bool ConUndergroundTest(std::span<std::string_view> argv);
+
 /** Exit the game, i.e. exit the complete application. @copydoc IConsoleCmdProc */
 static bool ConExit(std::span<std::string_view> argv)
 {
@@ -2991,6 +2993,7 @@ void IConsoleStdLibRegister()
 	IConsole::CmdRegister("exec",                    ConExec);
 	IConsole::CmdRegister("schedule",                ConSchedule);
 	IConsole::CmdRegister("exit",                    ConExit);
+	IConsole::CmdRegister("underground_test",        ConUndergroundTest);
 	IConsole::CmdRegister("part",                    ConPart);
 	IConsole::CmdRegister("help",                    ConHelp);
 	IConsole::CmdRegister("info_cmd",                ConInfoCmd);

@@ -20,6 +20,19 @@
 
 static const int TILE_HEIGHT_STEP = 50; ///< One Z unit tile height difference is displayed as 50m.
 
+extern uint _view_layer;
+
+/**
+ * Get the first tile row (Y coordinate) of the map layer that is currently shown in the viewports.
+ * @return The Y coordinate of the first row of the shown layer.
+ */
+inline uint ViewLayerTileOffsetY()
+{
+	return _view_layer * Map::SizeY();
+}
+
+void SetViewLayer(uint layer);
+
 void SetSelectionRed(bool);
 
 void InitializeWindowViewport(Window *w, int x, int y, int width, int height, std::variant<TileIndex, VehicleID> focus, ZoomLevel zoom);

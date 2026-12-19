@@ -57,7 +57,7 @@ std::tuple<Slope, int> GetTileSlopeZ(TileIndex tile)
 	uint x1 = TileX(tile);
 	uint y1 = TileY(tile);
 	uint x2 = std::min(x1 + 1, Map::MaxX());
-	uint y2 = std::min(y1 + 1, Map::MaxY());
+	uint y2 = std::min(y1 + 1, TileLayerMaxY(tile));
 
 	int hnorth = TileHeight(tile);           // Height of the North corner.
 	int hwest  = TileHeight(TileXY(x2, y1)); // Height of the West corner.
@@ -96,7 +96,7 @@ bool IsTileFlat(TileIndex tile, int *h)
 	uint x1 = TileX(tile);
 	uint y1 = TileY(tile);
 	uint x2 = std::min(x1 + 1, Map::MaxX());
-	uint y2 = std::min(y1 + 1, Map::MaxY());
+	uint y2 = std::min(y1 + 1, TileLayerMaxY(tile));
 
 	uint z = TileHeight(tile);
 	if (TileHeight(TileXY(x2, y1)) != z) return false;
@@ -117,7 +117,7 @@ int GetTileZ(TileIndex tile)
 	uint x1 = TileX(tile);
 	uint y1 = TileY(tile);
 	uint x2 = std::min(x1 + 1, Map::MaxX());
-	uint y2 = std::min(y1 + 1, Map::MaxY());
+	uint y2 = std::min(y1 + 1, TileLayerMaxY(tile));
 
 	return std::min({
 		TileHeight(tile),           // N corner
@@ -137,7 +137,7 @@ int GetTileMaxZ(TileIndex t)
 	uint x1 = TileX(t);
 	uint y1 = TileY(t);
 	uint x2 = std::min(x1 + 1, Map::MaxX());
-	uint y2 = std::min(y1 + 1, Map::MaxY());
+	uint y2 = std::min(y1 + 1, TileLayerMaxY(t));
 
 	return std::max({
 		TileHeight(t),              // N corner

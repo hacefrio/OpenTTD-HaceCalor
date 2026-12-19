@@ -20,8 +20,8 @@
  */
 OrthogonalTileArea::OrthogonalTileArea(TileIndex start, TileIndex end)
 {
-	assert(start < Map::Size());
-	assert(end < Map::Size());
+	assert(start < Map::TotalSize());
+	assert(end < Map::TotalSize());
 
 	uint sx = TileX(start);
 	uint sy = TileY(start);
@@ -121,9 +121,10 @@ OrthogonalTileArea &OrthogonalTileArea::Expand(int rad)
 	int y = TileY(this->tile);
 
 	int sx = std::max<int>(x - rad, 0);
-	int sy = std::max<int>(y - rad, 0);
+	/* Stay within the map layer of the area. */
+	int sy = std::max<int>(y - rad, TileLayerMinY(this->tile));
 	int ex = std::min<int>(x + this->w + rad, Map::SizeX());
-	int ey = std::min<int>(y + this->h + rad, Map::SizeY());
+	int ey = std::min<int>(y + this->h + rad, TileLayerMaxY(this->tile) + 1);
 
 	this->tile = TileXY(sx, sy);
 	this->w = ex - sx;
@@ -136,7 +137,7 @@ OrthogonalTileArea &OrthogonalTileArea::Expand(int rad)
  */
 void OrthogonalTileArea::ClampToMap()
 {
-	assert(this->tile < Map::Size());
+	assert(this->tile < Map::TotalSize());
 	this->w = std::min<int>(this->w, Map::SizeX() - TileX(this->tile));
-	this->h = std::min<int>(this->h, Map::SizeY() - TileY(this->tile));
+	this->h = std::min<int>(this->h, TileLayerMaxY(this->tile) + 1 - TileY(this->tile));
 }

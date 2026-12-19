@@ -222,6 +222,13 @@ private:
 		bool empty() { return false; }
 	};
 
+	/** Iterable ensemble of all tiles of all layers (surface and underground). */
+	struct IterateAllWrapper {
+		Iterator begin() { return Iterator(TileIndex{}); }
+		Iterator end() { return Iterator(TileIndex{Map::TotalSize()}); }
+		bool empty() { return false; }
+	};
+
 	static uint log_x;     ///< 2^_map_log_x == _map_size_x
 	static uint log_y;     ///< 2^_map_log_y == _map_size_y
 	static uint size_x;    ///< Size of the map along the X
@@ -364,6 +371,32 @@ public:
 	 * @return an iterable ensemble of all Tiles
 	 */
 	static IterateWrapper Iterate() { return IterateWrapper(); }
+
+	/**
+	 * Returns an iterable ensemble of all tiles of all layers.
+	 * @return an iterable ensemble of all tiles of all layers.
+	 */
+	static IterateAllWrapper IterateAll() { return IterateAllWrapper(); }
+
+	/**
+	 * Get the number of tiles of all layers together.
+	 * Valid tile indices are in the range [0, TotalSize()).
+	 * @return the number of tiles of all layers.
+	 */
+	[[debug_inline]] static inline uint TotalSize()
+	{
+		return Map::size * MAP_LAYER_COUNT;
+	}
+
+	/**
+	 * Get the index of the first tile of the given layer.
+	 * @param layer The layer.
+	 * @return the first tile of the layer.
+	 */
+	static inline uint LayerStart(uint layer)
+	{
+		return Map::size * layer;
+	}
 };
 
 /**
@@ -429,6 +462,67 @@ TileIndex TileVirtXYClampedToMap(int x, int y);
 [[debug_inline]] static inline uint TileY(TileIndex tile)
 {
 	return tile.base() >> Map::LogX();
+}
+
+/**
+ * Get the layer a tile is on.
+ * @param tile The tile.
+ * @return MAP_LAYER_SURFACE or MAP_LAYER_UNDERGROUND.
+ */
+[[debug_inline]] static inline uint GetTileLayer(TileIndex tile)
+{
+	return tile.base() >> (Map::LogX() + Map::LogY());
+}
+
+/**
+ * Check whether a tile is underground.
+ * @param tile The tile.
+ * @return true iff the tile is not on the surface layer.
+ */
+[[debug_inline]] static inline bool IsUndergroundTile(TileIndex tile)
+{
+	return tile.base() >= Map::Size();
+}
+
+/**
+ * Get the lowest Y coordinate (the first row) of the layer a tile is on.
+ * @param tile The tile.
+ * @return The global Y coordinate of the first row of the tile's layer.
+ */
+static inline uint TileLayerMinY(TileIndex tile)
+{
+	return GetTileLayer(tile) * Map::SizeY();
+}
+
+/**
+ * Get the highest Y coordinate (the void border row) of the layer a tile is on.
+ * @param tile The tile.
+ * @return The global Y coordinate of the last row of the tile's layer.
+ */
+static inline uint TileLayerMaxY(TileIndex tile)
+{
+	return GetTileLayer(tile) * Map::SizeY() + Map::MaxY();
+}
+
+/**
+ * Get the Y coordinate of a tile within its own layer.
+ * @param tile The tile.
+ * @return The Y coordinate, in the range [0, Map::SizeY()).
+ */
+static inline uint TileLayerY(TileIndex tile)
+{
+	return TileY(tile) & Map::MaxY();
+}
+
+/**
+ * Get the tile at the same X/Y position on another layer.
+ * @param tile The tile.
+ * @param layer The layer to move to.
+ * @return The tile on the given layer.
+ */
+static inline TileIndex TileOnLayer(TileIndex tile, uint layer)
+{
+	return TileIndex{(tile.base() & (Map::Size() - 1)) + Map::LayerStart(layer)};
 }
 
 /**

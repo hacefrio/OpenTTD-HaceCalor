@@ -556,7 +556,8 @@ CargoArray GetProductionAroundTiles(TileIndex north_tile, int w, int h, int rad)
 {
 	CargoArray produced{};
 	FlatSet<IndustryID> industries;
-	TileArea ta = TileArea(north_tile, w, h).Expand(rad);
+	/* Underground stations serve the surface above them. */
+	TileArea ta = TileArea(TileOnLayer(north_tile, MAP_LAYER_SURFACE), w, h).Expand(rad);
 
 	/* Loop over all tiles to get the produced cargo of
 	 * everything except industries */
@@ -594,7 +595,8 @@ std::pair<CargoArray, CargoTypes> GetAcceptanceAroundTiles(TileIndex center_tile
 	CargoArray acceptance{};
 	CargoTypes always_accepted{};
 
-	TileArea ta = TileArea(center_tile, w, h).Expand(rad);
+	/* Underground stations serve the surface above them. */
+	TileArea ta = TileArea(TileOnLayer(center_tile, MAP_LAYER_SURFACE), w, h).Expand(rad);
 
 	for (TileIndex tile : ta) {
 		/* Ignore industry if it has a neutral station. */
@@ -1857,7 +1859,7 @@ CommandCost RemoveFromRailBaseStation(TileArea ta, std::vector<T *> &affected_st
 CommandCost CmdRemoveFromRailStation(DoCommandFlags flags, TileIndex start, TileIndex end, bool keep_rail)
 {
 	if (end == 0) end = start;
-	if (start >= Map::Size() || end >= Map::Size()) return CMD_ERROR;
+	if (start >= Map::TotalSize() || end >= Map::TotalSize()) return CMD_ERROR;
 
 	TileArea ta(start, end);
 	std::vector<Station *> affected_stations;
@@ -1890,7 +1892,7 @@ CommandCost CmdRemoveFromRailStation(DoCommandFlags flags, TileIndex start, Tile
 CommandCost CmdRemoveFromRailWaypoint(DoCommandFlags flags, TileIndex start, TileIndex end, bool keep_rail)
 {
 	if (end == 0) end = start;
-	if (start >= Map::Size() || end >= Map::Size()) return CMD_ERROR;
+	if (start >= Map::TotalSize() || end >= Map::TotalSize()) return CMD_ERROR;
 
 	TileArea ta(start, end);
 	std::vector<Waypoint *> affected_stations;
@@ -2504,7 +2506,7 @@ CommandCost CmdRemoveRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t widt
 CommandCost CmdRemoveFromRoadWaypoint(DoCommandFlags flags, TileIndex start, TileIndex end)
 {
 	if (end == 0) end = start;
-	if (start >= Map::Size() || end >= Map::Size()) return CMD_ERROR;
+	if (start >= Map::TotalSize() || end >= Map::TotalSize()) return CMD_ERROR;
 
 	TileArea roadstop_area(start, end);
 
@@ -4751,8 +4753,8 @@ void UpdateStationDockingTiles(Station *st)
 	int x2 = std::min<int>(x + area->w + 1, Map::SizeX());
 	int x1 = std::max<int>(x - 1, 0);
 
-	int y2 = std::min<int>(y + area->h + 1, Map::SizeY());
-	int y1 = std::max<int>(y - 1, 0);
+	int y2 = std::min<int>(y + area->h + 1, TileLayerMaxY(area->tile) + 1);
+	int y1 = std::max<int>(y - 1, TileLayerMinY(area->tile));
 
 	TileArea ta(TileXY(x1, y1), TileXY(x2 - 1, y2 - 1));
 	for (TileIndex tile : ta) {

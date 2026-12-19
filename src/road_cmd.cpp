@@ -969,7 +969,7 @@ static bool CanConnectToRoad(TileIndex tile, RoadType rt, DiagDirection dir)
  */
 CommandCost CmdBuildLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RoadType rt, Axis axis, DisallowedRoadDirections drd, bool start_half, bool end_half, bool is_ai)
 {
-	if (start_tile >= Map::Size()) return CMD_ERROR;
+	if (start_tile >= Map::TotalSize()) return CMD_ERROR;
 
 	if (!ValParamRoadType(rt) || !IsValidAxis(axis) || !IsValidDisallowedRoadDirections(drd)) return CMD_ERROR;
 
@@ -1068,7 +1068,7 @@ std::tuple<CommandCost, Money> CmdRemoveLongRoad(DoCommandFlags flags, TileIndex
 {
 	CommandCost cost(ExpensesType::Construction);
 
-	if (start_tile >= Map::Size()) return { CMD_ERROR, 0 };
+	if (start_tile >= Map::TotalSize()) return { CMD_ERROR, 0 };
 	if (!ValParamRoadType(rt) || !IsValidAxis(axis)) return { CMD_ERROR, 0 };
 
 	/* Only drag in X or Y direction dictated by the direction variable */
@@ -1802,7 +1802,7 @@ static void DrawTile_Road(TileInfo *ti)
 				DiagDirections adjacent_diagdirs{};
 				for (DiagDirection dir : AxisToDiagDirs(road_axis)) {
 					const TileIndex t = TileAddByDiagDir(ti->tile, dir);
-					if (t < Map::Size() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
+					if (t < Map::TotalSize() && IsLevelCrossingTile(t) && GetCrossingRoadAxis(t) == road_axis) {
 						adjacent_diagdirs.Set(dir);
 					}
 				}
@@ -2484,7 +2484,7 @@ CommandCost CmdConvertRoad(DoCommandFlags flags, TileIndex tile, TileIndex area_
 	TileIndex area_end = tile;
 
 	if (!ValParamRoadType(to_type)) return CMD_ERROR;
-	if (area_start >= Map::Size()) return CMD_ERROR;
+	if (area_start >= Map::TotalSize()) return CMD_ERROR;
 
 	RoadVehicleList affected_rvs;
 	RoadTramType rtt = GetRoadTramType(to_type);

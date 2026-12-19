@@ -472,7 +472,10 @@ void Station::RecomputeCatchment(bool no_clear_nearby_lists)
 		return;
 	}
 
-	this->catchment_tiles.Initialize(TileArea{this->spread}.Expand(this->GetCatchmentRadius()));
+	/* Underground stations serve the houses and industries on the surface above them. */
+	TileArea catchment_area = TileArea{this->spread}.Expand(this->GetCatchmentRadius());
+	catchment_area.tile = TileOnLayer(catchment_area.tile, MAP_LAYER_SURFACE);
+	this->catchment_tiles.Initialize(catchment_area);
 
 	/* Loop finding all station tiles */
 	for (TileIndex tile : this->spread) {
@@ -482,7 +485,7 @@ void Station::RecomputeCatchment(bool no_clear_nearby_lists)
 		if (r == CA_NONE) continue;
 
 		/* This tile sub-loop doesn't need to test any tiles, they are simply added to the catchment set. */
-		TileArea ta2 = TileArea(tile, 1, 1).Expand(r);
+		TileArea ta2 = TileArea(TileOnLayer(tile, MAP_LAYER_SURFACE), 1, 1).Expand(r);
 		for (TileIndex tile2 : ta2) this->catchment_tiles.Add(tile2);
 	}
 

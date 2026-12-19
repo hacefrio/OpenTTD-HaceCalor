@@ -65,6 +65,16 @@ struct MAPSChunkHandler : ChunkHandler {
 	}
 };
 
+/**
+ * Get the number of tiles stored in the savegame being loaded.
+ * Savegames from before the underground layer only contain the surface.
+ * @return The number of tiles to load.
+ */
+static uint GetSavedMapSize()
+{
+	return IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer) ? Map::Size() : Map::TotalSize();
+}
+
 static constexpr uint MAP_SL_BUF_SIZE = MIN_MAP_SIZE * MIN_MAP_SIZE; ///< Buffer size for saving/loading the map array. Sized to the smallest map.
 
 struct MAPTChunkHandler : ChunkHandler {
@@ -73,7 +83,7 @@ struct MAPTChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -84,7 +94,7 @@ struct MAPTChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -100,7 +110,7 @@ struct MAPHChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -111,7 +121,7 @@ struct MAPHChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -127,7 +137,7 @@ struct MAPOChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -138,7 +148,7 @@ struct MAPOChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -154,7 +164,7 @@ struct MAP2ChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy(buf.data(), MAP_SL_BUF_SIZE,
@@ -168,7 +178,7 @@ struct MAP2ChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(static_cast<uint32_t>(size) * sizeof(uint16_t));
 		for (TileIndex i{}; i != size;) {
@@ -184,7 +194,7 @@ struct M3LOChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -195,7 +205,7 @@ struct M3LOChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -211,7 +221,7 @@ struct M3HIChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -222,7 +232,7 @@ struct M3HIChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -238,7 +248,7 @@ struct MAP5ChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -249,7 +259,7 @@ struct MAP5ChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -264,7 +274,7 @@ struct MAPEChunkHandler : ChunkHandler {
 
 	void Load() const override
 	{
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		if (IsSavegameVersionBefore(SaveLoadVersion::BridgeWormhole)) {
 			/* Since this loads 4 tiles per read byte, amend the buffer size to suit. */
@@ -290,7 +300,7 @@ struct MAPEChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -306,7 +316,7 @@ struct MAP7ChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U8>(buf);
@@ -317,7 +327,7 @@ struct MAP7ChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint8_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(size);
 		for (TileIndex i{}; i != size;) {
@@ -333,7 +343,7 @@ struct MAP8ChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = GetSavedMapSize();
 
 		for (TileIndex i{}; i != size;) {
 			SlCopy<VarFileType::U16>(buf);
@@ -344,7 +354,7 @@ struct MAP8ChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
-		uint size = Map::Size();
+		uint size = Map::TotalSize();
 
 		SlSetLength(static_cast<uint32_t>(size) * sizeof(uint16_t));
 		for (TileIndex i{}; i != size;) {

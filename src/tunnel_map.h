@@ -36,6 +36,41 @@ inline bool IsTunnelTile(Tile t)
 	return IsTileType(t, TileType::TunnelBridge) && IsTunnel(t);
 }
 
+/**
+ * Is this tunnel a tunnel between map layers (a ramp from the surface to the underground)?
+ * Such a tunnel has one end on the surface and the other end on the underground layer,
+ * one tile further in the tunnel's direction.
+ * @param t the tunnel tile
+ * @pre IsTunnelTile(t)
+ * @return true iff the tunnel connects two map layers.
+ */
+inline bool IsLayerTunnel(Tile t)
+{
+	assert(IsTunnelTile(t));
+	return HasBit(t.m5(), 6);
+}
+
+/**
+ * Is this tile a tunnel entrance of a tunnel between map layers?
+ * @param t the tile
+ * @return true iff the tile is an end of a tunnel between map layers.
+ */
+inline bool IsLayerTunnelTile(Tile t)
+{
+	return IsTunnelTile(t) && IsLayerTunnel(t);
+}
+
+/**
+ * Mark a tunnel tile as an end of a tunnel between map layers.
+ * @param t the tunnel tile
+ * @pre IsTunnelTile(t)
+ */
+inline void SetLayerTunnel(Tile t)
+{
+	assert(IsTunnelTile(t));
+	SetBit(t.m5(), 6);
+}
+
 TileIndex GetOtherTunnelEnd(TileIndex);
 bool IsTunnelInWay(TileIndex, int z);
 bool IsTunnelInWayDir(TileIndex tile, int z, DiagDirection dir);

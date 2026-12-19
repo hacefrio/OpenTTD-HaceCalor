@@ -697,6 +697,13 @@ void ForAllStationsAroundTiles(const TileArea &ta, Func func)
 		if (!IsTileType(tile, TileType::Station)) continue;
 		seen_stations.insert(GetStationIndex(tile));
 	}
+	/* Underground stations below the area serve it as well. */
+	if (!IsUndergroundTile(ta_ext.tile)) {
+		for (TileIndex tile : TileArea(TileOnLayer(ta_ext.tile, MAP_LAYER_UNDERGROUND), ta_ext.w, ta_ext.h)) {
+			if (!IsTileType(tile, TileType::Station)) continue;
+			seen_stations.insert(GetStationIndex(tile));
+		}
+	}
 
 	for (StationID stationid : seen_stations) {
 		Station *st = Station::GetIfValid(stationid);

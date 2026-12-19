@@ -2862,7 +2862,7 @@ STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL_TO_WAYPOINT               :{BLACK}Construy
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_STATION                 :{BLACK}Construye estaciones de ferrocarril. Ctrl+clic para seleccionar otra estación a la que unirla. Con Mayús sólo muestra una estimación del coste
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_SIGNALS                 :{BLACK}Construye señales de ferrocarril. Ctrl+clic para alternar entre estilos de señales{}Clic+arrastra para construir señales con la distancia elegida en el trampo de vía seleccionado. Ctrl+clic+arrastrar para construir señales hasta el cruce, estación o señal más próximo. Con Mayús sólo muestra una estimación del coste
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_BRIDGE                  :{BLACK}Construye puentes de ferrocarril. Mayús permite mostrar una estimación del precio
-STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Construye túneles de ferrocarril. Con Mayús sólo muestra una estimación del coste
+STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Construye túneles de ferrocarril. Ctrl+clic en una ladera construye una rampa de bajada al subsuelo. Con Mayús sólo muestra una estimación del coste
 STR_RAIL_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR                :{BLACK}Alterna entre construir o retirar ferrocarriles, señales, estaciones y puntos de ruta de ferrocarril. Ctrl+clic retirará también las vías al retirar estaciones y puntos de ruta
 STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL                           :{BLACK}Convierte o actualiza el tipo de ferrocarril. Con Mayús sólo muestra una estimación del coste
 
@@ -3249,6 +3249,8 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :Terreno irregul
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :Terreno desnudo
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :Pastos
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :Campos
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :Roca sólida (subterráneo)
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :Túnel excavado (subterráneo)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :Desierto
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :Rocas cubiertas con nieve
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :Terreno irregular cubierto con nieve
@@ -5373,6 +5375,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :No se pueden si
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :debe construirse sobre el agua
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :no se puede construir sobre el agua
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :no se puede construir en mar abierto
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :no se puede modificar el terreno bajo tierra
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :no se puede construir en un canal
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :no se puede construir en un río
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :primero debe demolerse el canal
@@ -5411,6 +5414,9 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :No se puede con
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :lugar inapropiado para entrada de túnel
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :primero debe demolerse el túnel
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :otro túnel en el camino
+STR_ERROR_LAYER_TUNNEL_MUST_START_ON_SURFACE                    :la rampa de bajada debe empezar en la superficie
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :el subsuelo de abajo debe ser roca sin construir
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :aquí baja una rampa desde la superficie
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :el túnel terminaría fuera del mapa
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :no se puede excavar la tierra al otro lado del túnel
 STR_ERROR_TUNNEL_TOO_LONG                                       :túnel demasiado largo

@@ -506,7 +506,7 @@ void MakeRiverAndModifyDesertZoneAround(TileIndex tile)
  */
 CommandCost CmdBuildCanal(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, WaterClass wc, bool diagonal)
 {
-	if (start_tile >= Map::Size() || !IsValidWaterClass(wc)) return CMD_ERROR;
+	if (start_tile >= Map::TotalSize() || !IsValidWaterClass(wc)) return CMD_ERROR;
 
 	/* Outside of the editor you can only build canals, not oceans */
 	if (wc != WaterClass::Canal && _game_mode != GameMode::Editor) return CMD_ERROR;

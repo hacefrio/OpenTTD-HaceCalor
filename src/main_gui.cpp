@@ -203,6 +203,7 @@ enum GlobalHotKeys : int32_t {
 	GHK_CHAT_SERVER,
 	GHK_CLOSE_NEWS,
 	GHK_CLOSE_ERROR,
+	GHK_TOGGLE_UNDERGROUND,
 };
 
 struct MainWindow : Window
@@ -417,6 +418,10 @@ struct MainWindow : Window
 				if (!HideActiveErrorMessage()) return EventState::NotHandled;
 				break;
 
+			case GHK_TOGGLE_UNDERGROUND: // switch the view between surface and underground
+				SetViewLayer(_view_layer == MAP_LAYER_SURFACE ? MAP_LAYER_UNDERGROUND : MAP_LAYER_SURFACE);
+				break;
+
 			default: return EventState::NotHandled;
 		}
 		return EventState::Handled;
@@ -517,6 +522,7 @@ struct MainWindow : Window
 		Hotkey({WKC_CTRL | WKC_SHIFT | WKC_RETURN, WKC_CTRL | WKC_SHIFT | 'T'}, "chat_server", GHK_CHAT_SERVER),
 		Hotkey(WKC_SPACE, "close_news", GHK_CLOSE_NEWS),
 		Hotkey(WKC_SPACE, "close_error", GHK_CLOSE_ERROR),
+		Hotkey(WKC_CTRL | 'U', "toggle_underground", GHK_TOGGLE_UNDERGROUND),
 	}};
 };
 

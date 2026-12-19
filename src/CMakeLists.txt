@@ -403,6 +403,8 @@ add_files(
     roadveh_cmd.cpp
     roadveh_cmd.h
     roadveh_gui.cpp
+    rock_cmd.cpp
+    rock_map.h
     safeguards.h
     screensaver.cpp
     screensaver.h
@@ -573,6 +575,7 @@ add_files(
     tunnelbridge_cmd.cpp
     tunnelbridge_cmd.h
     tunnelbridge_map.h
+    underground_test.cpp
     vehicle.cpp
     vehicle_base.h
     vehicle_cmd.cpp

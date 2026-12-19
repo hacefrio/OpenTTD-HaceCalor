@@ -807,6 +807,68 @@ CommandCost CmdBuildTunnel(DoCommandFlags flags, TileIndex start_tile, Transport
 
 
 /**
+ * Build a rail tunnel from the surface down to the underground layer.
+ * The entrance is built into a hillside on the surface, like a normal tunnel.
+ * The exit is on the underground layer, one tile further in the direction of the tunnel.
+ * The underground tile directly below the entrance is kept free for the descent.
+ * @param flags type of operation
+ * @param start_tile surface tile of the tunnel entrance
+ * @param railtype rail type of the tunnel
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype)
+{
+	if (!ValParamRailType(railtype)) return CMD_ERROR;
+	if (IsUndergroundTile(start_tile)) return CommandCost(STR_ERROR_LAYER_TUNNEL_MUST_START_ON_SURFACE);
+
+	auto [start_tileh, start_z] = GetTileSlopeZ(start_tile);
+	DiagDirection direction = GetInclinedSlopeDirection(start_tileh);
+	if (direction == DiagDirection::Invalid) return CommandCost(STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL);
+	if (HasTileWaterGround(start_tile)) return CommandCost(STR_ERROR_CAN_T_BUILD_ON_WATER);
+
+	/* The descent passes the underground tile below the entrance, and comes out one tile further. */
+	TileIndex below_tile = TileOnLayer(start_tile, MAP_LAYER_UNDERGROUND);
+	TileIndex end_tile = TileAddByDiagDir(below_tile, direction);
+	if (!IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
+	if (!IsTileType(below_tile, TileType::Rock) || !IsTileType(end_tile, TileType::Rock)) {
+		return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+	}
+	if (IsLayerTunnelTile(TileOnLayer(end_tile, MAP_LAYER_SURFACE))) return CommandCost(STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY);
+
+	CommandCost cost(ExpensesType::Construction);
+
+	CommandCost ret = Command<Commands::LandscapeClear>::Do(flags, start_tile);
+	if (ret.Failed()) return ret;
+	cost.AddCost(ret.GetCost());
+
+	ret = Command<Commands::LandscapeClear>::Do(flags, end_tile);
+	if (ret.Failed()) return CommandCost(STR_ERROR_UNABLE_TO_EXCAVATE_LAND);
+	cost.AddCost(ret.GetCost());
+
+	/* Both entrances, and the rail inside them. */
+	cost.AddCost(_price[Price::BuildTunnel] * 2);
+	cost.AddCost(2 * RailBuildCost(railtype));
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		CompanyID company = _current_company;
+		Company *c = Company::GetIfValid(company);
+		if (c != nullptr) c->infrastructure.rail[railtype] += 2 * TUNNELBRIDGE_TRACKBIT_FACTOR;
+		MakeRailTunnel(start_tile, company, direction, railtype);
+		SetLayerTunnel(start_tile);
+		MakeRailTunnel(end_tile, company, ReverseDiagDir(direction), railtype);
+		SetLayerTunnel(end_tile);
+		MarkTileDirtyByTile(start_tile);
+		MarkTileDirtyByTile(end_tile);
+		AddSideToSignalBuffer(start_tile, DiagDirection::Invalid, company);
+		YapfNotifyTrackLayoutChange(start_tile, DiagDirToDiagTrack(direction));
+		DirtyCompanyInfrastructureWindows(company);
+	}
+
+	return cost;
+}
+
+
+/**
  * Are we allowed to remove the tunnel or bridge at \a tile?
  * @param tile End point of the tunnel or bridge.
  * @return A succeeded command if the tunnel or bridge may be removed, a failed command otherwise.

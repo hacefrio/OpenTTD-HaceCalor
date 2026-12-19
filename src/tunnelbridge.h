@@ -24,10 +24,11 @@ void MarkBridgeDirty(TileIndex tile);
  */
 inline uint GetTunnelBridgeLength(TileIndex begin, TileIndex end)
 {
+	/* Use the coordinates within each layer, so tunnels between map layers get their real length. */
 	int x1 = TileX(begin);
-	int y1 = TileY(begin);
+	int y1 = TileLayerY(begin);
 	int x2 = TileX(end);
-	int y2 = TileY(end);
+	int y2 = TileLayerY(end);
 
 	return abs(x2 + y2 - x1 - y1) - 1;
 }

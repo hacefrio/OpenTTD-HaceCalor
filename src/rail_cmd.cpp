@@ -887,7 +887,7 @@ static CommandCost CmdRailTrackHelper(DoCommandFlags flags, TileIndex tile, Tile
 	CommandCost total_cost(ExpensesType::Construction);
 
 	if ((!remove && !ValParamRailType(railtype)) || !ValParamTrackOrientation(track)) return CMD_ERROR;
-	if (end_tile >= Map::Size() || tile >= Map::Size()) return CMD_ERROR;
+	if (end_tile >= Map::TotalSize() || tile >= Map::TotalSize()) return CMD_ERROR;
 
 	Trackdir trackdir = TrackToTrackdir(track);
 
@@ -1278,7 +1278,7 @@ static CommandCost CmdSignalTrackHelper(DoCommandFlags flags, TileIndex tile, Ti
 {
 	CommandCost total_cost(ExpensesType::Construction);
 
-	if (end_tile >= Map::Size() || !ValParamTrackOrientation(track)) return CMD_ERROR;
+	if (end_tile >= Map::TotalSize() || !ValParamTrackOrientation(track)) return CMD_ERROR;
 	if (signal_density == 0 || signal_density > 20) return CMD_ERROR;
 	if (!remove && (sigtype >= SignalType::End || sigvar >= SignalVariant::End)) return CMD_ERROR;
 
@@ -1563,7 +1563,7 @@ CommandCost CmdConvertRail(DoCommandFlags flags, TileIndex tile, TileIndex area_
 	TileIndex area_end = tile;
 
 	if (!ValParamRailType(totype)) return CMD_ERROR;
-	if (area_start >= Map::Size()) return CMD_ERROR;
+	if (area_start >= Map::TotalSize()) return CMD_ERROR;
 
 	TrainList affected_trains;
 

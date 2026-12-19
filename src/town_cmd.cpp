@@ -3019,7 +3019,7 @@ CommandCost CmdPlaceHouse(DoCommandFlags flags, TileIndex tile, HouseID house, b
  */
 CommandCost CmdPlaceHouseArea(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, HouseID house, bool is_protected, bool replace, bool diagonal)
 {
-	if (start_tile >= Map::Size()) return CMD_ERROR;
+	if (start_tile >= Map::TotalSize()) return CMD_ERROR;
 
 	if (_game_mode != GameMode::Editor && _settings_game.economy.place_houses == PlaceHouses::Forbidden) return CMD_ERROR;
 
@@ -3999,6 +3999,9 @@ CommandCost CheckIfAuthorityAllowsNewStation(TileIndex tile, DoCommandFlags flag
 Town *CalcClosestTownFromTile(TileIndex tile, uint threshold)
 {
 	if (Town::GetNumItems() == 0) return nullptr;
+
+	/* For underground tiles, the town above is the closest one. */
+	tile = TileOnLayer(tile, MAP_LAYER_SURFACE);
 
 	TownID tid = _town_kdtree.FindNearest(TileX(tile), TileY(tile));
 	Town *town = Town::Get(tid);
