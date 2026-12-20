@@ -15,6 +15,7 @@
 #include "gfx_func.h"
 #include "map_func.h"
 #include "road_map.h"
+#include "bridge_map.h"
 #include "road_func.h"
 #include "tile_map.h"
 #include "zoom_func.h"
@@ -66,7 +67,8 @@ struct UndergroundSectionWindow : Window {
 	/** Is something built on this underground tile? */
 	static bool IsUsed(TileIndex tile)
 	{
-		return Map::IsStored(tile) && !IsTileType(tile, TileType::Rock) && !IsTileType(tile, TileType::Void);
+		if (!Map::IsStored(tile) || IsTileType(tile, TileType::Void)) return false;
+		return !IsTileType(tile, TileType::Rock) || IsBridgeAbove(tile);
 	}
 
 	/** Height level of a tile: the ground for the surface, its own level underground. */
@@ -195,7 +197,16 @@ struct UndergroundSectionWindow : Window {
 				GfxFillRect(cell, PC_ORANGE);
 				break;
 			case TileType::TunnelBridge:
-				if (IsTunnel(tile)) this->DrawRamp(plot, range, tile, column);
+				if (IsTunnel(tile)) {
+					this->DrawRamp(plot, range, tile, column);
+				} else {
+					/* A bridge head: the deck starts in the upper part of its level. */
+					GfxFillRect(cell.left, cell.top, cell.right, cell.top + third - 1, PC_WHITE);
+				}
+				break;
+			case TileType::Rock:
+				/* The deck of a bridge through a cavern. */
+				if (IsBridgeAbove(tile)) GfxFillRect(cell.left, cell.top, cell.right, cell.top + third - 1, PC_WHITE);
 				break;
 			default:
 				GfxFillRect(cell.Shrink(third / 2), PC_LIGHT_BLUE);

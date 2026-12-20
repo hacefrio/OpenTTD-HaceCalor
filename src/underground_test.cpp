@@ -38,6 +38,7 @@
 #include "tunnel_map.h"
 #include "tunnelbridge_map.h"
 #include "tunnelbridge_cmd.h"
+#include "bridge_map.h"
 #include "road_func.h"
 #include "road_cmd.h"
 #include "roadveh.h"
@@ -227,6 +228,9 @@ struct UndergroundTestState {
 	bool require_deep = false; ///< Must the train reach the second underground layer?
 	bool underground_only = false; ///< The line is all underground: the train need not reach the surface.
 	size_t min_layers = 0; ///< Least number of different layers the train must drive on.
+	bool need_layer_changes = true; ///< Must the train change layers?
+	TileIndex must_reach = INVALID_TILE; ///< A tile the train must drive over, if any.
+	bool reached = false; ///< Has the train driven over that tile?
 	TileIndex sunk_ramp = INVALID_TILE; ///< Sunk ramp entrance to photograph the train in.
 	bool sunk_shot_taken = false; ///< Has the train been photographed going down the sunk ramp?
 	int sunk_lowest = 0; ///< Lowest height of the train on the sunk ramp, relative to the floor.
@@ -293,6 +297,7 @@ static void WatchUndergroundTest()
 			const RoadVehicle *rv = RoadVehicle::From(t);
 			driving_in_open = rv->state != RVSB_WORMHOLE && !rv->IsInDepot();
 		}
+		if (t->tile == test.must_reach) test.reached = true;
 		if (!t->vehstatus.Test(VehState::Hidden) && driving_in_open) {
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer != (int)MAP_LAYER_SURFACE) test.seen_underground = true;
@@ -343,7 +348,11 @@ static void WatchUndergroundTest()
 	if (test.tick >= test.ticks_left) done = true;
 	if (!done) return;
 
-	bool pass = test.seen_underground && (test.seen_surface || test.underground_only) && test.layer_changes >= 2;
+	bool pass = test.seen_underground && (test.seen_surface || test.underground_only) && (test.layer_changes >= 2 || !test.need_layer_changes);
+	if (test.must_reach != INVALID_TILE) {
+		test.Log(fmt::format("{} train drove over the far end at {}x{}", test.reached ? "OK  " : "FAIL", TileX(test.must_reach), TileLayerY(test.must_reach)));
+		pass = pass && test.reached;
+	}
 	if (test.min_layers > 0) {
 		bool layers_ok = test.layers_seen.size() >= test.min_layers;
 		test.Log(fmt::format("{} train drove on {} different levels (at least {} needed)", layers_ok ? "OK  " : "FAIL", test.layers_seen.size(), test.min_layers));
@@ -470,7 +479,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -735,6 +744,96 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "bridge") {
+		/* A cavern underground: a rail bridge over another rail on the same level, a depot at both ends. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		bool ok = true;
+
+		/* Eleven by five tiles of dry land, at least height 3. */
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			bool high = true;
+			for (int x = 0; x < 11 && high; x++) {
+				for (int y = -2; y <= 2 && high; y++) {
+					TileIndex t = TileAddXY(tile, x, y);
+					high = GetTileZ(t) >= 3 && !IsTileType(t, TileType::Water);
+				}
+			}
+			if (high) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no high ground for a cavern");
+			cur_company.Restore();
+			return true;
+		}
+		int min_z = INT_MAX;
+		for (int x = 0; x < 11; x++) {
+			for (int y = -2; y <= 2; y++) min_z = std::min(min_z, GetTileZ(TileAddXY(origin, x, y)));
+		}
+		const int level = min_z - 2;
+		const uint layer = GetLevelLayer(level);
+		auto at = [&](int x, int y) { return TileOnLayer(TileAddXY(origin, x, y), layer); };
+		log(fmt::format("INFO cavern at {}x{}, level {}", TileX(origin), TileY(origin), level));
+
+		ok &= check("build a rail across the cavern", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(5, -2), at(5, 2), rt, Track::Y, false, false));
+		ok &= check("build depot at the west end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0, 0), rt, DiagDirection::SW));
+		ok &= check("build rails to the bridge", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(1, 0), at(2, 0), rt, Track::X, false, false));
+		const size_t pages_before = Map::CountUndergroundPages();
+		CommandCost bridge = Command<Commands::BuildBridge>::Do(DoCommandFlag::Execute, at(7, 0), at(3, 0), TransportType::Rail, 0, rt, INVALID_ROADTYPE);
+		ok &= check("build a rail bridge over the other rail", bridge);
+		if (bridge.Failed()) {
+			cur_company.Restore();
+			return true;
+		}
+		const bool middle_ok = IsBridgeAbove(at(4, 0)) && IsBridgeAbove(at(5, 0)) && IsTileType(at(5, 0), TileType::Railway) && IsTileType(at(4, 0), TileType::Rock) && IsRockExcavated(at(4, 0));
+		log(fmt::format("{} the rock under the bridge was dug out and the crossing rail stays below it ({} pages before, {} after)", middle_ok ? "OK  " : "FAIL", pages_before, Map::CountUndergroundPages()));
+		ok &= middle_ok;
+		ok &= check("build rails after the bridge", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(8, 0), at(9, 0), rt, Track::X, false, false));
+		ok &= check("build depot at the east end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(10, 0), rt, DiagDirection::NE));
+		UpdateSignalsInBuffer();
+
+		CommandCost over = Command<Commands::LandscapeClear>::Do({}, TileOnLayer(at(4, 0), layer - 1));
+		log(fmt::format("{} digging right above the bridge is refused: {}", over.Failed() ? "OK  " : "FAIL", over.Failed() ? GetString(over.GetErrorMessage()) : ""));
+		ok &= over.Failed();
+		CommandCost under_rail = Command<Commands::BuildRail>::Do({}, at(4, 0), rt, Track::Y, false);
+		log(fmt::format("{} a rail under the bridge deck is allowed", under_rail.Succeeded() ? "OK  " : "FAIL"));
+		ok &= under_rail.Succeeded();
+
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 0), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build train", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		log(fmt::format("{} screenshot of the cavern", MakeTileScreenshot(at(5, 0), 640, 400, "ug_bridge") ? "OK  " : "FAIL"));
+		if (!ok) log("FAIL some checks of the bridge test failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = true;
+		_test->need_layer_changes = false;
+		_test->must_reach = at(9, 0);
+		_test->save_when_done = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
 		return true;
 	}
 

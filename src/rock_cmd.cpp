@@ -23,6 +23,8 @@
 #include "track_func.h"
 #include "station_map.h"
 #include "tunnelbridge_map.h"
+#include "bridge.h"
+#include "bridge_map.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -76,6 +78,9 @@ static TrackBits GetGhostTracks(TileIndex tile)
 			return HasStationRail(tile) ? TrackBits{AxisToTrack(GetRailStationAxis(tile))} : TrackBits{};
 		case TileType::TunnelBridge:
 			return GetTunnelBridgeTransportType(tile) != TransportType::Water ? TrackBits{DiagDirToDiagTrack(GetTunnelBridgeDirection(tile))} : TrackBits{};
+		case TileType::Rock:
+			/* The middle of a bridge through a cavern. */
+			return IsBridgeAbove(tile) ? TrackBits{AxisToTrack(GetBridgeAxis(tile))} : TrackBits{};
 		case TileType::Road: {
 			/* Roads are shown with the same straight shapes as rails. */
 			if (IsRoadDepot(tile)) return TrackBits{DiagDirToDiagTrack(GetRoadDepotDirection(tile))};
@@ -197,6 +202,8 @@ static void DrawRockSurfaceFootprint(TileInfo *ti)
 static void DrawTile_Rock(TileInfo *ti)
 {
 	DrawRockGround(ti, IsRockExcavated(ti->tile));
+	/* A bridge through a dug-out cavern. */
+	DrawBridgeMiddle(ti, {});
 }
 
 /**
@@ -226,7 +233,9 @@ static int GetSlopePixelZ_Rock(TileIndex tile, uint x, uint y, [[maybe_unused]] 
 static bool IsUndergroundTileUsed(TileIndex tile)
 {
 	if (!Map::IsStored(tile)) return false;
-	return !IsTileType(tile, TileType::Rock) && !IsTileType(tile, TileType::Void);
+	if (IsTileType(tile, TileType::Void)) return false;
+	/* Dug-out rock with a bridge over it is in use too. */
+	return !IsTileType(tile, TileType::Rock) || IsBridgeAbove(tile);
 }
 
 /**

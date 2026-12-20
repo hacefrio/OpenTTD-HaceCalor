@@ -1656,7 +1656,10 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 		}
 		psid = psid.subspan(base_offset, 1);
 
-		if (!HasTunnelBridgeSnowOrDesert(ti->tile)) {
+		if (IsUndergroundTile(ti->tile)) {
+			/* Bridge heads in an underground cavern stand on dug-out rock. */
+			DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_TO_GREY);
+		} else if (!HasTunnelBridgeSnowOrDesert(ti->tile)) {
 			TileIndex next = ti->tile + TileOffsByDiagDir(tunnelbridge_direction);
 			if (ti->tileh != SLOPE_FLAT && ti->z == 0 && HasTileWaterClass(next) && GetWaterClass(next) == WaterClass::Sea) {
 				DrawShoreTile(ti->tileh);
