@@ -64,6 +64,7 @@
 #include "core/backup_type.hpp"
 #include "landscape.h"
 #include "viewport_func.h"
+#include "rock_map.h"
 #include "station_base.h"
 #include "station_func.h"
 #include "waypoint_base.h"
@@ -1323,6 +1324,8 @@ static void ViewportAddLandscape()
 
 				if (stored) {
 					_tile_type_procs[tile_type]->draw_tile_proc(&_cur_ti);
+					/* From the surface, show what is built underground below it. */
+					if (_underground_xray && _cur_ti.tile != INVALID_TILE && _cur_ti.tile < Map::Size() && tile_type != TileType::Void) DrawUndergroundXray(&_cur_ti);
 				} else {
 					DrawUntouchedRock(&_cur_ti);
 				}

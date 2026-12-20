@@ -51,6 +51,12 @@ inline void MakeRock(Tile t, bool excavated)
 
 void InitializeUndergroundLayer();
 CommandCost CheckUndergroundSpace(TileIndex tile);
+Money GetExcavationCost(TileIndex tile);
+bool IsUnderWater(TileIndex tile);
+extern bool _underground_xray;
+struct TileInfo;
+void DrawUndergroundXray(const TileInfo *ti);
+uint8_t GetUndergroundXrayTracks(TileIndex tile);
 bool IsUndergroundBuildToolActive();
 extern bool _underground_show_ghosts;
 std::map<uint, TileIndex> FindBuiltLayersNear(TileIndex centre, uint radius);

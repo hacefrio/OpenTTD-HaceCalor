@@ -58,6 +58,7 @@
 #include "tilearea_spiral.h"
 #include "cargotype.h"
 #include "landscape_cmd.h"
+#include "water_map.h"
 #include "tile_map.h"
 #include "openttd.h"
 #include "timer/timer.h"
@@ -66,6 +67,11 @@
 #include "openttd.h"
 #include "signal_func.h"
 #include "network/network_type.h"
+#include "waypoint_cmd.h"
+#include "window_func.h"
+#include "widgets/underground_layers_widget.h"
+#include "newgrf_roadstop.h"
+#include <chrono>
 
 #include "safeguards.h"
 
@@ -440,6 +446,73 @@ static void WatchDemolishTest()
 	_exit_game = true;
 }
 
+/** State of the stress test: many vehicles on several levels at once. */
+struct StressTestState {
+	std::optional<FileHandle> file; ///< Result file.
+	struct Watched {
+		VehicleID id; ///< The vehicle.
+		std::string what; ///< What it is and where, for the log.
+		std::set<StationID> must_visit; ///< Stations and waypoints it must stop at or pass.
+		std::set<StationID> visited; ///< The ones it did.
+	};
+	std::vector<Watched> vehicles; ///< Vehicles to watch.
+	int ticks_left = 0; ///< Ticks left to run.
+	int tick = 0; ///< Ticks run.
+	bool ok = true; ///< Have all checks passed so far?
+	std::chrono::steady_clock::time_point start; ///< When the run started.
+
+	void Log(const std::string &message)
+	{
+		IConsolePrint(CC_DEFAULT, message);
+		if (this->file.has_value()) {
+			fmt::print(*this->file, "{}\n", message);
+			fflush(*this->file);
+		}
+	}
+};
+static std::unique_ptr<StressTestState> _stress; ///< The running stress test, if any.
+static std::unique_ptr<IntervalTimer<TimerGameTick>> _stress_timer; ///< Timer that watches the stress test.
+
+/** Per tick check of the stress test. */
+static void WatchStressTest()
+{
+	if (_stress == nullptr) return;
+	StressTestState &test = *_stress;
+	if (test.tick == 0) test.start = std::chrono::steady_clock::now();
+	test.tick++;
+	for (auto &w : test.vehicles) {
+		const Vehicle *v = Vehicle::GetIfValid(w.id);
+		if (v == nullptr) continue;
+		if (w.must_visit.contains(v->last_station_visited)) w.visited.insert(v->last_station_visited);
+	}
+	if (--test.ticks_left > 0) return;
+
+	const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - test.start).count();
+	for (auto &w : test.vehicles) {
+		const Vehicle *v = Vehicle::GetIfValid(w.id);
+		if (v == nullptr) {
+			test.Log(fmt::format("FAIL {} disappeared", w.what));
+			test.ok = false;
+			continue;
+		}
+		const bool crashed = v->vehstatus.Test(VehState::Crashed);
+		const bool all = w.visited.size() == w.must_visit.size();
+		test.Log(fmt::format("{} {}: visited {} of {} stops, crashed={}", all && !crashed ? "OK  " : "FAIL", w.what, w.visited.size(), w.must_visit.size(), crashed));
+		test.ok &= all && !crashed;
+	}
+	const int outside = CountTilesOutsideStationSpread();
+	const bool infra = InfrastructureMatchesRecount();
+	test.Log(fmt::format("{} station areas cover all their tiles ({} outside), infrastructure {} a recount of all layers", outside == 0 && infra ? "OK  " : "FAIL", outside, infra ? "matches" : "does not match"));
+	test.ok &= outside == 0 && infra;
+	test.Log(fmt::format("INFO {} ticks took {} ms, {:.3f} ms per tick, {} underground pages stored ({} MB)", test.tick, elapsed / 1000, elapsed / 1000.0 / test.tick,
+			Map::CountUndergroundPages(), Map::CountUndergroundPages() * 256 * 12 / (1024 * 1024)));
+	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+	test.Log(fmt::format("{} saved the game as ug_test.sav", saved ? "OK  " : "FAIL"));
+	test.Log(fmt::format("RESULT {}: stress test", test.ok && saved ? "PASS" : "FAIL"));
+	_stress.reset();
+	_exit_game = true;
+}
+
 /**
  * Check whether a route test can be laid out with a ramp at the given tile:
  * a surface station in front of the ramp, and rails, a station and a depot behind its exit.
@@ -487,7 +560,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -505,7 +578,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		if (cost.Succeeded()) {
 			log(fmt::format("OK   {} (cost {})", what, cost.GetCost()));
 		} else {
-			log(fmt::format("FAIL {} ({})", what, GetString(cost.GetErrorMessage())));
+			log(fmt::format("FAIL {} ({})", what, cost.GetErrorMessage() == INVALID_STRING_ID ? std::string("no message") : GetString(cost.GetErrorMessage())));
 		}
 		return cost.Succeeded();
 	};
@@ -762,6 +835,219 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "stress") {
+		/* Everything at once on a high level inside a hill, a middle level and the deepest level. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Company::Get(company)->money = INT64_MAX / 4;
+		Backup<CompanyID> cur_company(_current_company, company);
+		RailType rt = RAILTYPE_RAIL;
+		const RoadType road = ROADTYPE_ROAD;
+		bool ok = true;
+		log(fmt::format("INFO map {}x{}, {} layers: levels {} to {}", Map::SizeX(), Map::SizeY(), Map::LayerCount(), Map::TopLevel(), Map::BottomLevel()));
+
+		constexpr int W = 13, H = 12;
+		std::vector<TileIndex> used;
+		auto area_min_z = [&](TileIndex o) {
+			int m = INT_MAX;
+			/* Under water a level of rock must be left: count water one level lower. */
+			for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) {
+				const TileIndex t = TileAddXY(o, x, y);
+				m = std::min(m, GetTileZ(t) - (IsTileType(t, TileType::Water) ? 1 : 0));
+			}
+			return m;
+		};
+		auto free_origin = [&](TileIndex o) {
+			if (DistanceFromEdge(o) < 4 || TileX(o) + W + 4 >= Map::SizeX() || TileY(o) + H + 4 >= Map::SizeY()) return false;
+			for (TileIndex u : used) if (Delta(TileX(u), TileX(o)) < W + 4 && Delta(TileY(u), TileY(o)) < H + 4) return false;
+			return true;
+		};
+		/* The highest area, then any areas for the middle and the deepest levels. */
+		TileIndex high = INVALID_TILE;
+		int high_z = -1;
+		for (uint y = 4; y + H + 4 < Map::SizeY(); y += 3) {
+			for (uint x = 4; x + W + 4 < Map::SizeX(); x += 3) {
+				TileIndex o = TileXY(x, y);
+				int z = area_min_z(o);
+				if (z > high_z) { high_z = z; high = o; }
+			}
+		}
+		struct Site { TileIndex origin; int level; std::string name; };
+		std::vector<Site> sites;
+		if (high != INVALID_TILE && high_z >= 2) {
+			sites.push_back({high, high_z - 1, "high level inside a hill"});
+			used.push_back(high);
+		} else {
+			log("INFO no hill high enough for the high level");
+		}
+		const int mid_level = ((high_z >= 2 ? high_z - 1 : 0) + Map::BottomLevel()) / 2;
+		for (int want : {mid_level, Map::BottomLevel()}) {
+			bool found = false;
+			for (uint y = 8; y + H + 4 < Map::SizeY() && !found; y += 5) {
+				for (uint x = 8; x + W + 4 < Map::SizeX(); x += 5) {
+					TileIndex o = TileXY(x, y);
+					if (!free_origin(o) || area_min_z(o) <= want + 1) continue; // Room for the ramp up, one level higher.
+					sites.push_back({o, want, want == Map::BottomLevel() ? "deepest level" : "middle level"});
+					used.push_back(o);
+					found = true;
+					break;
+				}
+			}
+		}
+
+		/* Electrified rails when the company may build them. */
+		if (HasRailTypeAvail(company, RAILTYPE_ELECTRIC)) rt = RAILTYPE_ELECTRIC;
+		log(fmt::format("INFO building with {} rails", rt == RAILTYPE_ELECTRIC ? "electrified" : "normal"));
+
+		auto new_stress = std::make_unique<StressTestState>();
+		for (const Site &site : sites) {
+			const uint layer = GetLevelLayer(site.level);
+			auto at = [&](int x, int y) { return TileOnLayer(TileAddXY(site.origin, x, y), layer); };
+			const std::string where = fmt::format("{} (level {}, tile Y {})", site.name, site.level, TileY(at(0, 0)));
+			log(fmt::format("INFO == {} at {}x{}", where, TileX(site.origin), TileY(site.origin)));
+			auto c = [&](std::string_view what, const CommandCost &cost) {
+				bool r = check(fmt::format("{}: {}", site.name, what), cost);
+				ok &= r;
+				return r;
+			};
+
+			/* Main line: depot, path signal, station, waypoint, path signal, depot. */
+			c("depot west", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0, 0), rt, DiagDirection::SW));
+			c("main line", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(11, 0), at(1, 0), rt, Track::X, false, false));
+			c("depot east", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(12, 0), rt, DiagDirection::NE));
+			c("station", Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(4, 0), rt, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false));
+			c("waypoint", Command<Commands::BuildRailWaypoint>::Do(DoCommandFlag::Execute, at(9, 0), Axis::X, 1, 1, STAT_CLASS_WAYP, 0, StationID::Invalid(), false));
+			c("path signal", Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(2, 0), Track::X, SignalType::Path, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Path, 0, 0));
+			c("block signal", Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(11, 0), Track::X, SignalType::Block, SignalVariant::Semaphore, false, false, false, SignalType::Block, SignalType::Path, 0, 0));
+			/* Curves, a junction and a crossing. */
+			c("curves", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(2, 2), rt, Track::Upper, false));
+			c("opposite curve", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(2, 2), rt, Track::Lower, false));
+			c("junction", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(5, 2), at(4, 2), rt, Track::X, false, false));
+			c("junction branch", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(4, 2), rt, Track::Left, false));
+			c("crossing", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(5, 2), rt, Track::Y, false));
+			/* A bridge over another rail. */
+			c("rail under the bridge", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(6, 5), at(6, 3), rt, Track::Y, false, false));
+			c("bridge", Command<Commands::BuildBridge>::Do(DoCommandFlag::Execute, at(9, 4), at(3, 4), TransportType::Rail, 0, rt, INVALID_ROADTYPE));
+			c("rails to the bridge", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(2, 4), at(1, 4), rt, Track::X, false, false));
+			/* A road with a depot at each end and a drive-through bus stop. */
+			bool road_ok = true;
+			for (int x = 1; x <= 10; x++) road_ok &= Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(x, 7), ROAD_X, road, DisallowedRoadDirections{}, TownID::Invalid()).Succeeded();
+			log(fmt::format("{} {}: road", road_ok ? "OK  " : "FAIL", site.name));
+			ok &= road_ok;
+			c("road depot west", Command<Commands::BuildRoadDepot>::Do(DoCommandFlag::Execute, at(0, 7), road, DiagDirection::SW));
+			c("road depot east", Command<Commands::BuildRoadDepot>::Do(DoCommandFlag::Execute, at(11, 7), road, DiagDirection::NE));
+			c("bus stop", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(5, 7), 1, 1, RoadStopType::Bus, true, DiagDirection::NE, road, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+			/* A ramp down and a ramp up, where there is a level for them. */
+			c("rails to the ramp down", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(3, 9), at(1, 9), rt, Track::X, false, false));
+			CommandCost down = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, at(4, 9), rt, DiagDirection::Invalid);
+			if (site.level == Map::BottomLevel()) {
+				log(fmt::format("{} {}: a ramp down from the deepest level is refused", down.Failed() ? "OK  " : "FAIL", site.name));
+				ok &= down.Failed();
+			} else {
+				c("ramp down", down);
+			}
+			c("rails to the ramp up", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(8, 11), at(6, 11), rt, Track::X, false, false));
+			TileIndex up_start;
+			DiagDirection up_dir;
+			CommandCost up = FindLayerRampUp(at(9, 11), up_start, up_dir, TransportType::Rail, RoadTramType::Road);
+			if (up.Succeeded()) up = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, up_start, rt, up_dir);
+			log(fmt::format("{} {}: ramp up{}", up.Succeeded() || site.level == sites[0].level ? "OK  " : "FAIL", site.name, up.Succeeded() ? "" : fmt::format(" refused: {}", GetString(up.GetErrorMessage()))));
+			if (site.level != sites[0].level) ok &= up.Succeeded();
+			/* Dig out a small cavern with the dig tool: only rock is dug, and only once. */
+			{
+				const Money expected = GetExcavationCost(at(11, 9)) + GetExcavationCost(at(12, 9)) + GetExcavationCost(at(11, 10)) + GetExcavationCost(at(12, 10));
+				CommandCost dig = Command<Commands::DigUnderground>::Do(DoCommandFlag::Execute, at(12, 10), at(11, 9), false);
+				const bool dug = dig.Succeeded() && IsTileType(at(11, 9), TileType::Rock) && IsRockExcavated(at(11, 9)) && IsRockExcavated(at(12, 10));
+				log(fmt::format("{} {}: dig out a 2x2 cavern for {} (expected {})", dug && dig.GetCost() == expected ? "OK  " : "FAIL", site.name, dig.Succeeded() ? dig.GetCost() : -1, expected));
+				ok &= dug && dig.GetCost() == expected;
+				CommandCost again = Command<Commands::DigUnderground>::Do({}, at(12, 10), at(11, 9), false);
+				log(fmt::format("{} {}: digging it again finds nothing to dig", again.Failed() ? "OK  " : "FAIL", site.name));
+				ok &= again.Failed();
+				CommandCost keep = Command<Commands::DigUnderground>::Do(DoCommandFlag::Execute, at(1, 0), at(12, 0), false);
+				log(fmt::format("{} {}: digging over the main line leaves it alone", IsRailDepotTile(at(0, 0)) && IsTileType(at(5, 0), TileType::Station) && keep.Failed() ? "OK  " : "FAIL", site.name));
+				ok &= keep.Failed();
+			}
+			UpdateSignalsInBuffer();
+
+			/* A train between the station and the waypoint, and a bus to the bus stop. */
+			auto [tcost, train, t1, t2, t3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 0), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+			if (c("train", tcost)) {
+				const StationID station = GetStationIndex(at(4, 0));
+				const StationID waypoint = GetStationIndex(at(9, 0));
+				Order a; a.MakeGoToStation(station);
+				Order b; b.MakeGoToWaypoint(waypoint);
+				c("train order station", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, train, 0, a));
+				c("train order waypoint", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, train, 1, b));
+				c("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, train, false));
+				new_stress->vehicles.push_back({train, fmt::format("train on the {}", site.name), {station, waypoint}, {}});
+			}
+			auto [bcost, bus, b1, b2, b3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 7), FindRoadEngine(company, road), true, INVALID_CARGO, ClientID::Invalid);
+			if (c("bus", bcost)) {
+				const StationID stop = GetStationIndex(at(5, 7));
+				Order a; a.MakeGoToStation(stop);
+				a.SetStopLocation(OrderStopLocation::FarEnd); // Only trains choose where to stop.
+				c("bus order", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, bus, 0, a));
+				c("start bus", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, bus, false));
+				new_stress->vehicles.push_back({bus, fmt::format("bus on the {}", site.name), {stop}, {}});
+			}
+			UpdateSignalsInBuffer();
+			MakeTileScreenshot(at(6, 5), 800, 500, fmt::format("ug_stress_{}", sites.size() > 0 ? &site - &sites[0] : 0));
+			{
+				const TileIndex surface = TileOnLayer(at(5, 0), MAP_LAYER_SURFACE);
+				const bool seen = GetUndergroundXrayTracks(surface) != 0;
+				log(fmt::format("{} {}: from the surface the line below is seen ({} layers stored there)", seen ? "OK  " : "FAIL", site.name, Map::StoredLayersBelow(surface).size()));
+				ok &= seen;
+				MakeTileScreenshot(surface, 800, 500, fmt::format("ug_stress_xray_{}", &site - &sites[0]));
+			}
+		}
+		/* Digging costs more deeper down, and three times as much below water, where a level of rock must be left. */
+		{
+			if (sites.size() >= 3) {
+				const TileIndex surface = sites[0].origin;
+				const int z = GetTileZ(surface);
+				const Money shallow = GetExcavationCost(TileOnLayer(surface, GetLevelLayer(z - 1)));
+				const Money deep = GetExcavationCost(TileOnLayer(surface, GetLevelLayer(z - 9)));
+				log(fmt::format("{} digging 8 levels deeper costs more ({} at depth 1, {} at depth 9)", deep > shallow ? "OK  " : "FAIL", shallow, deep));
+				ok &= deep > shallow;
+			}
+			TileIndex sea = INVALID_TILE;
+			for (TileIndex t : Map::Iterate()) {
+				if (DistanceFromEdge(t) > 4 && IsTileType(t, TileType::Water) && IsSea(t) && GetTileZ(t) == 0) { sea = t; break; }
+			}
+			if (sea == INVALID_TILE) {
+				log("INFO no sea on this map for the water checks");
+			} else {
+				CommandCost right_below = Command<Commands::LandscapeClear>::Do({}, TileOnLayer(sea, GetLevelLayer(-1)));
+				log(fmt::format("{} digging right below the sea is refused: {}", right_below.Failed() ? "OK  " : "FAIL", right_below.Failed() ? GetString(right_below.GetErrorMessage()) : ""));
+				ok &= right_below.Failed();
+				const TileIndex below = TileOnLayer(sea, GetLevelLayer(-2));
+				CommandCost one_rock = Command<Commands::LandscapeClear>::Do({}, below);
+				log(fmt::format("{} digging below the sea with a level of rock left is allowed, for {}", one_rock.Succeeded() ? "OK  " : "FAIL", one_rock.Succeeded() ? one_rock.GetCost() : -1));
+				ok &= one_rock.Succeeded() && IsUnderWater(below);
+			}
+		}
+		cur_company.Restore();
+		if (sites.size() < 3) {
+			log(fmt::format("FAIL only {} of 3 sites found", sites.size()));
+			ok = false;
+		}
+
+		new_stress->file = std::move(file);
+		new_stress->ticks_left = ticks;
+		new_stress->ok = ok;
+		_stress = std::move(new_stress);
+		_stress_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchStressTest(); });
+		_stress->Log(fmt::format("INFO watching {} vehicles for {} ticks", _stress->vehicles.size(), ticks));
 		return true;
 	}
 
@@ -1492,6 +1778,12 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		}
 	} else if (v.action == "section") {
 		ShowUndergroundSectionWindow();
+	} else if (v.action == "dig") {
+		Window *w = FindWindowById(WindowClass::UndergroundLayers, 0);
+		if (w != nullptr) {
+			w->OnInvalidateData(0, true); // The level just changed: enable the button first.
+			w->OnClick({}, WID_UL_DIG, 1);
+		}
 	} else if (v.action == "ramp") {
 		const TileIndex tile = FindRampLocation(_last_built_railtype, 3);
 		if (tile == INVALID_TILE) return;

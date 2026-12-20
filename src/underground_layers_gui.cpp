@@ -1,4 +1,4 @@
-/*
+﻿/*
  * This file is part of OpenTTD.
  * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
  * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
@@ -14,6 +14,7 @@
 #include "tilehighlight_func.h"
 #include "command_func.h"
 #include "tunnelbridge_cmd.h"
+#include "landscape_cmd.h"
 #include "error.h"
 #include "rail_gui.h"
 #include "rail.h"
@@ -367,10 +368,12 @@ struct UndergroundLayersWindow : Window {
 			return GetEncodedString(STR_UL_CURSOR, level, built, rock_above);
 		}
 
-		const StringID kind = (stored && IsRockExcavated(tile)) ? STR_UL_CURSOR_EXCAVATED : STR_UL_CURSOR_ROCK;
+		const bool excavated = stored && IsRockExcavated(tile);
+		const StringID kind = excavated ? STR_UL_CURSOR_EXCAVATED : STR_UL_CURSOR_ROCK;
 		const CommandCost space = CheckUndergroundSpace(tile);
 		if (space.Failed()) return GetEncodedString(STR_UL_CURSOR_BLOCKED, level, kind, rock_above, space.GetErrorMessage());
-		return GetEncodedString(STR_UL_CURSOR, level, kind, rock_above);
+		if (excavated) return GetEncodedString(STR_UL_CURSOR, level, kind, rock_above);
+		return GetEncodedString(IsUnderWater(tile) ? STR_UL_CURSOR_DIG_WATER : STR_UL_CURSOR_DIG, level, kind, rock_above, GetExcavationCost(tile));
 	}
 
 	/** Show what is under the cursor while looking underground. */
@@ -530,6 +533,17 @@ struct UndergroundLayersWindow : Window {
 				HandlePlacePushButton(this, WID_UL_RAMP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
 				break;
 
+			case WID_UL_DIG:
+				HandlePlacePushButton(this, WID_UL_DIG, ANIMCURSOR_DEMOLISH, HT_RECT);
+				break;
+
+			case WID_UL_XRAY:
+				_underground_xray = !_underground_xray;
+				this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
+				this->SetWidgetDirty(WID_UL_XRAY);
+				MarkWholeScreenDirty();
+				break;
+
 			case WID_UL_RAMP_UP:
 				HandlePlacePushButton(this, WID_UL_RAMP_UP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
 				break;
@@ -619,6 +633,10 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		if (this->IsWidgetLowered(WID_UL_DIG)) {
+			VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_DEMOLISH_AREA);
+			return;
+		}
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			PostRamp(way, tile, DiagDirection::Invalid);
@@ -635,8 +653,20 @@ struct UndergroundLayersWindow : Window {
 		PostRamp(way, start, direction);
 	}
 
+	void OnPlaceDrag(ViewportPlaceMethod select_method, [[maybe_unused]] ViewportDragDropSelectionProcess select_proc, Point pt) override
+	{
+		VpSelectTilesWithMethod(pt.x, pt.y, select_method);
+	}
+
+	void OnPlaceMouseUp([[maybe_unused]] ViewportPlaceMethod select_method, ViewportDragDropSelectionProcess select_proc, Point pt, TileIndex start_tile, TileIndex end_tile) override
+	{
+		if (pt.x == -1 || select_proc != DDSP_DEMOLISH_AREA) return;
+		Command<Commands::DigUnderground>::Post(STR_ERROR_UNDERGROUND_CAN_T_DIG, end_tile, start_tile, IsCtrlPressed());
+	}
+
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		if (this->IsWidgetLowered(WID_UL_DIG)) return;
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
@@ -672,7 +702,9 @@ struct UndergroundLayersWindow : Window {
 		if (!gui_scope) return;
 		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
-		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP);
+		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
+		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
+		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_DIG)) ResetObjectToPlace();
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		this->SetWidgetDisabledState(WID_UL_RAMP_UP, _view_layer == MAP_LAYER_SURFACE);
 		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_RAMP_UP)) ResetObjectToPlace();
@@ -715,6 +747,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SECTION), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SECTION, STR_UL_SECTION_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_DIG), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DIG, STR_UL_DIG_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_XRAY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_XRAY, STR_UL_XRAY_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),

@@ -16,7 +16,7 @@
 #include "viewport_func.h"
 #include "slope_func.h"
 #include "economy_func.h"
-#include "command_type.h"
+#include "command_func.h"
 #include "tilehighlight_func.h"
 #include "rail.h"
 #include "rail_map.h"
@@ -25,6 +25,9 @@
 #include "tunnelbridge_map.h"
 #include "bridge.h"
 #include "bridge_map.h"
+#include "water_map.h"
+#include "landscape_cmd.h"
+#include "tilearea_type.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -33,6 +36,36 @@
 
 /** How many times the price of clearing surface rocks it costs to dig out one underground tile. */
 static const uint EXCAVATION_PRICE_FACTOR = 4;
+/** Every this many levels deeper below the surface, digging costs the base price once more. */
+static const int EXCAVATION_DEPTH_STEP = 4;
+/** How many times dearer it is to dig below water: it must be kept out. */
+static const uint UNDERWATER_PRICE_FACTOR = 3;
+
+/**
+ * Is there water on the surface above an underground tile?
+ * @param tile The underground tile.
+ * @return True below sea, rivers, canals and coasts.
+ */
+bool IsUnderWater(TileIndex tile)
+{
+	return IsTileType(TileOnLayer(tile, MAP_LAYER_SURFACE), TileType::Water);
+}
+
+/**
+ * Price to dig out one underground tile: dearer the deeper it is below the surface, and much dearer under water.
+ * @param tile The underground tile.
+ * @return The price.
+ */
+Money GetExcavationCost(TileIndex tile)
+{
+	const int depth = std::max(1, GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE)) - GetLayerLevel(GetTileLayer(tile)));
+	Money cost = _price[Price::ClearRocks] * EXCAVATION_PRICE_FACTOR;
+	cost += cost * (depth - 1) / EXCAVATION_DEPTH_STEP;
+	if (IsUnderWater(tile)) cost *= UNDERWATER_PRICE_FACTOR;
+	return cost;
+}
+
+bool _underground_xray = true; ///< Show from the surface, as blue lines, what is built below it.
 
 /**
  * Prepare the underground for a new map: nothing is stored until something is dug.
@@ -161,7 +194,7 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	}
 
 	if (excavated) {
-		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_TO_GREY);
+		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
 	} else {
 		DrawRockSurfaceFootprint(ti);
 	}
@@ -317,6 +350,8 @@ CommandCost CheckUndergroundSpace(TileIndex tile)
 
 	/* The surface must be above the whole tile: its lowest corner at least one level up. */
 	if (level >= GetTileZ(surface)) return CommandCost(STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE);
+	/* Below water, a level of rock must be left to keep the water out. */
+	if (IsTileType(surface, TileType::Water) && level >= GetTileZ(surface) - 1) return CommandCost(STR_ERROR_UNDERGROUND_WATER_ABOVE);
 
 	if (IsBelowRampEntrance(surface, layer)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
 	if (layer > MAP_LAYER_UNDERGROUND) {
@@ -337,13 +372,75 @@ static CommandCost ClearTile_Rock(TileIndex tile, DoCommandFlags flags)
 	if (space.Failed()) return space;
 
 	CommandCost cost(ExpensesType::Construction);
-	if (!IsRockExcavated(tile)) cost.AddCost(_price[Price::ClearRocks] * EXCAVATION_PRICE_FACTOR);
+	/* Untouched rock is not stored; do not store it just to look at it. */
+	if (!Map::IsStored(tile) || !IsRockExcavated(tile)) cost.AddCost(GetExcavationCost(tile));
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		MakeRock(tile, true);
 		MarkTileDirtyByTile(tile);
 	}
 	return cost;
+}
+
+/**
+ * Dig out the solid rock of an area on one underground level, leaving everything else alone.
+ * @param flags For this command.
+ * @param tile End tile of the area.
+ * @param start_tile Start tile of the area.
+ * @param diagonal Whether the area is a diagonal rectangle.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdDigUnderground(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal)
+{
+	if (!IsValidTile(tile) || !IsValidTile(start_tile) || !IsUndergroundTile(tile) || GetTileLayer(tile) != GetTileLayer(start_tile)) return CMD_ERROR;
+
+	CommandCost cost(ExpensesType::Construction);
+	CommandCost last_error(STR_ERROR_UNDERGROUND_NOTHING_TO_DIG);
+	bool had_success = false;
+	for (TileIndex t : CreateOrthoDiagonalArea(tile, start_tile, diagonal)) {
+		if (!IsTileType(t, TileType::Rock) || (Map::IsStored(t) && IsRockExcavated(t)) || IsBridgeAbove(t)) continue;
+		CommandCost ret = ClearTile_Rock(t, DoCommandFlags{flags}.Reset(DoCommandFlag::Execute));
+		if (ret.Failed()) {
+			last_error = std::move(ret);
+			continue;
+		}
+		if (flags.Test(DoCommandFlag::Execute)) ClearTile_Rock(t, flags);
+		cost.AddCost(ret.GetCost());
+		had_success = true;
+	}
+	return had_success ? cost : last_error;
+}
+
+/**
+ * From the surface, draw as blue lines what is built on the underground levels below a tile.
+ * @param ti The surface tile.
+ */
+uint8_t GetUndergroundXrayTracks(TileIndex tile)
+{
+	TrackBits tracks{};
+	for (uint16_t layer : Map::StoredLayersBelow(tile)) {
+		tracks.Set(GetGhostTracks(TileOnLayer(tile, layer)));
+	}
+	return tracks.base();
+}
+
+void DrawUndergroundXray(const TileInfo *ti)
+{
+	if (!_underground_xray) return;
+	const TrackBits tracks{GetUndergroundXrayTracks(ti->tile)};
+	if (tracks.None()) return;
+	/* A blue outline that follows the ground marks the tile, so it is not mistaken for a real rail. */
+	DrawGroundSprite(SPR_SELECT_TILE + SlopeToSpriteOffset(ti->tileh), PALETTE_SEL_TILE_BLUE);
+	if (ti->tileh != SLOPE_FLAT) return;
+	const auto &sprites = GetRailTypeInfo(RAILTYPE_RAIL)->base_sprites;
+	const std::pair<Track, SpriteID> pieces[] = {
+		{Track::X, sprites.single_x}, {Track::Y, sprites.single_y},
+		{Track::Upper, sprites.single_n}, {Track::Lower, sprites.single_s},
+		{Track::Left, sprites.single_w}, {Track::Right, sprites.single_e},
+	};
+	for (const auto &[track, sprite] : pieces) {
+		if (tracks.Test(track)) DrawGroundSpriteAt(sprite, PALETTE_SEL_TILE_BLUE, 0, 0, 0);
+	}
 }
 
 /** @copydoc GetTileDescProc */

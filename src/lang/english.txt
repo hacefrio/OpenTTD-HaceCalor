@@ -512,6 +512,12 @@ STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Depth ga
 STR_UL_GHOSTS                                                   :Neighbour levels
 STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Show the rails of the level above (raised) and the level below (sunk) in blue, to line up tunnels and see why something cannot be built
 STR_UL_SECTION                                                  :Side cut
+STR_UL_DIG                                                      :Dig out area
+STR_UL_DIG_TOOLTIP                                              :{BLACK}Drag to dig out the rock of an area on this level, leaving a cavern ready to build in. Only solid rock is dug: constructions are left alone. Digging costs more the deeper it is, and three times as much under water. Ctrl: diagonal area
+STR_UL_XRAY                                                     :Tunnels from above
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}On the surface, draw in blue what is built underground below each tile, at any depth
+STR_UL_CURSOR_DIG                                               :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}Dig out: {CURRENCY_LONG}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}Dig out: {CURRENCY_LONG}{}{LTBLUE}Under water: three times the price
 STR_UL_SECTION_TOOLTIP                                          :{BLACK}Open a profile view: the terrain and what is underground along a line through the centre of the view
 STR_US_CAPTION                                                  :{WHITE}Side cut of the underground
 STR_US_AXIS_X                                                   :Line: south-west - north-east
@@ -537,7 +543,7 @@ STR_UL_CURSOR_DEPOT                                             :depot
 STR_UL_CURSOR_STATION                                           :station
 STR_UL_CURSOR_RAMP                                              :ramp entrance
 STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail, road or tram line up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail, road or tram up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails. Smooth darker grey: dug-out cavern. Blue: what is built on the neighbouring levels.{}To go down to level {NUM}: build a rail, road or tram up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
@@ -5482,6 +5488,9 @@ STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :where the ramp 
 STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :cannot go deeper: this is the deepest level
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above: at this height it would be outside the earth
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :water above: leave at least one level of rock below water
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no solid rock left to dig out here
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}Can't dig here...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :first build a road up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :a ramp going up starts underground

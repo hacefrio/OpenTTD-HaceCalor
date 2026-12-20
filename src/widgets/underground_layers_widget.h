@@ -25,6 +25,8 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_RAMP_UP, ///< Build a ramp up.
 	WID_UL_RAIL, ///< Open the rail construction toolbar.
 	WID_UL_SECTION, ///< Open the side cut.
+	WID_UL_DIG, ///< Dig out the rock of an area.
+	WID_UL_XRAY, ///< Toggle showing the underground from the surface.
 	WID_UL_HELP, ///< Explanation for the shown level.
 	WID_UL_INDICATOR, ///< Text of the underground indicator, a separate small window.
 };

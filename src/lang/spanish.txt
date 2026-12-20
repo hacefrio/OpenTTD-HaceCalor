@@ -513,6 +513,12 @@ STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Medidor 
 STR_UL_GHOSTS                                                   :Niveles vecinos
 STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Mostrar en azul las vías del nivel de arriba (levantadas) y del nivel de abajo (hundidas), para alinear túneles y ver por qué no se puede construir
 STR_UL_SECTION                                                  :Corte lateral
+STR_UL_DIG                                                      :Excavar zona
+STR_UL_DIG_TOOLTIP                                              :{BLACK}Arrastra para excavar la roca de una zona de este nivel y dejar una caverna lista para construir. Solo excava roca sólida: no toca lo construido. Excavar cuesta más cuanto más profundo, y el triple bajo el agua. Ctrl: zona en diagonal
+STR_UL_XRAY                                                     :Túneles desde arriba
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}En la superficie, dibujar en azul lo construido bajo tierra debajo de cada casilla, a cualquier profundidad
+STR_UL_CURSOR_DIG                                               :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{LTBLUE}Bajo el agua: cuesta el triple
 STR_UL_SECTION_TOOLTIP                                          :{BLACK}Abre una vista de perfil: el terreno y lo que hay bajo tierra a lo largo de una línea por el centro de la vista
 STR_US_CAPTION                                                  :{WHITE}Corte lateral del subsuelo
 STR_US_AXIS_X                                                   :Línea: suroeste - noreste
@@ -538,7 +544,7 @@ STR_UL_CURSOR_DEPOT                                             :depósito
 STR_UL_CURSOR_STATION                                           :estación
 STR_UL_CURSOR_RAMP                                              :boca de rampa
 STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía, calle o línea de tranvía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM} o subir: haz una vía, calle o tranvía hasta donde quieres la rampa, pulsa "Rampa: bajar" o "Rampa: subir" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías. Gris liso más oscuro: caverna excavada. Azul: lo construido en los niveles vecinos.{}Para bajar al nivel {NUM} o subir: haz una vía, calle o tranvía hasta donde quieres la rampa, pulsa "Rampa: bajar" o "Rampa: subir" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sale en el nivel {NUM} bajo tierra, debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
@@ -5483,6 +5489,9 @@ STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :donde sale la r
 STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :no se puede bajar más: este es el nivel más profundo
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra encima: a esta altura estaría fuera del terreno
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no queda roca sin excavar en esta zona
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}No se puede excavar aquí...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra
