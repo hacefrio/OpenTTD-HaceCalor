@@ -380,6 +380,14 @@ static void WatchUndergroundTest()
 		bool passengers_ok = test.max_waiting_b > 0 && (test.max_on_board > 0 || test.stopped_mid_ramp);
 		test.Log(fmt::format("{} passengers from the houses above board at the underground station", passengers_ok ? "OK  " : "FAIL"));
 		pass = pass && passengers_ok;
+		const Station *st_b = Station::GetIfValid(test.station_b);
+		if (st_b != nullptr && st_b->town != nullptr && !test.stopped_mid_ramp) {
+			const std::vector<StationID> near = GetStationsNearTown(st_b->town);
+			const bool counted = std::ranges::find(near, st_b->index) != near.end();
+			const bool served = st_b->time_since_load <= 20 || st_b->time_since_unload <= 20;
+			test.Log(fmt::format("{} the town counts the underground station as served (rating {} for the company)", counted && served ? "OK  " : "FAIL", st_b->town->ratings[test.company]));
+			pass = pass && counted && served;
+		}
 	}
 	{
 		/* The periodic tile update must also visit the underground, and keep the ground there bare. */
@@ -568,7 +576,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		check("build surface rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, s1, rt, track, false));
 		check("build surface station", Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, TileArea(s2, s4).tile, rt, axis, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false));
 
-		/* Underground side. */
+		/* Underground side; building it must not change the rating of the town above. */
+		Town *rating_town = best_houses > 0 ? CalcClosestTownFromTile(exit) : nullptr;
+		const int rating_before = rating_town != nullptr ? rating_town->ratings[company] : 0;
 		TileIndex u1 = TileAddByDiagDir(exit, dir);
 		TileIndex u2 = TileAddByDiagDir(u1, dir);
 		TileIndex u4 = TileAddByDiagDir(TileAddByDiagDir(u2, dir), dir);
@@ -594,6 +604,14 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			check("build underground crossing", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, junction_tile, rt, Track::Y, false));
 		} else {
 			log("INFO no room next to the line for the curve tests");
+		}
+
+		if (rating_town != nullptr) {
+			const int rating_after = rating_town->ratings[company];
+			log(fmt::format("{} building under the town left its rating alone ({} before, {} after)", rating_after == rating_before ? "OK  " : "FAIL", rating_before, rating_after));
+			const std::vector<StationID> near = GetStationsNearTown(rating_town);
+			const bool counted = std::ranges::find(near, GetStationIndex(u2)) != near.end();
+			log(fmt::format("{} the town counts the underground station for its rating and growth ({} stations near it)", counted ? "OK  " : "FAIL", near.size()));
 		}
 
 		/* A train running between both stations, with passenger wagons when there are houses above. */

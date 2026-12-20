@@ -3809,11 +3809,28 @@ static void ForAllStationsNearTown(Town *t, Func func)
 	/* The efficiency of this search might be improved for large towns and many stations on the map,
 	 * by using an integer square root approximation giving a value not less than the true square root. */
 	uint search_radius = t->cache.squared_town_zone_radius[to_underlying(HouseZone::TownEdge)] / 2;
-	ForAllStationsRadius(t->xy, search_radius, [&](const Station * st) {
-		if (DistanceSquare(st->xy, t->xy) <= t->cache.squared_town_zone_radius[to_underlying(HouseZone::TownEdge)]) {
-			func(st);
-		}
-	});
+	/* Stations underground, below the town, serve it as well: search every layer that has anything built. */
+	for (uint layer = MAP_LAYER_SURFACE; layer < Map::LayerCount(); layer++) {
+		if (!Map::LayerHasPages(layer)) continue;
+		const TileIndex centre = TileOnLayer(t->xy, layer);
+		ForAllStationsRadius(centre, search_radius, [&](const Station * st) {
+			if (DistanceSquare(st->xy, centre) <= t->cache.squared_town_zone_radius[to_underlying(HouseZone::TownEdge)]) {
+				func(st);
+			}
+		});
+	}
+}
+
+/**
+ * Get the stations, on any layer, that count for a town's rating and growth.
+ * @param t The town.
+ * @return The stations near the town.
+ */
+std::vector<StationID> GetStationsNearTown(Town *t)
+{
+	std::vector<StationID> stations;
+	ForAllStationsNearTown(t, [&](const Station *st) { stations.push_back(st->index); });
+	return stations;
 }
 
 /**

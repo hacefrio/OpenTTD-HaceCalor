@@ -17,6 +17,7 @@
 #include "subsidy_type.h"
 #include "newgrf_storage.h"
 #include "cargo_type.h"
+#include "station_type.h"
 
 template <typename T>
 struct BuildingCounts {
@@ -290,6 +291,7 @@ CommandCost CheckforTownRating(DoCommandFlags flags, Town *t, TownRatingCheckTyp
 TileIndexDiff GetHouseNorthPart(HouseID &house);
 
 Town *CalcClosestTownFromTile(TileIndex tile, uint threshold = UINT_MAX);
+std::vector<StationID> GetStationsNearTown(Town *t);
 
 void ResetHouses();
 

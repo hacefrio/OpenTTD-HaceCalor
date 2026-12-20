@@ -493,6 +493,7 @@ public:
 	static std::span<const uint16_t> StoredLayersBelow(TileIndex tile);
 	static void CompactUnderground();
 	static size_t CountUndergroundPages();
+	static bool LayerHasPages(uint layer);
 
 	/**
 	 * Get the index of the first tile of the given layer.

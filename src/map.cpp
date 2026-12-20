@@ -189,6 +189,18 @@ static inline uint PageOfOffset(uint offset)
  * Count the underground pages that are stored.
  * @return The number of pages.
  */
+/**
+ * Does an underground layer have any stored tiles at all?
+ * @param layer The layer.
+ * @return true when something on the layer was ever dug out.
+ */
+/* static */ bool Map::LayerHasPages(uint layer)
+{
+	if (layer == MAP_LAYER_SURFACE) return true;
+	if (layer >= Map::layer_count) return false;
+	return Tile::underground_pages[layer] != nullptr;
+}
+
 /* static */ size_t Map::CountUndergroundPages()
 {
 	size_t count = 0;
