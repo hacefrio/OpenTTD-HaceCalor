@@ -40,14 +40,17 @@ static const uint MIN_MAP_SIZE      = 1U << MIN_MAP_SIZE_BITS; ///< Minimal map 
 static const uint MAX_MAP_SIZE      = 1U << MAX_MAP_SIZE_BITS; ///< Maximal map size = 4096
 
 /**
- * Number of map layers. Layer 0 is the surface, layers 1 and deeper are underground.
+ * Map layers. Layer 0 is the surface; every layer from 1 on is one underground height level,
+ * layer 1 the highest and each next layer one level deeper (see Map::LayerCount()).
  * Layers are stored stacked along the Y axis: layer L occupies the rows
  * [L * Map::SizeY(), (L + 1) * Map::SizeY()).
  */
-static const uint MAP_LAYER_COUNT   = 4;
 static const uint MAP_LAYER_SURFACE = 0; ///< Layer index of the surface.
-static const uint MAP_LAYER_UNDERGROUND = 1; ///< Layer index of the first (highest) underground layer.
-static const uint MAP_LAYER_DEEPEST = MAP_LAYER_COUNT - 1; ///< Layer index of the deepest underground layer.
+static const uint MAP_LAYER_UNDERGROUND = 1; ///< Layer index of the first (highest) underground level.
+
+static const int UNDERGROUND_DEPTH = 16; ///< How many height levels below sea level can be dug.
+static const uint UNDERGROUND_PAGE_BITS = 4; ///< Underground tiles are stored in pages of 2^bits x 2^bits tiles.
+static const uint UNDERGROUND_PAGE_SIZE = 1U << UNDERGROUND_PAGE_BITS; ///< Width and height of an underground page in tiles.
 
 /** Argument for CmdLevelLand describing what to do. */
 enum class LevelMode : uint8_t {

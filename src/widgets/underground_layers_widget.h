@@ -5,17 +5,22 @@
  * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/** @file underground_layers_widget.h Types related to the underground layers window. */
+/** @file underground_layers_widget.h Types related to the underground levels widgets. */
 
 #ifndef WIDGETS_UNDERGROUND_LAYERS_WIDGET_H
 #define WIDGETS_UNDERGROUND_LAYERS_WIDGET_H
 
 /** Widgets of the #UndergroundLayersWindow class. */
 enum UndergroundLayersWidgets : WidgetID {
-	WID_UL_RAMP, ///< Button to build a ramp down to the next layer.
-	WID_UL_RAIL, ///< Button to open the rail construction toolbar.
-	WID_UL_HELP, ///< Explanation of how to build a ramp on the current layer.
-	WID_UL_LAYER_BEGIN, ///< First of the buttons to show a layer, one per layer.
+	WID_UL_LEVEL, ///< Which level is shown.
+	WID_UL_UP, ///< Go one level up.
+	WID_UL_DOWN, ///< Go one level down.
+	WID_UL_UP5, ///< Go five levels up.
+	WID_UL_DOWN5, ///< Go five levels down.
+	WID_UL_SURFACE, ///< Show the surface.
+	WID_UL_RAMP, ///< Build an entrance or a ramp down.
+	WID_UL_RAIL, ///< Open the rail construction toolbar.
+	WID_UL_HELP, ///< Explanation for the shown level.
 };
 
 #endif /* WIDGETS_UNDERGROUND_LAYERS_WIDGET_H */

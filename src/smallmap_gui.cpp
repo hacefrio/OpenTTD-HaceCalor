@@ -1348,7 +1348,8 @@ protected:
 		TileType et = TileType::Void;         // Effective tile type at that position.
 
 		for (TileIndex ti : ta) {
-			TileType ttype = GetTileType(ti);
+			/* Underground tiles that were never dug are not stored: solid rock. */
+			TileType ttype = Map::IsStored(ti) ? GetTileType(ti) : TileType::Rock;
 
 			switch (ttype) {
 				case TileType::TunnelBridge: {
@@ -1393,7 +1394,12 @@ protected:
 
 		if (tile != INVALID_TILE && IsUndergroundTile(tile)) {
 			/* Underground: rock in greys, constructions on top of it. */
-			if (et == TileType::Rock) return (IsRockExcavated(tile) ? MKCOLOUR_XXXX(PC_GREY) : MKCOLOUR_XXXX(PC_DARK_GREY));
+			if (et == TileType::Rock) {
+				/* At a height where the surface is lower there is no earth: open air, light. */
+				if (GetLayerLevel(GetTileLayer(tile)) >= GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE))) return MKCOLOUR_XXXX(PC_GREY);
+				const bool excavated = Map::IsStored(tile) && IsRockExcavated(tile);
+				return excavated ? MKCOLOUR_XXXX(PC_WHITE) : MKCOLOUR_XXXX(PC_DARK_GREY);
+			}
 			if (et == TileType::Void) return MKCOLOUR_XXXX(PC_BLACK);
 			if (this->map_type == SmallMapType::Owners) return GetSmallMapOwnerPixels(tile, et, IncludeHeightmap::Never);
 			return ApplyMask(MKCOLOUR_XXXX(PC_DARK_GREY), _smallmap_contours_andor[et]);
@@ -1548,7 +1554,7 @@ public:
 	{
 		switch (widget) {
 			case WID_SM_CAPTION:
-				if (_view_layer != MAP_LAYER_SURFACE) return GetString(STR_SMALLMAP_CAPTION_UNDERGROUND, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type), _view_layer);
+				if (_view_layer != MAP_LAYER_SURFACE) return GetString(STR_SMALLMAP_CAPTION_UNDERGROUND, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type), GetLayerLevel(_view_layer));
 				return GetString(STR_SMALLMAP_CAPTION, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type));
 
 			default:

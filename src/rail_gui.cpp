@@ -323,7 +323,7 @@ void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &l
 	if (tile == last_tile) return;
 	last_tile = tile;
 	if (cost.Succeeded()) {
-		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW, GetTileLayer(exit), cost.GetCost()), TooltipCloseCondition::ExitViewport);
+		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW, GetLayerLevel(GetTileLayer(exit)), cost.GetCost()), TooltipCloseCondition::ExitViewport);
 	} else {
 		StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
 		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);

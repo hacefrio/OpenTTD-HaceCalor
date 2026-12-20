@@ -699,9 +699,21 @@ void ForAllStationsAroundTiles(const TileArea &ta, Func func)
 	}
 	/* Underground stations below the area serve it as well. */
 	if (!IsUndergroundTile(ta_ext.tile)) {
-		for (uint layer = MAP_LAYER_UNDERGROUND; layer < MAP_LAYER_COUNT; layer++) {
+		/* Only layers with something stored there can have stations; the area may span several pages. */
+		FlatSet<uint> layers;
+		for (uint y = 0; y < ta_ext.h; y += UNDERGROUND_PAGE_SIZE) {
+			for (uint x = 0; x < ta_ext.w; x += UNDERGROUND_PAGE_SIZE) {
+				for (uint layer : Map::StoredLayersBelow(TileAddXY(ta_ext.tile, x, y))) layers.insert(layer);
+			}
+			for (uint layer : Map::StoredLayersBelow(TileAddXY(ta_ext.tile, ta_ext.w - 1, y))) layers.insert(layer);
+		}
+		for (uint x = 0; x < ta_ext.w; x += UNDERGROUND_PAGE_SIZE) {
+			for (uint layer : Map::StoredLayersBelow(TileAddXY(ta_ext.tile, x, ta_ext.h - 1))) layers.insert(layer);
+		}
+		for (uint layer : Map::StoredLayersBelow(TileAddXY(ta_ext.tile, ta_ext.w - 1, ta_ext.h - 1))) layers.insert(layer);
+		for (uint layer : layers) {
 			for (TileIndex tile : TileArea(TileOnLayer(ta_ext.tile, layer), ta_ext.w, ta_ext.h)) {
-				if (!IsTileType(tile, TileType::Station)) continue;
+				if (!Map::IsStored(tile) || !IsTileType(tile, TileType::Station)) continue;
 				seen_stations.insert(GetStationIndex(tile));
 			}
 		}

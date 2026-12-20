@@ -278,7 +278,7 @@ struct MainWindow : Window
 		if (_game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE) {
 			/* Show clearly that the view is underground, just above the status bar where no toolbar covers it. */
 			const int pad = ScaleGUITrad(4);
-			const std::string text = GetString(STR_UNDERGROUND_VIEW_INDICATOR, _view_layer, MAP_LAYER_DEEPEST);
+			const std::string text = GetString(STR_UNDERGROUND_VIEW_INDICATOR, GetLayerLevel(_view_layer));
 			const Dimension d = GetStringBoundingBox(text);
 			const int top = GetMainViewBottom() - static_cast<int>(d.height) - 3 * pad;
 			const int left = (this->width - static_cast<int>(d.width)) / 2 - pad;
@@ -434,12 +434,12 @@ struct MainWindow : Window
 				if (!HideActiveErrorMessage()) return EventState::NotHandled;
 				break;
 
-			case GHK_TOGGLE_UNDERGROUND: // go one layer down, from the deepest back to the surface
-				SetViewLayer(_view_layer == MAP_LAYER_DEEPEST ? MAP_LAYER_SURFACE : _view_layer + 1);
+			case GHK_TOGGLE_UNDERGROUND: // go one height level down
+				ViewLevelDown(1);
 				break;
 
-			case GHK_LAYER_UP: // go one layer up
-				if (_view_layer != MAP_LAYER_SURFACE) SetViewLayer(_view_layer - 1);
+			case GHK_LAYER_UP: // go one height level up
+				ViewLevelUp(1);
 				break;
 
 			default: return EventState::NotHandled;

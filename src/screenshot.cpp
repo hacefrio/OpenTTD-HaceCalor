@@ -24,6 +24,8 @@
 #include "window_gui.h"
 #include "window_func.h"
 #include "tile_map.h"
+#include "rock_map.h"
+#include "palette_func.h"
 #include "landscape.h"
 #include "video/video_driver.hpp"
 #include "smallmap_gui.h"
@@ -545,7 +547,15 @@ static void MinimapScreenCallback(void *buf, uint y, uint pitch, uint n)
 		uint col = (Map::SizeX() - 1) - (i % pitch);
 
 		TileIndex tile = TileOnLayer(TileXY(col, row), _view_layer);
-		uint8_t val = GetSmallMapOwnerPixels(tile, GetTileType(tile), IncludeHeightmap::Never) & 0xFF;
+		uint8_t val;
+		if (IsUndergroundTile(tile) && (!Map::IsStored(tile) || IsTileType(tile, TileType::Rock))) {
+			/* Rock in greys, light where there is no earth at this height (as in the smallmap). */
+			const bool air = GetLayerLevel(GetTileLayer(tile)) >= GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE));
+			const bool excavated = Map::IsStored(tile) && IsRockExcavated(tile);
+			val = (air ? PC_GREY : excavated ? PC_WHITE : PC_DARK_GREY).p;
+		} else {
+			val = GetSmallMapOwnerPixels(tile, GetTileType(tile), IncludeHeightmap::Never) & 0xFF;
+		}
 
 		uint32_t colour_buf = 0;
 		colour_buf  = (_cur_palette.palette[val].b << 0);

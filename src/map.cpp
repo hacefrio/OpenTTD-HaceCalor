@@ -27,6 +27,178 @@
 
 /* static */ std::unique_ptr<Tile::TileBase[]> Tile::base_tiles; ///< Base tiles of the map
 /* static */ std::unique_ptr<Tile::TileExtended[]> Tile::extended_tiles; ///< Extended tiles of the map
+/* static */ uint Tile::surface_size; ///< Number of surface tiles.
+/* static */ std::vector<std::unique_ptr<std::unique_ptr<Tile::UndergroundPage>[]>> Tile::underground_pages; ///< Underground pages per layer.
+/* static */ std::vector<std::vector<uint16_t>> Tile::stored_layers; ///< Layers with a page, per page position.
+
+/* static */ uint Map::layer_count; ///< Number of layers, surface included.
+/* static */ int Map::top_level; ///< Height level of underground layer 1.
+
+void InitializeUndergroundTile(TileIndex tile);
+
+/**
+ * Get the number of underground pages in one layer.
+ * @return Pages per layer.
+ */
+static inline uint PagesPerLayer()
+{
+	return Map::Size() >> (2 * UNDERGROUND_PAGE_BITS);
+}
+
+/**
+ * Get the page number of an underground tile within its layer.
+ * @param offset The tile's index within its layer.
+ * @return The page number.
+ */
+static inline uint PageOfOffset(uint offset)
+{
+	const uint x = offset & Map::MaxX();
+	const uint y = offset >> Map::LogX();
+	return ((y >> UNDERGROUND_PAGE_BITS) << (Map::LogX() - UNDERGROUND_PAGE_BITS)) | (x >> UNDERGROUND_PAGE_BITS);
+}
+
+/**
+ * Get the position of an underground tile within its page.
+ * @param index The tile index.
+ * @return The offset in the page.
+ */
+/* static */ uint Tile::GetUndergroundPageOffset(uint index)
+{
+	const uint x = index & Map::MaxX();
+	const uint y = index >> Map::LogX();
+	return ((y & (UNDERGROUND_PAGE_SIZE - 1)) << UNDERGROUND_PAGE_BITS) | (x & (UNDERGROUND_PAGE_SIZE - 1));
+}
+
+/**
+ * Get the page holding an underground tile, creating it (as solid rock) when it does not exist yet.
+ * @param index The tile index; must be an underground tile.
+ * @return The page.
+ */
+/* static */ Tile::UndergroundPage &Tile::GetUndergroundPage(uint index)
+{
+	assert(index >= Tile::surface_size && index < Map::TotalSize());
+	const uint layer = index >> (Map::LogX() + Map::LogY());
+	auto &pages = Tile::underground_pages[layer];
+	if (pages == nullptr) pages = std::make_unique<std::unique_ptr<UndergroundPage>[]>(PagesPerLayer());
+
+	const uint page_number = PageOfOffset(index & (Map::Size() - 1));
+	auto &page = pages[page_number];
+	if (page == nullptr) [[unlikely]] {
+		page = std::make_unique<UndergroundPage>();
+		auto &layers = Tile::stored_layers[page_number];
+		layers.insert(std::ranges::upper_bound(layers, static_cast<uint16_t>(layer)), static_cast<uint16_t>(layer));
+		/* Fill the new page; tiles of it already resolve to this page. */
+		const uint offset = index & (Map::Size() - 1);
+		const uint x0 = (offset & Map::MaxX()) & ~(UNDERGROUND_PAGE_SIZE - 1);
+		const uint y0 = ((offset >> Map::LogX()) & ~(UNDERGROUND_PAGE_SIZE - 1)) + layer * Map::SizeY();
+		for (uint y = 0; y < UNDERGROUND_PAGE_SIZE; y++) {
+			for (uint x = 0; x < UNDERGROUND_PAGE_SIZE; x++) {
+				InitializeUndergroundTile(TileXY(x0 + x, y0 + y));
+			}
+		}
+	}
+	return *page;
+}
+
+/**
+ * Check whether a tile is stored: surface tiles always are, underground tiles only
+ * once something was dug near them. Tiles that are not stored are untouched solid rock.
+ * Use this to look at underground tiles without creating their pages.
+ * @param tile The tile.
+ * @return True when the tile is stored.
+ */
+/* static */ bool Map::IsStored(TileIndex tile)
+{
+	const uint index = tile.base();
+	if (index < Map::size) return true;
+	if (index >= Map::TotalSize()) return false;
+	const auto &pages = Tile::underground_pages[index >> (Map::log_x + Map::log_y)];
+	return pages != nullptr && pages[PageOfOffset(index & Map::tile_mask)] != nullptr;
+}
+
+/**
+ * Get the underground layers that have tiles stored below a surface tile (or near it:
+ * a whole page is stored at a time). Other layers are untouched solid rock there.
+ * @param tile A tile on any layer; only its position counts.
+ * @return The layers, highest first.
+ */
+/* static */ std::span<const uint16_t> Map::StoredLayersBelow(TileIndex tile)
+{
+	return Tile::stored_layers[PageOfOffset(tile.base() & Map::tile_mask)];
+}
+
+/**
+ * Get the first stored tile at or after an index.
+ * @param index The index to start at; must be underground.
+ * @return The first stored tile index, or TotalSize() when there is none.
+ */
+/* static */ uint Map::SkipUnallocated(uint index)
+{
+	const uint total = Map::TotalSize();
+	while (index < total) {
+		const uint layer = index >> (Map::log_x + Map::log_y);
+		const auto &pages = Tile::underground_pages[layer];
+		if (pages == nullptr) {
+			index = (layer + 1) * Map::size;
+			continue;
+		}
+		if (pages[PageOfOffset(index & Map::tile_mask)] != nullptr) return index;
+		/* Go to the start of the next page on this row. */
+		index = (index | (UNDERGROUND_PAGE_SIZE - 1)) + 1;
+	}
+	return total;
+}
+
+/**
+ * Free the underground pages that are untouched solid rock, for example after loading
+ * a game stored in a format that kept every underground tile.
+ */
+/* static */ void Map::CompactUnderground()
+{
+	for (uint layer = MAP_LAYER_UNDERGROUND; layer < Map::layer_count; layer++) {
+		auto &pages = Tile::underground_pages[layer];
+		if (pages == nullptr) continue;
+		bool any = false;
+		for (uint p = 0; p < PagesPerLayer(); p++) {
+			if (pages[p] == nullptr) continue;
+			/* Compare with a fresh page at the same place. */
+			auto stored = std::move(pages[p]);
+			const uint px = (p << UNDERGROUND_PAGE_BITS) & Map::MaxX();
+			const uint py = (p >> (Map::log_x - UNDERGROUND_PAGE_BITS)) << UNDERGROUND_PAGE_BITS;
+			Tile::GetUndergroundPage(TileXY(px, py + layer * Map::size_y).base());
+			auto bytes_equal = [](const auto &a, const auto &b) {
+				const auto *pa = reinterpret_cast<const uint8_t *>(&a);
+				const auto *pb = reinterpret_cast<const uint8_t *>(&b);
+				return std::equal(pa, pa + sizeof(a), pb);
+			};
+			const bool same = bytes_equal(stored->base, pages[p]->base) && bytes_equal(stored->extended, pages[p]->extended);
+			if (same) {
+				pages[p] = nullptr;
+				auto &layers = Tile::stored_layers[p];
+				layers.erase(std::ranges::find(layers, static_cast<uint16_t>(layer)));
+			} else {
+				pages[p] = std::move(stored);
+				any = true;
+			}
+		}
+		if (!any) pages = nullptr;
+	}
+}
+
+/**
+ * Count the underground pages that are stored.
+ * @return The number of pages.
+ */
+/* static */ size_t Map::CountUndergroundPages()
+{
+	size_t count = 0;
+	for (uint layer = MAP_LAYER_UNDERGROUND; layer < Map::layer_count; layer++) {
+		const auto &pages = Tile::underground_pages[layer];
+		if (pages == nullptr) continue;
+		for (uint p = 0; p < PagesPerLayer(); p++) count += pages[p] != nullptr ? 1 : 0;
+	}
+	return count;
+}
 
 
 /**
@@ -54,8 +226,21 @@
 	Map::size = size_x * size_y;
 	Map::tile_mask = Map::size - 1;
 
-	Tile::base_tiles = std::make_unique<Tile::TileBase[]>(Map::TotalSize());
-	Tile::extended_tiles = std::make_unique<Tile::TileExtended[]>(Map::TotalSize());
+	/* One underground layer per height level, from the highest possible terrain down to
+	 * below sea level. Keep all tile indices below 2^31, which limits the levels on huge maps. */
+	const uint max_layers = static_cast<uint>((1ULL << 31) / Map::size);
+	const int wanted_top = static_cast<int>(MAX_TILE_HEIGHT) - 1;
+	const uint levels = std::min<uint>(wanted_top + UNDERGROUND_DEPTH + 1, max_layers - 1);
+	Map::layer_count = levels + 1;
+	Map::top_level = static_cast<int>(levels) - UNDERGROUND_DEPTH - 1;
+
+	Tile::surface_size = Map::size;
+	Tile::base_tiles = std::make_unique<Tile::TileBase[]>(Map::size);
+	Tile::extended_tiles = std::make_unique<Tile::TileExtended[]>(Map::size);
+	Tile::underground_pages.clear();
+	Tile::underground_pages.resize(Map::layer_count);
+	Tile::stored_layers.clear();
+	Tile::stored_layers.resize(PagesPerLayer());
 
 	AllocateWaterRegions();
 	InitializeUndergroundLayer();
@@ -98,7 +283,7 @@ TileIndex TileAdd(TileIndex tile, TileIndexDiff offset)
 	uint32_t y = TileY(tile) + dy;
 
 	assert(x < Map::SizeX());
-	assert(y < Map::SizeY() * MAP_LAYER_COUNT);
+	assert(y < Map::SizeY() * Map::LayerCount());
 	assert(TileXY(x, y) == tile + offset);
 
 	return TileXY(x, y);

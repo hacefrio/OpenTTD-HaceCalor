@@ -21,6 +21,7 @@
 #include "company_func.h"
 #include "map_func.h"
 #include "zoom_func.h"
+#include "tile_map.h"
 
 #include "widgets/underground_layers_widget.h"
 
@@ -31,7 +32,7 @@
 
 void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile);
 
-/** Window with one button per map layer, a ramp button and an explanation. */
+/** Window to choose the shown height level and build entrances and ramps. */
 struct UndergroundLayersWindow : Window {
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
 
@@ -50,48 +51,72 @@ struct UndergroundLayersWindow : Window {
 	static StringID HelpString(uint layer)
 	{
 		if (layer == MAP_LAYER_SURFACE) return STR_UL_HELP_SURFACE;
-		if (layer >= MAP_LAYER_DEEPEST) return STR_UL_HELP_DEEPEST;
+		if (layer >= Map::DeepestLayer()) return STR_UL_HELP_DEEPEST;
 		return STR_UL_HELP_UNDERGROUND;
+	}
+
+	static std::string HelpText(uint layer)
+	{
+		const int level = layer == MAP_LAYER_SURFACE ? 0 : GetLayerLevel(layer);
+		return GetString(HelpString(layer), level, level - 1);
 	}
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
-		if (widget >= WID_UL_LAYER_BEGIN) {
-			uint layer = widget - WID_UL_LAYER_BEGIN;
-			if (layer == MAP_LAYER_SURFACE) return GetString(STR_UL_SURFACE);
-			return GetString(STR_UL_LAYER, layer);
+		switch (widget) {
+			case WID_UL_LEVEL:
+				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_LEVEL_SURFACE);
+				return GetString(STR_UL_LEVEL, GetLayerLevel(_view_layer), GetTileZ(GetMainViewCentreTile()));
+			case WID_UL_RAMP:
+				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_RAMP_SURFACE);
+				return GetString(STR_UL_RAMP, GetLayerLevel(_view_layer) - 1);
+			default:
+				return this->Window::GetWidgetString(widget, stringid);
 		}
-		if (widget == WID_UL_RAMP) return GetString(STR_UL_RAMP, _view_layer + 1);
-		return this->Window::GetWidgetString(widget, stringid);
 	}
 
 	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
 	{
-		if (widget != WID_UL_HELP) return;
-		const int width = ScaleGUITrad(230);
-		size.width = std::max<uint>(size.width, width);
-		int height = 0;
-		for (uint layer = 0; layer < MAP_LAYER_COUNT; layer++) {
-			height = std::max(height, GetStringHeight(GetString(HelpString(layer), layer, layer + 1), width - WidgetDimensions::scaled.framerect.Horizontal()));
+		const int width = ScaleGUITrad(250);
+		switch (widget) {
+			case WID_UL_HELP: {
+				size.width = std::max<uint>(size.width, width);
+				int height = 0;
+				for (uint layer : {MAP_LAYER_SURFACE, MAP_LAYER_UNDERGROUND, Map::DeepestLayer()}) {
+					height = std::max(height, GetStringHeight(HelpText(layer), width - WidgetDimensions::scaled.framerect.Horizontal()));
+				}
+				size.height = std::max<uint>(size.height, height + WidgetDimensions::scaled.framerect.Vertical());
+				break;
+			}
+			case WID_UL_LEVEL:
+				size.width = std::max<uint>(size.width, width);
+				size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) * 2 + WidgetDimensions::scaled.framerect.Vertical());
+				break;
 		}
-		size.height = std::max<uint>(size.height, height + WidgetDimensions::scaled.framerect.Vertical());
 	}
 
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
-		if (widget != WID_UL_HELP) return;
-		DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.framerect), GetString(HelpString(_view_layer), _view_layer, _view_layer + 1), TextColour::Black);
+		switch (widget) {
+			case WID_UL_HELP:
+				DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.framerect), HelpText(_view_layer), TextColour::Black);
+				break;
+			case WID_UL_LEVEL:
+				DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.framerect), this->GetWidgetString(WID_UL_LEVEL, STR_NULL), TextColour::Black, {AlignmentH::Centre, AlignmentV::Middle});
+				break;
+		}
 	}
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
-		if (widget >= WID_UL_LAYER_BEGIN) {
-			SetViewLayer(widget - WID_UL_LAYER_BEGIN);
-			return;
-		}
 		switch (widget) {
+			case WID_UL_UP: ViewLevelUp(1); break;
+			case WID_UL_DOWN: ViewLevelDown(1); break;
+			case WID_UL_UP5: ViewLevelUp(5); break;
+			case WID_UL_DOWN5: ViewLevelDown(5); break;
+			case WID_UL_SURFACE: SetViewLayer(MAP_LAYER_SURFACE); break;
+
 			case WID_UL_RAMP:
-				if (_view_layer >= MAP_LAYER_DEEPEST) return;
 				HandlePlacePushButton(this, WID_UL_RAMP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
 				break;
 
@@ -120,26 +145,13 @@ struct UndergroundLayersWindow : Window {
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
 		if (!gui_scope) return;
-		for (uint layer = 0; layer < MAP_LAYER_COUNT; layer++) {
-			this->SetWidgetLoweredState(WID_UL_LAYER_BEGIN + layer, layer == _view_layer);
-		}
-		this->SetWidgetDisabledState(WID_UL_RAMP, _view_layer >= MAP_LAYER_DEEPEST);
-		if (_view_layer >= MAP_LAYER_DEEPEST && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
+		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
+		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_UP5);
+		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_DOWN5, WID_UL_RAMP);
+		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
 		this->SetDirty();
 	}
 };
-
-static std::unique_ptr<NWidgetBase> MakeLayerButtons()
-{
-	auto container = std::make_unique<NWidgetVertical>();
-	for (uint layer = 0; layer < MAP_LAYER_COUNT; layer++) {
-		auto button = std::make_unique<NWidgetLeaf>(WWT_TEXTBTN, Colours::Brown, WID_UL_LAYER_BEGIN + layer, WidgetData{}, STR_UL_LAYER_TOOLTIP);
-		button->SetFill(1, 0);
-		button->SetMinimalSize(0, 14);
-		container->Add(std::move(button));
-	}
-	return container;
-}
 
 static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_widgets = {
 	NWidget(NWID_HORIZONTAL),
@@ -147,7 +159,16 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(WWT_STICKYBOX, Colours::Brown),
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Brown),
-		NWidgetFunction(MakeLayerButtons),
+		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_LEVEL), SetFill(1, 0),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP, STR_UL_UP_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN, STR_UL_DOWN_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP5, STR_UL_UP_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN5, STR_UL_DOWN_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
@@ -161,7 +182,7 @@ static WindowDesc _underground_layers_desc(
 	_nested_underground_layers_widgets
 );
 
-/** Show the window to choose the shown layer and build ramps between layers. */
+/** Show the window to choose the shown height level and build entrances and ramps. */
 void ShowUndergroundLayersWindow()
 {
 	AllocateWindowDescFront<UndergroundLayersWindow>(_underground_layers_desc, 0);

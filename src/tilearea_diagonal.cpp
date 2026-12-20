@@ -124,7 +124,7 @@ DiagonalTileArea::iterator &DiagonalTileArea::iterator::operator++()
 		uint x = this->base_x + (this->a_cur - this->b_cur) / 2;
 		uint y = this->base_y + (this->b_cur + this->a_cur) / 2;
 		/* Prevent wrapping around the map's borders. */
-		this->tile = x >= Map::SizeX() || y >= Map::SizeY() * MAP_LAYER_COUNT ? INVALID_TILE : TileXY(x, y);
+		this->tile = x >= Map::SizeX() || y >= Map::SizeY() * Map::LayerCount() ? INVALID_TILE : TileXY(x, y);
 	} while (this->tile > Map::TotalSize() && this->b_max != this->b_cur);
 
 	if (this->b_max == this->b_cur) this->tile = INVALID_TILE;

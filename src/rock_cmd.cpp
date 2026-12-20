@@ -26,40 +26,52 @@
 static const uint EXCAVATION_PRICE_FACTOR = 4;
 
 /**
- * Fill the underground layer with solid rock, surrounded by a border of void tiles.
- * The border keeps vehicles and constructions from crossing into another layer.
+ * Prepare the underground for a new map: nothing is stored until something is dug.
  */
 void InitializeUndergroundLayer()
 {
 	/* A new map always starts with the surface in view. */
 	_view_layer = MAP_LAYER_SURFACE;
+}
 
-	for (uint layer = MAP_LAYER_UNDERGROUND; layer < MAP_LAYER_COUNT; layer++) {
-		const uint y_start = layer * Map::SizeY();
-		for (uint y = 0; y < Map::SizeY(); y++) {
-			for (uint x = 0; x < Map::SizeX(); x++) {
-				TileIndex tile = TileXY(x, y_start + y);
-				if (x == 0 || y == 0 || x == Map::MaxX() || y == Map::MaxY()) {
-					MakeVoid(tile);
-				} else {
-					MakeRock(tile, false);
-				}
-			}
-		}
+/**
+ * Set up a tile of a new underground page: solid rock, with a border of void tiles around each layer.
+ * The border keeps vehicles and constructions from crossing into another layer.
+ * @param tile The underground tile.
+ */
+void InitializeUndergroundTile(TileIndex tile)
+{
+	const uint x = TileX(tile);
+	const uint y = TileLayerY(tile);
+	if (x == 0 || y == 0 || x == Map::MaxX() || y == Map::MaxY()) {
+		MakeVoid(tile);
+	} else {
+		MakeRock(tile, false);
 	}
 }
 
-/** @copydoc DrawTileProc */
-static void DrawTile_Rock(TileInfo *ti)
+/**
+ * Draw the ground of a rock tile. At a height level where the surface above is lower
+ * than the tile, there is no earth: draw it as open air, a smooth light grey, so the
+ * outline of the hills at this height shows. Inside the earth, show the footprint of
+ * what is built on the surface above, so you can find your way underground: brown earth
+ * below towns, industries, roads and rails, grey rock elsewhere.
+ * @param ti The tile.
+ * @param excavated Whether the rock was dug out.
+ */
+static void DrawRockGround(TileInfo *ti, bool excavated)
 {
-	if (IsRockExcavated(ti->tile)) {
+	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
+	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
+		DrawGroundSprite(SPR_FLAT_GRASS_TILE, PALETTE_NEWSPAPER);
+		return;
+	}
+
+	if (excavated) {
 		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_TO_GREY);
 		return;
 	}
 
-	/* Show the footprint of what is on the surface above, so you can find your way underground:
-	 * brown earth below towns, industries, roads and rails, grey rock elsewhere. */
-	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	switch (GetTileType(above)) {
 		case TileType::House:
 		case TileType::Industry:
@@ -77,6 +89,24 @@ static void DrawTile_Rock(TileInfo *ti)
 	}
 }
 
+/** @copydoc DrawTileProc */
+static void DrawTile_Rock(TileInfo *ti)
+{
+	DrawRockGround(ti, IsRockExcavated(ti->tile));
+}
+
+/**
+ * Draw an underground tile that was never dug and is not stored: solid rock, or the void border of the layer.
+ * @param ti The tile.
+ */
+void DrawUntouchedRock(TileInfo *ti)
+{
+	const uint x = TileX(ti->tile);
+	const uint y = TileLayerY(ti->tile);
+	if (x == 0 || y == 0 || x == Map::MaxX() || y == Map::MaxY()) return;
+	DrawRockGround(ti, false);
+}
+
 /** @copydoc GetSlopePixelZProc */
 static int GetSlopePixelZ_Rock(TileIndex tile, uint x, uint y, [[maybe_unused]] bool ground_vehicle)
 {
@@ -84,12 +114,78 @@ static int GetSlopePixelZ_Rock(TileIndex tile, uint x, uint y, [[maybe_unused]] 
 	return z + GetPartialPixelZ(x & 0xF, y & 0xF, tileh);
 }
 
+/**
+ * Is something built on this underground tile? Untouched and dug-out rock count as free.
+ * @param tile The tile; it does not have to be stored.
+ * @return True when there is a construction.
+ */
+static bool IsUndergroundTileUsed(TileIndex tile)
+{
+	if (!Map::IsStored(tile)) return false;
+	return !IsTileType(tile, TileType::Rock) && !IsTileType(tile, TileType::Void);
+}
+
+/**
+ * Is something built underground below this surface tile, at the given height level or higher?
+ * Lowering the terrain to that level would leave it without ground above.
+ * @param surface The surface tile.
+ * @param level The lowest level that would lose its ground.
+ * @return True when there is a construction in the way.
+ */
+bool IsUndergroundBuiltFromLevel(TileIndex surface, int level)
+{
+	for (uint16_t layer : Map::StoredLayersBelow(surface)) {
+		if (GetLayerLevel(layer) >= level && IsUndergroundTileUsed(TileOnLayer(surface, layer))) return true;
+	}
+	return false;
+}
+
+/**
+ * Is this tile below the entrance of a ramp that goes down to its layer?
+ * The trains of that ramp pass through it.
+ * @param entrance The tile that may be a ramp entrance.
+ * @param layer The layer of the tile below it.
+ * @return True when the trains of the ramp pass here.
+ */
+static bool IsBelowRampEntrance(TileIndex entrance, uint layer)
+{
+	if (!Map::IsStored(entrance) || !IsLayerTunnelTile(entrance) || IsLayerTunnelLowerEnd(entrance)) return false;
+	return GetLayerTunnelOtherLayer(entrance) == layer;
+}
+
+/**
+ * Check whether something can be built on an underground tile: there must be ground above it,
+ * the height levels right above and below must be free (a train needs room), and it must not
+ * be where the trains of a ramp go down.
+ * @param tile The underground tile.
+ * @return Success, or the reason it cannot be used.
+ */
+CommandCost CheckUndergroundSpace(TileIndex tile)
+{
+	const uint layer = GetTileLayer(tile);
+	const int level = GetLayerLevel(layer);
+	const TileIndex surface = TileOnLayer(tile, MAP_LAYER_SURFACE);
+
+	/* The surface must be above the whole tile: its lowest corner at least one level up. */
+	if (level >= GetTileZ(surface)) return CommandCost(STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE);
+
+	if (IsBelowRampEntrance(surface, layer)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
+	if (layer > MAP_LAYER_UNDERGROUND) {
+		const TileIndex above = TileOnLayer(tile, layer - 1);
+		if (IsBelowRampEntrance(above, layer)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
+		if (IsUndergroundTileUsed(above)) return CommandCost(STR_ERROR_UNDERGROUND_TOO_CLOSE);
+	}
+	if (layer + 1 < Map::LayerCount() && IsUndergroundTileUsed(TileOnLayer(tile, layer + 1))) {
+		return CommandCost(STR_ERROR_UNDERGROUND_TOO_CLOSE);
+	}
+	return CommandCost();
+}
+
 /** @copydoc ClearTileProc */
 static CommandCost ClearTile_Rock(TileIndex tile, DoCommandFlags flags)
 {
-	/* Keep the tile below the entrance of a ramp from the layer above free, trains pass through it. */
-	TileIndex above = TileOnLayer(tile, GetTileLayer(tile) - 1);
-	if (IsLayerTunnelTile(above) && !IsLayerTunnelLowerEnd(above)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
+	CommandCost space = CheckUndergroundSpace(tile);
+	if (space.Failed()) return space;
 
 	CommandCost cost(ExpensesType::Construction);
 	if (!IsRockExcavated(tile)) cost.AddCost(_price[Price::ClearRocks] * EXCAVATION_PRICE_FACTOR);

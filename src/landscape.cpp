@@ -334,7 +334,7 @@ int GetSlopePixelZ(int x, int y, bool ground_vehicle)
  */
 int GetSlopePixelZOutsideMap(int x, int y)
 {
-	if (IsInsideBS(x, 0, Map::SizeX() * TILE_SIZE) && IsInsideBS(y, 0, Map::SizeY() * MAP_LAYER_COUNT * TILE_SIZE)) {
+	if (IsInsideBS(x, 0, Map::SizeX() * TILE_SIZE) && IsInsideBS(y, 0, Map::SizeY() * Map::LayerCount() * TILE_SIZE)) {
 		return GetSlopePixelZ(x, y, false);
 	} else {
 		return _tile_type_procs[TileType::Void]->get_slope_pixel_z_proc(INVALID_TILE, x, y, false);
@@ -823,7 +823,7 @@ uint64_t _underground_tile_loop_count = 0; ///< Number of underground tiles upda
 
 static inline void RunTileLoopBelow(TileIndex tile)
 {
-	for (uint layer = 1; layer < MAP_LAYER_COUNT; layer++) {
+	for (uint layer : Map::StoredLayersBelow(tile)) {
 		TileIndex below = TileOnLayer(tile, layer);
 		TileType type = GetTileType(below);
 		if (type == TileType::Rock || type == TileType::Void) continue; // Nothing happens in plain rock.

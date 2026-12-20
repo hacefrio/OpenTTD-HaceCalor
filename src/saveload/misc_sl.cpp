@@ -84,7 +84,7 @@ void ResetViewportAfterLoadGame()
 	/* The game may have been saved while looking at an underground layer: show the layer the view is on. */
 	const Point centre = InverseRemapCoords(w->viewport->scrollpos_x + vp.virtual_width / 2, w->viewport->scrollpos_y + vp.virtual_height / 2);
 	const int layer_height = static_cast<int>(Map::SizeY() * TILE_SIZE);
-	_view_layer = static_cast<uint>(std::clamp(centre.y / layer_height, 0, static_cast<int>(MAP_LAYER_DEEPEST)));
+	_view_layer = static_cast<uint>(std::clamp(centre.y / layer_height, 0, static_cast<int>(Map::DeepestLayer())));
 	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 
 	MarkWholeScreenDirty();

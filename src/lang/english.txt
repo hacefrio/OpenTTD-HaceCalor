@@ -481,20 +481,27 @@ STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow lege
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
 STR_MAP_MENU_LAYERS_WINDOW                                      :Underground layers window
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
-STR_MAP_MENU_SHOW_LAYER                                         :Show underground layer {NUM} (Ctrl+U: down)
-STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND LAYER {NUM} OF {NUM} {SILVER}- Ctrl+U: down, Ctrl+Shift+U: up
-STR_UL_CAPTION                                                  :{WHITE}Underground layers
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND, LEVEL {NUM} {SILVER}(sea level is level 0) - Ctrl+U: down, Ctrl+Shift+U: up
+STR_UL_CAPTION                                                  :{WHITE}Underground: shown level
+STR_UL_LEVEL_SURFACE                                            :{BLACK}Showing: {WHITE}the surface{}{BLACK}Press "Down" to look underground
+STR_UL_LEVEL                                                    :{BLACK}Showing: {WHITE}underground level {NUM}{}{BLACK}(the ground in the middle is at level {NUM})
+STR_UL_UP                                                       :Up 1 level
+STR_UL_DOWN                                                     :Down 1 level
+STR_UL_UP5                                                      :Up 5
+STR_UL_DOWN5                                                    :Down 5
+STR_UL_UP_TOOLTIP                                               :{BLACK}Show a higher level. Above the ground the surface is shown again. Shortcut: Ctrl+Shift+U
+STR_UL_DOWN_TOOLTIP                                             :{BLACK}Show a deeper level. From the surface it goes to the first level below the ground in the middle of the view. Shortcut: Ctrl+U
+STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Back to the surface
+STR_UL_RAMP_SURFACE                                             :Build an entrance underground
 STR_UL_SURFACE                                                  :Surface
-STR_UL_LAYER                                                    :Layer {NUM} (underground)
-STR_UL_LAYER_TOOLTIP                                            :{BLACK}Show this layer. Ctrl+U goes one layer down, Ctrl+Shift+U one layer up
-STR_UL_RAMP                                                     :Build ramp down to layer {NUM}
-STR_UL_RAMP_TOOLTIP                                             :{BLACK}Build a rail ramp that goes from the layer you are looking at to the layer below
-STR_UL_RAIL                                                     :Build rails on this layer
-STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the layer you are looking at
-STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build ramp down".{}2. Click a hillside: the ramp follows the slope downhill.{}3. Connect a rail to the ramp entrance.{}4. Press "Layer 1" to see where it comes out and build rails, stations and signals there.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}You are on layer {NUM}. Everything you build here is underground.{}To go down to layer {NUM}:{}1. Build a rail up to where the ramp should start.{}2. Press "Build ramp down".{}3. Click the tile right after the end of that rail: the ramp continues straight on.
-STR_UL_HELP_DEEPEST                                             :{BLACK}You are on layer {NUM}, the deepest one. There is no layer below.{}Build rails, stations and signals here as on the surface.
-STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Ramp down to underground layer {NUM}: it comes out below the marked tile. Cost: {CURRENCY_LONG}
+STR_UL_RAMP                                                     :Build ramp: down to level {NUM}
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}On a hillside: a tunnel straight into the hill. On flat land or underground: a ramp that goes down one level, following your rail
+STR_UL_RAIL                                                     :Build rails on this level
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the level you are looking at
+STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Dark grey: rock you can dig. Light grey: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
+STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
 
 # Town menu
@@ -806,7 +813,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}Map - {STRING}
-STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Map - {STRING} (underground layer {NUM})
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Map - {STRING} (underground level {NUM})
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :Contours
@@ -5431,10 +5438,12 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :Can't build tun
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :site unsuitable for tunnel entrance
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :must demolish tunnel first
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :another tunnel in the way
-STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :the underground below must be unbuilt rock
-STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :there is no deeper layer below this one
-STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :connect exactly one rail to this tile first, the ramp continues away from it
-STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :a ramp from the surface comes down here
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :where the ramp comes out there must be rock without constructions
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :cannot go deeper: this is the deepest level
+STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above: at this height it would be outside the earth
+STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :the trains of a ramp going down pass here
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :tunnel would end out of the map
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :unable to excavate land for other end of tunnel
 STR_ERROR_TUNNEL_TOO_LONG                                       :tunnel too long

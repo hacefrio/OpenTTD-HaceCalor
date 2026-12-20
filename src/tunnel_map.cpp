@@ -26,9 +26,7 @@ TileIndex GetOtherTunnelEnd(TileIndex tile)
 
 	if (IsLayerTunnel(tile)) {
 		/* The other end is one tile further, on the layer above or below. */
-		uint layer = GetTileLayer(tile);
-		uint other_layer = IsLayerTunnelLowerEnd(tile) ? layer - 1 : layer + 1;
-		return TileOnLayer(tile + delta, other_layer);
+		return TileOnLayer(tile + delta, GetLayerTunnelOtherLayer(tile));
 	}
 	int z = GetTileZ(tile);
 

@@ -827,45 +827,60 @@ static DiagDirection FindLayerTunnelDirection(TileIndex tile)
 }
 
 /**
- * Build a rail tunnel (ramp) from one map layer down to the layer below it.
- * On the surface the entrance is built into a hillside, like a normal tunnel.
- * Underground the entrance is built on a flat tile; its direction is given, or
- * else it continues away from the rail that connects to the tile.
- * The exit is on the layer below, one tile further in the direction of the tunnel.
- * The tile directly below the entrance is kept free for the descent.
+ * Build an entrance between map layers.
+ * - On a hillside of the surface: a tunnel straight into the hill, at the height of the
+ *   foot of the slope, like a normal tunnel; it comes out at that height level underground.
+ * - On flat surface land: a ramp that goes down one height level below the ground.
+ * - On a flat underground tile: a ramp down to the next height level.
+ * The direction of a ramp is given, or else it continues away from the single rail that
+ * connects to its entrance. The other end is one tile further in that direction.
  * @param flags type of operation
- * @param start_tile tile of the tunnel entrance, on the upper layer
+ * @param start_tile tile of the entrance, on the upper layer
  * @param railtype rail type of the tunnel
- * @param direction direction of an underground ramp, or DiagDirection::Invalid to find it from the rails around
+ * @param direction direction of a ramp, or DiagDirection::Invalid to find it from the rails around
  * @return the cost of this operation or an error
  */
 CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction)
 {
 	_build_tunnel_endtile = INVALID_TILE;
 	if (!ValParamRailType(railtype)) return CMD_ERROR;
+	if (!IsValidTile(start_tile) || !IsInnerTile(start_tile)) return CMD_ERROR;
 	const uint layer = GetTileLayer(start_tile);
-	if (layer >= MAP_LAYER_DEEPEST) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
 
+	int end_level;
+	bool descends = true; ///< Whether the ramp goes down below its entrance, so the tile below the entrance must stay free.
 	if (layer == MAP_LAYER_SURFACE) {
 		auto [start_tileh, start_z] = GetTileSlopeZ(start_tile);
-		direction = GetInclinedSlopeDirection(start_tileh);
-		if (direction == DiagDirection::Invalid) return CommandCost(STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL);
 		if (HasTileWaterGround(start_tile)) return CommandCost(STR_ERROR_CAN_T_BUILD_ON_WATER);
+		if (start_tileh == SLOPE_FLAT) {
+			if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile);
+			if (!IsValidDiagDirection(direction)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+			end_level = start_z - 1;
+		} else {
+			/* Into the hill, at the height of the foot of the slope. */
+			direction = GetInclinedSlopeDirection(start_tileh);
+			if (direction == DiagDirection::Invalid) return CommandCost(STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL);
+			end_level = start_z;
+			descends = false;
+		}
 	} else {
-		if (!IsInnerTile(start_tile) || !IsTileType(start_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+		if (!IsTileType(start_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
 		if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile);
 		if (!IsValidDiagDirection(direction)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+		end_level = GetLayerLevel(layer) - 1;
 	}
+	if (!IsValidUndergroundLevel(end_level)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
+	const uint end_layer = GetLevelLayer(end_level);
 
-	/* The descent passes the tile below the entrance, and comes out one tile further. */
-	TileIndex below_tile = TileOnLayer(start_tile, layer + 1);
-	TileIndex end_tile = TileAddByDiagDir(below_tile, direction);
+	TileIndex end_tile = TileOnLayer(TileAddByDiagDir(start_tile, direction), end_layer);
 	if (!IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
 	_build_tunnel_endtile = end_tile; // For the preview and error marking in the GUI.
-	if (!IsTileType(below_tile, TileType::Rock) || !IsTileType(end_tile, TileType::Rock)) {
-		return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+	if (!IsTileType(end_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+	if (descends) {
+		/* The descent passes the tile below the entrance. */
+		TileIndex below_tile = TileOnLayer(start_tile, end_layer);
+		if (!IsTileType(below_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
 	}
-	if (IsLayerTunnelTile(TileOnLayer(end_tile, layer))) return CommandCost(STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY);
 
 	CommandCost cost(ExpensesType::Construction);
 
@@ -886,9 +901,9 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 		Company *c = Company::GetIfValid(company);
 		if (c != nullptr) c->infrastructure.rail[railtype] += 2 * TUNNELBRIDGE_TRACKBIT_FACTOR;
 		MakeRailTunnel(start_tile, company, direction, railtype);
-		SetLayerTunnel(start_tile, false);
+		SetLayerTunnel(start_tile, false, end_layer);
 		MakeRailTunnel(end_tile, company, ReverseDiagDir(direction), railtype);
-		SetLayerTunnel(end_tile, true);
+		SetLayerTunnel(end_tile, true, layer);
 		MarkTileDirtyByTile(start_tile);
 		MarkTileDirtyByTile(end_tile);
 		AddSideToSignalBuffer(start_tile, DiagDirection::Invalid, company);

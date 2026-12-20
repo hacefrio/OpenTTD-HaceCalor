@@ -447,10 +447,7 @@ static CallBackFunction ToolbarMapClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LINGRAPH_LEGEND, MapMenuEntries::ShowLinkGraph));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SIGN_LIST, MapMenuEntries::ShowSignList));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LAYERS_WINDOW, MapMenuEntries::ShowLayersWindow));
-	for (uint layer = MAP_LAYER_SURFACE; layer < MAP_LAYER_COUNT; layer++) {
-		std::string text = layer == MAP_LAYER_SURFACE ? GetString(STR_MAP_MENU_SHOW_SURFACE) : GetString(STR_MAP_MENU_SHOW_LAYER, layer);
-		list.push_back(MakeDropDownListStringItem(std::move(text), to_underlying(MapMenuEntries::ShowLayer) + layer, layer == _view_layer));
-	}
+	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SHOW_SURFACE, to_underlying(MapMenuEntries::ShowLayer) + MAP_LAYER_SURFACE, _view_layer == MAP_LAYER_SURFACE));
 	PopupMainToolbarMenu(w, WID_TN_SMALL_MAP, std::move(list), 0);
 	return CallBackFunction::None;
 }

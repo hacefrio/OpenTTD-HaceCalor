@@ -76,24 +76,40 @@ inline bool IsLayerTunnelLowerEnd(Tile t)
  * Mark a tunnel tile as an end of a tunnel between map layers.
  * @param t the tunnel tile
  * @param lower_end Whether this is the end on the deeper layer.
+ * @param other_layer The layer of the other end.
  * @pre IsTunnelTile(t)
  */
-inline void SetLayerTunnel(Tile t, bool lower_end)
+inline void SetLayerTunnel(Tile t, bool lower_end, uint other_layer)
 {
 	assert(IsTunnelTile(t));
 	SetBit(t.m5(), 6);
 	AssignBit(t.m5(), 5, lower_end);
+	t.m2() = static_cast<uint16_t>(other_layer);
 }
 
 /**
- * Is this the upper end of a ramp that starts underground? Such an entrance is
- * built on flat rock, so it is sunk into the floor and vehicles descend into it.
+ * Get the layer of the other end of a tunnel between map layers.
+ * @param t the tunnel tile
+ * @pre IsLayerTunnelTile(t)
+ * @return The layer of the other end.
+ */
+inline uint GetLayerTunnelOtherLayer(Tile t)
+{
+	assert(IsLayerTunnelTile(t));
+	return t.m2();
+}
+
+/**
+ * Is this the upper end of a ramp that goes down from flat ground (underground, or flat
+ * surface land)? Such an entrance is sunk into the floor and vehicles descend into it.
  * @param t the tile
  * @return true iff the tile is a sunk ramp entrance.
  */
 inline bool IsSunkLayerTunnelEnd(TileIndex t)
 {
-	return IsUndergroundTile(t) && IsLayerTunnelTile(t) && !IsLayerTunnelLowerEnd(t);
+	if (!IsLayerTunnelTile(t) || IsLayerTunnelLowerEnd(t)) return false;
+	/* Underground entrances are on flat rock; on the surface only those on flat land go down. */
+	return IsUndergroundTile(t) || GetTileSlope(t) == SLOPE_FLAT;
 }
 
 int GetSunkLayerTunnelDepth(DiagDirection dir);

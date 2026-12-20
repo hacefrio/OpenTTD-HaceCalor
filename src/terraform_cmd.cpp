@@ -25,6 +25,8 @@
 
 #include "table/strings.h"
 
+bool IsUndergroundBuiltFromLevel(TileIndex surface, int level);
+
 #include "safeguards.h"
 
 /** Set of tiles. */
@@ -249,6 +251,10 @@ std::tuple<CommandCost, Money, TileIndex> CmdTerraformLand(DoCommandFlags flags,
 				/* Check if tunnel would take damage */
 				if (direction == -1 && IsTunnelInWay(t, z_min)) {
 					return { CommandCost(STR_ERROR_EXCAVATION_WOULD_DAMAGE), 0, t }; // highlight the tile above the tunnel
+				}
+				/* Underground constructions need ground above them. */
+				if (direction == -1 && IsUndergroundBuiltFromLevel(t, z_min)) {
+					return { CommandCost(STR_ERROR_EXCAVATION_WOULD_DAMAGE), 0, t };
 				}
 			}
 

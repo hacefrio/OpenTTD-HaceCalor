@@ -44,6 +44,7 @@ inline bool IsBridgeTile(Tile t)
  */
 inline bool IsBridgeAbove(Tile t)
 {
+	if (static_cast<uint>(t) >= Map::Size() && !Map::IsStored(t)) return false; // Untouched underground rock.
 	return GB(t.type(), 2, 2) != 0;
 }
 

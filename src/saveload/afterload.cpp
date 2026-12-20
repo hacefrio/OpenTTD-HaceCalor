@@ -568,7 +568,25 @@ bool AfterLoadGame()
 	 * first underground layer, so the end underground is the lower end. */
 	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayers) && !IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer)) {
 		for (TileIndex t : Map::IterateAll()) {
-			if (IsUndergroundTile(t) && IsLayerTunnelTile(t)) SetLayerTunnel(t, true);
+			if (IsUndergroundTile(t) && IsLayerTunnelTile(t)) SetBit(Tile(t).m5(), 5);
+		}
+	}
+
+	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundLevels) && !IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer)) {
+		/* The full layers of old games became the height levels -1, -2 and -3; untouched rock needs no storage. */
+		Map::CompactUnderground();
+		/* Ramps went to the layer right above or below; now they store the layer of their other end. */
+		const uint first = GetLevelLayer(-1);
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsLayerTunnelTile(t)) continue;
+			const uint layer = GetTileLayer(t);
+			uint other;
+			if (IsLayerTunnelLowerEnd(t)) {
+				other = layer == first ? MAP_LAYER_SURFACE : layer - 1;
+			} else {
+				other = layer == MAP_LAYER_SURFACE ? first : layer + 1;
+			}
+			SetLayerTunnel(t, IsLayerTunnelLowerEnd(t), other);
 		}
 	}
 

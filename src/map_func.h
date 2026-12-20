@@ -54,6 +54,45 @@ private:
 	static std::unique_ptr<TileBase[]> base_tiles; ///< Pointer to the tile-array.
 	static std::unique_ptr<TileExtended[]> extended_tiles; ///< Pointer to the extended tile-array.
 
+	/**
+	 * A block of UNDERGROUND_PAGE_SIZE x UNDERGROUND_PAGE_SIZE underground tiles.
+	 * Underground tiles are only stored where something was dug, in pages that are
+	 * created the first time a tile in them is used. Untouched pages are solid rock.
+	 */
+	struct UndergroundPage {
+		TileBase base[UNDERGROUND_PAGE_SIZE * UNDERGROUND_PAGE_SIZE];
+		TileExtended extended[UNDERGROUND_PAGE_SIZE * UNDERGROUND_PAGE_SIZE];
+	};
+
+	static uint surface_size; ///< Number of surface tiles; tiles from here on are underground.
+	static std::vector<std::unique_ptr<std::unique_ptr<UndergroundPage>[]>> underground_pages; ///< Per underground layer (from 1), its pages or nullptr when it has none.
+	static std::vector<std::vector<uint16_t>> stored_layers; ///< Per page position, the underground layers that have a page there, sorted.
+
+	static UndergroundPage &GetUndergroundPage(uint index);
+	static uint GetUndergroundPageOffset(uint index);
+
+	/**
+	 * Get the base data of this tile, creating its underground page when needed.
+	 * @return The base data.
+	 */
+	[[debug_inline]] inline TileBase &Base() const
+	{
+		const uint i = this->tile.base();
+		if (i < surface_size) [[likely]] return base_tiles[i];
+		return GetUndergroundPage(i).base[GetUndergroundPageOffset(i)];
+	}
+
+	/**
+	 * Get the extended data of this tile, creating its underground page when needed.
+	 * @return The extended data.
+	 */
+	[[debug_inline]] inline TileExtended &Extended() const
+	{
+		const uint i = this->tile.base();
+		if (i < surface_size) [[likely]] return extended_tiles[i];
+		return GetUndergroundPage(i).extended[GetUndergroundPageOffset(i)];
+	}
+
 	TileIndex tile; ///< The tile to access the map data for.
 
 public:
@@ -89,7 +128,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &type()
 	{
-		return base_tiles[this->tile.base()].type;
+		return this->Base().type;
 	}
 
 	/**
@@ -100,7 +139,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &height()
 	{
-		return base_tiles[this->tile.base()].height;
+		return this->Base().height;
 	}
 
 	/**
@@ -111,7 +150,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m1()
 	{
-		return base_tiles[this->tile.base()].m1;
+		return this->Base().m1;
 	}
 
 	/**
@@ -122,7 +161,7 @@ public:
 	 */
 	[[debug_inline]] inline uint16_t &m2()
 	{
-		return base_tiles[this->tile.base()].m2;
+		return this->Base().m2;
 	}
 
 	/**
@@ -133,7 +172,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m3()
 	{
-		return base_tiles[this->tile.base()].m3;
+		return this->Base().m3;
 	}
 
 	/**
@@ -144,7 +183,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m4()
 	{
-		return base_tiles[this->tile.base()].m4;
+		return this->Base().m4;
 	}
 
 	/**
@@ -155,7 +194,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m5()
 	{
-		return base_tiles[this->tile.base()].m5;
+		return this->Base().m5;
 	}
 
 	/**
@@ -166,7 +205,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m6()
 	{
-		return extended_tiles[this->tile.base()].m6;
+		return this->Extended().m6;
 	}
 
 	/**
@@ -177,7 +216,7 @@ public:
 	 */
 	[[debug_inline]] inline uint8_t &m7()
 	{
-		return extended_tiles[this->tile.base()].m7;
+		return this->Extended().m7;
 	}
 
 	/**
@@ -188,7 +227,7 @@ public:
 	 */
 	[[debug_inline]] inline uint16_t &m8()
 	{
-		return extended_tiles[this->tile.base()].m8;
+		return this->Extended().m8;
 	}
 };
 
@@ -222,10 +261,31 @@ private:
 		bool empty() { return false; }
 	};
 
-	/** Iterable ensemble of all tiles of all layers (surface and underground). */
+	/** Iterator over the surface and the underground tiles that are stored; untouched solid rock is skipped. */
+	struct AllocatedIterator {
+		typedef Tile value_type;
+		typedef Tile *pointer;
+		typedef Tile &reference;
+		typedef size_t difference_type;
+		typedef std::forward_iterator_tag iterator_category;
+
+		explicit AllocatedIterator(uint index) : index(index) {}
+		bool operator==(const AllocatedIterator &other) const { return this->index == other.index; }
+		Tile operator*() const { return TileIndex{this->index}; }
+		AllocatedIterator &operator++()
+		{
+			this->index++;
+			if (this->index >= Map::size) this->index = Map::SkipUnallocated(this->index);
+			return *this;
+		}
+	private:
+		uint index;
+	};
+
+	/** Iterable ensemble of all stored tiles of all layers (surface and underground). */
 	struct IterateAllWrapper {
-		Iterator begin() { return Iterator(TileIndex{}); }
-		Iterator end() { return Iterator(TileIndex{Map::TotalSize()}); }
+		AllocatedIterator begin() { return AllocatedIterator(0); }
+		AllocatedIterator end() { return AllocatedIterator(Map::TotalSize()); }
 		bool empty() { return false; }
 	};
 
@@ -237,6 +297,11 @@ private:
 	static uint tile_mask; ///< _map_size - 1 (to mask the mapsize)
 
 	static uint initial_land_count; ///< Initial number of land tiles on the map.
+
+	static uint layer_count; ///< Number of layers: the surface and one per underground level.
+	static int top_level; ///< Height level of the highest underground layer.
+
+	static uint SkipUnallocated(uint index);
 
 public:
 	static void Allocate(uint size_x, uint size_y);
@@ -385,8 +450,49 @@ public:
 	 */
 	[[debug_inline]] static inline uint TotalSize()
 	{
-		return Map::size * MAP_LAYER_COUNT;
+		return Map::size * Map::layer_count;
 	}
+
+	/**
+	 * Get the number of layers: the surface plus one layer per underground height level.
+	 * @return The number of layers.
+	 */
+	[[debug_inline]] static inline uint LayerCount()
+	{
+		return Map::layer_count;
+	}
+
+	/**
+	 * Get the deepest underground layer.
+	 * @return The layer index of the deepest level.
+	 */
+	static inline uint DeepestLayer()
+	{
+		return Map::layer_count - 1;
+	}
+
+	/**
+	 * Get the height level of the highest underground layer (layer 1).
+	 * @return The height level.
+	 */
+	static inline int TopLevel()
+	{
+		return Map::top_level;
+	}
+
+	/**
+	 * Get the height level of the deepest underground layer.
+	 * @return The height level, below sea level.
+	 */
+	static inline int BottomLevel()
+	{
+		return Map::top_level - static_cast<int>(Map::layer_count) + 2;
+	}
+
+	static bool IsStored(TileIndex tile);
+	static std::span<const uint16_t> StoredLayersBelow(TileIndex tile);
+	static void CompactUnderground();
+	static size_t CountUndergroundPages();
 
 	/**
 	 * Get the index of the first tile of the given layer.
@@ -536,6 +642,37 @@ static inline int LayerRelativePixelY(int y)
 static inline TileIndex TileOnLayer(TileIndex tile, uint layer)
 {
 	return TileIndex{(tile.base() & (Map::Size() - 1)) + Map::LayerStart(layer)};
+}
+
+/**
+ * Get the height level of an underground layer.
+ * Layer 1 is the highest level; every deeper layer is one height level lower.
+ * @param layer The underground layer (1 or more).
+ * @return Its height level; negative below sea level.
+ */
+static inline int GetLayerLevel(uint layer)
+{
+	return Map::TopLevel() - static_cast<int>(layer) + 1;
+}
+
+/**
+ * Get the underground layer of a height level.
+ * @param level The height level, between Map::BottomLevel() and Map::TopLevel().
+ * @return The layer.
+ */
+static inline uint GetLevelLayer(int level)
+{
+	return static_cast<uint>(Map::TopLevel() - level + 1);
+}
+
+/**
+ * Check whether a height level has an underground layer.
+ * @param level The height level.
+ * @return True when it is between the deepest and the highest underground level.
+ */
+static inline bool IsValidUndergroundLevel(int level)
+{
+	return level >= Map::BottomLevel() && level <= Map::TopLevel();
 }
 
 /**

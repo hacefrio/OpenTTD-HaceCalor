@@ -32,6 +32,9 @@ inline uint ViewLayerTileOffsetY()
 }
 
 void SetViewLayer(uint layer);
+TileIndex GetMainViewCentreTile();
+void ViewLevelUp(uint levels);
+void ViewLevelDown(uint levels);
 
 void SetSelectionRed(bool);
 

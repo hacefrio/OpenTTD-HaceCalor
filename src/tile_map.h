@@ -29,6 +29,8 @@
 [[debug_inline]] static inline uint TileHeight(Tile tile)
 {
 	assert(tile < Map::TotalSize());
+	/* Untouched underground rock is not stored; it is flat at height 0 like all underground tiles. */
+	if (static_cast<uint>(tile) >= Map::Size() && !Map::IsStored(tile)) [[unlikely]] return 0;
 	return tile.height();
 }
 
@@ -41,7 +43,7 @@
  */
 inline uint TileHeightOutsideMap(int x, int y)
 {
-	return TileHeight(TileXY(Clamp(x, 0, Map::MaxX()), Clamp(y, 0, Map::SizeY() * MAP_LAYER_COUNT - 1)));
+	return TileHeight(TileXY(Clamp(x, 0, Map::MaxX()), Clamp(y, 0, Map::SizeY() * Map::LayerCount() - 1)));
 }
 
 /**
@@ -96,6 +98,12 @@ inline uint TilePixelHeightOutsideMap(int x, int y)
 [[debug_inline]] static inline TileType GetTileType(Tile tile)
 {
 	assert(tile < Map::TotalSize());
+	/* Untouched underground rock is not stored: answer without storing it. */
+	if (static_cast<uint>(tile) >= Map::Size() && !Map::IsStored(tile)) [[unlikely]] {
+		const uint x = TileX(tile);
+		const uint y = (static_cast<uint>(tile) >> Map::LogX()) & Map::MaxY();
+		return (x == 0 || y == 0 || x == Map::MaxX() || y == Map::MaxY()) ? TileType::Void : TileType::Rock;
+	}
 	return TileType(GB(tile.type(), 4, TILE_TYPE_BITS));
 }
 

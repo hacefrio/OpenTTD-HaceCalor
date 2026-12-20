@@ -1207,6 +1207,8 @@ static int GetViewportY(Point tile)
 /**
  * Add the landscape to the viewport, i.e. all ground tiles and buildings.
  */
+void DrawUntouchedRock(TileInfo *ti);
+
 static void ViewportAddLandscape()
 {
 	assert(_vd.dpi.top <= _vd.dpi.top + _vd.dpi.height);
@@ -1252,6 +1254,7 @@ static void ViewportAddLandscape()
 			assert(row == tilecoord.y + tilecoord.x);
 
 			TileType tile_type;
+			bool stored = true; ///< Underground tiles that were never dug are not stored: solid rock.
 			_cur_ti.x = tilecoord.x * TILE_SIZE;
 			_cur_ti.y = tilecoord.y * TILE_SIZE;
 
@@ -1259,13 +1262,17 @@ static void ViewportAddLandscape()
 				/* This includes the south border at Map::MaxX / Map::MaxY. When terraforming we still draw tile selections there.
 				 * Only the tiles of the map layer that is currently shown are drawn. */
 				_cur_ti.tile = TileXY(tilecoord.x, tilecoord.y);
-				tile_type = GetTileType(_cur_ti.tile);
+				stored = Map::IsStored(_cur_ti.tile);
+				tile_type = stored ? GetTileType(_cur_ti.tile) : TileType::Rock;
 			} else {
 				_cur_ti.tile = INVALID_TILE;
 				tile_type = TileType::Void;
 			}
 
-			if (tile_type != TileType::Void) {
+			if (!stored) {
+				_cur_ti.tileh = SLOPE_FLAT;
+				_cur_ti.z = 0;
+			} else if (tile_type != TileType::Void) {
 				/* We are inside the map => paint landscape. */
 				std::tie(_cur_ti.tileh, _cur_ti.z) = GetTilePixelSlope(_cur_ti.tile);
 			} else {
@@ -1289,7 +1296,7 @@ static void ViewportAddLandscape()
 				/* Is tile with buildings visible? */
 				if (min_visible_height < MAX_TILE_EXTENT_TOP) tile_visible = true;
 
-				if (IsBridgeAbove(_cur_ti.tile)) {
+				if (stored && IsBridgeAbove(_cur_ti.tile)) {
 					/* Is the bridge visible? */
 					TileIndex bridge_tile = GetNorthernBridgeEnd(_cur_ti.tile);
 					int bridge_height = ZOOM_BASE * (GetBridgePixelHeight(bridge_tile) - TilePixelHeight(_cur_ti.tile));
@@ -1313,7 +1320,11 @@ static void ViewportAddLandscape()
 				_vd.last_foundation_child[FoundationPart::Normal] = LAST_CHILD_NONE;
 				_vd.last_foundation_child[FoundationPart::Halftile] = LAST_CHILD_NONE;
 
-				_tile_type_procs[tile_type]->draw_tile_proc(&_cur_ti);
+				if (stored) {
+					_tile_type_procs[tile_type]->draw_tile_proc(&_cur_ti);
+				} else {
+					DrawUntouchedRock(&_cur_ti);
+				}
 				if (_cur_ti.tile != INVALID_TILE) DrawTileSelection(&_cur_ti);
 			}
 		}
@@ -2565,7 +2576,7 @@ uint _view_layer = MAP_LAYER_SURFACE; ///< The map layer that is shown in all vi
  */
 void SetViewLayer(uint layer)
 {
-	assert(layer < MAP_LAYER_COUNT);
+	assert(layer < Map::LayerCount());
 	if (layer == _view_layer) return;
 
 	/* Layers are stacked along the Y axis, so moving between them is a shift in world Y. */
@@ -2590,6 +2601,51 @@ void SetViewLayer(uint layer)
 }
 
 /**
+ * Get the surface tile in the middle of the main view.
+ * @return The surface tile.
+ */
+TileIndex GetMainViewCentreTile()
+{
+	const Window *w = FindWindowById(WindowClass::MainWindow, 0);
+	if (w == nullptr || w->viewport == nullptr) return TileXY(1, 1);
+	const Viewport &vp = *w->viewport;
+	Point pt = InverseRemapCoords2(w->viewport->scrollpos_x + vp.virtual_width / 2, w->viewport->scrollpos_y + vp.virtual_height / 2, true);
+	return TileOnLayer(TileVirtXY(pt.x, pt.y), MAP_LAYER_SURFACE);
+}
+
+/**
+ * Show a higher height level. Going above the ground in the middle of the view shows the surface.
+ * @param levels How many levels to go up.
+ */
+void ViewLevelUp(uint levels)
+{
+	if (_view_layer == MAP_LAYER_SURFACE) return;
+	const int level = GetLayerLevel(_view_layer) + static_cast<int>(levels);
+	if (level >= GetTileZ(GetMainViewCentreTile()) || !IsValidUndergroundLevel(level)) {
+		SetViewLayer(MAP_LAYER_SURFACE);
+	} else {
+		SetViewLayer(GetLevelLayer(level));
+	}
+}
+
+/**
+ * Show a deeper height level. From the surface, go to the first level below the ground
+ * in the middle of the view.
+ * @param levels How many levels to go down.
+ */
+void ViewLevelDown(uint levels)
+{
+	int level;
+	if (_view_layer == MAP_LAYER_SURFACE) {
+		level = static_cast<int>(GetTileZ(GetMainViewCentreTile())) - static_cast<int>(levels);
+	} else {
+		level = GetLayerLevel(_view_layer) - static_cast<int>(levels);
+	}
+	level = std::clamp(level, Map::BottomLevel(), Map::TopLevel());
+	SetViewLayer(GetLevelLayer(level));
+}
+
+/**
  * Scrolls the viewport in a window to a given location.
  * @param x       Desired x location of the map to scroll to (world coordinate).
  * @param y       Desired y location of the map to scroll to (world coordinate).
@@ -2603,13 +2659,13 @@ bool ScrollWindowTo(int x, int y, int z, Window *w, bool instant)
 	/* When scrolling the main window to a location on another map layer, show that layer. */
 	if (w->window_class == WindowClass::MainWindow && y >= 0) {
 		uint layer = y / (Map::SizeY() * TILE_SIZE);
-		if (layer < MAP_LAYER_COUNT && layer != _view_layer) SetViewLayer(layer);
+		if (layer < Map::LayerCount() && layer != _view_layer) SetViewLayer(layer);
 	}
 
 	/* The slope cannot be acquired outside of the map, so make sure we are always within the map. */
 	if (z == -1) {
 		if ( x >= 0 && x <= (int)Map::SizeX() * (int)TILE_SIZE - 1
-				&& y >= 0 && y <= (int)(Map::SizeY() * MAP_LAYER_COUNT) * (int)TILE_SIZE - 1) {
+				&& y >= 0 && y <= (int)(Map::SizeY() * Map::LayerCount()) * (int)TILE_SIZE - 1) {
 			z = GetSlopePixelZ(x, y);
 		} else {
 			z = TileHeightOutsideMap(x / (int)TILE_SIZE, y / (int)TILE_SIZE);
@@ -3662,7 +3718,7 @@ Point GetViewportStationMiddle(const Viewport &vp, const Station *st)
 {
 	int x = TileX(st->xy) * TILE_SIZE;
 	int y = TileY(st->xy) * TILE_SIZE;
-	int z = GetSlopePixelZ(Clamp(x, 0, Map::SizeX() * TILE_SIZE - 1), Clamp(y, 0, Map::SizeY() * MAP_LAYER_COUNT * TILE_SIZE - 1));
+	int z = GetSlopePixelZ(Clamp(x, 0, Map::SizeX() * TILE_SIZE - 1), Clamp(y, 0, Map::SizeY() * Map::LayerCount() * TILE_SIZE - 1));
 
 	Point p = RemapCoords(x, y, z);
 	p.x = UnScaleByZoom(p.x - vp.virtual_left, vp.zoom) + vp.left;
