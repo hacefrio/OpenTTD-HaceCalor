@@ -149,6 +149,9 @@ struct UndergroundTestState {
 	int last_layer = -1; ///< Layer the train was on in the previous tick.
 	uint layers_seen = 0; ///< Bit mask of the layers the train was seen driving on.
 	bool require_deep = false; ///< Must the train reach the second underground layer?
+	TileIndex sunk_ramp = INVALID_TILE; ///< Sunk ramp entrance to photograph the train in.
+	bool sunk_shot_taken = false; ///< Has the train been photographed going down the sunk ramp?
+	int sunk_lowest = 0; ///< Lowest height of the train on the sunk ramp, relative to the floor.
 	bool save_when_done = false; ///< Save the game when the test is done.
 	StationID station_a = StationID::Invalid(); ///< First station of the route test, if any.
 	StationID station_b = StationID::Invalid(); ///< Second station of the route test, if any.
@@ -207,6 +210,14 @@ static void WatchUndergroundTest()
 			if (layer == (int)MAP_LAYER_UNDERGROUND) test.seen_underground = true;
 			test.layers_seen |= 1U << layer;
 		}
+		if (test.sunk_ramp != INVALID_TILE && t->tile == test.sunk_ramp && !t->vehstatus.Test(VehState::Hidden)) {
+			int rel = t->z_pos - GetTilePixelZ(test.sunk_ramp);
+			test.sunk_lowest = std::min(test.sunk_lowest, rel);
+			if (!test.sunk_shot_taken && rel <= -3) {
+				test.sunk_shot_taken = true;
+				test.Log(fmt::format("{} screenshot of the train going down the ramp (height {} below the floor)", MakeTileScreenshot(test.sunk_ramp, 480, 300, "ug_deep_descending") ? "OK  " : "FAIL", -rel));
+			}
+		}
 		if (t->last_station_visited != test.last_visited) {
 			test.last_visited = t->last_station_visited;
 			if (test.last_visited == test.station_a) test.visits_a++;
@@ -237,6 +248,8 @@ static void WatchUndergroundTest()
 	bool pass = test.seen_underground && test.seen_surface && test.layer_changes >= 2;
 	if (test.require_deep) {
 		bool deep_ok = HasBit(test.layers_seen, 0) && HasBit(test.layers_seen, 1) && HasBit(test.layers_seen, 2);
+		test.Log(fmt::format("{} train went down into the sunk ramp entrance, {} pixels below the floor", test.sunk_lowest < 0 ? "OK  " : "FAIL", -test.sunk_lowest));
+		deep_ok = deep_ok && test.sunk_lowest < 0;
 		test.Log(fmt::format("{} train drove on the surface, layer 1 and layer 2 (seen mask {:b})", deep_ok ? "OK  " : "FAIL", test.layers_seen));
 		pass = pass && deep_ok;
 	}
@@ -618,11 +631,18 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		Backup<CompanyID> cur_company(_current_company, company);
 		const RailType rt = RAILTYPE_RAIL;
 
+		/* Optionally ask for a ramp direction: 0 = NE, 1 = SE, 2 = SW, 3 = NW. */
+		int wanted_dir = -1;
+		if (argv.size() > 3) {
+			auto value = ParseInteger<uint>(argv[3]);
+			if (value.has_value() && *value < 4) wanted_dir = *value;
+		}
 		TileIndex ramp = INVALID_TILE;
 		for (TileIndex tile : Map::Iterate()) {
 			if (DistanceFromEdge(tile) < 10) continue;
 			if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt, DiagDirection::Invalid).Failed()) continue;
 			DiagDirection d = GetInclinedSlopeDirection(GetTileSlope(tile));
+			if (wanted_dir >= 0 && to_underlying(d) != wanted_dir) continue;
 			TileIndex back1 = TileAddByDiagDir(tile, ReverseDiagDir(d));
 			if (Command<Commands::BuildRail>::Do({}, back1, rt, DiagDirToDiagTrack(d), false).Failed()) continue;
 			/* Layer 1: exit, one rail, second ramp entrance and the tile below it; layer 2: exit and three tiles. */
@@ -700,6 +720,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->vehicle = vehicle;
 		_test->ticks_left = ticks;
 		_test->require_deep = true;
+		_test->sunk_ramp = c;
 		_test->save_when_done = true;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));

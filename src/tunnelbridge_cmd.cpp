@@ -1371,10 +1371,33 @@ static void DrawBridgeRoadBits(TileIndex head_tile, int x, int y, int z, int off
  * </ul>
  * Please note that in this code, "roads" are treated as railtype 1, whilst the real railtypes are 0, 2 and 3
  */
+extern const DiagDirectionIndexArray<uint8_t> _tunnel_visibility_frame;
+
+/**
+ * How deep vehicles descend into a sunk ramp entrance before they disappear in it.
+ * They descend one pixel every two units moved, until the frame where they are hidden.
+ * @param dir the direction into the ramp
+ * @return the depth in pixels
+ */
+int GetSunkLayerTunnelDepth(DiagDirection dir)
+{
+	return _tunnel_visibility_frame[dir] / 2;
+}
+
 static void DrawTile_TunnelBridge(TileInfo *ti)
 {
 	TransportType transport_type = GetTunnelBridgeTransportType(ti->tile);
 	DiagDirection tunnelbridge_direction = GetTunnelBridgeDirection(ti->tile);
+
+	/* A ramp down from an underground layer is sunk into the rock floor. */
+	const int sunk_z = IsTunnel(ti->tile) && IsSunkLayerTunnelEnd(ti->tile) ? -GetSunkLayerTunnelDepth(tunnelbridge_direction) : 0;
+	TileInfo sunk_ti = *ti;
+	if (sunk_z != 0) {
+		/* The floor around the opening is dug out, like excavated rock. */
+		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_NEWSPAPER);
+		sunk_ti.z += sunk_z;
+		ti = &sunk_ti;
+	}
 
 	if (IsTunnel(ti->tile)) {
 		/* Front view of tunnel bounding boxes:
@@ -1437,7 +1460,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 		image += to_underlying(tunnelbridge_direction) * 2;
 		/* Tunnel mouths underground are cut into grey rock. */
 		const PaletteID tunnel_pal = IsUndergroundTile(ti->tile) ? PALETTE_NEWSPAPER : PAL_NONE;
-		DrawGroundSprite(image, tunnel_pal);
+		DrawGroundSpriteAt(image, tunnel_pal, 0, 0, sunk_z);
 
 		if (transport_type == TransportType::Road) {
 			RoadType road_rt = GetRoadTypeRoad(ti->tile);
@@ -1495,16 +1518,16 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 			const RailTypeInfo *rti = GetRailTypeInfo(GetRailType(ti->tile));
 			if (rti->UsesOverlay()) {
 				SpriteID surface = GetCustomRailSprite(rti, ti->tile, RailSpriteType::Tunnel);
-				if (surface != 0) DrawGroundSprite(surface + to_underlying(tunnelbridge_direction), PAL_NONE);
+				if (surface != 0) DrawGroundSpriteAt(surface + to_underlying(tunnelbridge_direction), PAL_NONE, 0, 0, sunk_z);
 			}
 
 			/* PBS debugging, draw reserved tracks darker */
 			if (_game_mode != GameMode::Menu && _settings_client.gui.show_track_reservation && HasTunnelBridgeReservation(ti->tile)) {
 				if (rti->UsesOverlay()) {
 					SpriteID overlay = GetCustomRailSprite(rti, ti->tile, RailSpriteType::Overlay);
-					DrawGroundSprite(overlay + RailTrackOffset::X + to_underlying(DiagDirToAxis(tunnelbridge_direction)), PALETTE_CRASH);
+					DrawGroundSpriteAt(overlay + RailTrackOffset::X + to_underlying(DiagDirToAxis(tunnelbridge_direction)), PALETTE_CRASH, 0, 0, sunk_z);
 				} else {
-					DrawGroundSprite(DiagDirToAxis(tunnelbridge_direction) == Axis::X ? rti->base_sprites.single_x : rti->base_sprites.single_y, PALETTE_CRASH);
+					DrawGroundSpriteAt(DiagDirToAxis(tunnelbridge_direction) == Axis::X ? rti->base_sprites.single_x : rti->base_sprites.single_y, PALETTE_CRASH, 0, 0, sunk_z);
 				}
 			}
 
@@ -1820,7 +1843,17 @@ static int GetSlopePixelZ_TunnelBridge(TileIndex tile, uint x, uint y, bool grou
 
 	if (IsTunnel(tile)) {
 		/* In the tunnel entrance? */
-		if (ground_vehicle) return z;
+		if (ground_vehicle) {
+			if (IsSunkLayerTunnelEnd(tile)) {
+				/* Vehicles go down into a sunk ramp entrance, until they are hidden in it. */
+				DiagDirection dir = GetTunnelBridgeDirection(tile);
+				uint pos = DiagDirToAxis(dir) == Axis::X ? x : y;
+				int progress = (dir == DiagDirection::NE || dir == DiagDirection::NW) ? TILE_SIZE - 1 - pos : pos;
+				/* This matches how ground vehicles move on slopes: one pixel down on every odd unit. */
+				return z - (std::min<int>(progress, _tunnel_visibility_frame[dir] - 1) + 1) / 2;
+			}
+			return z;
+		}
 	} else { // IsBridge(tile)
 		DiagDirection dir = GetTunnelBridgeDirection(tile);
 		z += ApplyPixelFoundationToSlope(GetBridgeFoundation(tileh, DiagDirToAxis(dir)), tileh);

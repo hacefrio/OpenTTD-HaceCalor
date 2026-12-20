@@ -85,6 +85,19 @@ inline void SetLayerTunnel(Tile t, bool lower_end)
 	AssignBit(t.m5(), 5, lower_end);
 }
 
+/**
+ * Is this the upper end of a ramp that starts underground? Such an entrance is
+ * built on flat rock, so it is sunk into the floor and vehicles descend into it.
+ * @param t the tile
+ * @return true iff the tile is a sunk ramp entrance.
+ */
+inline bool IsSunkLayerTunnelEnd(TileIndex t)
+{
+	return IsUndergroundTile(t) && IsLayerTunnelTile(t) && !IsLayerTunnelLowerEnd(t);
+}
+
+int GetSunkLayerTunnelDepth(DiagDirection dir);
+
 TileIndex GetOtherTunnelEnd(TileIndex);
 bool IsTunnelInWay(TileIndex, int z);
 bool IsTunnelInWayDir(TileIndex tile, int z, DiagDirection dir);

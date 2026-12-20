@@ -3394,8 +3394,12 @@ static void UpdateLayerTunnelPosition(Train *v, GetNewVehiclePosResult &gp)
 	gp.y += delta_y;
 	gp.old_tile = TileVirtXY(v->x_pos, v->y_pos + delta_y);
 	gp.new_tile = TileVirtXY(gp.x, gp.y);
-	/* Tunnel exits are entered at the height of the tunnel tile. */
-	v->z_pos = GetTilePixelZ(target);
+	/* Tunnel exits are entered at the height of the ramp at that point. Out of a sunk
+	 * ramp entrance the train climbs up to the floor. */
+	const bool sunk = IsSunkLayerTunnelEnd(target);
+	v->z_pos = GetTilePixelZ(target) - (sunk ? GetSunkLayerTunnelDepth(GetTunnelBridgeDirection(target)) : 0);
+	v->gv_flags.Reset({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+	if (sunk) v->gv_flags.Set(GroundVehicleFlag::GoingUp);
 }
 
 bool TrainController(Train *v, Vehicle *nomove, bool reverse)
@@ -3643,6 +3647,9 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 				if (gp.old_tile == gp.new_tile) {
 					gp.old_tile = GetOtherTunnelBridgeEnd(gp.old_tile);
 				}
+				/* Coming out of a sunk ramp entrance the train is halfway up its slope; keep the
+				 * climbing state set when it changed layers instead of measuring the tile again. */
+				if (IsSunkLayerTunnelEnd(gp.new_tile)) gp.old_tile = gp.new_tile;
 			} else {
 				v->x_pos = gp.x;
 				v->y_pos = gp.y;
