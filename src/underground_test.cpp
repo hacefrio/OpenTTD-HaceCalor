@@ -68,6 +68,8 @@
 #include "signal_func.h"
 #include "network/network_type.h"
 #include "waypoint_cmd.h"
+#include "ai/ai.hpp"
+#include "ai/ai_instance.hpp"
 #include "window_func.h"
 #include "widgets/underground_layers_widget.h"
 #include "newgrf_roadstop.h"
@@ -513,6 +515,65 @@ static void WatchStressTest()
 	_exit_game = true;
 }
 
+/** State of the AI test: an AI script builds and runs an underground line. */
+struct AiTestState {
+	std::optional<FileHandle> file; ///< Result file.
+	int ticks_left = 0; ///< Ticks left to run.
+	std::set<StationID> visited_underground; ///< Underground stations AI trains stopped at.
+	std::set<StationID> visited_surface; ///< Surface stations AI trains stopped at.
+
+	void Log(const std::string &message)
+	{
+		IConsolePrint(CC_DEFAULT, message);
+		if (this->file.has_value()) {
+			fmt::print(*this->file, "{}\n", message);
+			fflush(*this->file);
+		}
+	}
+};
+static std::unique_ptr<AiTestState> _ai_test; ///< The running AI test, if any.
+static std::unique_ptr<IntervalTimer<TimerGameTick>> _ai_test_timer; ///< Timer that watches the AI test.
+
+/** Per tick check of the AI test. */
+static void WatchAiTest()
+{
+	if (_ai_test == nullptr) return;
+	AiTestState &test = *_ai_test;
+	for (const Train *t : Train::Iterate()) {
+		if (!t->IsFrontEngine() || !Company::IsValidAiID(t->owner)) continue;
+		const Station *st = Station::GetIfValid(t->last_station_visited);
+		if (st == nullptr) continue;
+		(IsUndergroundTile(st->xy) ? test.visited_underground : test.visited_surface).insert(st->index);
+	}
+	if (--test.ticks_left > 0) return;
+
+	bool ok = true;
+	const Company *ai = nullptr;
+	for (const Company *c : Company::Iterate()) if (c->is_ai) ai = c;
+	if (ai == nullptr) {
+		test.Log("FAIL no AI company started");
+		ok = false;
+	} else {
+		if (ai->ai_instance != nullptr) {
+			for (const auto &line : ai->ai_instance->GetLogData()) test.Log(fmt::format("AI   {}", line.text));
+		}
+		int ramp_ends = 0, rails = 0, stations = 0;
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsUndergroundTile(t) && !IsTileType(t, TileType::TunnelBridge)) continue;
+			if (IsTileType(t, TileType::TunnelBridge) && IsTunnel(t) && IsLayerTunnelTile(t) && GetTileOwner(t) == ai->index) ramp_ends++;
+			if (IsUndergroundTile(t) && IsTileType(t, TileType::Railway) && GetTileOwner(t) == ai->index) rails++;
+			if (IsUndergroundTile(t) && IsTileType(t, TileType::Station) && GetTileOwner(t) == ai->index) stations++;
+		}
+		test.Log(fmt::format("{} the AI built a ramp ({} ends), {} underground rail tiles and {} underground station tiles", ramp_ends >= 2 && rails > 0 && stations > 0 ? "OK  " : "FAIL", ramp_ends, rails, stations));
+		ok &= ramp_ends >= 2 && rails > 0 && stations > 0;
+		test.Log(fmt::format("{} the AI train stopped at {} underground and {} surface stations", !test.visited_underground.empty() && !test.visited_surface.empty() ? "OK  " : "FAIL", test.visited_underground.size(), test.visited_surface.size()));
+		ok &= !test.visited_underground.empty() && !test.visited_surface.empty();
+	}
+	test.Log(fmt::format("RESULT {}: AI test", ok ? "PASS" : "FAIL"));
+	_ai_test.reset();
+	_exit_game = true;
+}
+
 /**
  * Check whether a route test can be laid out with a ramp at the given tile:
  * a surface station in front of the ramp, and rails, a station and a depot behind its exit.
@@ -560,7 +621,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -835,6 +896,18 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "ai") {
+		/* The example AI builds a metro through the script API; check what it built and that its train runs. */
+		log(fmt::format("INFO example AI {}", AI::FindInfo("MetroDemo", -1, false) != nullptr ? "found" : "NOT found"));
+		IConsoleCmdExec("start_ai MetroDemo");
+		_ai_test = std::make_unique<AiTestState>();
+		_ai_test->file = std::move(file);
+		_ai_test->ticks_left = ticks;
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchAiTest(); });
+		_ai_test->Log(fmt::format("INFO started the example AI, watching for {} ticks", ticks));
 		return true;
 	}
 

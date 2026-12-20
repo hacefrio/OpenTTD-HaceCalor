@@ -15,6 +15,11 @@
 #include "../../landscape_cmd.h"
 #include "../../road_cmd.h"
 #include "../../tunnelbridge_cmd.h"
+#include "../../rock_map.h"
+#include "../../map_func.h"
+#include "../../tile_map.h"
+#include "../../road.h"
+#include "script_road.hpp"
 
 #include "../../safeguards.h"
 
@@ -123,6 +128,97 @@ static void _DoCommandReturnBuildTunnel1(class ScriptInstance &instance)
 	DiagDirection dir_2 = ::ReverseDiagDir(dir_1);
 
 	return ScriptObject::Command<Commands::BuildRoad>::Do(end + ::TileOffsByDiagDir(dir_2), ::DiagDirToRoadBits(dir_1), ScriptRoad::GetRoadType(), {}, TownID::Invalid());
+}
+
+/* static */ bool ScriptTunnel::IsUndergroundTile(TileIndex tile)
+{
+	return ::IsValidTile(tile) && ::IsUndergroundTile(tile);
+}
+
+/* static */ SQInteger ScriptTunnel::GetHighestUndergroundLevel()
+{
+	return ::Map::TopLevel();
+}
+
+/* static */ SQInteger ScriptTunnel::GetLowestUndergroundLevel()
+{
+	return ::Map::BottomLevel();
+}
+
+/* static */ TileIndex ScriptTunnel::GetUndergroundTile(TileIndex tile, SQInteger level)
+{
+	if (!::IsValidTile(tile)) return INVALID_TILE;
+	if (level > ::Map::TopLevel() || level < ::Map::BottomLevel()) return INVALID_TILE;
+	return ::TileOnLayer(tile, ::GetLevelLayer(static_cast<int>(level)));
+}
+
+/* static */ TileIndex ScriptTunnel::GetSurfaceTile(TileIndex tile)
+{
+	if (!::IsValidTile(tile)) return INVALID_TILE;
+	return ::TileOnLayer(tile, MAP_LAYER_SURFACE);
+}
+
+/* static */ SQInteger ScriptTunnel::GetTileLevel(TileIndex tile)
+{
+	if (!::IsValidTile(tile)) return 0;
+	if (::IsUndergroundTile(tile)) return ::GetLayerLevel(::GetTileLayer(tile));
+	return ::GetTileZ(tile);
+}
+
+/* static */ bool ScriptTunnel::CanBuildUnderground(TileIndex tile)
+{
+	if (!IsUndergroundTile(tile)) return false;
+	if (::IsTileType(tile, TileType::Void)) return false;
+	return ::CheckUndergroundSpace(tile).Succeeded();
+}
+
+/* static */ Money ScriptTunnel::GetExcavationCost(TileIndex tile)
+{
+	if (!IsUndergroundTile(tile)) return -1;
+	return ::GetExcavationCost(tile);
+}
+
+/* static */ bool ScriptTunnel::BuildUndergroundRamp(ScriptVehicle::VehicleType vehicle_type, TileIndex start)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, ::IsValidTile(start));
+	EnforcePrecondition(false, vehicle_type == ScriptVehicle::VT_RAIL || vehicle_type == ScriptVehicle::VT_ROAD);
+	EnforcePrecondition(false, vehicle_type != ScriptVehicle::VT_RAIL || ScriptRail::IsRailTypeAvailable(ScriptRail::GetCurrentRailType()));
+	EnforcePrecondition(false, vehicle_type != ScriptVehicle::VT_ROAD || ScriptRoad::IsRoadTypeAvailable(ScriptRoad::GetCurrentRoadType()));
+
+	if (vehicle_type == ScriptVehicle::VT_RAIL) {
+		return ScriptObject::Command<Commands::BuildLayerTunnel>::Do(start, static_cast<::RailType>(ScriptRail::GetCurrentRailType()), DiagDirection::Invalid);
+	}
+	return ScriptObject::Command<Commands::BuildLayerRoadTunnel>::Do(start, static_cast<::RoadType>(ScriptRoad::GetCurrentRoadType()), DiagDirection::Invalid);
+}
+
+/* static */ bool ScriptTunnel::BuildUndergroundRampUp(ScriptVehicle::VehicleType vehicle_type, TileIndex lower_tile)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsUndergroundTile(lower_tile));
+	EnforcePrecondition(false, vehicle_type == ScriptVehicle::VT_RAIL || vehicle_type == ScriptVehicle::VT_ROAD);
+	EnforcePrecondition(false, vehicle_type != ScriptVehicle::VT_RAIL || ScriptRail::IsRailTypeAvailable(ScriptRail::GetCurrentRailType()));
+	EnforcePrecondition(false, vehicle_type != ScriptVehicle::VT_ROAD || ScriptRoad::IsRoadTypeAvailable(ScriptRoad::GetCurrentRoadType()));
+
+	const bool rail = vehicle_type == ScriptVehicle::VT_RAIL;
+	const ::RoadType road_type = static_cast<::RoadType>(ScriptRoad::GetCurrentRoadType());
+	const RoadTramType rtt = (!rail && RoadTypeIsTram(road_type)) ? RoadTramType::Tram : RoadTramType::Road;
+	TileIndex start;
+	DiagDirection direction;
+	CommandCost found = ::FindLayerRampUp(lower_tile, start, direction, rail ? TransportType::Rail : TransportType::Road, rtt);
+	EnforcePreconditionCustomError(false, found.Succeeded(), ScriptError::ERR_SITE_UNSUITABLE);
+
+	if (rail) return ScriptObject::Command<Commands::BuildLayerTunnel>::Do(start, static_cast<::RailType>(ScriptRail::GetCurrentRailType()), direction);
+	return ScriptObject::Command<Commands::BuildLayerRoadTunnel>::Do(start, road_type, direction);
+}
+
+/* static */ bool ScriptTunnel::DigUnderground(TileIndex tile, TileIndex other_tile)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsUndergroundTile(tile) && IsUndergroundTile(other_tile));
+	EnforcePrecondition(false, ::GetTileLayer(tile) == ::GetTileLayer(other_tile));
+
+	return ScriptObject::Command<Commands::DigUnderground>::Do(tile, other_tile, false);
 }
 
 /* static */ bool ScriptTunnel::RemoveTunnel(TileIndex tile)

@@ -39,6 +39,18 @@ public:
 
 		/** Unable to excavate land at the end to create the tunnel's exit */
 		ERR_TUNNEL_END_SITE_UNSUITABLE,              // [STR_ERROR_UNABLE_TO_EXCAVATE_LAND]
+
+		/** Underground there must be earth above the tile */
+		ERR_TUNNEL_NO_GROUND_ABOVE,                  // [STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE]
+
+		/** Underground a level of rock must be left between tunnels */
+		ERR_TUNNEL_TOO_CLOSE,                        // [STR_ERROR_UNDERGROUND_TOO_CLOSE]
+
+		/** Below water a level of rock must be left */
+		ERR_TUNNEL_WATER_ABOVE,                      // [STR_ERROR_UNDERGROUND_WATER_ABOVE]
+
+		/** A ramp comes down on this tile */
+		ERR_TUNNEL_RAMP_IN_THE_WAY,                  // [STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY]
 	};
 
 	/**
@@ -110,6 +122,113 @@ public:
 	 * @return Whether the tunnel has been/can be removed or not.
 	 */
 	static bool RemoveTunnel(TileIndex tile);
+
+	/**
+	 * Check whether a tile is underground. Underground tiles have their own
+	 *  tile indices, one map of them per height level below the terrain;
+	 *  use GetUndergroundTile to get them.
+	 * @param tile The tile to check.
+	 * @return True if and only if the tile is valid and underground.
+	 */
+	static bool IsUndergroundTile(TileIndex tile);
+
+	/**
+	 * Get the highest height level that can be dug underground.
+	 * @return The height level.
+	 */
+	static SQInteger GetHighestUndergroundLevel();
+
+	/**
+	 * Get the lowest height level that can be dug underground; it is below sea level.
+	 * @return The height level.
+	 */
+	static SQInteger GetLowestUndergroundLevel();
+
+	/**
+	 * Get the tile at a height level below (or, inside a hill, at the height of) a tile.
+	 * @param tile Any tile; only its position on the map counts.
+	 * @param level The height level, between GetLowestUndergroundLevel() and GetHighestUndergroundLevel().
+	 * @pre ScriptMap::IsValidTile(tile).
+	 * @return The underground tile, or ScriptMap::TILE_INVALID when the level does not exist.
+	 * @note Underground can only be built where the terrain is above the level: see CanBuildUnderground.
+	 */
+	static TileIndex GetUndergroundTile(TileIndex tile, SQInteger level);
+
+	/**
+	 * Get the surface tile above (or at) a tile.
+	 * @param tile Any tile.
+	 * @pre ScriptMap::IsValidTile(tile).
+	 * @return The surface tile at the same position.
+	 */
+	static TileIndex GetSurfaceTile(TileIndex tile);
+
+	/**
+	 * Get the height level of a tile: the level of an underground tile, or the
+	 *  lowest height of a surface tile.
+	 * @param tile The tile.
+	 * @pre ScriptMap::IsValidTile(tile).
+	 * @return The height level.
+	 */
+	static SQInteger GetTileLevel(TileIndex tile);
+
+	/**
+	 * Check whether something can be built on an underground tile: there must
+	 *  be earth above it (and a level of rock below water), the levels right
+	 *  above and below must be unused, and no ramp may come down on it.
+	 * @param tile The underground tile.
+	 * @pre IsUndergroundTile(tile).
+	 * @return True if and only if the rock there can be dug out and built on.
+	 */
+	static bool CanBuildUnderground(TileIndex tile);
+
+	/**
+	 * Get the price of digging out one underground tile. It is dearer deeper
+	 *  below the surface, and three times as much under water.
+	 * @param tile The underground tile.
+	 * @pre IsUndergroundTile(tile).
+	 * @return The price.
+	 */
+	static Money GetExcavationCost(TileIndex tile);
+
+	/**
+	 * Build a ramp one level down. On the surface, on a sloped tile, this is an
+	 *  entrance into the hillside that follows the slope; on flat land or
+	 *  underground the ramp follows the single rail or road that leads to the tile.
+	 *  The ramp comes out one tile further, one level lower: use GetOtherTunnelEnd.
+	 * @param vehicle_type The vehicle-type of the ramp to build: VT_RAIL or VT_ROAD.
+	 * @param start The upper end of the ramp.
+	 * @pre ScriptMap::IsValidTile(start).
+	 * @pre (vehicle_type == ScriptVehicle::VT_ROAD && ScriptRoad::IsRoadTypeAvailable(ScriptRoad::GetCurrentRoadType())) ||
+	 *      (vehicle_type == ScriptVehicle::VT_RAIL && ScriptRail::IsRailTypeAvailable(ScriptRail::GetCurrentRailType())).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the ramp has been/can be built or not.
+	 */
+	static bool BuildUndergroundRamp(ScriptVehicle::VehicleType vehicle_type, TileIndex start);
+
+	/**
+	 * Build a ramp one level up, from the tile after the end of an underground
+	 *  rail or road. It comes out one level higher, on the surface when that is right above.
+	 * @param vehicle_type The vehicle-type of the ramp to build: VT_RAIL or VT_ROAD.
+	 * @param lower_tile The underground tile where the ramp starts going up.
+	 * @pre IsUndergroundTile(lower_tile).
+	 * @pre (vehicle_type == ScriptVehicle::VT_ROAD && ScriptRoad::IsRoadTypeAvailable(ScriptRoad::GetCurrentRoadType())) ||
+	 *      (vehicle_type == ScriptVehicle::VT_RAIL && ScriptRail::IsRailTypeAvailable(ScriptRail::GetCurrentRailType())).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the ramp has been/can be built or not.
+	 */
+	static bool BuildUndergroundRampUp(ScriptVehicle::VehicleType vehicle_type, TileIndex lower_tile);
+
+	/**
+	 * Dig out the solid rock of a rectangle on one underground level, leaving a
+	 *  cavern ready to build in. Constructions are left alone.
+	 * @param tile One corner of the rectangle.
+	 * @param other_tile The opposite corner.
+	 * @pre IsUndergroundTile(tile) && IsUndergroundTile(other_tile).
+	 * @pre GetTileLevel(tile) == GetTileLevel(other_tile).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether any rock has been/can be dug out.
+	 */
+	static bool DigUnderground(TileIndex tile, TileIndex other_tile);
 };
 
 #endif /* SCRIPT_TUNNEL_HPP */

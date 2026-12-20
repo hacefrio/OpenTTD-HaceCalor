@@ -17,6 +17,19 @@
  *
  * \b 17.0
  *
+ * Underground (this fork):
+ * \li AITunnel::IsUndergroundTile
+ * \li AITunnel::GetHighestUndergroundLevel
+ * \li AITunnel::GetLowestUndergroundLevel
+ * \li AITunnel::GetUndergroundTile
+ * \li AITunnel::GetSurfaceTile
+ * \li AITunnel::GetTileLevel
+ * \li AITunnel::CanBuildUnderground
+ * \li AITunnel::GetExcavationCost
+ * \li AITunnel::BuildUndergroundRamp
+ * \li AITunnel::BuildUndergroundRampUp
+ * \li AITunnel::DigUnderground
+ *
  * This version is not yet released. The following changes are not set in stone yet.
  *
  * \b 16.0

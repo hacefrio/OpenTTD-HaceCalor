@@ -17,6 +17,19 @@
  *
  * \b 17.0
  *
+ * Underground (this fork):
+ * \li GSTunnel::IsUndergroundTile
+ * \li GSTunnel::GetHighestUndergroundLevel
+ * \li GSTunnel::GetLowestUndergroundLevel
+ * \li GSTunnel::GetUndergroundTile
+ * \li GSTunnel::GetSurfaceTile
+ * \li GSTunnel::GetTileLevel
+ * \li GSTunnel::CanBuildUnderground
+ * \li GSTunnel::GetExcavationCost
+ * \li GSTunnel::BuildUndergroundRamp
+ * \li GSTunnel::BuildUndergroundRampUp
+ * \li GSTunnel::DigUnderground
+ *
  * This version is not yet released. The following changes are not set in stone yet.
  *
  * \b 16.0
