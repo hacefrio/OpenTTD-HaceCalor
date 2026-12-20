@@ -20,6 +20,7 @@
 #include "company_func.h"
 #include "console_func.h"
 #include "console_type.h"
+#include "viewport_func.h"
 #include "core/backup_type.hpp"
 #include "core/string_consumer.hpp"
 #include "engine_base.h"
@@ -919,5 +920,29 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	_test->save_when_done = true;
 	_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 	_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
+	return true;
+}
+
+/**
+ * Console command to look at a layer, for checking the interface: ug_view <layer> [<x> <y>].
+ * @param argv The arguments.
+ * @return True when the command was understood.
+ */
+bool ConUndergroundView(std::span<std::string_view> argv)
+{
+	if (argv.size() < 2) {
+		IConsolePrint(CC_HELP, "Show a map layer: 'ug_view <layer> [<x> <y>]'.");
+		return true;
+	}
+	auto layer = ParseInteger<uint>(argv[1]);
+	if (!layer.has_value() || *layer >= MAP_LAYER_COUNT) return false;
+	SetViewLayer(*layer);
+	if (argv.size() >= 4) {
+		auto x = ParseInteger<uint>(argv[2]);
+		auto y = ParseInteger<uint>(argv[3]);
+		if (x.has_value() && y.has_value() && *x < Map::SizeX() && *y < Map::SizeY()) {
+			ScrollMainWindowToTile(TileOnLayer(TileXY(*x, *y), *layer), true);
+		}
+	}
 	return true;
 }

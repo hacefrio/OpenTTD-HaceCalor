@@ -54,8 +54,26 @@ static void DrawTile_Rock(TileInfo *ti)
 {
 	if (IsRockExcavated(ti->tile)) {
 		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_TO_GREY);
-	} else {
-		DrawGroundSprite(SPR_FLAT_ROCKY_LAND_1 + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
+		return;
+	}
+
+	/* Show the footprint of what is on the surface above, so you can find your way underground:
+	 * brown earth below towns, industries, roads and rails, grey rock elsewhere. */
+	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
+	switch (GetTileType(above)) {
+		case TileType::House:
+		case TileType::Industry:
+		case TileType::Object:
+		case TileType::Road:
+		case TileType::Railway:
+		case TileType::Station:
+		case TileType::TunnelBridge:
+			DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PAL_NONE);
+			break;
+
+		default:
+			DrawGroundSprite(SPR_FLAT_ROCKY_LAND_1 + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
+			break;
 	}
 }
 

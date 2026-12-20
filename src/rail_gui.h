@@ -12,6 +12,9 @@
 
 #include "rail_type.h"
 #include "dropdown_type.h"
+#include "tile_type.h"
+
+struct Window;
 
 struct Window *ShowBuildRailToolbar(RailType railtype);
 void ReinitGuiAfterToggleElrail(bool disable);
@@ -31,5 +34,8 @@ enum SignalCycleSettings : uint8_t {
 	SIGNAL_CYCLE_GROUP = 0, ///< Cycle through current signal group (block or path) only.
 	SIGNAL_CYCLE_ALL = 1,   ///< Cycle through all signals visible to the player.
 };
+
+void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &last_tile);
+void ShowUndergroundLayersWindow();
 
 #endif /* RAIL_GUI_H */

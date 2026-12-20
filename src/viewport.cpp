@@ -1370,7 +1370,7 @@ static Rect ExpandRectWithViewportSignMargins(Rect r, ZoomLevel zoom)
  * @param towns List of towns to add.
  * @param small Add small versions of strings.
  */
-static void ViewportAddTownStrings(DrawPixelInfo *dpi, const std::vector<const Town *> &towns, bool small)
+static void ViewportAddTownStrings(DrawPixelInfo *dpi, const std::vector<const Town *> &towns, bool small, Point offset = {0, 0})
 {
 	ViewportStringFlags flags{};
 	if (small) flags.Set({ViewportStringFlag::Small, ViewportStringFlag::Shadow});
@@ -1382,7 +1382,11 @@ static void ViewportAddTownStrings(DrawPixelInfo *dpi, const std::vector<const T
 	}
 
 	for (const Town *t : towns) {
-		std::string *str = ViewportAddString(dpi, &t->cache.sign, flags, Colours::Invalid);
+		/* Underground the names of the towns above are moved onto the shown layer. */
+		ViewportSign sign = t->cache.sign;
+		sign.center += offset.x;
+		sign.top += offset.y;
+		std::string *str = ViewportAddString(dpi, &sign, flags, Colours::Invalid);
 		if (str == nullptr) continue;
 
 		if (t->larger_town) {
@@ -1468,6 +1472,7 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 			case ViewportSignKdtreeItem::VKI_STATION: {
 				if (!show_stations) break;
 				const BaseStation *st = BaseStation::Get(std::get<StationID>(item.id));
+				if (GetTileLayer(st->xy) != _view_layer) break;
 
 				/* If no facilities are present the station is a ghost station. */
 				StationFacilities facilities = st->facilities;
@@ -1485,6 +1490,7 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 			case ViewportSignKdtreeItem::VKI_WAYPOINT: {
 				if (!show_waypoints) break;
 				const BaseStation *st = BaseStation::Get(std::get<StationID>(item.id));
+				if (GetTileLayer(st->xy) != _view_layer) break;
 
 				/* Don't draw if station is owned by another company and competitor station names are hidden. Stations owned by none are never ignored. */
 				if (!show_competitors && _local_company != st->owner && st->owner != OWNER_NONE) break;
@@ -1494,13 +1500,14 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 			}
 
 			case ViewportSignKdtreeItem::VKI_TOWN:
-				if (!show_towns) break;
+				if (!show_towns || _view_layer != MAP_LAYER_SURFACE) break;
 				towns.push_back(Town::Get(std::get<TownID>(item.id)));
 				break;
 
 			case ViewportSignKdtreeItem::VKI_SIGN: {
 				if (!show_signs) break;
 				const Sign *si = Sign::Get(std::get<SignID>(item.id));
+				if (si->y < 0 || static_cast<uint>(si->y) / (Map::SizeY() * TILE_SIZE) != _view_layer) break;
 
 				/* Don't draw if sign is owned by another company and competitor signs should be hidden.
 				 * Note: It is intentional that also signs owned by OWNER_NONE are hidden. Bankrupt
@@ -1521,6 +1528,16 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 
 	/* Layering order (bottom to top): Town names, signs, stations */
 	ViewportAddTownStrings(dpi, towns, small);
+
+	if (show_towns && _view_layer != MAP_LAYER_SURFACE) {
+		/* Underground: show the names of the towns above, at their place on this layer, to find the way. */
+		const Point offset = RemapCoords(0, static_cast<int>(_view_layer * Map::SizeY() * TILE_SIZE), 0);
+		std::vector<const Town *> towns_above;
+		_viewport_sign_kdtree.FindContained(search_rect.left - offset.x, search_rect.top - offset.y, search_rect.right - offset.x, search_rect.bottom - offset.y, [&](const ViewportSignKdtreeItem &item) {
+			if (item.type == ViewportSignKdtreeItem::VKI_TOWN) towns_above.push_back(Town::Get(std::get<TownID>(item.id)));
+		});
+		ViewportAddTownStrings(dpi, towns_above, small, offset);
+	}
 
 	/* Do not draw signs nor station names if they are set invisible */
 	if (IsInvisibilitySet(TransparencyOption::Signs)) return;
@@ -2568,6 +2585,7 @@ void SetViewLayer(uint layer)
 		w->InvalidateData();
 	}
 
+	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 	MarkWholeScreenDirty();
 }
 

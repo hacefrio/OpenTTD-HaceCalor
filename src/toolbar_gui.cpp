@@ -435,6 +435,7 @@ enum class MapMenuEntries : uint8_t {
 	ShowSignList, ///< Open sign list window.
 	ShowTownDirectory, ///< Open window with list of towns.
 	ShowIndustryDirectory, ///< Open window with list of industries.
+	ShowLayersWindow, ///< Open the underground layers window.
 	ShowLayer, ///< Show a map layer; the layer is added to this value.
 };
 
@@ -445,6 +446,7 @@ static CallBackFunction ToolbarMapClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_EXTRA_VIEWPORT, MapMenuEntries::ShowExtraViewport));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LINGRAPH_LEGEND, MapMenuEntries::ShowLinkGraph));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SIGN_LIST, MapMenuEntries::ShowSignList));
+	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LAYERS_WINDOW, MapMenuEntries::ShowLayersWindow));
 	for (uint layer = MAP_LAYER_SURFACE; layer < MAP_LAYER_COUNT; layer++) {
 		std::string text = layer == MAP_LAYER_SURFACE ? GetString(STR_MAP_MENU_SHOW_SURFACE) : GetString(STR_MAP_MENU_SHOW_LAYER, layer);
 		list.push_back(MakeDropDownListStringItem(std::move(text), to_underlying(MapMenuEntries::ShowLayer) + layer, layer == _view_layer));
@@ -482,6 +484,7 @@ static CallBackFunction MenuClickMap(int index)
 		case MapMenuEntries::ShowExtraViewport: ShowExtraViewportWindow(); break;
 		case MapMenuEntries::ShowLinkGraph: ShowLinkGraphLegend(); break;
 		case MapMenuEntries::ShowSignList: ShowSignList(); break;
+		case MapMenuEntries::ShowLayersWindow: ShowUndergroundLayersWindow(); break;
 		case MapMenuEntries::ShowTownDirectory: ShowTownDirectory(); break;
 		case MapMenuEntries::ShowIndustryDirectory: ShowIndustryDirectory(); break;
 		case MapMenuEntries::ShowLayer: break; // Handled above.

@@ -305,6 +305,32 @@ static void PlaceRail_Bridge(TileIndex tile, Window *w)
 }
 
 /**
+ * Preview a ramp down to the layer below: mark the entrance and the tile above
+ * the exit, and tell where it comes out or why it cannot be built.
+ * @param w The window placing the ramp; the tooltip belongs to it.
+ * @param tile The entrance tile under the mouse.
+ * @param railtype The rail type of the ramp.
+ * @param last_tile Tile of the previous preview, to update the tooltip only when the tile changes.
+ */
+void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &last_tile)
+{
+	CommandCost cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, tile, railtype, DiagDirection::Invalid);
+	const TileIndex exit = _build_tunnel_endtile;
+	/* The exit is on the layer below, which is not drawn; mark the tile above it instead. */
+	const TileIndex shown_exit = exit == INVALID_TILE ? INVALID_TILE : TileOnLayer(exit, GetTileLayer(tile));
+	VpSetPresizeRange(tile, cost.Succeeded() && shown_exit != INVALID_TILE ? shown_exit : tile);
+
+	if (tile == last_tile) return;
+	last_tile = tile;
+	if (cost.Succeeded()) {
+		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW, GetTileLayer(exit), cost.GetCost()), TooltipCloseCondition::ExitViewport);
+	} else {
+		StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
+		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
+	}
+}
+
+/**
  * Command callback for building a tunnel.
  * @param result The result of the command.
  * @param tile The tile where the command was executed on.
@@ -844,33 +870,10 @@ struct BuildRailToolbarWindow : Window {
 
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview, to update its tooltip only when needed.
 
-	/**
-	 * Preview a ramp down to the layer below: mark the entrance and the tile above
-	 * the exit, and tell where it comes out or why it cannot be built.
-	 * @param tile The entrance tile under the mouse.
-	 */
-	void PreviewLayerRamp(TileIndex tile)
-	{
-		CommandCost cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, tile, _cur_railtype, DiagDirection::Invalid);
-		const TileIndex exit = _build_tunnel_endtile;
-		/* The exit is on the layer below, which is not drawn; mark the tile above it instead. */
-		const TileIndex shown_exit = exit == INVALID_TILE ? INVALID_TILE : TileOnLayer(exit, GetTileLayer(tile));
-		VpSetPresizeRange(tile, cost.Succeeded() && shown_exit != INVALID_TILE ? shown_exit : tile);
-
-		if (tile == this->ramp_preview_tile) return;
-		this->ramp_preview_tile = tile;
-		if (cost.Succeeded()) {
-			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW, GetTileLayer(exit), cost.GetCost()), TooltipCloseCondition::ExitViewport);
-		} else {
-			StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
-			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
-		}
-	}
-
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
 		if (IsCtrlPressed() || IsUndergroundTile(tile)) {
-			this->PreviewLayerRamp(tile);
+			PreviewLayerRamp(this, tile, _cur_railtype, this->ramp_preview_tile);
 			return;
 		}
 		this->ramp_preview_tile = INVALID_TILE;

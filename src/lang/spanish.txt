@@ -480,9 +480,21 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Mapa del mundo
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Punto de vista extra
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de flujos de carga
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
+STR_MAP_MENU_LAYERS_WINDOW                                      :Ventana de capas del subsuelo
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
 STR_MAP_MENU_SHOW_LAYER                                         :Ver capa {NUM} del subsuelo (Ctrl+U: bajar)
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}CAPA {NUM} DE {NUM} DEL SUBSUELO {SILVER}- Ctrl+U: bajar, Ctrl+Mayús+U: subir
+STR_UL_CAPTION                                                  :{WHITE}Capas del subsuelo
+STR_UL_SURFACE                                                  :Superficie
+STR_UL_LAYER                                                    :Capa {NUM} (subsuelo)
+STR_UL_LAYER_TOOLTIP                                            :{BLACK}Ver esta capa. Ctrl+U baja una capa, Ctrl+Mayús+U sube una
+STR_UL_RAMP                                                     :Construir rampa hacia la capa {NUM}
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}Construye una rampa de tren desde la capa que estás viendo hasta la capa de abajo
+STR_UL_RAIL                                                     :Construir vías en esta capa
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}Abre la barra de construcción de vías. Construye en la capa que estás viendo
+STR_UL_HELP_SURFACE                                             :{BLACK}Cómo bajar al subsuelo:{}1. Pulsa "Construir rampa".{}2. Haz clic en una ladera: la rampa baja siguiendo la pendiente.{}3. Conecta una vía a la entrada de la rampa.{}4. Pulsa "Capa 1" para ver dónde sale y construir ahí vías, estaciones y señales.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Estás en la capa {NUM}. Todo lo que construyas aquí queda bajo tierra.{}Para bajar a la capa {NUM}:{}1. Construye una vía hasta donde quieres que empiece la rampa.{}2. Pulsa "Construir rampa".{}3. Haz clic en la casilla justo después del final de esa vía: la rampa sigue recta.
+STR_UL_HELP_DEEPEST                                             :{BLACK}Estás en la capa {NUM}, la más profunda. No hay capa más abajo.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Rampa a la capa {NUM} del subsuelo: sale debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
 

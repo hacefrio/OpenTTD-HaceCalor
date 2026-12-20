@@ -56,6 +56,7 @@ add_files(
     toolbar_widget.h
     town_widget.h
     transparency_widget.h
+    underground_layers_widget.h
     tree_widget.h
     vehicle_widget.h
     viewport_widget.h

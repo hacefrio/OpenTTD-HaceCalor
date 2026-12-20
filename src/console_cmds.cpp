@@ -1928,6 +1928,7 @@ static bool ConDebugLevel(std::span<std::string_view> argv)
 }
 
 bool ConUndergroundTest(std::span<std::string_view> argv);
+bool ConUndergroundView(std::span<std::string_view> argv);
 
 /** Exit the game, i.e. exit the complete application. @copydoc IConsoleCmdProc */
 static bool ConExit(std::span<std::string_view> argv)
@@ -2994,6 +2995,7 @@ void IConsoleStdLibRegister()
 	IConsole::CmdRegister("schedule",                ConSchedule);
 	IConsole::CmdRegister("exit",                    ConExit);
 	IConsole::CmdRegister("underground_test",        ConUndergroundTest);
+	IConsole::CmdRegister("ug_view",                 ConUndergroundView);
 	IConsole::CmdRegister("part",                    ConPart);
 	IConsole::CmdRegister("help",                    ConHelp);
 	IConsole::CmdRegister("info_cmd",                ConInfoCmd);

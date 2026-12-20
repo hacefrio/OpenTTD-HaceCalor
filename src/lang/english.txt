@@ -479,9 +479,21 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Map of world
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Extra viewport
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow legend
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
+STR_MAP_MENU_LAYERS_WINDOW                                      :Underground layers window
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
 STR_MAP_MENU_SHOW_LAYER                                         :Show underground layer {NUM} (Ctrl+U: down)
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND LAYER {NUM} OF {NUM} {SILVER}- Ctrl+U: down, Ctrl+Shift+U: up
+STR_UL_CAPTION                                                  :{WHITE}Underground layers
+STR_UL_SURFACE                                                  :Surface
+STR_UL_LAYER                                                    :Layer {NUM} (underground)
+STR_UL_LAYER_TOOLTIP                                            :{BLACK}Show this layer. Ctrl+U goes one layer down, Ctrl+Shift+U one layer up
+STR_UL_RAMP                                                     :Build ramp down to layer {NUM}
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}Build a rail ramp that goes from the layer you are looking at to the layer below
+STR_UL_RAIL                                                     :Build rails on this layer
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the layer you are looking at
+STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build ramp down".{}2. Click a hillside: the ramp follows the slope downhill.{}3. Connect a rail to the ramp entrance.{}4. Press "Layer 1" to see where it comes out and build rails, stations and signals there.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}You are on layer {NUM}. Everything you build here is underground.{}To go down to layer {NUM}:{}1. Build a rail up to where the ramp should start.{}2. Press "Build ramp down".{}3. Click the tile right after the end of that rail: the ramp continues straight on.
+STR_UL_HELP_DEEPEST                                             :{BLACK}You are on layer {NUM}, the deepest one. There is no layer below.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Ramp down to underground layer {NUM}: it comes out below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
 

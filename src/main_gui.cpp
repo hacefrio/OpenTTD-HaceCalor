@@ -13,6 +13,7 @@
 #include "strings_func.h"
 #include "window_gui.h"
 #include "window_func.h"
+#include "rail_gui.h"
 #include "viewport_func.h"
 #include "command_func.h"
 #include "console_gui.h"
@@ -275,12 +276,11 @@ struct MainWindow : Window
 		}
 
 		if (_game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE) {
-			/* Show clearly that the view is underground, just below the main toolbar. */
-			const Window *toolbar = FindWindowById(WindowClass::MainToolbar, 0);
+			/* Show clearly that the view is underground, just above the status bar where no toolbar covers it. */
 			const int pad = ScaleGUITrad(4);
 			const std::string text = GetString(STR_UNDERGROUND_VIEW_INDICATOR, _view_layer, MAP_LAYER_DEEPEST);
 			const Dimension d = GetStringBoundingBox(text);
-			const int top = (toolbar != nullptr ? toolbar->top + toolbar->height : 0) + pad;
+			const int top = GetMainViewBottom() - static_cast<int>(d.height) - 3 * pad;
 			const int left = (this->width - static_cast<int>(d.width)) / 2 - pad;
 			const int right = left + static_cast<int>(d.width) + 2 * pad;
 			GfxFillRect(left, top, right, top + static_cast<int>(d.height) + 2 * pad, PC_BLACK);
@@ -583,6 +583,8 @@ void SetupColoursAndInitialWindow()
 		}
 	}
 
+	/* A new or loaded game always starts looking at the surface. */
+	_view_layer = MAP_LAYER_SURFACE;
 	new MainWindow(_main_window_desc);
 
 	/* XXX: these are not done */
@@ -610,6 +612,7 @@ void ShowVitalWindows()
 	if (_game_mode == GameMode::Editor) return;
 
 	ShowStatusBar();
+	ShowUndergroundLayersWindow();
 }
 
 /**
