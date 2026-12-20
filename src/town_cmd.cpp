@@ -374,6 +374,7 @@ static void AnimateTile_Town(TileIndex tile)
 static bool IsCloseToTown(TileIndex tile, uint dist)
 {
 	if (_town_kdtree.Count() == 0) return false;
+	tile = TileOnLayer(tile, MAP_LAYER_SURFACE); // towns are on the surface
 	Town *t = Town::Get(_town_kdtree.FindNearest(TileX(tile), TileY(tile)));
 	return DistanceManhattan(tile, t->xy) < dist;
 }

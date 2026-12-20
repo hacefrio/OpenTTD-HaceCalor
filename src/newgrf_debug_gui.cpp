@@ -723,6 +723,7 @@ void ShowNewGRFInspectWindow(GrfSpecFeature feature, uint index, const GrfID grf
 void InvalidateNewGRFInspectWindow(GrfSpecFeature feature, uint index)
 {
 	if (feature == GrfSpecFeature::Invalid) return;
+	if ((index >> 24) != 0) return; // Deep underground tiles do not fit a window number, so they never have a window.
 
 	WindowNumber wno = GetInspectWindowNumber(feature, index);
 	InvalidateWindowData(WindowClass::NewGRFInspect, wno);
@@ -739,6 +740,7 @@ void InvalidateNewGRFInspectWindow(GrfSpecFeature feature, uint index)
 void DeleteNewGRFInspectWindow(GrfSpecFeature feature, uint index)
 {
 	if (feature == GrfSpecFeature::Invalid) return;
+	if ((index >> 24) != 0) return; // Deep underground tiles do not fit a window number, so they never have a window.
 
 	WindowNumber wno = GetInspectWindowNumber(feature, index);
 	CloseWindowById(WindowClass::NewGRFInspect, wno);
@@ -760,6 +762,7 @@ void DeleteNewGRFInspectWindow(GrfSpecFeature feature, uint index)
  */
 bool IsNewGRFInspectable(GrfSpecFeature feature, uint index)
 {
+	if ((index >> 24) != 0) return false; // Deep underground tiles do not fit a window number.
 	const NIFeature *nif = GetFeature(GetInspectWindowNumber(feature, index));
 	if (nif == nullptr) return false;
 	return nif->helper->IsInspectable(index);

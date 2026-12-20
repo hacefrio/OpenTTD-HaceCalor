@@ -1082,6 +1082,23 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				pages_after_look == pages_at_start ? "OK  " : "FAIL", rock, pages_at_start, pages_after_look));
 		ok &= pages_after_look == pages_at_start;
 
+		/* Stations on the deepest level: their coordinates are beyond 16 bits, the station search must cope. */
+		{
+			const uint deep_layer = Map::DeepestLayer();
+			const TileIndex a = TileOnLayer(TileXY(Map::SizeX() / 2, Map::SizeY() / 2), deep_layer);
+			const TileIndex b = TileOnLayer(TileXY(Map::SizeX() / 2, Map::SizeY() / 2 + 1), deep_layer);
+			const bool built_a = Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, a, rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Succeeded();
+			const bool built_b = Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, b, rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Succeeded();
+			const bool joined = built_a && built_b && GetStationIndex(a) == GetStationIndex(b);
+			log(fmt::format("{} stations on the deepest level (tile Y {}): built {} and {}, the second joined the first: {}",
+					built_a && built_b && joined ? "OK  " : "FAIL", TileY(a), built_a, built_b, joined));
+			ok &= built_a && built_b && joined;
+			Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, a);
+			Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, TileAddXY(a, 1, 0));
+			Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, b);
+			Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, TileAddXY(b, 1, 0));
+		}
+
 		/* A flat place with flat land around it for an entrance, rails and a depot. */
 		TileIndex entrance = INVALID_TILE;
 		DiagDirection dir = DiagDirection::NE;

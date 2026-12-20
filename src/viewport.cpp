@@ -1098,10 +1098,11 @@ static void HighlightTownLocalAuthorityTiles(const TileInfo *ti)
 	}
 
 	/* If the closest town in the highlighted list is far, we can stop searching. */
-	TownID tid = _town_local_authority_kdtree.FindNearest(TileX(ti->tile), TileY(ti->tile));
+	const TileIndex surface = TileOnLayer(ti->tile, MAP_LAYER_SURFACE); // towns are on the surface
+	TownID tid = _town_local_authority_kdtree.FindNearest(TileX(surface), TileY(surface));
 	Town *closest_highlighted_town = Town::Get(tid);
 
-	if (DistanceManhattan(ti->tile, closest_highlighted_town->xy) >= _settings_game.economy.dist_local_authority) return;
+	if (DistanceManhattan(surface, closest_highlighted_town->xy) >= _settings_game.economy.dist_local_authority) return;
 
 	/* Tile is inside of the local autrhority distance of a highlighted town,
 	   but it is possible that a non-highlighted town is even closer. */
