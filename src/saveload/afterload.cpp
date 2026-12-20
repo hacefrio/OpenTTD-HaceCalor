@@ -937,7 +937,7 @@ bool AfterLoadGame()
 		}
 	}
 
-	for (const auto t : Map::Iterate()) {
+	for (const auto t : Map::IterateAll()) { // Underground station tiles are part of the spread too.
 		switch (GetTileType(t)) {
 			case TileType::Station: {
 				BaseStation *bst = BaseStation::GetByTile(t);

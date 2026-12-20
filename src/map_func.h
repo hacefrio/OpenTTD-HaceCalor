@@ -520,6 +520,19 @@ static inline uint TileLayerY(TileIndex tile)
  * @param layer The layer to move to.
  * @return The tile on the given layer.
  */
+static inline TileIndex TileOnLayer(TileIndex tile, uint layer);
+
+/**
+ * Get a vehicle's Y coordinate relative to its own map layer, so positions of
+ * vehicles on different layers (for example in a ramp) can be compared.
+ * @param y The Y coordinate in pixels, on any layer.
+ * @return The Y coordinate within its layer.
+ */
+static inline int LayerRelativePixelY(int y)
+{
+	return y % (int)(Map::SizeY() * TILE_SIZE);
+}
+
 static inline TileIndex TileOnLayer(TileIndex tile, uint layer)
 {
 	return TileIndex{(tile.base() & (Map::Size() - 1)) + Map::LayerStart(layer)};

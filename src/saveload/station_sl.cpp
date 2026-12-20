@@ -135,7 +135,7 @@ void AfterLoadStations()
 
 	/* Station blocked, wires and pylon flags need to be stored in the map. This is effectively cached data, so no
 	 * version check is necessary. */
-	for (const auto t : Map::Iterate()) {
+	for (const auto t : Map::IterateAll()) { // Underground stations included.
 		if (HasStationTileRail(t)) SetRailStationTileFlags(t, GetStationSpec(t));
 	}
 }

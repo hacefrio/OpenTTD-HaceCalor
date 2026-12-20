@@ -138,7 +138,7 @@ void AfterLoadCompanyStats()
 	}
 
 	Company *c;
-	for (const auto tile : Map::Iterate()) {
+	for (const auto tile : Map::IterateAll()) { // Underground layers included.
 		switch (GetTileType(tile)) {
 			case TileType::Railway:
 				c = Company::GetIfValid(GetTileOwner(tile));

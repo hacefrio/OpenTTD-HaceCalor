@@ -138,6 +138,41 @@ static int CountHousesAround(TileArea area, int radius)
 	return houses;
 }
 
+/**
+ * Check that the spread of every station covers all its tiles, on every layer.
+ * The spread is not saved; it is rebuilt from the map after loading.
+ * @return Number of station tiles outside the spread of their station.
+ */
+static int CountTilesOutsideStationSpread()
+{
+	int outside = 0;
+	for (TileIndex t : Map::IterateAll()) {
+		if (!IsTileType(t, TileType::Station)) continue;
+		const BaseStation *st = BaseStation::GetByTile(t);
+		if (!st->spread.Contains(t)) outside++;
+	}
+	return outside;
+}
+
+/**
+ * Check that the company infrastructure counts match a recount of the whole map.
+ * @return true iff all counts match.
+ */
+static bool InfrastructureMatchesRecount()
+{
+	extern void AfterLoadCompanyStats();
+	std::vector<CompanyInfrastructure> before;
+	for (const Company *c : Company::Iterate()) before.push_back(c->infrastructure);
+	AfterLoadCompanyStats();
+	size_t i = 0;
+	bool same = true;
+	for (const Company *c : Company::Iterate()) {
+		const CompanyInfrastructure &old = before[i++];
+		if (old.rail != c->infrastructure.rail || old.signal != c->infrastructure.signal || old.station != c->infrastructure.station || old.road != c->infrastructure.road) same = false;
+	}
+	return same;
+}
+
 /** State of a running underground self-test. */
 struct UndergroundTestState {
 	std::optional<FileHandle> file; ///< File to write the results to.
@@ -154,6 +189,7 @@ struct UndergroundTestState {
 	bool sunk_shot_taken = false; ///< Has the train been photographed going down the sunk ramp?
 	int sunk_lowest = 0; ///< Lowest height of the train on the sunk ramp, relative to the floor.
 	bool save_when_done = false; ///< Save the game when the test is done.
+	bool stop_mid_ramp = false; ///< Stop (and save) as soon as the train is split over two layers.
 	StationID station_a = StationID::Invalid(); ///< First station of the route test, if any.
 	StationID station_b = StationID::Invalid(); ///< Second station of the route test, if any.
 	StationID last_visited = StationID::Invalid(); ///< Last station the train stopped at.
@@ -210,6 +246,15 @@ static void WatchUndergroundTest()
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer == (int)MAP_LAYER_UNDERGROUND) test.seen_underground = true;
 			test.layers_seen |= 1U << layer;
+		}
+		if (test.stop_mid_ramp) {
+			const int front_layer = t->y_pos / (int)(Map::SizeY() * TILE_SIZE);
+			const int back_layer = t->Last()->y_pos / (int)(Map::SizeY() * TILE_SIZE);
+			if (front_layer != back_layer && test.layer_changes >= 2) {
+				test.Log(fmt::format("INFO tick {}: train split over layers {} and {}, stopping here to save", test.tick, front_layer, back_layer));
+				test.stop_mid_ramp = false;
+				test.ticks_left = test.tick;
+			}
 		}
 		if (test.sunk_ramp != INVALID_TILE && t->tile == test.sunk_ramp && !t->vehstatus.Test(VehState::Hidden)) {
 			int rel = t->z_pos - GetTilePixelZ(test.sunk_ramp);
@@ -278,6 +323,12 @@ static void WatchUndergroundTest()
 		bool loop_ok = _underground_tile_loop_count > 0 && not_barren == 0;
 		test.Log(fmt::format("{} periodic update reached {} underground tiles, {} underground rail tiles with grass or snow", loop_ok ? "OK  " : "FAIL", _underground_tile_loop_count, not_barren));
 		pass = pass && loop_ok;
+	}
+	{
+		int outside = CountTilesOutsideStationSpread();
+		bool infra = InfrastructureMatchesRecount();
+		test.Log(fmt::format("{} station areas cover all their tiles ({} outside), infrastructure {} a recount of all layers", outside == 0 && infra ? "OK  " : "FAIL", outside, infra ? "matches" : "does not match"));
+		pass = pass && outside == 0 && infra;
 	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
@@ -357,7 +408,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
-	bool route = argv.size() > 1 && argv[1] == "route";
+	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
 	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
@@ -516,6 +567,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->station_a = surface_station;
 		_test->station_b = underground_station;
 		_test->passengers = passengers;
+		_test->save_when_done = true;
+		_test->stop_mid_ramp = argv[1] == "midramp";
 		_test->company = company;
 		if (IsValidCargoType(passengers)) {
 			const Company *c = Company::Get(company);
@@ -774,6 +827,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->vehicle = vehicle;
 		_test->ticks_left = ticks;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("{} game is not paused after loading (pause state {:x})", _pause_mode.None() ? "OK  " : "FAIL", _pause_mode.base()));
 		_test->Log(fmt::format("INFO watching the loaded train for {} ticks", ticks));
 		return true;
 	}
