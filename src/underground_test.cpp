@@ -31,6 +31,7 @@
 #include "slope_func.h"
 #include "train.h"
 #include "tunnel_map.h"
+#include "tunnelbridge_map.h"
 #include "tunnelbridge_cmd.h"
 #include "vehicle_cmd.h"
 #include "vehicle_func.h"
@@ -68,7 +69,7 @@ static TileIndex FindRampLocation(RailType rt, int rail_length)
 {
 	for (TileIndex tile : Map::Iterate()) {
 		if (DistanceFromEdge(tile) < 6) continue;
-		if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt).Failed()) continue;
+		if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt, DiagDirection::Invalid).Failed()) continue;
 
 		DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(tile));
 		TileIndex exit = TileAddByDiagDir(TileOnLayer(tile, MAP_LAYER_UNDERGROUND), dir);
@@ -146,6 +147,8 @@ struct UndergroundTestState {
 	bool seen_surface = false; ///< Has the train been seen driving on the surface?
 	int layer_changes = 0; ///< Number of times the train changed layers.
 	int last_layer = -1; ///< Layer the train was on in the previous tick.
+	uint layers_seen = 0; ///< Bit mask of the layers the train was seen driving on.
+	bool require_deep = false; ///< Must the train reach the second underground layer?
 	bool save_when_done = false; ///< Save the game when the test is done.
 	StationID station_a = StationID::Invalid(); ///< First station of the route test, if any.
 	StationID station_b = StationID::Invalid(); ///< Second station of the route test, if any.
@@ -202,6 +205,7 @@ static void WatchUndergroundTest()
 		if (!t->vehstatus.Test(VehState::Hidden) && t->track != Track::Wormhole && t->track != Track::Depot) {
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer == (int)MAP_LAYER_UNDERGROUND) test.seen_underground = true;
+			test.layers_seen |= 1U << layer;
 		}
 		if (t->last_station_visited != test.last_visited) {
 			test.last_visited = t->last_station_visited;
@@ -231,6 +235,11 @@ static void WatchUndergroundTest()
 	if (!done) return;
 
 	bool pass = test.seen_underground && test.seen_surface && test.layer_changes >= 2;
+	if (test.require_deep) {
+		bool deep_ok = HasBit(test.layers_seen, 0) && HasBit(test.layers_seen, 1) && HasBit(test.layers_seen, 2);
+		test.Log(fmt::format("{} train drove on the surface, layer 1 and layer 2 (seen mask {:b})", deep_ok ? "OK  " : "FAIL", test.layers_seen));
+		pass = pass && deep_ok;
+	}
 	if (test.station_a != StationID::Invalid()) {
 		/* Route test: the train must have served both stations, on both layers, more than once. */
 		test.Log(fmt::format("INFO stops at surface station: {}, stops at underground station: {}", test.visits_a, test.visits_b));
@@ -301,7 +310,7 @@ static void WatchDemolishTest()
 static bool CanBuildRouteAt(TileIndex tile, RailType rt)
 {
 	if (DistanceFromEdge(tile) < 8) return false;
-	if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt).Failed()) return false;
+	if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt, DiagDirection::Invalid).Failed()) return false;
 
 	DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(tile));
 	DiagDirection back = ReverseDiagDir(dir);
@@ -335,7 +344,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && argv[1] == "route";
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && argv[1] == "demolish")) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -411,7 +420,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		Track track = DiagDirToDiagTrack(dir);
 		Axis axis = DiagDirToAxis(dir);
 
-		check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt));
+		check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt, DiagDirection::Invalid));
 		TileIndex exit = GetOtherTunnelEnd(ramp);
 
 		/* Surface side. */
@@ -536,7 +545,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 		for (int round = 0; round < 2; round++) {
 			bool from_below = round == 1;
-			ok &= check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt));
+			ok &= check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt, DiagDirection::Invalid));
 			UpdateSignalsInBuffer();
 			TileIndex exit = GetOtherTunnelEnd(ramp);
 			log(fmt::format("INFO rail infrastructure with the ramp: {} (before: {})", c->infrastructure.rail[rt], infra_before));
@@ -568,7 +577,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		}
 
 		/* A ramp with a train inside cannot be removed. */
-		ok &= check("build ramp for the busy test", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt));
+		ok &= check("build ramp for the busy test", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt, DiagDirection::Invalid));
 		UpdateSignalsInBuffer();
 		TileIndex exit = GetOtherTunnelEnd(ramp);
 		DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(ramp));
@@ -592,6 +601,108 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "deep") {
+		/* Surface -> layer 1 -> layer 2: two ramps in a row, a depot on layer 2. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+
+		TileIndex ramp = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 10) continue;
+			if (Command<Commands::BuildLayerTunnel>::Do({}, tile, rt, DiagDirection::Invalid).Failed()) continue;
+			DiagDirection d = GetInclinedSlopeDirection(GetTileSlope(tile));
+			TileIndex back1 = TileAddByDiagDir(tile, ReverseDiagDir(d));
+			if (Command<Commands::BuildRail>::Do({}, back1, rt, DiagDirToDiagTrack(d), false).Failed()) continue;
+			/* Layer 1: exit, one rail, second ramp entrance and the tile below it; layer 2: exit and three tiles. */
+			TileIndex b1 = TileAddByDiagDir(TileOnLayer(tile, 1), d);
+			bool room = true;
+			TileIndex t = b1;
+			for (int i = 0; i < 3 && room; i++, t = TileAddByDiagDir(t, d)) room = IsTileType(t, TileType::Rock);
+			t = TileOnLayer(TileAddByDiagDir(b1, d), 2);
+			for (int i = 0; i < 6 && room; i++, t = TileAddByDiagDir(t, d)) room = IsInnerTile(t) && IsTileType(t, TileType::Rock);
+			if (room) {
+				ramp = tile;
+				break;
+			}
+		}
+		if (ramp == INVALID_TILE) {
+			log("FAIL no place found for the deep test");
+			cur_company.Restore();
+			return true;
+		}
+		DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(ramp));
+		Track track = DiagDirToDiagTrack(dir);
+
+		check(fmt::format("build ramp surface -> layer 1 at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt, DiagDirection::Invalid));
+		UpdateSignalsInBuffer();
+		TileIndex b1 = GetOtherTunnelEnd(ramp);
+		log(fmt::format("{} first ramp ends on layer {}", GetTileLayer(b1) == 1 ? "OK  " : "FAIL", GetTileLayer(b1)));
+		check("build surface rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, TileAddByDiagDir(ramp, ReverseDiagDir(dir)), rt, track, false));
+		UpdateSignalsInBuffer();
+
+		TileIndex r1 = TileAddByDiagDir(b1, dir);
+		TileIndex c = TileAddByDiagDir(r1, dir);
+		CommandCost no_rail = Command<Commands::BuildLayerTunnel>::Do({}, TileAddByDiagDir(c, dir), rt, DiagDirection::Invalid);
+		log(fmt::format("{} a ramp underground without a rail next to it is refused", no_rail.Failed() ? "OK  " : "FAIL"));
+		check("build layer 1 rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, r1, rt, track, false));
+		UpdateSignalsInBuffer();
+		check("build ramp layer 1 -> layer 2 (direction from the rail)", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, c, rt, DiagDirection::Invalid));
+		UpdateSignalsInBuffer();
+		bool second_ok = IsLayerTunnelTile(c) && GetTunnelBridgeDirection(c) == dir;
+		TileIndex e = second_ok ? GetOtherTunnelEnd(c) : INVALID_TILE;
+		second_ok = second_ok && GetTileLayer(e) == 2 && GetOtherTunnelEnd(e) == c && IsLayerTunnelLowerEnd(e) && !IsLayerTunnelLowerEnd(c);
+		log(fmt::format("{} second ramp goes the same way and ends on layer {}", second_ok ? "OK  " : "FAIL", second_ok ? GetTileLayer(e) : 0));
+		if (!second_ok) {
+			cur_company.Restore();
+			return true;
+		}
+		CommandCost dig = Command<Commands::LandscapeClear>::Do({}, TileOnLayer(c, 2));
+		log(fmt::format("{} digging on layer 2 below the second ramp entrance is refused", dig.Failed() ? "OK  " : "FAIL"));
+
+		TileIndex e1 = TileAddByDiagDir(e, dir);
+		TileIndex e2 = TileAddByDiagDir(e1, dir);
+		TileIndex depot = TileAddByDiagDir(e2, dir);
+		check("build layer 2 rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, e1, rt, track, false));
+		check("build layer 2 rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, e2, rt, track, false));
+		check("build layer 2 depot", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, depot, rt, ReverseDiagDir(dir)));
+		UpdateSignalsInBuffer();
+
+		/* The deepest layer has nothing below it. */
+		CommandCost deepest = Command<Commands::BuildLayerTunnel>::Do({}, TileOnLayer(e2, MAP_LAYER_DEEPEST), rt, dir);
+		log(fmt::format("{} a ramp down from the deepest layer is refused", deepest.Failed() ? "OK  " : "FAIL"));
+
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build train", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+
+		log(fmt::format("{} screenshot of layer 1", MakeTileScreenshot(r1, 640, 400, "ug_deep_layer1") ? "OK  " : "FAIL"));
+		log(fmt::format("{} screenshot of layer 2", MakeTileScreenshot(e1, 640, 400, "ug_deep_layer2") ? "OK  " : "FAIL"));
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->require_deep = true;
+		_test->save_when_done = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
 		return true;
 	}
 
@@ -654,7 +765,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 	DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(ramp));
 	Track track = DiagDirToDiagTrack(dir);
-	if (!check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt))) {
+	if (!check(fmt::format("build ramp at {}x{}", TileX(ramp), TileY(ramp)), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, ramp, rt, DiagDirection::Invalid))) {
 		cur_company.Restore();
 		return true;
 	}

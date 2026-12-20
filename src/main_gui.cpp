@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "spritecache.h"
 #include "palette_func.h"
+#include "strings_func.h"
 #include "window_gui.h"
 #include "window_func.h"
 #include "viewport_func.h"
@@ -205,6 +206,7 @@ enum GlobalHotKeys : int32_t {
 	GHK_CLOSE_NEWS,
 	GHK_CLOSE_ERROR,
 	GHK_TOGGLE_UNDERGROUND,
+	GHK_LAYER_UP,
 };
 
 struct MainWindow : Window
@@ -276,12 +278,13 @@ struct MainWindow : Window
 			/* Show clearly that the view is underground, just below the main toolbar. */
 			const Window *toolbar = FindWindowById(WindowClass::MainToolbar, 0);
 			const int pad = ScaleGUITrad(4);
-			const Dimension d = GetStringBoundingBox(STR_UNDERGROUND_VIEW_INDICATOR);
+			const std::string text = GetString(STR_UNDERGROUND_VIEW_INDICATOR, _view_layer, MAP_LAYER_DEEPEST);
+			const Dimension d = GetStringBoundingBox(text);
 			const int top = (toolbar != nullptr ? toolbar->top + toolbar->height : 0) + pad;
 			const int left = (this->width - static_cast<int>(d.width)) / 2 - pad;
 			const int right = left + static_cast<int>(d.width) + 2 * pad;
 			GfxFillRect(left, top, right, top + static_cast<int>(d.height) + 2 * pad, PC_BLACK);
-			DrawString(left + pad, right - pad, top + pad, STR_UNDERGROUND_VIEW_INDICATOR);
+			DrawString(left + pad, right - pad, top + pad, text);
 		}
 	}
 
@@ -431,8 +434,12 @@ struct MainWindow : Window
 				if (!HideActiveErrorMessage()) return EventState::NotHandled;
 				break;
 
-			case GHK_TOGGLE_UNDERGROUND: // switch the view between surface and underground
-				SetViewLayer(_view_layer == MAP_LAYER_SURFACE ? MAP_LAYER_UNDERGROUND : MAP_LAYER_SURFACE);
+			case GHK_TOGGLE_UNDERGROUND: // go one layer down, from the deepest back to the surface
+				SetViewLayer(_view_layer == MAP_LAYER_DEEPEST ? MAP_LAYER_SURFACE : _view_layer + 1);
+				break;
+
+			case GHK_LAYER_UP: // go one layer up
+				if (_view_layer != MAP_LAYER_SURFACE) SetViewLayer(_view_layer - 1);
 				break;
 
 			default: return EventState::NotHandled;
@@ -536,6 +543,7 @@ struct MainWindow : Window
 		Hotkey(WKC_SPACE, "close_news", GHK_CLOSE_NEWS),
 		Hotkey(WKC_SPACE, "close_error", GHK_CLOSE_ERROR),
 		Hotkey(WKC_CTRL | 'U', "toggle_underground", GHK_TOGGLE_UNDERGROUND),
+		Hotkey(WKC_CTRL | WKC_SHIFT | 'U', "layer_up", GHK_LAYER_UP),
 	}};
 };
 

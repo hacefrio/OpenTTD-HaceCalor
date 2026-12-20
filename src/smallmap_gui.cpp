@@ -1548,7 +1548,8 @@ public:
 	{
 		switch (widget) {
 			case WID_SM_CAPTION:
-				return GetString(_view_layer != MAP_LAYER_SURFACE ? STR_SMALLMAP_CAPTION_UNDERGROUND : STR_SMALLMAP_CAPTION, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type));
+				if (_view_layer != MAP_LAYER_SURFACE) return GetString(STR_SMALLMAP_CAPTION_UNDERGROUND, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type), _view_layer);
+				return GetString(STR_SMALLMAP_CAPTION, STR_SMALLMAP_TYPE_CONTOURS + to_underlying(this->map_type));
 
 			default:
 				return this->Window::GetWidgetString(widget, stringid);

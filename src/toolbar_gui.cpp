@@ -435,7 +435,7 @@ enum class MapMenuEntries : uint8_t {
 	ShowSignList, ///< Open sign list window.
 	ShowTownDirectory, ///< Open window with list of towns.
 	ShowIndustryDirectory, ///< Open window with list of industries.
-	ToggleUnderground, ///< Switch the view between surface and underground.
+	ShowLayer, ///< Show a map layer; the layer is added to this value.
 };
 
 static CallBackFunction ToolbarMapClick(Window *w)
@@ -445,7 +445,10 @@ static CallBackFunction ToolbarMapClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_EXTRA_VIEWPORT, MapMenuEntries::ShowExtraViewport));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LINGRAPH_LEGEND, MapMenuEntries::ShowLinkGraph));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SIGN_LIST, MapMenuEntries::ShowSignList));
-	list.push_back(MakeDropDownListStringItem(_view_layer == MAP_LAYER_SURFACE ? STR_MAP_MENU_SHOW_UNDERGROUND : STR_MAP_MENU_SHOW_SURFACE, MapMenuEntries::ToggleUnderground));
+	for (uint layer = MAP_LAYER_SURFACE; layer < MAP_LAYER_COUNT; layer++) {
+		std::string text = layer == MAP_LAYER_SURFACE ? GetString(STR_MAP_MENU_SHOW_SURFACE) : GetString(STR_MAP_MENU_SHOW_LAYER, layer);
+		list.push_back(MakeDropDownListStringItem(std::move(text), to_underlying(MapMenuEntries::ShowLayer) + layer, layer == _view_layer));
+	}
 	PopupMainToolbarMenu(w, WID_TN_SMALL_MAP, std::move(list), 0);
 	return CallBackFunction::None;
 }
@@ -470,6 +473,10 @@ static CallBackFunction ToolbarScenMapTownDir(Window *w)
  */
 static CallBackFunction MenuClickMap(int index)
 {
+	if (index >= to_underlying(MapMenuEntries::ShowLayer)) {
+		SetViewLayer(index - to_underlying(MapMenuEntries::ShowLayer));
+		return CallBackFunction::None;
+	}
 	switch (MapMenuEntries(index)) {
 		case MapMenuEntries::ShowSmallMap: ShowSmallMap(); break;
 		case MapMenuEntries::ShowExtraViewport: ShowExtraViewportWindow(); break;
@@ -477,7 +484,7 @@ static CallBackFunction MenuClickMap(int index)
 		case MapMenuEntries::ShowSignList: ShowSignList(); break;
 		case MapMenuEntries::ShowTownDirectory: ShowTownDirectory(); break;
 		case MapMenuEntries::ShowIndustryDirectory: ShowIndustryDirectory(); break;
-		case MapMenuEntries::ToggleUnderground: SetViewLayer(_view_layer == MAP_LAYER_SURFACE ? MAP_LAYER_UNDERGROUND : MAP_LAYER_SURFACE); break;
+		case MapMenuEntries::ShowLayer: break; // Handled above.
 	}
 	return CallBackFunction::None;
 }

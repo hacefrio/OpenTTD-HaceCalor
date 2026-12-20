@@ -25,8 +25,9 @@ TileIndex GetOtherTunnelEnd(TileIndex tile)
 	TileIndexDiff delta = TileOffsByDiagDir(dir);
 
 	if (IsLayerTunnel(tile)) {
-		/* The other end is one tile further, on the other map layer. */
-		uint other_layer = GetTileLayer(tile) == MAP_LAYER_SURFACE ? MAP_LAYER_UNDERGROUND : MAP_LAYER_SURFACE;
+		/* The other end is one tile further, on the layer above or below. */
+		uint layer = GetTileLayer(tile);
+		uint other_layer = IsLayerTunnelLowerEnd(tile) ? layer - 1 : layer + 1;
 		return TileOnLayer(tile + delta, other_layer);
 	}
 	int z = GetTileZ(tile);

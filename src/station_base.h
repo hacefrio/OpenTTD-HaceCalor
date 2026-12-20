@@ -699,9 +699,11 @@ void ForAllStationsAroundTiles(const TileArea &ta, Func func)
 	}
 	/* Underground stations below the area serve it as well. */
 	if (!IsUndergroundTile(ta_ext.tile)) {
-		for (TileIndex tile : TileArea(TileOnLayer(ta_ext.tile, MAP_LAYER_UNDERGROUND), ta_ext.w, ta_ext.h)) {
-			if (!IsTileType(tile, TileType::Station)) continue;
-			seen_stations.insert(GetStationIndex(tile));
+		for (uint layer = MAP_LAYER_UNDERGROUND; layer < MAP_LAYER_COUNT; layer++) {
+			for (TileIndex tile : TileArea(TileOnLayer(ta_ext.tile, layer), ta_ext.w, ta_ext.h)) {
+				if (!IsTileType(tile, TileType::Station)) continue;
+				seen_stations.insert(GetStationIndex(tile));
+			}
 		}
 	}
 

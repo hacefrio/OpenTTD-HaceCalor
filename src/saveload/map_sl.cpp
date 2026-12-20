@@ -72,7 +72,9 @@ struct MAPSChunkHandler : ChunkHandler {
  */
 static uint GetSavedMapSize()
 {
-	return IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer) ? Map::Size() : Map::TotalSize();
+	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer)) return Map::Size();
+	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayers)) return Map::Size() * 2;
+	return Map::TotalSize();
 }
 
 static constexpr uint MAP_SL_BUF_SIZE = MIN_MAP_SIZE * MIN_MAP_SIZE; ///< Buffer size for saving/loading the map array. Sized to the smallest map.

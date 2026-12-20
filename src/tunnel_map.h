@@ -61,14 +61,28 @@ inline bool IsLayerTunnelTile(Tile t)
 }
 
 /**
+ * Is this end of a tunnel between map layers the lower end, on the deeper layer?
+ * @param t the tunnel tile
+ * @pre IsLayerTunnelTile(t)
+ * @return true iff it is the lower end.
+ */
+inline bool IsLayerTunnelLowerEnd(Tile t)
+{
+	assert(IsLayerTunnelTile(t));
+	return HasBit(t.m5(), 5);
+}
+
+/**
  * Mark a tunnel tile as an end of a tunnel between map layers.
  * @param t the tunnel tile
+ * @param lower_end Whether this is the end on the deeper layer.
  * @pre IsTunnelTile(t)
  */
-inline void SetLayerTunnel(Tile t)
+inline void SetLayerTunnel(Tile t, bool lower_end)
 {
 	assert(IsTunnelTile(t));
 	SetBit(t.m5(), 6);
+	AssignBit(t.m5(), 5, lower_end);
 }
 
 TileIndex GetOtherTunnelEnd(TileIndex);

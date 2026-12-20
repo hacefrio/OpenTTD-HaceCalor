@@ -732,10 +732,10 @@ struct BuildRailToolbarWindow : Window {
 				break;
 
 			case WID_RAT_BUILD_TUNNEL:
-				if (IsCtrlPressed()) {
-					/* Ctrl+click builds a ramp down to the underground layer. */
+				if (IsCtrlPressed() || IsUndergroundTile(tile)) {
+					/* Ctrl+click, or any click underground, builds a ramp down to the layer below. */
 					_build_tunnel_endtile = INVALID_TILE;
-					Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _cur_railtype);
+					Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _cur_railtype, DiagDirection::Invalid);
 				} else {
 					Command<Commands::BuildTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, TransportType::Rail, _cur_railtype, INVALID_ROADTYPE);
 				}

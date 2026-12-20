@@ -69,8 +69,9 @@ static int GetSlopePixelZ_Rock(TileIndex tile, uint x, uint y, [[maybe_unused]] 
 /** @copydoc ClearTileProc */
 static CommandCost ClearTile_Rock(TileIndex tile, DoCommandFlags flags)
 {
-	/* Keep the tile below the entrance of a ramp from the surface free, trains pass through it. */
-	if (IsLayerTunnelTile(TileOnLayer(tile, MAP_LAYER_SURFACE))) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
+	/* Keep the tile below the entrance of a ramp from the layer above free, trains pass through it. */
+	TileIndex above = TileOnLayer(tile, GetTileLayer(tile) - 1);
+	if (IsLayerTunnelTile(above) && !IsLayerTunnelLowerEnd(above)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
 
 	CommandCost cost(ExpensesType::Construction);
 	if (!IsRockExcavated(tile)) cost.AddCost(_price[Price::ClearRocks] * EXCAVATION_PRICE_FACTOR);

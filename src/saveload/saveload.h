@@ -425,6 +425,7 @@ enum class SaveLoadVersion : uint16_t {
 	DoubleEndedShips, ///< Saveload version: 368, GitHub pull request: 16002\n Double-ended (NewGRF-only) ships can reverse without turning.
 	EngineRenewsOwnership, ///< Saveload version: 369, GitHub pull request: 16186\n Engine renews are now owned by company or group instead of a pool.
 	UndergroundLayer, ///< Saveload version: 370, underground fork\n The map contains an underground layer below the surface.
+	UndergroundLayers, ///< Saveload version: 371, underground fork\n The map contains three underground layers, ramps know their lower end.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

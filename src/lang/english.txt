@@ -479,9 +479,9 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Map of world
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Extra viewport
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow legend
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
-STR_MAP_MENU_SHOW_UNDERGROUND                                   :Show underground (Ctrl+U)
-STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+U)
-STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND {SILVER}- Ctrl+U: back to the surface
+STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
+STR_MAP_MENU_SHOW_LAYER                                         :Show underground layer {NUM} (Ctrl+U: down)
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND LAYER {NUM} OF {NUM} {SILVER}- Ctrl+U: down, Ctrl+Shift+U: up
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Town directory
@@ -792,7 +792,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}Map - {STRING}
-STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Map - {STRING} (underground)
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Map - {STRING} (underground layer {NUM})
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :Contours
@@ -2865,7 +2865,7 @@ STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL_TO_WAYPOINT               :{BLACK}Build wa
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_STATION                 :{BLACK}Build railway station. Ctrl+Click to select another station to join. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_SIGNALS                 :{BLACK}Build signal on railway. Ctrl+Click to build the alternate signal style{}Click+Drag to fill the selected section of rail with signals at the chosen spacing. Ctrl+Click+Drag to fill signals up to the next junction, station, or signal. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_BRIDGE                  :{BLACK}Build railway bridge. Also press Shift to show cost estimate only
-STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Build railway tunnel. Ctrl+Click on a hillside to build a ramp down to the underground. Also press Shift to show cost estimate only
+STR_RAIL_TOOLBAR_TOOLTIP_BUILD_RAILROAD_TUNNEL                  :{BLACK}Build railway tunnel. Ctrl+Click on a hillside to build a ramp down to underground layer 1. Underground, click next to the end of a rail to build a ramp to the layer below. Also press Shift to show cost estimate only
 STR_RAIL_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR                :{BLACK}Toggle build/remove for railway track, signals, waypoints and stations. Ctrl+Click to also remove the rail of waypoints and stations
 STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL                           :{BLACK}Convert/Upgrade the type of rail. Also press Shift to show cost estimate only
 
@@ -5417,8 +5417,9 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :Can't build tun
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :site unsuitable for tunnel entrance
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :must demolish tunnel first
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :another tunnel in the way
-STR_ERROR_LAYER_TUNNEL_MUST_START_ON_SURFACE                    :the ramp down must start on the surface
 STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :the underground below must be unbuilt rock
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :there is no deeper layer below this one
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :connect exactly one rail to this tile first, the ramp continues away from it
 STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :a ramp from the surface comes down here
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :tunnel would end out of the map
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :unable to excavate land for other end of tunnel

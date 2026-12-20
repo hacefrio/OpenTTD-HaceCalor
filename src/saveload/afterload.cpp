@@ -564,6 +564,14 @@ bool AfterLoadGame()
 
 	if (IsSavegameVersionBefore(SaveLoadVersion::Gamelog)) _gamelog.Oldver();
 
+	/* Before there were several underground layers, every ramp went from the surface to the
+	 * first underground layer, so the end underground is the lower end. */
+	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayers) && !IsSavegameVersionBefore(SaveLoadVersion::UndergroundLayer)) {
+		for (TileIndex t : Map::IterateAll()) {
+			if (IsUndergroundTile(t) && IsLayerTunnelTile(t)) SetLayerTunnel(t, true);
+		}
+	}
+
 	_gamelog.TestRevision();
 	_gamelog.TestMode();
 
