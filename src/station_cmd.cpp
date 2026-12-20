@@ -8,6 +8,7 @@
 /** @file station_cmd.cpp Handling of station tiles. */
 
 #include "stdafx.h"
+#include "rock_map.h"
 #include "core/flatset_type.hpp"
 #include "aircraft.h"
 #include "bridge.h"
@@ -3279,6 +3280,8 @@ static void DrawTile_Station(TileInfo *ti)
 	const StationSpec *statspec = nullptr;
 	uint tile_layout = 0;
 	auto bridgeable_info = GetStationBridgeableTileInfo(GetStationType(ti->tile));
+
+	if (HasStationRail(ti->tile) || IsAnyRoadStop(ti->tile)) DrawUndergroundWalls(ti);
 
 	if (HasStationRail(ti->tile)) {
 		rti = GetRailTypeInfo(GetRailType(ti->tile));

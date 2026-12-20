@@ -1096,8 +1096,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		/* The highest area, then any areas for the middle and the deepest levels. */
 		TileIndex high = INVALID_TILE;
 		int high_z = -1;
-		for (uint y = 4; y + H + 4 < Map::SizeY(); y += 3) {
-			for (uint x = 4; x + W + 4 < Map::SizeX(); x += 3) {
+		/* Look at fewer places on big maps, or the search takes minutes. */
+		const uint scan_step = std::max(3u, Map::SizeX() / 85);
+		for (uint y = 4; y + H + 4 < Map::SizeY(); y += scan_step) {
+			for (uint x = 4; x + W + 4 < Map::SizeX(); x += scan_step) {
 				TileIndex o = TileXY(x, y);
 				int z = area_min_z(o);
 				if (z > high_z) { high_z = z; high = o; }
@@ -1114,8 +1116,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const int mid_level = ((high_z >= 2 ? high_z - 1 : 0) + Map::BottomLevel()) / 2;
 		for (int want : {mid_level, Map::BottomLevel()}) {
 			bool found = false;
-			for (uint y = 8; y + H + 4 < Map::SizeY() && !found; y += 5) {
-				for (uint x = 8; x + W + 4 < Map::SizeX(); x += 5) {
+			for (uint y = 8; y + H + 4 < Map::SizeY() && !found; y += scan_step + 2) {
+				for (uint x = 8; x + W + 4 < Map::SizeX(); x += scan_step + 2) {
 					TileIndex o = TileXY(x, y);
 					if (!free_origin(o) || area_min_z(o) <= want + 1) continue; // Room for the ramp up, one level higher.
 					sites.push_back({o, want, want == Map::BottomLevel() ? "deepest level" : "middle level"});

@@ -8,6 +8,9 @@
 /** @file rail_cmd.cpp Handling of rail tiles. */
 
 #include "stdafx.h"
+#include "rock_map.h"
+#include "sound_func.h"
+#include "core/random_func.hpp"
 #include "bridge.h"
 #include "tilearea_type.h"
 #include "viewport_func.h"
@@ -2030,6 +2033,34 @@ static void DrawTrackFence_SW(const TileInfo *ti, const PalSpriteID &psid, uint 
 }
 
 /**
+ * Does solid rock border the underground tile on this side, so that a tunnel wall stands there?
+ * @param tile The underground tile.
+ * @param dir The side.
+ * @return true iff a wall stands on that side.
+ */
+static bool HasUndergroundWall(TileIndex tile, DiagDirection dir)
+{
+	const TileIndex n = TileAddByDiagDir(tile, dir);
+	if (!Map::IsStored(n)) return true; // Untouched rock.
+	if (IsTileType(n, TileType::Void)) return true;
+	return IsTileType(n, TileType::Rock) && !IsRockExcavated(n);
+}
+
+/**
+ * Draw tunnel walls along the sides of an underground tile that border solid rock.
+ * @param ti Tile drawing information.
+ */
+void DrawUndergroundWalls(const TileInfo *ti)
+{
+	if (!IsUndergroundTile(ti->tile)) return;
+	const PalSpriteID wall{SPR_TRACK_FENCE_FLAT_X, PALETTE_TO_GREY};
+	if (HasUndergroundWall(ti->tile, DiagDirection::NW)) DrawTrackFence_NW(ti, wall, 8);
+	if (HasUndergroundWall(ti->tile, DiagDirection::SE)) DrawTrackFence_SE(ti, wall, 8);
+	if (HasUndergroundWall(ti->tile, DiagDirection::NE)) DrawTrackFence_NE(ti, wall, 8);
+	if (HasUndergroundWall(ti->tile, DiagDirection::SW)) DrawTrackFence_SW(ti, wall, 8);
+}
+
+/**
  * Draw track fences.
  * @param ti Tile drawing information.
  * @param rti Rail type information.
@@ -2486,6 +2517,7 @@ static void DrawTile_Rail(TileInfo *ti)
 		DrawTrackBits(ti, rails);
 
 		if (_display_opt.Test(DisplayOption::FullDetail)) DrawTrackDetails(ti, rti, pal);
+		DrawUndergroundWalls(ti);
 
 		if (HasRailCatenaryDrawn(GetRailType(ti->tile))) DrawRailCatenary(ti);
 
@@ -2673,6 +2705,11 @@ static void TileLoop_Rail(TileIndex tile)
 		if (old_ground != RailGroundType::Barren) {
 			SetRailGroundType(tile, RailGroundType::Barren);
 			MarkTileDirtyByTile(tile);
+		}
+		/* Ambient sound: the echo of a train in the tunnel, heard only when looking at this level.
+		 * Sound is local to this client, so it must not use the game's random numbers. */
+		if (_settings_client.sound.ambient && GetTileLayer(tile) == _view_layer && HasVehicleOnTile(tile, [](const Vehicle *v) { return v->type == VehicleType::Train; }) && InteractiveRandomRange(4) == 0) {
+			SndPlayTileFx(SND_05_TRAIN_THROUGH_TUNNEL, tile);
 		}
 		return;
 	}

@@ -1,0 +1,81 @@
+OpenTTD Subterráneo
+===================
+
+Una versión modificada de OpenTTD (https://www.openttd.org) en la que se puede
+construir bajo tierra: vías, curvas, señales, estaciones, depósitos, calles,
+tranvías y puentes, en cualquier nivel de profundidad, también dentro de las
+montañas y bajo el mar.
+
+
+Cómo instalarlo
+---------------
+1. Descomprime el .zip en cualquier carpeta.
+2. Abre openttd.exe.
+
+No hace falta instalar nada más: trae los gráficos libres OpenGFX. Las
+partidas guardadas y la configuración van a Documentos\OpenTTD, igual que en
+el OpenTTD normal.
+
+Para tener sonido (y el eco de los trenes en los túneles), descarga OpenSFX
+desde el juego: menú principal > "Contenido en línea" > busca "OpenSFX".
+
+
+Cómo se juega bajo tierra
+-------------------------
+Al empezar una partida aparece a la izquierda la ventana "Subsuelo: nivel de
+corte". Desde ahí:
+
+- Superficie / Subir 1 / Bajar 1: cambia el nivel que ves. También funcionan
+  Ctrl+U (bajar) y Ctrl+Mayús+U (subir), y la barra de profundidad tipo
+  ascensor (clic, arrastrar o rueda del ratón).
+- Construir entrada: haz una vía o calle hasta donde quieres bajar y haz clic
+  en la casilla siguiente (en la superficie, en una ladera o en terreno
+  plano). La vista te lleva sola al nivel de abajo.
+- Rampa: subir / bajar: cambia de nivel bajo tierra, siempre siguiendo la vía
+  o calle que llega a la casilla.
+- Excavar zona: arrastra para excavar una caverna de una vez.
+- Construir vías en este nivel: abre la barra de vías normal.
+- Corte lateral: muestra el terreno de perfil, con tus túneles a su
+  profundidad.
+- Niveles vecinos: muestra en azul lo construido justo arriba y justo abajo.
+- Túneles desde arriba: en la superficie, marca dónde tienes túneles debajo.
+
+Colores bajo tierra: gris = roca que se puede excavar; gris liso más oscuro =
+caverna excavada; negro = aire (a esa altura no hay tierra); marrón = debajo
+de pueblos y vías de la superficie; rojo = casilla donde no se puede
+construir.
+
+
+Reglas
+------
+- Tiene que quedar tierra encima de lo que construyes.
+- Entre dos túneles, uno encima del otro, debe quedar un nivel de roca.
+- Bajo ríos y el mar hay que dejar un nivel de roca, y excavar cuesta el
+  triple. Los túneles a 2 o 3 niveles bajo el agua pueden tener filtraciones
+  (cuestan reparaciones); a 4 o más niveles no.
+- Excavar cuesta más cuanto más profundo.
+- Todo lo subterráneo paga mantenimiento cada mes (ventilación y, bajo el
+  agua, bombeo).
+- A los pasajeros no les gusta bajar a estaciones profundas. Las escaleras
+  mecánicas (botón en la ventana de la estación) reducen ese efecto.
+- Los pueblos grandes piden un metro. La primera empresa que construya una
+  estación subterránea cerca y la atienda recibe una bonificación.
+
+
+Inteligencia artificial
+-----------------------
+Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
+abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
+Las IA descargadas desde el juego no usan el subsuelo por su cuenta.
+
+
+Partidas en red
+---------------
+Funcionan, pero todos los jugadores deben usar esta misma versión.
+
+
+Licencia
+--------
+OpenTTD es software libre bajo la licencia GNU GPL versión 2 (ver
+COPYING.md). Esta versión modificada también lo es. OpenGFX es de sus autores,
+bajo GPL versión 2.

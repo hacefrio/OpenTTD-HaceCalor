@@ -8,6 +8,7 @@
 /** @file road_cmd.cpp Commands related to road tiles. */
 
 #include "stdafx.h"
+#include "rock_map.h"
 #include "bridge.h"
 #include "road.h"
 #include "road_internal.h"
@@ -1719,6 +1720,7 @@ static void DrawTile_Road(TileInfo *ti)
 	switch (GetRoadTileType(ti->tile)) {
 		case RoadTileType::Normal:
 			DrawRoadBits(ti);
+			DrawUndergroundWalls(ti);
 
 			if (IsBridgeAbove(ti->tile)) {
 				RoadBits bits = GetAllRoadBits(ti->tile);
