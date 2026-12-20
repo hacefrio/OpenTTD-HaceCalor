@@ -31,6 +31,7 @@ add_files(
     oldloader_sl.cpp
     order_sl.cpp
     randomizer_sl.cpp
+    road_toll_sl.cpp
     saveload.cpp
     saveload.h
     saveload_filter.h

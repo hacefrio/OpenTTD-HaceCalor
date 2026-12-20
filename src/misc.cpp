@@ -32,6 +32,8 @@
 #include "newgrf_profiling.h"
 #include "3rdparty/monocypher/monocypher.h"
 
+#include "road_toll.h"
+
 #include "safeguards.h"
 
 extern TileIndex _cur_tileloop_tile;
@@ -106,6 +108,7 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	if (reset_settings) MakeNewgameSettingsLive();
 
 	_newgrf_profilers.clear();
+	_toll_booths.clear();
 
 	if (reset_date) {
 		TimerGameCalendar::Date new_date = TimerGameCalendar::ConvertYMDToDate(_settings_game.game_creation.starting_year, 0, 1);

@@ -526,6 +526,30 @@ STR_US_AXIS_Y                                                   :Línea: noroest
 STR_US_AXIS_TOOLTIP                                             :{BLACK}Girar el corte un cuarto de vuelta
 STR_US_ZOOM                                                     :Ancho: {NUM} casillas
 STR_US_ZOOM_TOOLTIP                                             :{BLACK}Ver más o menos casillas a lo largo de la línea
+STR_TOLL_CAPTION                                                :{WHITE}Peaje de {COMPANY}
+STR_TOLL_FEE                                                    :{BLACK}Tarifa: {GOLD}{CURRENCY_LONG}{BLACK} por vehículo ({NUM}% de la tarifa normal)
+STR_TOLL_FEE_FREE                                               :{BLACK}Tarifa: {GOLD}gratis{BLACK}, nadie paga
+STR_TOLL_VEHICLES                                               :{BLACK}Vehículos de otras empresas: {NUM} este año ({CURRENCY_LONG}), {NUM} el año pasado ({CURRENCY_LONG})
+STR_TOLL_CARS                                                   :{BLACK}Tráfico particular: {NUM} autos este año ({CURRENCY_LONG}), {NUM} el año pasado ({CURRENCY_LONG})
+STR_TOLL_SIDE                                                   :{BLACK}Lado {NUM}: {RAW_STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} habitantes en total a este lado)
+STR_TOLL_SIDE_NONE                                              :ningún pueblo (calle sin salida o que no lleva a ninguna parte)
+STR_TOLL_ESTIMATE                                               :{BLACK}Tráfico particular esperado: {NUM} autos al mes, {CURRENCY_LONG} al mes. Si la calle fuera gratis pasarían {NUM} autos
+STR_TOLL_SHARED                                                 :{BLACK}Otros peajes en esta red de calles: {NUM}. Se reparten el tráfico particular
+STR_TOLL_HINT                                                   :{BLACK}Los autos particulares pagan más con el doble de la tarifa normal; con 4 veces la tarifa normal ya no pasa nadie. Los vehículos de otras empresas rodean el peaje si el desvío les sale más barato
+STR_TOLL_NOT_OWNER                                              :{BLACK}Solo la empresa dueña del peaje puede cambiar la tarifa
+STR_TOLL_FEE_DOWN                                               :{BLACK}Bajar tarifa
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Baja la tarifa un 10% de la tarifa normal. Ctrl+clic: un 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}Subir tarifa
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Sube la tarifa un 10% de la tarifa normal. Ctrl+clic: un 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}Tarifa normal
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Pone la tarifa normal
+STR_TOLL_FEE_BEST                                               :{BLACK}La mejor para autos
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Pone la tarifa con la que el tráfico particular paga más: el doble de la normal
+STR_TOLL_GOTO                                                   :{BLACK}Ir al peaje
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centra la vista en el peaje. Ctrl+clic: abre una vista nueva sobre él
+STR_TOLL_REMOVE                                                 :{BLACK}Quitar peaje
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}Quita el peaje; la calle se queda
 STR_US_SOUTH_WEST                                               :SO
 STR_US_NORTH_EAST                                               :NE
 STR_US_NORTH_WEST                                               :NO
@@ -3097,6 +3121,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}Construy
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}Alterna entre construir/retirar carretera
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}Alterna entre construir/retirar vías de tranvía
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}Convierte o actualiza el tipo de carretera. Con Mayús sólo muestra una estimación del coste
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}Construye un peaje en un tramo recto de calle de tu empresa, también bajo tierra o delante de un túnel. Pagan los vehículos de otras empresas y el tráfico particular. Clic en un peaje: ver lo recaudado y cambiar la tarifa
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}Convierte o actualiza el tipo de tranvía. Con Mayús sólo muestra una estimación del coste
 
 STR_ROAD_NAME_ROAD                                              :Carretera
@@ -3360,6 +3385,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :Carretera arbol
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :Depósito de carretera
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :Paso a nivel
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :Tranvía
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :Calle con peaje ({CURRENCY_LONG} por vehículo)
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING} (en construcción)
@@ -4889,6 +4915,8 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}Introduc
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}Saltarse
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}Salta la orden actual y comenienza la siguiente. Ctrl+clic para saltar a la orden seleccionada
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}Ida y vuelta
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}Agrega las órdenes otra vez en orden inverso, para el viaje de vuelta: 1, 2, 3, 4 queda 1, 2, 3, 4, 3, 2. Después de la última orden el vehículo vuelve a empezar por la primera
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}Eliminar
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}Eliminar todo
@@ -5498,6 +5526,15 @@ STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra e
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}No se pueden instalar escaleras mecánicas...
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}No se puede construir un peaje aquí...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}No se puede quitar el peaje...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}No se puede cambiar la tarifa...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... solo en calles de tu empresa, no en calles de pueblos ni de otras empresas
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... aquí ya hay un peaje
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... aquí no hay una calle normal
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}... el peaje va en un tramo recto de calle, sin cruces ni curvas
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}... aquí no hay ningún peaje
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}... el peaje es de otra empresa
 STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... la estación tiene una parte en la superficie
 STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... la estación ya tiene escaleras mecánicas
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no queda roca sin excavar en esta zona
@@ -5627,6 +5664,9 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :la aeronave est
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :no hay espacio para más órdenes
 STR_ERROR_TOO_MANY_ORDERS                                       :demasiadas órdenes
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :No se puede insertar una orden nueva...
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}No se puede agregar el viaje de vuelta...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... hacen falta al menos tres órdenes; con dos el vehículo ya va y vuelve
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... no funciona con órdenes condicionales
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :No se puede eliminar esta orden...
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :No se puede modificar esta orden...
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :No se puede mover esta orden...

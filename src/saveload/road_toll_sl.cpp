@@ -1,0 +1,63 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file road_toll_sl.cpp Code handling saving and loading of toll booths. */
+
+#include "../stdafx.h"
+#include "saveload.h"
+#include "../road_toll.h"
+
+#include "../safeguards.h"
+
+static const SaveLoad _toll_booth_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(TollBooth, tile)),
+	SaveLoad::Variable<VarFileType::U8>("owner", SLE_OBJECT_ADDRESS(TollBooth, owner)),
+	SaveLoad::Variable<VarFileType::U8>("fee_level", SLE_OBJECT_ADDRESS(TollBooth, fee_level)),
+	SaveLoad::Variable<VarFileType::U32>("vehicles_this_year", SLE_OBJECT_ADDRESS(TollBooth, vehicles_this_year)),
+	SaveLoad::Variable<VarFileType::U32>("vehicles_last_year", SLE_OBJECT_ADDRESS(TollBooth, vehicles_last_year)),
+	SaveLoad::Variable<VarFileType::I64>("vehicle_income_this_year", SLE_OBJECT_ADDRESS(TollBooth, vehicle_income_this_year)),
+	SaveLoad::Variable<VarFileType::I64>("vehicle_income_last_year", SLE_OBJECT_ADDRESS(TollBooth, vehicle_income_last_year)),
+	SaveLoad::Variable<VarFileType::U32>("cars_this_year", SLE_OBJECT_ADDRESS(TollBooth, cars_this_year)),
+	SaveLoad::Variable<VarFileType::U32>("cars_last_year", SLE_OBJECT_ADDRESS(TollBooth, cars_last_year)),
+	SaveLoad::Variable<VarFileType::I64>("car_income_this_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_this_year)),
+	SaveLoad::Variable<VarFileType::I64>("car_income_last_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_last_year)),
+};
+
+/** Toll booths on company roads. */
+struct TOLLChunkHandler : ChunkHandler {
+	TOLLChunkHandler() : ChunkHandler("TOLL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_toll_booth_desc);
+
+		int index = 0;
+		for (auto &[tile, tb] : _toll_booths) {
+			SlSetArrayIndex(index++);
+			SlObject(&tb, _toll_booth_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_toll_booth_desc);
+
+		_toll_booths.clear();
+		while (SlIterateArray() != -1) {
+			TollBooth tb;
+			SlObject(&tb, _toll_booth_desc);
+			_toll_booths[tb.tile] = tb;
+		}
+	}
+};
+
+static const TOLLChunkHandler TOLL;
+static const ChunkHandlerRef road_toll_chunk_handlers[] = {
+	TOLL,
+};
+
+extern const ChunkHandlerTable _road_toll_chunk_handlers(road_toll_chunk_handlers);

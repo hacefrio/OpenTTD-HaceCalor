@@ -384,6 +384,10 @@ enum class Commands : uint8_t {
 	BuildLayerTunnel, ///< build a rail tunnel from the surface down to the underground layer
 	BuildLayerRoadTunnel, ///< build a road or tram tunnel between underground levels
 	DigUnderground, ///< dig out an area of underground rock
+	BuildTollBooth, ///< build a toll booth on a company road
+	RemoveTollBooth, ///< remove a toll booth
+	SetTollFee, ///< change the fee of a toll booth
+	AddReturnOrders, ///< add the orders of a vehicle again in reverse, for the way back
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

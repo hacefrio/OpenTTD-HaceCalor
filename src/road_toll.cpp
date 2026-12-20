@@ -1,0 +1,411 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file road_toll.cpp Toll booths on company roads: road vehicles of other companies pay, and simulated private traffic pays too. */
+
+#include "stdafx.h"
+#include "road_toll.h"
+#include "road_func.h"
+#include "command_func.h"
+#include "company_base.h"
+#include "company_func.h"
+#include "core/backup_type.hpp"
+#include "core/math_func.hpp"
+#include "economy_func.h"
+#include "map_func.h"
+#include "road.h"
+#include "road_cmd.h"
+#include "road_map.h"
+#include "roadveh.h"
+#include "sprite.h"
+#include "texteff.hpp"
+#include "tile_cmd.h"
+#include "tile_map.h"
+#include "town.h"
+#include "town_map.h"
+#include "transparency.h"
+#include "tunnelbridge_map.h"
+#include "viewport_func.h"
+#include "window_func.h"
+#include "timer/timer_game_economy.h"
+
+#include "table/sprites.h"
+#include "table/strings.h"
+
+#include "safeguards.h"
+
+TollBoothMap _toll_booths; ///< All toll booths, by tile.
+
+static constexpr uint TOLL_SEARCH_TILES = 4096; ///< Most road tiles looked at to find the towns a booth connects.
+
+/**
+ * The normal fee of a toll booth, which follows inflation.
+ * @return Money a vehicle pays at fee level #TOLL_DEFAULT_LEVEL.
+ */
+Money GetTollUnitFee()
+{
+	return std::max<Money>(1, GetPrice(Price::BuildRoad, 1, nullptr) / 4);
+}
+
+/**
+ * The fee of a booth.
+ * @param fee_level Fee in tenths of the normal fee.
+ * @return Money a vehicle pays.
+ */
+Money GetTollFee(uint8_t fee_level)
+{
+	return GetTollUnitFee() * fee_level / TOLL_DEFAULT_LEVEL;
+}
+
+/**
+ * What a new toll booth costs.
+ * @return The cost.
+ */
+Money GetTollBoothCost()
+{
+	return GetPrice(Price::BuildDepotRoad, 2, nullptr);
+}
+
+/**
+ * Can a company put a toll booth on this tile?
+ * @param tile The tile.
+ * @param owner The company.
+ * @return True for a straight piece of plain road of that company, on the surface or underground.
+ */
+bool IsTollBoothSite(TileIndex tile, Owner owner)
+{
+	if (!IsTileType(tile, TileType::Road) || GetRoadTileType(tile) != RoadTileType::Normal) return false;
+	if (!HasTileRoadType(tile, RoadTramType::Road)) return false;
+	if (GetRoadOwner(tile, RoadTramType::Road) != owner) return false;
+	RoadBits bits = GetRoadBits(tile, RoadTramType::Road);
+	return bits == ROAD_X || bits == ROAD_Y;
+}
+
+/**
+ * The toll booth on a tile.
+ * @param tile The tile.
+ * @return The booth, or nullptr.
+ */
+TollBooth *GetTollBooth(TileIndex tile)
+{
+	if (_toll_booths.empty()) return nullptr;
+	auto it = _toll_booths.find(tile);
+	return it == _toll_booths.end() ? nullptr : &it->second;
+}
+
+/**
+ * Is there a booth on this tile whose road is still there?
+ * @param tile The tile.
+ * @return True when the booth works.
+ */
+bool HasValidTollBooth(TileIndex tile)
+{
+	const TollBooth *tb = GetTollBooth(tile);
+	return tb != nullptr && Company::IsValidID(tb->owner) && IsTollBoothSite(tile, tb->owner);
+}
+
+/**
+ * Take a booth away.
+ * @param tile Its tile.
+ */
+void RemoveTollBooth(TileIndex tile)
+{
+	if (_toll_booths.erase(tile) == 0) return;
+	MarkTileDirtyByTile(tile);
+	CloseWindowById(WindowClass::TollBooth, tile.base());
+}
+
+/**
+ * The road of a booth changes owner, after a merger or a bankruptcy.
+ * @param tile The tile.
+ * @param old_owner The company that goes away.
+ * @param new_owner The company that takes over, or #INVALID_OWNER.
+ */
+void ChangeTollBoothOwner(TileIndex tile, Owner old_owner, Owner new_owner)
+{
+	TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr || tb->owner != old_owner) return;
+	if (new_owner == INVALID_OWNER) {
+		RemoveTollBooth(tile);
+	} else {
+		tb->owner = new_owner;
+		InvalidateWindowData(WindowClass::TollBooth, tile.base());
+	}
+}
+
+/**
+ * Private cars a month that pay a toll.
+ * @param population_a People on one side.
+ * @param population_b People on the other side.
+ * @param fee_level The fee.
+ * @param other_booths Other booths in the same network, that get part of the traffic.
+ * @return Cars a month.
+ */
+uint32_t GetPrivateCars(uint32_t population_a, uint32_t population_b, uint8_t fee_level, uint other_booths)
+{
+	/* People travel between the towns on both sides, and a little bit to anywhere. */
+	uint64_t through = IntSqrt(static_cast<uint32_t>(std::min<uint64_t>(static_cast<uint64_t>(population_a) * population_b, UINT32_MAX))) / 80;
+	uint64_t local = (static_cast<uint64_t>(population_a) + population_b) / 2000;
+	uint64_t cars = through + local;
+	/* A higher fee keeps people at home. */
+	if (fee_level >= TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL) return 0;
+	cars = cars * (TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL - fee_level) / TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL;
+	return static_cast<uint32_t>(cars / (1 + other_booths));
+}
+
+/**
+ * Look along the roads on both sides of a booth for the towns it connects.
+ * @param tile The tile of the booth.
+ * @param fee_level The fee to work out the private cars for.
+ * @return What the booth sees.
+ */
+TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level)
+{
+	TollTraffic result;
+	if (!IsTileType(tile, TileType::Road)) return result;
+	const RoadBits bits = GetRoadBits(tile, RoadTramType::Road);
+	const Axis axis = (bits == ROAD_X) ? Axis::X : Axis::Y;
+	const DiagDirection side_dir[2] = {AxisToDiagDir(axis), ReverseDiagDir(AxisToDiagDir(axis))};
+
+	std::map<TileIndex, uint8_t> seen; // tile -> side
+	std::vector<std::pair<TileIndex, uint8_t>> queue;
+	seen[tile] = 2;
+	for (uint8_t side = 0; side < 2; side++) {
+		TileIndex next = TileAddByDiagDir(tile, side_dir[side]);
+		if (!Map::IsStored(next)) continue;
+		if (!GetAnyRoadBits(next, RoadTramType::Road).Any(DiagDirToRoadBits(ReverseDiagDir(side_dir[side])))) continue;
+		seen[next] = side;
+		queue.emplace_back(next, side);
+	}
+
+	std::map<TownID, uint8_t> towns; // town -> side it was found on first
+	std::set<TileIndex> booths;
+	for (size_t i = 0; i < queue.size() && seen.size() < TOLL_SEARCH_TILES; i++) {
+		auto [t, side] = queue[i];
+
+		if (IsTileType(t, TileType::Road) && !IsRoadDepot(t) && GetRoadOwner(t, RoadTramType::Road) == OWNER_TOWN) {
+			TownID town = GetTownIndex(t);
+			if (Town::IsValidID(town)) towns.try_emplace(town, side);
+		}
+		if (_toll_booths.contains(t)) booths.insert(t);
+
+		auto visit = [&](TileIndex n) {
+			if (seen.contains(n)) return;
+			seen[n] = side;
+			queue.emplace_back(n, side);
+		};
+
+		if (IsTileType(t, TileType::TunnelBridge)) {
+			/* Go through to the other end. */
+			visit(GetOtherTunnelBridgeEnd(t));
+		}
+
+		RoadBits exits = GetAnyRoadBits(t, RoadTramType::Road);
+		for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+			if (!exits.Any(DiagDirToRoadBits(d))) continue;
+			TileIndex n = TileAddByDiagDir(t, d);
+			if (!Map::IsStored(n)) continue;
+			if (!GetAnyRoadBits(n, RoadTramType::Road).Any(DiagDirToRoadBits(ReverseDiagDir(d)))) continue;
+			visit(n);
+		}
+	}
+
+	uint32_t best_a = 0, best_b = 0;
+	for (const auto &[id, side] : towns) {
+		const Town *t = Town::Get(id);
+		uint32_t pop = t->cache.population;
+		if (side == 0) {
+			result.population_a += pop;
+			if (pop > best_a) { best_a = pop; result.biggest_a = id; }
+		} else {
+			result.population_b += pop;
+			if (pop > best_b) { best_b = pop; result.biggest_b = id; }
+		}
+	}
+	result.other_booths = static_cast<uint>(booths.size());
+	result.cars = GetPrivateCars(result.population_a, result.population_b, fee_level, result.other_booths);
+	result.cars_free = GetPrivateCars(result.population_a, result.population_b, 0, result.other_booths);
+	return result;
+}
+
+/**
+ * Pay one amount from one company to another.
+ * @param payer Who pays, or #INVALID_OWNER for private cars.
+ * @param receiver Who gets the money.
+ * @param amount How much.
+ */
+static void PayToll(Owner payer, Owner receiver, Money amount)
+{
+	if (amount <= 0 || !Company::IsValidID(receiver)) return;
+	if (Company::IsValidID(payer)) {
+		Backup<CompanyID> cur_company(_current_company, payer);
+		SubtractMoneyFromCompany(payer, CommandCost(ExpensesType::RoadVehRun, amount));
+		cur_company.Restore();
+	}
+	Backup<CompanyID> cur_company(_current_company, receiver);
+	SubtractMoneyFromCompany(receiver, CommandCost(ExpensesType::RoadVehRevenue, -amount));
+	cur_company.Restore();
+}
+
+/**
+ * A road vehicle drives onto a tile: if there is a toll booth of another company, it pays.
+ * @param v The front of the vehicle.
+ * @param tile The tile it enters.
+ */
+void ChargeRoadToll(RoadVehicle *v, TileIndex tile)
+{
+	if (_toll_booths.empty()) return;
+	TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr) return;
+	if (!HasValidTollBooth(tile)) {
+		RemoveTollBooth(tile);
+		return;
+	}
+	if (GetRoadTramType(v->roadtype) != RoadTramType::Road) return;
+	if (v->owner == tb->owner || tb->fee_level == 0) return;
+
+	Money fee = GetTollFee(tb->fee_level);
+	PayToll(v->owner, tb->owner, fee);
+	tb->vehicles_this_year++;
+	tb->vehicle_income_this_year += fee;
+
+	if (tb->owner == _local_company) {
+		ShowCostOrIncomeAnimation(v->x_pos, v->y_pos, v->z_pos, -fee);
+	}
+	SetWindowDirty(WindowClass::TollBooth, tile.base());
+}
+
+/**
+ * Extra cost for the road pathfinder: other companies' vehicles try to drive around a booth.
+ * @param tile The tile.
+ * @param owner The owner of the vehicle looking for a path.
+ * @return Extra cost in tiles of detour.
+ */
+int GetTollPathPenalty(TileIndex tile, Owner owner)
+{
+	const TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr || tb->owner == owner) return 0;
+	/* The normal fee is worth a detour of 10 tiles. */
+	return tb->fee_level;
+}
+
+/** Once a month: private cars pay, and the statistics of a new year start. */
+void TollMonthlyLoop()
+{
+	if (_toll_booths.empty()) return;
+
+	const bool new_year = TimerGameEconomy::month == 0;
+	std::vector<TileIndex> broken;
+	for (auto &[tile, tb] : _toll_booths) {
+		if (!HasValidTollBooth(tile)) {
+			broken.push_back(tile);
+			continue;
+		}
+		if (new_year) {
+			tb.vehicles_last_year = tb.vehicles_this_year;
+			tb.vehicle_income_last_year = tb.vehicle_income_this_year;
+			tb.cars_last_year = tb.cars_this_year;
+			tb.car_income_last_year = tb.car_income_this_year;
+			tb.vehicles_this_year = 0;
+			tb.vehicle_income_this_year = 0;
+			tb.cars_this_year = 0;
+			tb.car_income_this_year = 0;
+		}
+
+		if (tb.fee_level == 0) continue;
+		TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
+		if (traffic.cars == 0) continue;
+		Money income = GetTollFee(tb.fee_level) * traffic.cars;
+		PayToll(INVALID_OWNER, tb.owner, income);
+		tb.cars_this_year += traffic.cars;
+		tb.car_income_this_year += income;
+	}
+	for (TileIndex tile : broken) RemoveTollBooth(tile);
+	InvalidateWindowClassesData(WindowClass::TollBooth);
+}
+
+/**
+ * Draw the booth on a road tile, in the colour of its company.
+ * @param ti The tile.
+ */
+void DrawTollBooth(const TileInfo *ti)
+{
+	if (_toll_booths.empty()) return;
+	const TollBooth *tb = GetTollBooth(ti->tile);
+	if (tb == nullptr || !HasValidTollBooth(ti->tile)) return;
+
+	const PaletteID pal = GetCompanyPalette(tb->owner);
+	const bool transparent = IsTransparencySet(TransparencyOption::Buildings);
+	if (GetRoadBits(ti->tile, RoadTramType::Road) == ROAD_X) {
+		AddSortableSpriteToDraw(SPR_ROAD_WAYPOINT_X_W, pal, *ti, {{0, 0, 0}, {16, 3, 16}, {0, 0, 0}}, transparent);
+		AddSortableSpriteToDraw(SPR_ROAD_WAYPOINT_X_E, pal, *ti, {{0, 13, 0}, {16, 3, 16}, {0, 0, 0}}, transparent);
+	} else {
+		AddSortableSpriteToDraw(SPR_ROAD_WAYPOINT_Y_W, pal, *ti, {{13, 0, 0}, {3, 16, 16}, {0, 0, 0}}, transparent);
+		AddSortableSpriteToDraw(SPR_ROAD_WAYPOINT_Y_E, pal, *ti, {{0, 0, 0}, {3, 16, 16}, {0, 0, 0}}, transparent);
+	}
+}
+
+/**
+ * Build a toll booth.
+ * @param flags Operation to perform.
+ * @param tile Straight piece of own road.
+ * @return The cost or an error.
+ */
+CommandCost CmdBuildTollBooth(DoCommandFlags flags, TileIndex tile)
+{
+	if (!Company::IsValidID(_current_company)) return CommandCost(STR_ERROR_TOLL_ONLY_COMPANY_ROAD);
+	if (GetTollBooth(tile) != nullptr && HasValidTollBooth(tile)) return CommandCost(STR_ERROR_TOLL_ALREADY_HERE);
+	if (!IsTileType(tile, TileType::Road) || GetRoadTileType(tile) != RoadTileType::Normal || !HasTileRoadType(tile, RoadTramType::Road)) {
+		return CommandCost(STR_ERROR_TOLL_NEEDS_ROAD);
+	}
+	if (GetRoadOwner(tile, RoadTramType::Road) != _current_company) return CommandCost(STR_ERROR_TOLL_ONLY_COMPANY_ROAD);
+	if (!IsTollBoothSite(tile, _current_company)) return CommandCost(STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD);
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		TollBooth tb;
+		tb.tile = tile;
+		tb.owner = _current_company;
+		_toll_booths[tile] = tb;
+		MarkTileDirtyByTile(tile);
+	}
+	return CommandCost(ExpensesType::Construction, GetTollBoothCost());
+}
+
+/**
+ * Remove a toll booth.
+ * @param flags Operation to perform.
+ * @param tile Its tile.
+ * @return The cost or an error.
+ */
+CommandCost CmdRemoveTollBooth(DoCommandFlags flags, TileIndex tile)
+{
+	const TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr) return CommandCost(STR_ERROR_TOLL_NONE_HERE);
+	if (_current_company != OWNER_DEITY && tb->owner != _current_company) return CommandCost(STR_ERROR_TOLL_NOT_YOURS);
+	if (flags.Test(DoCommandFlag::Execute)) RemoveTollBooth(tile);
+	return CommandCost(ExpensesType::Construction);
+}
+
+/**
+ * Change the fee of a toll booth.
+ * @param flags Operation to perform.
+ * @param tile Its tile.
+ * @param fee_level New fee in tenths of the normal fee, 0 is free.
+ * @return The cost or an error.
+ */
+CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, uint8_t fee_level)
+{
+	TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr) return CommandCost(STR_ERROR_TOLL_NONE_HERE);
+	if (_current_company != OWNER_DEITY && tb->owner != _current_company) return CommandCost(STR_ERROR_TOLL_NOT_YOURS);
+	if (fee_level > TOLL_MAX_LEVEL) return CMD_ERROR;
+	if (flags.Test(DoCommandFlag::Execute)) {
+		tb->fee_level = fee_level;
+		SetWindowDirty(WindowClass::TollBooth, tile.base());
+	}
+	return CommandCost();
+}

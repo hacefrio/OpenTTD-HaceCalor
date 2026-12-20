@@ -916,6 +916,8 @@ public:
 		/* Second row. */
 		/* skip */
 		this->SetWidgetDisabledState(WID_O_SKIP, this->vehicle->GetNumOrders() <= 1);
+		/* return trip: needs at least three orders */
+		this->SetWidgetDisabledState(WID_O_RETURN_TRIP, this->vehicle->GetNumManualOrders() < 3);
 
 		/* delete / stop sharing */
 		NWidgetStacked *delete_sel = this->GetWidget<NWidgetStacked>(WID_O_SEL_BOTTOM_MIDDLE);
@@ -1221,6 +1223,10 @@ public:
 
 			case WID_O_SKIP:
 				this->OrderClick_Skip();
+				break;
+
+			case WID_O_RETURN_TRIP:
+				Command<Commands::AddReturnOrders>::Post(STR_ERROR_CAN_T_ADD_RETURN_TRIP, this->vehicle->tile, this->vehicle->index);
 				break;
 
 			case WID_O_DELETE:
@@ -1626,6 +1632,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_orders_train_widgets
 		NWidget(NWID_HORIZONTAL),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_SKIP), SetFill(1, 0),
 					SetStringTip(STR_ORDERS_SKIP_BUTTON, STR_ORDERS_SKIP_TOOLTIP), SetResize(1, 0),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_RETURN_TRIP), SetFill(1, 0),
+					SetStringTip(STR_ORDERS_RETURN_TRIP_BUTTON, STR_ORDERS_RETURN_TRIP_TOOLTIP), SetResize(1, 0),
 			NWidget(NWID_SELECTION, Colours::Invalid, WID_O_SEL_BOTTOM_MIDDLE),
 				NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_DELETE), SetFill(1, 0),
 						SetStringTip(STR_ORDERS_DELETE_BUTTON, STR_ORDERS_DELETE_TOOLTIP), SetResize(1, 0),
@@ -1702,6 +1710,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_orders_widgets = {
 	NWidget(NWID_HORIZONTAL),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_SKIP), SetFill(1, 0),
 				SetStringTip(STR_ORDERS_SKIP_BUTTON, STR_ORDERS_SKIP_TOOLTIP), SetResize(1, 0),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_RETURN_TRIP), SetFill(1, 0),
+				SetStringTip(STR_ORDERS_RETURN_TRIP_BUTTON, STR_ORDERS_RETURN_TRIP_TOOLTIP), SetResize(1, 0),
 		NWidget(NWID_SELECTION, Colours::Invalid, WID_O_SEL_BOTTOM_MIDDLE),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_DELETE), SetFill(1, 0),
 					SetStringTip(STR_ORDERS_DELETE_BUTTON, STR_ORDERS_DELETE_TOOLTIP), SetResize(1, 0),

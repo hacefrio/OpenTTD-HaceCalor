@@ -47,6 +47,7 @@
 
 #include "table/strings.h"
 #include "table/roadtypes.h"
+#include "road_toll.h"
 
 #include "safeguards.h"
 
@@ -324,6 +325,8 @@ static CommandCost RemoveRoad(TileIndex tile, DoCommandFlags flags, RoadBits pie
 	RoadType existing_rt = MayHaveRoad(tile) ? GetRoadType(tile, rtt) : INVALID_ROADTYPE;
 	/* The tile doesn't have the given road type */
 	if (existing_rt == INVALID_ROADTYPE) return CommandCost((rtt == RoadTramType::Tram) ? STR_ERROR_THERE_IS_NO_TRAMWAY : STR_ERROR_THERE_IS_NO_ROAD);
+	/* Taking road away also takes the toll booth on it away. */
+	if (flags.Test(DoCommandFlag::Execute) && rtt == RoadTramType::Road) RemoveTollBooth(tile);
 
 	switch (GetTileType(tile)) {
 		case TileType::Road: {
@@ -1721,6 +1724,7 @@ static void DrawTile_Road(TileInfo *ti)
 		case RoadTileType::Normal:
 			DrawRoadBits(ti);
 			DrawUndergroundWalls(ti);
+			DrawTollBooth(ti);
 
 			if (IsBridgeAbove(ti->tile)) {
 				RoadBits bits = GetAllRoadBits(ti->tile);
@@ -2139,6 +2143,10 @@ static void TileLoop_Road(TileIndex tile)
 /** @copydoc ClickTileProc */
 static bool ClickTile_Road(TileIndex tile)
 {
+	if (GetTollBooth(tile) != nullptr && HasValidTollBooth(tile)) {
+		ShowTollBoothWindow(tile);
+		return true;
+	}
 	if (!IsRoadDepot(tile)) return false;
 
 	ShowDepotWindow(tile, VehicleType::Road);
@@ -2282,6 +2290,10 @@ static void GetTileDesc_Road(TileIndex tile, TileDesc &td)
 
 		default: {
 			td.str = (road_rt != INVALID_ROADTYPE ? _road_tile_strings[to_underlying(GetRoadside(tile))] : STR_LAI_ROAD_DESCRIPTION_TRAMWAY);
+			if (HasValidTollBooth(tile)) {
+				td.str = STR_LAI_ROAD_DESCRIPTION_TOLL;
+				td.dparam = static_cast<uint64_t>(GetTollFee(GetTollBooth(tile)->fee_level).base());
+			}
 			break;
 		}
 	}
@@ -2347,6 +2359,7 @@ static VehicleEnterTileStates VehicleEnterTile_Road(Vehicle *v, TileIndex tile, 
 /** @copydoc ChangeTileOwnerProc */
 static void ChangeTileOwner_Road(TileIndex tile, Owner old_owner, Owner new_owner)
 {
+	ChangeTollBoothOwner(tile, old_owner, new_owner);
 	if (IsRoadDepot(tile)) {
 		if (GetTileOwner(tile) == old_owner) {
 			if (new_owner == INVALID_OWNER) {

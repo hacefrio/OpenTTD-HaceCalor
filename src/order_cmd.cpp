@@ -914,6 +914,57 @@ void InsertOrder(Vehicle *v, Order &&new_o, VehicleOrderID sel_ord)
 }
 
 /**
+ * Add the orders of a vehicle once more in reverse order, for the way back.
+ * Orders A, B, C, D become A, B, C, D, C, B; after the last one the vehicle starts again at A.
+ * @param flags Operation to perform.
+ * @param veh The vehicle.
+ * @return The cost or an error.
+ */
+CommandCost CmdAddReturnOrders(DoCommandFlags flags, VehicleID veh)
+{
+	Vehicle *v = Vehicle::GetIfValid(veh);
+	if (v == nullptr || !IsCompanyBuildableVehicleType(v) || !v->IsPrimaryVehicle()) return CMD_ERROR;
+
+	CommandCost ret = CheckOwnership(v->owner);
+	if (ret.Failed()) return ret;
+
+	std::vector<const Order *> manual;
+	for (VehicleOrderID i = 0; i < v->GetNumOrders(); i++) {
+		const Order *o = v->GetOrder(i);
+		if (o->IsType(OT_IMPLICIT)) continue;
+		if (o->IsType(OT_CONDITIONAL)) return CommandCost(STR_ERROR_RETURN_TRIP_CONDITIONAL);
+		manual.push_back(o);
+	}
+	if (manual.size() < 3) return CommandCost(STR_ERROR_RETURN_TRIP_TOO_FEW);
+
+	/* Copy the orders first: inserting changes the order list. */
+	std::vector<Order> copies;
+	for (size_t i = manual.size() - 2; i >= 1; i--) {
+		Order copy;
+		copy.AssignOrder(*manual[i]);
+		copies.push_back(copy);
+	}
+
+	for (const Order &copy : copies) {
+		Order plain;
+		plain.AssignOrder(copy);
+		plain.SetRefit(CARGO_NO_REFIT);
+		plain.SetWaitTime(0);
+		plain.SetTravelTime(0);
+		plain.SetWaitTimetabled(false);
+		plain.SetTravelTimetabled(false);
+		plain.SetMaxSpeed(UINT16_MAX);
+		const VehicleOrderID pos = v->GetNumOrders();
+		CommandCost r = Command<Commands::InsertOrder>::Do(flags, veh, pos, plain);
+		if (r.Failed()) return r;
+		if (flags.Test(DoCommandFlag::Execute) && copy.IsRefit()) {
+			Command<Commands::OrderRefit>::Do(flags, veh, pos, copy.GetRefitCargo());
+		}
+	}
+	return CommandCost();
+}
+
+/**
  * Declone an order-list
  * @param *dst delete the orders of this vehicle
  * @param flags execution flags

@@ -76,6 +76,8 @@
 #include "window_func.h"
 #include "widgets/underground_layers_widget.h"
 #include "newgrf_roadstop.h"
+#include "road_toll.h"
+#include "road_map.h"
 #include <chrono>
 
 #include "safeguards.h"
@@ -425,6 +427,96 @@ static void WatchUndergroundTest()
 	_exit_game = true;
 }
 
+/** State of the toll test, which watches a bus of one company drive through the toll booth of another. */
+struct TollTestState {
+	std::optional<FileHandle> file; ///< Result file.
+	TileIndex booth = INVALID_TILE; ///< The booth on the bus line.
+	CompanyID owner = CompanyID::Invalid(); ///< Company of the booth.
+	VehicleID bus = VehicleID::Invalid(); ///< Bus of the other company.
+	int tick = 0; ///< Ticks run.
+	int phase_ticks = 3000; ///< Ticks per phase.
+	uint32_t paid_at_phase_start = 0; ///< Vehicles that had paid when the phase started.
+	uint32_t last_paid = 0; ///< Vehicles that had paid in the previous tick.
+	Money expected_income = 0; ///< Sum of the fees paid, worked out tick by tick.
+	uint32_t paid_normal = 0; ///< Vehicles that paid with the normal fee.
+	uint32_t paid_high = 0; ///< Vehicles that paid with a very high fee.
+	uint32_t paid_low = 0; ///< Vehicles that paid with a very low fee.
+	bool ok = true; ///< Have all checks passed so far?
+
+	void Log(const std::string &message)
+	{
+		IConsolePrint(CC_DEFAULT, message);
+		if (this->file.has_value()) {
+			fmt::print(*this->file, "{}\n", message);
+			fflush(*this->file);
+		}
+	}
+};
+static std::unique_ptr<TollTestState> _toll_test; ///< The running toll test, if any.
+static std::unique_ptr<IntervalTimer<TimerGameTick>> _toll_timer; ///< Timer that watches the toll test.
+
+/** Per tick check of the toll test. */
+static void WatchTollTest()
+{
+	if (_toll_test == nullptr) return;
+	TollTestState &test = *_toll_test;
+	const TollBooth *tb = GetTollBooth(test.booth);
+	if (tb == nullptr) {
+		test.Log("FAIL the toll booth disappeared");
+		test.ok = false;
+		test.tick = test.phase_ticks * 3;
+	} else if (tb->vehicles_this_year != test.last_paid) {
+		test.expected_income += GetTollFee(tb->fee_level) * (tb->vehicles_this_year - test.last_paid);
+		test.last_paid = tb->vehicles_this_year;
+	}
+	test.tick++;
+
+	auto set_fee = [&](uint8_t level) {
+		Backup<CompanyID> cur_company(_current_company, test.owner);
+		CommandCost c = Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, test.booth, level);
+		cur_company.Restore();
+		test.Log(fmt::format("{} set the fee to level {}", c.Succeeded() ? "OK  " : "FAIL", level));
+		test.ok &= c.Succeeded();
+	};
+
+	if (tb != nullptr && test.tick == test.phase_ticks) {
+		test.paid_normal = tb->vehicles_this_year - test.paid_at_phase_start;
+		test.Log(fmt::format("INFO with a low fee (20% of normal) {} vehicles paid", test.paid_normal));
+		test.paid_at_phase_start = tb->vehicles_this_year;
+		set_fee(TOLL_MAX_LEVEL);
+		return;
+	}
+	if (tb != nullptr && test.tick == test.phase_ticks * 2) {
+		test.paid_high = tb->vehicles_this_year - test.paid_at_phase_start;
+		test.Log(fmt::format("INFO with ten times the normal fee {} vehicles paid", test.paid_high));
+		test.paid_at_phase_start = tb->vehicles_this_year;
+		set_fee(1);
+		return;
+	}
+	if (test.tick < test.phase_ticks * 3) return;
+
+	if (tb != nullptr) {
+		test.paid_low = tb->vehicles_this_year - test.paid_at_phase_start;
+		test.Log(fmt::format("INFO with a tenth of the normal fee {} vehicles paid", test.paid_low));
+		auto expect = [&](bool good, const std::string &what) {
+			test.Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			test.ok &= good;
+		};
+		expect(test.paid_normal >= 2, "with a low fee the bus of the other company pays at the booth");
+		expect(test.paid_high <= 2, "with a very high fee the bus drives around the booth");
+		expect(test.paid_low >= 2, "with a very low fee the bus drives through the booth again");
+		expect(tb->vehicle_income_this_year == test.expected_income, fmt::format("the booth got exactly the fees paid ({} of {})", tb->vehicle_income_this_year, test.expected_income));
+		const Vehicle *v = Vehicle::GetIfValid(test.bus);
+		expect(v != nullptr && !v->vehstatus.Test(VehState::Crashed), "the bus is still running");
+		test.Log(fmt::format("{} screenshot of the toll booth", MakeTileScreenshot(test.booth, 640, 400, "ug_toll") ? "OK  " : "FAIL"));
+	}
+	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+	test.Log(fmt::format("{} saved the game as ug_test.sav with {} toll booths", saved ? "OK  " : "FAIL", _toll_booths.size()));
+	test.Log(fmt::format("RESULT {}: toll test", test.ok && saved ? "PASS" : "FAIL"));
+	_toll_test.reset();
+	_exit_game = true;
+}
+
 /** Per tick check of the demolish test: try to remove the ramp while the train is inside it. */
 static void WatchDemolishTest()
 {
@@ -624,7 +716,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -911,6 +1003,188 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_ai_test->ticks_left = ticks;
 		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchAiTest(); });
 		_ai_test->Log(fmt::format("INFO started the example AI, watching for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "toll") {
+		/* Toll booths: a bus of another company pays and drives around when the fee is high; private traffic between two towns pays. */
+		Company *comp_a = DoStartupNewCompany(false);
+		Company *comp_b = DoStartupNewCompany(false);
+		if (comp_a == nullptr || comp_b == nullptr) {
+			log("FAIL no companies to build with");
+			return true;
+		}
+		const CompanyID a = comp_a->index;
+		const CompanyID b = comp_b->index;
+		comp_a->money = INT64_MAX / 4;
+		comp_b->money = INT64_MAX / 4;
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+
+		/* A flat, empty place of 20 by 5 tiles. */
+		TileIndex base = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 30) continue;
+			auto [slope0, z0] = GetTileSlopeZ(tile);
+			if (slope0 != SLOPE_FLAT) continue;
+			bool flat = true;
+			for (int x = 0; x < 20 && flat; x++) {
+				for (int y = 0; y < 5 && flat; y++) {
+					TileIndex t = TileAddXY(tile, x, y);
+					auto [s2, z2] = GetTileSlopeZ(t);
+					flat = s2 == SLOPE_FLAT && z2 == z0 && IsTileType(t, TileType::Clear);
+				}
+			}
+			if (flat) { base = tile; break; }
+		}
+		if (base == INVALID_TILE) {
+			log("FAIL no flat place for the toll test");
+			return true;
+		}
+		auto at = [&](int x, int y) { return TileAddXY(base, x, y); };
+		auto road = [&](CompanyID c, int x, int y, RoadBits bits, TownID town = TownID::Invalid()) {
+			Backup<CompanyID> cur_company(_current_company, c);
+			CommandCost r = Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(x, y), bits, ROADTYPE_ROAD, DisallowedRoadDirections{}, town);
+			cur_company.Restore();
+			return r.Succeeded();
+		};
+		auto as = [&](CompanyID c, auto &&f) {
+			Backup<CompanyID> cur_company(_current_company, c);
+			CommandCost r = f();
+			cur_company.Restore();
+			return r;
+		};
+
+		/* Private traffic: town road of one town, company road with the booth, town road of another town. */
+		std::vector<Town *> towns;
+		for (Town *t : Town::Iterate()) towns.push_back(t);
+		std::sort(towns.begin(), towns.end(), [](const Town *x, const Town *y) { return x->cache.population > y->cache.population; });
+		if (towns.size() < 2) {
+			log("FAIL needs two towns");
+			return true;
+		}
+		Town *t1 = towns[0];
+		Town *t2 = towns[1];
+		bool built = true;
+		for (int x : {1, 2}) built &= road(OWNER_TOWN, x, 4, ROAD_X, t1->index);
+		for (int x = 3; x <= 11; x++) built &= road(a, x, 4, ROAD_X);
+		for (int x : {12, 13}) built &= road(OWNER_TOWN, x, 4, ROAD_X, t2->index);
+		expect(built, "roads of two towns joined by a company road");
+
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(1, 4)); }).Failed(), "no toll booth on a town road");
+		expect(as(b, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(7, 4)); }).Failed(), "no toll booth on the road of another company");
+		CommandCost booth_cost = as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(7, 4)); });
+		expect(booth_cost.Succeeded(), fmt::format("toll booth on the company road (cost {})", booth_cost.GetCost()));
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(7, 4)); }).Failed(), "no second toll booth on the same tile");
+
+		const uint32_t p1 = t1->cache.population, p2 = t2->cache.population;
+		TollTraffic traffic = GetTollTraffic(at(7, 4), TOLL_DEFAULT_LEVEL);
+		const bool sides = (traffic.population_a == p1 && traffic.population_b == p2) || (traffic.population_a == p2 && traffic.population_b == p1);
+		expect(sides, fmt::format("the booth sees both towns, {} and {} inhabitants (saw {} and {})", p1, p2, traffic.population_a, traffic.population_b));
+		const uint32_t cars = GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 0);
+		expect(cars > 0 && traffic.cars == cars, fmt::format("{} private cars a month at the normal fee", traffic.cars));
+		expect(GetTollTraffic(at(7, 4), TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL).cars == 0, "nobody drives at four times the normal fee");
+		const Money income_normal = GetTollFee(TOLL_DEFAULT_LEVEL) * GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 0);
+		const Money income_best = GetTollFee(TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2) * GetPrivateCars(p1, p2, TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2, 0);
+		expect(income_best > income_normal, fmt::format("twice the normal fee earns more from cars ({} against {} a month)", income_best, income_normal));
+
+		const Money money_before = comp_a->money;
+		TollMonthlyLoop();
+		const TollBooth *tb = GetTollBooth(at(7, 4));
+		const Money income = GetTollFee(TOLL_DEFAULT_LEVEL) * cars;
+		expect(tb != nullptr && tb->cars_this_year == cars && tb->car_income_this_year == income, fmt::format("a month of private traffic: {} cars paid {}", tb != nullptr ? tb->cars_this_year : 0, tb != nullptr ? tb->car_income_this_year : Money(0)));
+		expect(comp_a->money - money_before == income, fmt::format("the company got {} from private traffic", comp_a->money - money_before));
+
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(5, 4)); }).Succeeded(), "a second toll booth on the same road");
+		traffic = GetTollTraffic(at(7, 4), TOLL_DEFAULT_LEVEL);
+		expect(traffic.other_booths == 1 && traffic.cars == GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 1), fmt::format("two booths share the traffic: {} cars each", traffic.cars));
+		expect(as(b, [&] { return Command<Commands::RemoveTollBooth>::Do({}, at(5, 4)); }).Failed(), "another company cannot remove the booth");
+		expect(as(a, [&] { return Command<Commands::RemoveTollBooth>::Do(DoCommandFlag::Execute, at(5, 4)); }).Succeeded() && GetTollBooth(at(5, 4)) == nullptr, "the company removes its second booth");
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(10, 4)); }).Succeeded(), "a booth to bulldoze");
+		{
+			Backup<CompanyID> cur_company(_current_company, a);
+			auto [removed, money] = Command<Commands::RemoveRoadLong>::Do(DoCommandFlag::Execute, at(10, 4), at(10, 4), ROADTYPE_ROAD, Axis::X, false, false);
+			cur_company.Restore();
+			expect(removed.Succeeded() && GetTollBooth(at(10, 4)) == nullptr, "taking the road away takes the booth away too");
+		}
+
+		/* Bus line: stops of company B at both ends, the road of company A in between with a booth and a bypass. */
+		built = true;
+		for (int x : {1, 2}) built &= road(b, x, 0, ROAD_X);
+		for (int x = 3; x <= 15; x++) built &= road(a, x, 0, ROAD_X);
+		for (int x : {16, 17, 18}) built &= road(b, x, 0, ROAD_X);
+		for (int x : {6, 12}) {
+			built &= road(a, x, 0, RoadBits{RoadBit::SE});
+			built &= road(a, x, 1, ROAD_Y);
+			built &= road(a, x, 2, RoadBits{RoadBit::NW});
+		}
+		for (int x = 6; x <= 12; x++) built &= road(a, x, 2, ROAD_X);
+		expect(built, "bus line with a bypass around the booth");
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(6, 0)); }).Failed(), "no toll booth on a junction");
+		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(9, 0)); }).Succeeded(), "toll booth between the junctions");
+		/* The bypass is about 4 tiles longer: with the normal fee (worth 10 tiles) the bus would drive around, so start with a low fee. */
+		expect(as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(9, 0), 2); }).Succeeded(), "low fee (20% of normal) on the bus line");
+
+		Backup<CompanyID> cur_company(_current_company, b);
+		const EngineID engine = FindRoadEngine(b, ROADTYPE_ROAD);
+		if (engine == EngineID::Invalid()) {
+			cur_company.Restore();
+			log("FAIL no road vehicle to build");
+			return true;
+		}
+		const bool bus = IsCargoInClass(Engine::Get(engine)->GetDefaultCargoType(), CargoClass::Passengers);
+		const RoadStopType stop_type = bus ? RoadStopType::Bus : RoadStopType::Truck;
+		ok &= check("depot of the other company", Command<Commands::BuildRoadDepot>::Do(DoCommandFlag::Execute, at(0, 0), ROADTYPE_ROAD, DiagDirection::SW));
+		ok &= check("stop at one end", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(2, 0), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+		ok &= check("stop at the other end", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(17, 0), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 0), engine, true, INVALID_CARGO, ClientID::Invalid);
+		ok &= check("road vehicle of the other company", build_cost);
+		if (build_cost.Succeeded()) {
+			Order o1; o1.MakeGoToStation(GetStationIndex(at(2, 0))); o1.SetStopLocation(OrderStopLocation::FarEnd);
+			Order o2; o2.MakeGoToStation(GetStationIndex(at(17, 0))); o2.SetStopLocation(OrderStopLocation::FarEnd);
+			ok &= check("order to one end", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle, 0, o1));
+			ok &= check("order to the other end", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle, 1, o2));
+			ok &= check("start the road vehicle", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+			expect(Command<Commands::AddReturnOrders>::Do({}, vehicle).Failed(), "no way back to add with only two orders");
+		}
+
+		/* Return trip button: orders 1, 2, 3 become 1, 2, 3, 2. */
+		for (int x : {15, 16, 17}) Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(x, 3), ROAD_X, ROADTYPE_ROAD, DisallowedRoadDirections{}, TownID::Invalid());
+		ok &= check("third stop", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(16, 3), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+		auto [cost2, vehicle2, rc2, rm2, cc2] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 0), engine, true, INVALID_CARGO, ClientID::Invalid);
+		if (check("second road vehicle for the return trip button", cost2)) {
+			const StationID s1 = GetStationIndex(at(2, 0)), s2 = GetStationIndex(at(17, 0)), s3 = GetStationIndex(at(16, 3));
+			int n = 0;
+			for (StationID st : {s1, s2, s3}) {
+				Order o; o.MakeGoToStation(st); o.SetStopLocation(OrderStopLocation::FarEnd);
+				Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle2, n++, o);
+			}
+			CommandCost back = Command<Commands::AddReturnOrders>::Do(DoCommandFlag::Execute, vehicle2);
+			const Vehicle *v2 = Vehicle::Get(vehicle2);
+			std::string list;
+			for (VehicleOrderID i = 0; i < v2->GetNumOrders(); i++) list += fmt::format(" {}", v2->GetOrder(i)->GetDestination().ToStationID() == s1 ? 1 : v2->GetOrder(i)->GetDestination().ToStationID() == s2 ? 2 : 3);
+			expect(back.Succeeded() && list == " 1 2 3 2", fmt::format("return trip button: the orders are now{}", list));
+			CommandCost back2 = Command<Commands::AddReturnOrders>::Do(DoCommandFlag::Execute, vehicle2);
+			list.clear();
+			for (VehicleOrderID i = 0; i < v2->GetNumOrders(); i++) list += fmt::format(" {}", v2->GetOrder(i)->GetDestination().ToStationID() == s1 ? 1 : v2->GetOrder(i)->GetDestination().ToStationID() == s2 ? 2 : 3);
+			expect(back2.Succeeded() && list == " 1 2 3 2 3 2", fmt::format("pressing it again on 1 2 3 2 gives{}", list));
+			Command<Commands::SellVehicle>::Do(DoCommandFlag::Execute, vehicle2, false, false, ClientID::Invalid);
+		}
+		cur_company.Restore();
+		if (!ok) log("FAIL some checks of the toll test failed");
+
+		_toll_test = std::make_unique<TollTestState>();
+		_toll_test->file = std::move(file);
+		_toll_test->booth = at(9, 0);
+		_toll_test->owner = a;
+		_toll_test->bus = vehicle;
+		_toll_test->ok = ok;
+		_toll_test->phase_ticks = static_cast<int>(std::max<uint>(ticks, 1500));
+		_toll_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchTollTest(); });
+		_toll_test->Log(fmt::format("INFO watching the road vehicle for 3 phases of {} ticks", _toll_test->phase_ticks));
 		return true;
 	}
 
@@ -1865,6 +2139,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 	if (verify) {
 		/* Check what was built by an earlier run, after saving and loading the game. */
+		for (const auto &[tile, tb] : _toll_booths) {
+			log(fmt::format("INFO toll booth after loading at {}x{}: owner {}, fee level {}, {} vehicles paid {}, {} cars paid {}, works={}", TileX(tile), TileY(tile), tb.owner, tb.fee_level,
+					tb.vehicles_this_year, tb.vehicle_income_this_year, tb.cars_this_year, tb.car_income_this_year, HasValidTollBooth(tile)));
+		}
 		uint layer_tunnels = 0;
 		uint underground_rails = 0;
 		uint underground_stations = 0;

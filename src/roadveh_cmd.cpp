@@ -43,6 +43,8 @@
 
 #include "table/strings.h"
 
+#include "road_toll.h"
+
 #include "safeguards.h"
 
 static const uint16_t _roadveh_images[] = {
@@ -1346,6 +1348,7 @@ again:
 			v->tile = tile;
 			v->state = (uint8_t)dir;
 			v->frame = start_frame;
+			if (v->IsFrontEngine() && old_tile != tile && IsTileType(tile, TileType::Road)) ChargeRoadToll(v, tile);
 			RoadTramType rtt = GetRoadTramType(v->roadtype);
 			if (GetRoadType(old_tile, rtt) != GetRoadType(tile, rtt)) {
 				if (v->IsFrontEngine()) {

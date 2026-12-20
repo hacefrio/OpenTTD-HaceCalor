@@ -761,6 +761,12 @@ enum class WindowClass : uint16_t {
 	 */
 	UndergroundSection,
 
+	/**
+	 * Toll booth; %Window numbers:
+	 *   - #TileIndex = #TollBoothWidgets
+	 */
+	TollBooth,
+
 	Invalid = 0xFFFF, ///< Invalid window.
 };
 

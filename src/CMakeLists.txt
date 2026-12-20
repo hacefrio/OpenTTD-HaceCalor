@@ -575,6 +575,9 @@ add_files(
     tunnelbridge_cmd.cpp
     tunnelbridge_cmd.h
     tunnelbridge_map.h
+    road_toll.cpp
+    road_toll.h
+    road_toll_gui.cpp
     underground_economy.cpp
     underground_economy.h
     underground_layers_gui.cpp

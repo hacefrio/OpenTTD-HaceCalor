@@ -49,6 +49,8 @@
 
 #include "table/strings.h"
 
+#include "road_toll.h"
+
 #include "safeguards.h"
 
 static void ShowRVStationPicker(Window *parent, RoadStopType rs);
@@ -548,6 +550,7 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_BRIDGE: return SPR_CURSOR_BRIDGE;
 			case WID_ROT_BUILD_TUNNEL: return GetRoadTypeInfo(this->roadtype)->cursor.tunnel;
 			case WID_ROT_CONVERT_ROAD: return GetRoadTypeInfo(this->roadtype)->cursor.convert_road;
+			case WID_ROT_TOLL: return SPR_CURSOR_SIGN;
 			default: NOT_REACHED();
 		}
 	}
@@ -571,6 +574,7 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_BRIDGE: return HT_RECT;
 			case WID_ROT_BUILD_TUNNEL: return HT_SPECIAL;
 			case WID_ROT_CONVERT_ROAD: return HT_RECT | HT_DIAGONAL;
+			case WID_ROT_TOLL: return HT_RECT;
 			default: NOT_REACHED();
 		}
 	}
@@ -722,6 +726,14 @@ struct BuildRoadToolbarWindow : Window {
 
 			case WID_ROT_CONVERT_ROAD:
 				VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_CONVERT_ROAD);
+				break;
+
+			case WID_ROT_TOLL:
+				if (GetTollBooth(tile) != nullptr && HasValidTollBooth(tile)) {
+					ShowTollBoothWindow(tile);
+				} else {
+					Command<Commands::BuildTollBooth>::Post(STR_ERROR_CAN_T_BUILD_TOLL, CcBuildTollBooth, tile);
+				}
 				break;
 
 			default: NOT_REACHED();
@@ -949,6 +961,7 @@ struct BuildRoadToolbarWindow : Window {
 		Hotkey('T', "tunnel", WID_ROT_BUILD_TUNNEL),
 		Hotkey('R', "remove", WID_ROT_REMOVE),
 		Hotkey('C', "convert", WID_ROT_CONVERT_ROAD),
+		Hotkey('P', "toll", WID_ROT_TOLL),
 		Hotkey(WKC_L_BRACKET, "prev_roadtype", to_underlying(SpecialListHotkeys::PreviousItem)),
 		Hotkey(WKC_R_BRACKET, "next_roadtype", to_underlying(SpecialListHotkeys::NextItem)),
 		Hotkey(WKC_L_BRACKET | WKC_CTRL, "first_roadtype", to_underlying(SpecialListHotkeys::FirstItem)),
@@ -1011,6 +1024,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_build_road_widgets =
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_REMOVE, STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD),
 		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_ROT_CONVERT_ROAD),
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_CONVERT_ROAD, STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD),
+		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_ROT_TOLL),
+						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_COMPANY_FINANCE, STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL),
 	EndContainer(),
 };
 

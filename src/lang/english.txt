@@ -525,6 +525,30 @@ STR_US_AXIS_Y                                                   :Line: north-wes
 STR_US_AXIS_TOOLTIP                                             :{BLACK}Turn the cut by a quarter
 STR_US_ZOOM                                                     :Width: {NUM} tiles
 STR_US_ZOOM_TOOLTIP                                             :{BLACK}Show more or fewer tiles along the line
+STR_TOLL_CAPTION                                                :{WHITE}Toll booth of {COMPANY}
+STR_TOLL_FEE                                                    :{BLACK}Fee: {GOLD}{CURRENCY_LONG}{BLACK} per vehicle ({NUM}% of the normal fee)
+STR_TOLL_FEE_FREE                                               :{BLACK}Fee: {GOLD}free{BLACK}, nobody pays
+STR_TOLL_VEHICLES                                               :{BLACK}Vehicles of other companies: {NUM} this year ({CURRENCY_LONG}), {NUM} last year ({CURRENCY_LONG})
+STR_TOLL_CARS                                                   :{BLACK}Private traffic: {NUM} cars this year ({CURRENCY_LONG}), {NUM} last year ({CURRENCY_LONG})
+STR_TOLL_SIDE                                                   :{BLACK}Side {NUM}: {RAW_STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} inhabitants on this side in total)
+STR_TOLL_SIDE_NONE                                              :no town (dead end or a road that leads nowhere)
+STR_TOLL_ESTIMATE                                               :{BLACK}Expected private traffic: {NUM} cars a month, {CURRENCY_LONG} a month. If the road were free, {NUM} cars would drive here
+STR_TOLL_SHARED                                                 :{BLACK}Other toll booths in this road network: {NUM}. They share the private traffic
+STR_TOLL_HINT                                                   :{BLACK}Private cars pay the most at twice the normal fee; at four times the normal fee nobody drives here. Vehicles of other companies drive around the booth when the detour is cheaper
+STR_TOLL_NOT_OWNER                                              :{BLACK}Only the company that owns the booth can change the fee
+STR_TOLL_FEE_DOWN                                               :{BLACK}Lower fee
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Lower the fee by 10% of the normal fee. Ctrl+Click: by 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}Raise fee
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Raise the fee by 10% of the normal fee. Ctrl+Click: by 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}Normal fee
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Set the normal fee
+STR_TOLL_FEE_BEST                                               :{BLACK}Best for cars
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Set the fee private traffic pays most with: twice the normal fee
+STR_TOLL_GOTO                                                   :{BLACK}Go to booth
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centre the main view on the booth. Ctrl+Click: open a new viewport on it
+STR_TOLL_REMOVE                                                 :{BLACK}Remove booth
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}Take the toll booth away; the road stays
 STR_US_SOUTH_WEST                                               :SW
 STR_US_NORTH_EAST                                               :NE
 STR_US_NORTH_WEST                                               :NW
@@ -3096,6 +3120,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}Build tr
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}Toggle build/remove for road construction
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}Toggle build/remove for tramway construction
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}Convert/Upgrade the type of road. Also press Shift to show cost estimate only
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}Build a toll booth on a straight piece of your own road, also underground or in front of a tunnel. Vehicles of other companies and private traffic pay. Click on a booth to see its income and change the fee
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}Convert/Upgrade the type of tram. Also press Shift to show cost estimate only
 
 STR_ROAD_NAME_ROAD                                              :Road
@@ -3359,6 +3384,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :Tree-lined road
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :Road vehicle depot
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :Road/rail level crossing
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :Tramway
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :Toll road ({CURRENCY_LONG} per vehicle)
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING} (under construction)
@@ -4888,6 +4914,8 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}Enter va
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}Skip
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}Skip the current order, and start the next. Ctrl+Click to skip to the selected order
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}Return trip
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}Add the orders once more in reverse, for the way back: 1, 2, 3, 4 becomes 1, 2, 3, 4, 3, 2. After the last order the vehicle starts again at the first
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}Delete
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}Delete All
@@ -5497,6 +5525,15 @@ STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :water above: leave at least one level of rock below water
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Can't install escalators...
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Can't build a toll booth here...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Can't remove the toll booth...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Can't change the fee...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... only on roads of your company, not on town roads or roads of other companies
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... there is a toll booth here already
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... there is no plain road here
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}... a toll booth needs a straight piece of road, without junctions or curves
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}... there is no toll booth here
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}... the toll booth belongs to another company
 STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... part of the station is on the surface
 STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... the station already has escalators
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no solid rock left to dig out here
@@ -5626,6 +5663,9 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :aircraft is in 
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :no more space for orders
 STR_ERROR_TOO_MANY_ORDERS                                       :too many orders
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :Can't insert new order...
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}Can't add the way back...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... needs at least three orders; with two the vehicle already goes there and back
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... does not work with conditional orders
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :Can't delete this order...
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :Can't modify this order...
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :Can't move this order...
