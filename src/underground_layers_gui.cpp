@@ -22,6 +22,9 @@
 #include "map_func.h"
 #include "zoom_func.h"
 #include "tile_map.h"
+#include "rock_map.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
 
 #include "widgets/underground_layers_widget.h"
 
@@ -35,6 +38,84 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile);
 /** Window to choose the shown height level and build entrances and ramps. */
 struct UndergroundLayersWindow : Window {
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
+	std::map<uint, TileIndex> built_near; ///< Layers with constructions near the centre of the view.
+	std::map<uint, TileIndex> built_all; ///< Layers with constructions anywhere on the map.
+
+	static constexpr uint NEAR_RADIUS = 48; ///< How far from the centre of the view "near" reaches, in tiles.
+
+	/** Look again for the levels with constructions; the view may have moved. */
+	void UpdateBuiltLevels()
+	{
+		const TileIndex centre = GetMainViewCentreTile();
+		auto near = FindBuiltLayersNear(centre, NEAR_RADIUS);
+		auto all = FindBuiltLayersNear(centre, std::max(Map::SizeX(), Map::SizeY()));
+		if (near == this->built_near && all == this->built_all) return;
+		this->built_near = std::move(near);
+		this->built_all = std::move(all);
+		this->UpdateBuiltButtons();
+		this->SetWidgetDirty(WID_UL_BUILT);
+	}
+
+	void UpdateBuiltButtons()
+	{
+		/* Higher levels have lower layer numbers; the surface is layer 0. */
+		const bool higher = !this->built_all.empty() && _view_layer != MAP_LAYER_SURFACE && this->built_all.begin()->first < _view_layer;
+		const bool deeper = !this->built_all.empty() && this->built_all.rbegin()->first > _view_layer;
+		this->SetWidgetDisabledState(WID_UL_PREV_BUILT, !higher);
+		this->SetWidgetDisabledState(WID_UL_NEXT_BUILT, !deeper);
+		this->SetWidgetDirty(WID_UL_PREV_BUILT);
+		this->SetWidgetDirty(WID_UL_NEXT_BUILT);
+	}
+
+	/**
+	 * Go to the next level with constructions, higher or deeper. Levels near the view come first,
+	 * so the camera stays; otherwise the camera moves to the construction elsewhere on the map.
+	 * @param deeper True to go down, false to go up.
+	 */
+	void GoToBuiltLevel(bool deeper)
+	{
+		this->UpdateBuiltLevels();
+		for (const auto *levels : {&this->built_near, &this->built_all}) {
+			std::optional<std::pair<uint, TileIndex>> target;
+			if (deeper) {
+				auto it = levels->upper_bound(_view_layer);
+				if (it != levels->end()) target = *it;
+			} else {
+				auto it = levels->lower_bound(_view_layer);
+				if (it != levels->begin()) target = *std::prev(it);
+			}
+			if (!target.has_value()) continue;
+			SetViewLayer(target->first);
+			if (levels == &this->built_all) ScrollMainWindowToTile(target->second, true);
+			return;
+		}
+	}
+
+	std::string BuiltLevelsText() const
+	{
+		if (this->built_near.empty()) {
+			return GetString(this->built_all.empty() ? STR_UL_BUILT_NONE : STR_UL_BUILT_NONE_NEAR);
+		}
+		std::string list;
+		int shown = 0;
+		for (const auto &[layer, tile] : this->built_near) {
+			if (shown == 8) {
+				list += ", ...";
+				break;
+			}
+			if (shown > 0) list += ", ";
+			const std::string level = fmt::format("{}", GetLayerLevel(layer));
+			list += (layer == _view_layer) ? "[" + level + "]" : level;
+			shown++;
+		}
+		return GetString(STR_UL_BUILT, list);
+	}
+
+	/** The view can move without telling this window, so look again now and then. */
+	const IntervalTimer<TimerWindow> built_interval = {std::chrono::milliseconds(700), [this](auto) {
+		this->UpdateBuiltLevels();
+		this->SetWidgetDirty(WID_UL_LEVEL);
+	}};
 
 	UndergroundLayersWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
 	{
@@ -66,7 +147,11 @@ struct UndergroundLayersWindow : Window {
 		switch (widget) {
 			case WID_UL_LEVEL:
 				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_LEVEL_SURFACE);
-				return GetString(STR_UL_LEVEL, GetLayerLevel(_view_layer), GetTileZ(GetMainViewCentreTile()));
+			{
+				const int level = GetLayerLevel(_view_layer);
+				const int ground = GetTileZ(TileOnLayer(GetMainViewCentreTile(), MAP_LAYER_SURFACE));
+				return GetString(level >= ground ? STR_UL_LEVEL_ABOVE_GROUND : STR_UL_LEVEL, level, ground);
+			}
 			case WID_UL_RAMP:
 				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_RAMP_SURFACE);
 				return GetString(STR_UL_RAMP, GetLayerLevel(_view_layer) - 1);
@@ -88,9 +173,13 @@ struct UndergroundLayersWindow : Window {
 				size.height = std::max<uint>(size.height, height + WidgetDimensions::scaled.framerect.Vertical());
 				break;
 			}
+			case WID_UL_BUILT:
+				size.width = std::max<uint>(size.width, width);
+				size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.framerect.Vertical());
+				break;
 			case WID_UL_LEVEL:
 				size.width = std::max<uint>(size.width, width);
-				size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) * 2 + WidgetDimensions::scaled.framerect.Vertical());
+				size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) * 3 + WidgetDimensions::scaled.framerect.Vertical());
 				break;
 		}
 	}
@@ -98,6 +187,9 @@ struct UndergroundLayersWindow : Window {
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
 		switch (widget) {
+			case WID_UL_BUILT:
+				DrawString(r.Shrink(WidgetDimensions::scaled.framerect), this->BuiltLevelsText(), TextColour::Black, AlignmentH::Centre);
+				break;
 			case WID_UL_HELP:
 				DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.framerect), HelpText(_view_layer), TextColour::Black);
 				break;
@@ -115,6 +207,8 @@ struct UndergroundLayersWindow : Window {
 			case WID_UL_UP5: ViewLevelUp(5); break;
 			case WID_UL_DOWN5: ViewLevelDown(5); break;
 			case WID_UL_SURFACE: SetViewLayer(MAP_LAYER_SURFACE); break;
+			case WID_UL_PREV_BUILT: this->GoToBuiltLevel(false); break;
+			case WID_UL_NEXT_BUILT: this->GoToBuiltLevel(true); break;
 
 			case WID_UL_RAMP:
 				HandlePlacePushButton(this, WID_UL_RAMP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
@@ -149,6 +243,10 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_UP5);
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_DOWN5, WID_UL_RAMP);
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
+		this->built_near.clear();
+		this->built_all.clear();
+		this->UpdateBuiltLevels();
+		this->UpdateBuiltButtons();
 		this->SetDirty();
 	}
 };
@@ -168,6 +266,11 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP5, STR_UL_UP_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN5, STR_UL_DOWN_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
+		EndContainer(),
+		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_BUILT), SetFill(1, 0),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_NEXT_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_NEXT_BUILT, STR_UL_NEXT_BUILT_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),

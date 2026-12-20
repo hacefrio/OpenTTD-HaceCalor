@@ -63,7 +63,7 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 {
 	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
-		DrawGroundSprite(SPR_FLAT_GRASS_TILE, PALETTE_NEWSPAPER);
+		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
 		return;
 	}
 
@@ -138,6 +138,42 @@ bool IsUndergroundBuiltFromLevel(TileIndex surface, int level)
 		if (GetLayerLevel(layer) >= level && IsUndergroundTileUsed(TileOnLayer(surface, layer))) return true;
 	}
 	return false;
+}
+
+/**
+ * Find the underground layers with constructions in a square around a tile.
+ * Only the stored pages are looked at, so this is cheap even on a big map.
+ * @param centre Centre of the square, on any layer.
+ * @param radius Half the size of the square, in tiles.
+ * @return For each layer with a construction: one of its tiles, the one closest to the centre.
+ */
+std::map<uint, TileIndex> FindBuiltLayersNear(TileIndex centre, uint radius)
+{
+	std::map<uint, TileIndex> found;
+	std::map<uint, uint> best_distance;
+	const TileIndex c = TileOnLayer(centre, MAP_LAYER_SURFACE);
+	const uint cx = TileX(c), cy = TileY(c);
+	const uint x0 = cx > radius ? cx - radius : 0, y0 = cy > radius ? cy - radius : 0;
+	const uint x1 = std::min(cx + radius, Map::MaxX()), y1 = std::min(cy + radius, Map::MaxY());
+	const uint mask = ~(UNDERGROUND_PAGE_SIZE - 1);
+	for (uint py = y0 & mask; py <= y1; py += UNDERGROUND_PAGE_SIZE) {
+		for (uint px = x0 & mask; px <= x1; px += UNDERGROUND_PAGE_SIZE) {
+			for (uint16_t layer : Map::StoredLayersBelow(TileXY(px, py))) {
+				for (uint y = std::max(py, y0); y < std::min(py + UNDERGROUND_PAGE_SIZE, y1 + 1); y++) {
+					for (uint x = std::max(px, x0); x < std::min(px + UNDERGROUND_PAGE_SIZE, x1 + 1); x++) {
+						const TileIndex t = TileOnLayer(TileXY(x, y), layer);
+						if (!IsUndergroundTileUsed(t)) continue;
+						const uint d = Delta(x, cx) + Delta(y, cy);
+						auto it = best_distance.find(layer);
+						if (it != best_distance.end() && it->second <= d) continue;
+						best_distance[layer] = d;
+						found[layer] = t;
+					}
+				}
+			}
+		}
+	}
+	return found;
 }
 
 /**

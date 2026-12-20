@@ -485,6 +485,7 @@ STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGRO
 STR_UL_CAPTION                                                  :{WHITE}Underground: shown level
 STR_UL_LEVEL_SURFACE                                            :{BLACK}Showing: {WHITE}the surface{}{BLACK}Press "Down" to look underground
 STR_UL_LEVEL                                                    :{BLACK}Showing: {WHITE}underground level {NUM}{}{BLACK}(the ground in the middle is at level {NUM})
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Showing: {WHITE}level {NUM}{}{BLACK}The ground in the centre is at level {NUM}: this is air (black). Go down to see rock
 STR_UL_UP                                                       :Up 1 level
 STR_UL_DOWN                                                     :Down 1 level
 STR_UL_UP5                                                      :Up 5
@@ -498,8 +499,15 @@ STR_UL_RAMP                                                     :Build ramp: dow
 STR_UL_RAMP_TOOLTIP                                             :{BLACK}On a hillside: a tunnel straight into the hill. On flat land or underground: a ramp that goes down one level, following your rail
 STR_UL_RAIL                                                     :Build rails on this level
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the level you are looking at
+STR_UL_BUILT                                                    :{BLACK}Built nearby on levels: {WHITE}{RAW_STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}Nothing built underground near here
+STR_UL_BUILT_NONE                                               :{BLACK}Nothing built underground yet
+STR_UL_PREV_BUILT                                               :Built higher up
+STR_UL_NEXT_BUILT                                               :Built deeper down
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Jump to the next higher level with something built, first near what you are looking at; otherwise to where it is on the map
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Jump to the next deeper level with something built, first near what you are looking at; otherwise to where it is on the map
 STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Dark grey: rock you can dig. Light grey: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}

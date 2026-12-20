@@ -486,6 +486,7 @@ STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO
 STR_UL_CAPTION                                                  :{WHITE}Subsuelo: nivel de corte
 STR_UL_LEVEL_SURFACE                                            :{BLACK}Viendo: {WHITE}la superficie{}{BLACK}Pulsa "Bajar" para ver bajo tierra
 STR_UL_LEVEL                                                    :{BLACK}Viendo: {WHITE}nivel {NUM} bajo tierra{}{BLACK}(el terreno en el centro está en el nivel {NUM})
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Baja para ver roca
 STR_UL_UP                                                       :Subir 1 nivel
 STR_UL_DOWN                                                     :Bajar 1 nivel
 STR_UL_UP5                                                      :Subir 5
@@ -499,8 +500,15 @@ STR_UL_RAMP                                                     :Construir rampa
 STR_UL_RAMP_TOOLTIP                                             :{BLACK}En una ladera: túnel recto hacia dentro del cerro. En terreno plano o bajo tierra: rampa que baja un nivel siguiendo tu vía
 STR_UL_RAIL                                                     :Construir vías en este nivel
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Abre la barra de construcción de vías. Construye en el nivel que estás viendo
+STR_UL_BUILT                                                    :{BLACK}Obras cerca en los niveles: {WHITE}{STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}No hay obras bajo tierra cerca de aquí
+STR_UL_BUILT_NONE                                               :{BLACK}Todavía no hay obras bajo tierra
+STR_UL_PREV_BUILT                                               :Obras más arriba
+STR_UL_NEXT_BUILT                                               :Obras más abajo
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más alto donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más profundo donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
 STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris oscuro: roca que se puede excavar. Gris claro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM}: haz una vía hasta donde quieres la rampa, pulsa "Construir rampa" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM}: haz una vía hasta donde quieres la rampa, pulsa "Construir rampa" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sale en el nivel {NUM} bajo tierra, debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}

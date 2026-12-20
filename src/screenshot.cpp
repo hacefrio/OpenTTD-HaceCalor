@@ -549,10 +549,10 @@ static void MinimapScreenCallback(void *buf, uint y, uint pitch, uint n)
 		TileIndex tile = TileOnLayer(TileXY(col, row), _view_layer);
 		uint8_t val;
 		if (IsUndergroundTile(tile) && (!Map::IsStored(tile) || IsTileType(tile, TileType::Rock))) {
-			/* Rock in greys, light where there is no earth at this height (as in the smallmap). */
+			/* Rock in greys, black where there is no earth at this height (as in the smallmap). */
 			const bool air = GetLayerLevel(GetTileLayer(tile)) >= GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE));
 			const bool excavated = Map::IsStored(tile) && IsRockExcavated(tile);
-			val = (air ? PC_GREY : excavated ? PC_WHITE : PC_DARK_GREY).p;
+			val = (air ? PC_BLACK : excavated ? PC_WHITE : PC_DARK_GREY).p;
 		} else {
 			val = GetSmallMapOwnerPixels(tile, GetTileType(tile), IncludeHeightmap::Never) & 0xFF;
 		}

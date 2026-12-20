@@ -1395,8 +1395,8 @@ protected:
 		if (tile != INVALID_TILE && IsUndergroundTile(tile)) {
 			/* Underground: rock in greys, constructions on top of it. */
 			if (et == TileType::Rock) {
-				/* At a height where the surface is lower there is no earth: open air, light. */
-				if (GetLayerLevel(GetTileLayer(tile)) >= GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE))) return MKCOLOUR_XXXX(PC_GREY);
+				/* At a height where the surface is lower there is no earth: open air, black. */
+				if (GetLayerLevel(GetTileLayer(tile)) >= GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE))) return MKCOLOUR_XXXX(PC_BLACK);
 				const bool excavated = Map::IsStored(tile) && IsRockExcavated(tile);
 				return excavated ? MKCOLOUR_XXXX(PC_WHITE) : MKCOLOUR_XXXX(PC_DARK_GREY);
 			}

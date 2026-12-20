@@ -797,6 +797,14 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		log(fmt::format("{} lowering the land above the tunnel is refused: {}", lower_ok ? "OK  " : "FAIL", lower.Failed() ? GetString(lower.GetErrorMessage()) : "it was allowed"));
 		ok &= lower_ok;
 
+		{
+			const auto near = FindBuiltLayersNear(entrance, 8);
+			const auto far = FindBuiltLayersNear(TileXY(Map::MaxX() - 1, Map::MaxY() - 1), std::max(Map::SizeX(), Map::SizeY()));
+			const auto nothing = FindBuiltLayersNear(TileXY(Map::MaxX() - 1, Map::MaxY() - 1), 4);
+			const bool found_ok = near.contains(layer) && far.contains(layer) && nothing.empty() && GetTileLayer(near.at(layer)) == layer;
+			log(fmt::format("{} levels with constructions: {} near the entrance, {} on the whole map, {} in an empty corner", found_ok ? "OK  " : "FAIL", near.size(), far.size(), nothing.size()));
+			ok &= found_ok;
+		}
 		const size_t pages = Map::CountUndergroundPages();
 		log(fmt::format("INFO underground pages stored: {} ({} KiB)", pages, pages * UNDERGROUND_PAGE_SIZE * UNDERGROUND_PAGE_SIZE * 12 / 1024));
 
@@ -1078,12 +1086,33 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	return true;
 }
 
-static std::unique_ptr<TimeoutTimer<TimerWindow>> _view_timer; ///< Applies a ug_view request once the game has loaded.
+/** A ug_view request waiting for a game to be running. */
+struct PendingView {
+	uint layer;
+	uint x, y;
+	int wait; ///< Checks left before applying, so a game that is still loading is not caught early.
+};
+static std::optional<PendingView> _pending_view;
+
+/** Apply a waiting ug_view request once a game (not the menu) has been running for a little while. */
+static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::milliseconds(500), [](auto) {
+	if (!_pending_view.has_value()) return;
+	if (_game_mode != GameMode::Normal) {
+		_pending_view->wait = 4;
+		return;
+	}
+	if (--_pending_view->wait > 0) return;
+	const PendingView v = *_pending_view;
+	_pending_view.reset();
+	if (v.layer >= Map::LayerCount()) return;
+	SetViewLayer(v.layer);
+	if (v.x < Map::SizeX() && v.y < Map::SizeY()) ScrollMainWindowToTile(TileOnLayer(TileXY(v.x, v.y), v.layer), true);
+}};
 
 /**
  * Console command to look at a layer, for checking the interface: ug_view <layer> [<x> <y>].
- * The view changes a few seconds later, so it also works from the game start script
- * before a loaded game has finished setting up its windows.
+ * The view changes once a game has been running for two seconds, so it also works from the
+ * game start script, which runs before a loaded game is set up.
  * @param argv The arguments.
  * @return True when the command was understood.
  */
@@ -1100,10 +1129,6 @@ bool ConUndergroundView(std::span<std::string_view> argv)
 		x = ParseInteger<uint>(argv[2]).value_or(UINT_MAX);
 		y = ParseInteger<uint>(argv[3]).value_or(UINT_MAX);
 	}
-	_view_timer = std::make_unique<TimeoutTimer<TimerWindow>>(std::chrono::seconds(4), [l = *layer, x, y]() {
-		if (_game_mode != GameMode::Normal || l >= Map::LayerCount()) return;
-		SetViewLayer(l);
-		if (x < Map::SizeX() && y < Map::SizeY()) ScrollMainWindowToTile(TileOnLayer(TileXY(x, y), l), true);
-	});
+	_pending_view = PendingView{*layer, x, y, 4};
 	return true;
 }
