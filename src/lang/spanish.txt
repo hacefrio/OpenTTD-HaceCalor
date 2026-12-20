@@ -489,8 +489,6 @@ STR_UL_LEVEL                                                    :{BLACK}Viendo: 
 STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Baja para ver roca
 STR_UL_UP                                                       :Subir 1 nivel
 STR_UL_DOWN                                                     :Bajar 1 nivel
-STR_UL_UP5                                                      :Subir 5
-STR_UL_DOWN5                                                    :Bajar 5
 STR_UL_UP_TOOLTIP                                               :{BLACK}Ver un nivel más alto. Por encima del terreno se vuelve a la superficie. Atajo: Ctrl+Mayús+U
 STR_UL_DOWN_TOOLTIP                                             :{BLACK}Ver un nivel más profundo. Desde la superficie va al primer nivel bajo el terreno del centro de la vista. Atajo: Ctrl+U
 STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Volver a la superficie
@@ -507,6 +505,8 @@ STR_UL_PREV_BUILT                                               :Obras más arri
 STR_UL_NEXT_BUILT                                               :Obras más abajo
 STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más alto donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
 STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más profundo donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
+STR_UL_GAUGE_SURFACE                                            :Superficie
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Medidor de profundidad. Negro: aire. Gris: roca. Gris oscuro: bajo el nivel del mar. Línea verde: el terreno en el centro de la vista. Línea azul: el nivel del mar. Naranja: niveles con obras cerca. Recuadro amarillo: el nivel que ves.{}Haz clic o arrastra para ir a un nivel; la rueda del ratón sube y baja
 STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir

@@ -488,8 +488,6 @@ STR_UL_LEVEL                                                    :{BLACK}Showing:
 STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Showing: {WHITE}level {NUM}{}{BLACK}The ground in the centre is at level {NUM}: this is air (black). Go down to see rock
 STR_UL_UP                                                       :Up 1 level
 STR_UL_DOWN                                                     :Down 1 level
-STR_UL_UP5                                                      :Up 5
-STR_UL_DOWN5                                                    :Down 5
 STR_UL_UP_TOOLTIP                                               :{BLACK}Show a higher level. Above the ground the surface is shown again. Shortcut: Ctrl+Shift+U
 STR_UL_DOWN_TOOLTIP                                             :{BLACK}Show a deeper level. From the surface it goes to the first level below the ground in the middle of the view. Shortcut: Ctrl+U
 STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Back to the surface
@@ -506,6 +504,8 @@ STR_UL_PREV_BUILT                                               :Built higher up
 STR_UL_NEXT_BUILT                                               :Built deeper down
 STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Jump to the next higher level with something built, first near what you are looking at; otherwise to where it is on the map
 STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Jump to the next deeper level with something built, first near what you are looking at; otherwise to where it is on the map
+STR_UL_GAUGE_SURFACE                                            :Surface
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Depth gauge. Black: air. Grey: rock. Dark grey: below sea level. Green line: the ground in the centre of the view. Blue line: sea level. Orange: levels with constructions nearby. Yellow box: the level you see.{}Click or drag to go to a level; the mouse wheel goes up and down
 STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built

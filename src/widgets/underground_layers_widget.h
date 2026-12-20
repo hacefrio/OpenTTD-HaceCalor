@@ -12,11 +12,10 @@
 
 /** Widgets of the #UndergroundLayersWindow class. */
 enum UndergroundLayersWidgets : WidgetID {
+	WID_UL_GAUGE, ///< Depth gauge: click or drag to pick a level.
 	WID_UL_LEVEL, ///< Which level is shown.
 	WID_UL_UP, ///< Go one level up.
 	WID_UL_DOWN, ///< Go one level down.
-	WID_UL_UP5, ///< Go five levels up.
-	WID_UL_DOWN5, ///< Go five levels down.
 	WID_UL_SURFACE, ///< Show the surface.
 	WID_UL_BUILT, ///< Levels with constructions near the view.
 	WID_UL_PREV_BUILT, ///< Go to the next higher level with constructions.

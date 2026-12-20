@@ -114,6 +114,153 @@ struct UndergroundLayersWindow : Window {
 		return GetString(STR_UL_BUILT, list);
 	}
 
+	bool gauge_dragging = false; ///< Whether the mouse button went down on the gauge and is still held.
+
+	/** Height of the ground in the centre of the view. */
+	static int CentreGround()
+	{
+		return GetTileZ(TileOnLayer(GetMainViewCentreTile(), MAP_LAYER_SURFACE));
+	}
+
+	/**
+	 * Levels shown on the gauge, from the top down: a little air above the ground,
+	 * the levels with constructions nearby, the shown level and the sea level.
+	 * @return The highest and the lowest level shown.
+	 */
+	std::pair<int, int> GaugeRange() const
+	{
+		const int ground = CentreGround();
+		int top = ground + 1;
+		int bottom = std::min(0, ground - 4) - 1;
+		auto include = [&](int level) {
+			top = std::max(top, level + 1);
+			bottom = std::min(bottom, level - 1);
+		};
+		for (const auto &[layer, tile] : this->built_near) include(GetLayerLevel(layer));
+		if (_view_layer != MAP_LAYER_SURFACE) include(GetLayerLevel(_view_layer));
+		return {std::min(top, Map::TopLevel()), std::max(bottom, Map::BottomLevel())};
+	}
+
+	/** Width of the column with the level numbers. */
+	static int GaugeLabelWidth()
+	{
+		return GetStringBoundingBox("-888", FontSize::Small).width + ScaleGUITrad(4);
+	}
+
+	/** Part of the gauge with the "surface" box. */
+	static Rect GaugeSurfaceBox(const Rect &r)
+	{
+		return r.WithHeight(GetCharacterHeight(FontSize::Small) + ScaleGUITrad(4));
+	}
+
+	/** Part of the gauge with the coloured column of levels. */
+	static Rect GaugeBar(const Rect &r)
+	{
+		Rect bar = r;
+		bar.top = GaugeSurfaceBox(r).bottom + ScaleGUITrad(3);
+		bar.left += GaugeLabelWidth();
+		return bar;
+	}
+
+	/** Top pixel row of a level on the gauge bar. */
+	static int GaugeRowTop(const Rect &bar, std::pair<int, int> range, int level)
+	{
+		const int rows = range.first - range.second + 1;
+		return bar.top + (range.first - level) * bar.Height() / rows;
+	}
+
+	/** Bottom pixel row of a level on the gauge bar. */
+	static int GaugeRowBottom(const Rect &bar, std::pair<int, int> range, int level)
+	{
+		return std::max(GaugeRowTop(bar, range, level), GaugeRowTop(bar, range, level - 1) - 1);
+	}
+
+	/**
+	 * Which level is at a height on the gauge?
+	 * @param y Pixel row, relative to the window.
+	 * @return The level, or std::nullopt for the surface box.
+	 */
+	std::optional<int> GaugeLevelAt(int y) const
+	{
+		const Rect r = this->GetWidget<NWidgetBase>(WID_UL_GAUGE)->GetCurrentRect();
+		const Rect bar = GaugeBar(r);
+		if (y < bar.top) return std::nullopt;
+		const auto range = this->GaugeRange();
+		const int rows = range.first - range.second + 1;
+		const int index = Clamp((y - bar.top) * rows / std::max(1, bar.Height()), 0, rows - 1);
+		return range.first - index;
+	}
+
+	/** Show the level at a height on the gauge. */
+	void GaugeGoTo(int y)
+	{
+		const std::optional<int> level = this->GaugeLevelAt(y);
+		const uint layer = level.has_value() && IsValidUndergroundLevel(*level) ? GetLevelLayer(*level) : MAP_LAYER_SURFACE;
+		if (layer != _view_layer) SetViewLayer(layer);
+	}
+
+	void DrawGauge(const Rect &r) const
+	{
+		const int small = GetCharacterHeight(FontSize::Small);
+		const Rect box = GaugeSurfaceBox(r);
+		GfxFillRect(box, PC_GRASS_LAND);
+		DrawString(box.left, box.right, box.top + ScaleGUITrad(2), STR_UL_GAUGE_SURFACE, TextColour::White, AlignmentH::Centre, false, FontSize::Small);
+		if (_view_layer == MAP_LAYER_SURFACE) DrawRectOutline(box, PC_YELLOW, ScaleGUITrad(2));
+
+		const Rect bar = GaugeBar(r);
+		const auto range = this->GaugeRange();
+		const auto [top, bottom] = range;
+		const int ground = CentreGround();
+		const int current = _view_layer == MAP_LAYER_SURFACE ? INT_MAX : GetLayerLevel(_view_layer);
+
+		for (int level = top; level >= bottom; level--) {
+			const PixelColour colour = level >= ground ? PC_BLACK : (level < 0 ? PC_DARK_GREY : PC_GREY);
+			GfxFillRect(bar.left, GaugeRowTop(bar, range, level), bar.right, GaugeRowBottom(bar, range, level), colour);
+		}
+
+		/* Levels with constructions nearby: an orange mark on the right. */
+		const int mark_left = bar.right - bar.Width() / 3;
+		for (const auto &[layer, tile] : this->built_near) {
+			const int level = GetLayerLevel(layer);
+			if (level > top || level < bottom) continue;
+			const int y0 = GaugeRowTop(bar, range, level), y1 = GaugeRowBottom(bar, range, level);
+			GfxFillRect(mark_left, y0 + (y1 > y0 + 2 ? 1 : 0), bar.right, y1 - (y1 > y0 + 2 ? 1 : 0), PC_ORANGE);
+		}
+
+		/* The ground in the centre of the view, and the sea level. */
+		if (ground - 1 >= bottom && ground <= top) {
+			const int y = GaugeRowTop(bar, range, ground - 1);
+			GfxFillRect(bar.left, y - ScaleGUITrad(1), bar.right, y + ScaleGUITrad(1), PC_GREEN);
+		}
+		if (-1 >= bottom && 0 <= top) {
+			const int y = GaugeRowTop(bar, range, -1);
+			GfxFillRect(bar.left, y - ScaleGUITrad(1), bar.right, y, PC_LIGHT_BLUE);
+		}
+
+		/* Level numbers, as many as fit, and always the shown level, the ground and the sea. */
+		const int rows = top - bottom + 1;
+		int step = 1;
+		for (int s : {1, 2, 5, 10, 20, 50, 100}) {
+			step = s;
+			if (s * bar.Height() / rows >= small) break;
+		}
+		int last_label_bottom = INT_MIN;
+		for (int level = top; level >= bottom; level--) {
+			const bool special = level == current || level == ground || level == 0;
+			if (level % step != 0 && !special) continue;
+			const int y = (GaugeRowTop(bar, range, level) + GaugeRowBottom(bar, range, level)) / 2 - small / 2;
+			if (y < last_label_bottom && !special) continue;
+			const TextColour colour = level == current ? TextColour::White : (level == ground ? TextColour::Green : (level == 0 ? TextColour::LightBlue : TextColour::Black));
+			DrawString(r.left, bar.left - ScaleGUITrad(2), y, fmt::format("{}", level), colour, AlignmentH::End, false, FontSize::Small);
+			last_label_bottom = y + small;
+		}
+
+		/* The shown level. */
+		if (current != INT_MAX && current <= top && current >= bottom) {
+			DrawRectOutline({bar.left, GaugeRowTop(bar, range, current), bar.right, GaugeRowBottom(bar, range, current)}, PC_YELLOW, ScaleGUITrad(2));
+		}
+	}
+
 	bool marks_shown = false; ///< Whether the red marks for rock that cannot be used are shown.
 	TileIndex cursor_tile = INVALID_TILE; ///< Tile described by the cursor tooltip.
 	const Window *cursor_tip = nullptr; ///< The tooltip window this window opened; only compared, never used.
@@ -196,6 +343,7 @@ struct UndergroundLayersWindow : Window {
 	const IntervalTimer<TimerWindow> built_interval = {std::chrono::milliseconds(700), [this](auto) {
 		this->UpdateBuiltLevels();
 		this->SetWidgetDirty(WID_UL_LEVEL);
+		this->SetWidgetDirty(WID_UL_GAUGE);
 	}};
 
 	UndergroundLayersWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
@@ -254,6 +402,9 @@ struct UndergroundLayersWindow : Window {
 				size.height = std::max<uint>(size.height, height + WidgetDimensions::scaled.framerect.Vertical());
 				break;
 			}
+			case WID_UL_GAUGE:
+				size.width = std::max<uint>({size.width, static_cast<uint>(GaugeLabelWidth() + ScaleGUITrad(30)), GetStringBoundingBox(STR_UL_GAUGE_SURFACE, FontSize::Small).width + ScaleGUITrad(8)});
+				break;
 			case WID_UL_BUILT:
 				size.width = std::max<uint>(size.width, width);
 				size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.framerect.Vertical());
@@ -268,6 +419,9 @@ struct UndergroundLayersWindow : Window {
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
 		switch (widget) {
+			case WID_UL_GAUGE:
+				this->DrawGauge(r);
+				break;
 			case WID_UL_BUILT:
 				DrawString(r.Shrink(WidgetDimensions::scaled.framerect), this->BuiltLevelsText(), TextColour::Black, AlignmentH::Centre);
 				break;
@@ -285,8 +439,10 @@ struct UndergroundLayersWindow : Window {
 		switch (widget) {
 			case WID_UL_UP: ViewLevelUp(1); break;
 			case WID_UL_DOWN: ViewLevelDown(1); break;
-			case WID_UL_UP5: ViewLevelUp(5); break;
-			case WID_UL_DOWN5: ViewLevelDown(5); break;
+			case WID_UL_GAUGE:
+				this->gauge_dragging = true;
+				this->GaugeGoTo(pt.y);
+				break;
 			case WID_UL_SURFACE: SetViewLayer(MAP_LAYER_SURFACE); break;
 			case WID_UL_PREV_BUILT: this->GoToBuiltLevel(false); break;
 			case WID_UL_NEXT_BUILT: this->GoToBuiltLevel(true); break;
@@ -299,6 +455,33 @@ struct UndergroundLayersWindow : Window {
 				ShowBuildRailToolbar(_last_built_railtype);
 				break;
 		}
+	}
+
+	void OnMouseLoop() override
+	{
+		if (!this->gauge_dragging) return;
+		if (!IsLeftButtonDown()) {
+			this->gauge_dragging = false;
+			return;
+		}
+		this->GaugeGoTo(_cursor.pos.y - this->top);
+	}
+
+	void OnMouseWheel(int wheel, WidgetID widget) override
+	{
+		if (widget != WID_UL_GAUGE || wheel == 0) return;
+		if (wheel > 0) {
+			ViewLevelDown(1);
+		} else {
+			ViewLevelUp(1);
+		}
+	}
+
+	bool OnTooltip([[maybe_unused]] Point pt, WidgetID widget, TooltipCloseCondition close_cond) override
+	{
+		if (widget != WID_UL_GAUGE) return false;
+		GuiShowTooltips(this, GetEncodedString(STR_UL_GAUGE_TOOLTIP), close_cond);
+		return true;
 	}
 
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
@@ -321,8 +504,8 @@ struct UndergroundLayersWindow : Window {
 	{
 		if (!gui_scope) return;
 		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
-		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_UP5);
-		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_DOWN5, WID_UL_RAMP);
+		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP);
+		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
 		this->built_near.clear();
 		this->built_all.clear();
@@ -338,16 +521,15 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(WWT_STICKYBOX, Colours::Brown),
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Brown),
+	NWidget(NWID_HORIZONTAL), SetPIP(2, 2, 0),
+		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_GAUGE), SetMinimalSize(56, 0), SetFill(0, 1),
+	NWidget(NWID_VERTICAL),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_LEVEL), SetFill(1, 0),
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP, STR_UL_UP_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN, STR_UL_DOWN_TOOLTIP),
 		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP5, STR_UL_UP_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN5), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN5, STR_UL_DOWN_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
-		EndContainer(),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_BUILT), SetFill(1, 0),
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),
@@ -356,6 +538,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
+	EndContainer(),
+	EndContainer(),
 	EndContainer(),
 };
 
