@@ -37,5 +37,6 @@ enum SignalCycleSettings : uint8_t {
 
 void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &last_tile);
 void ShowUndergroundLayersWindow();
+void ShowUndergroundSectionWindow();
 
 #endif /* RAIL_GUI_H */

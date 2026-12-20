@@ -755,6 +755,12 @@ enum class WindowClass : uint16_t {
 	 */
 	UndergroundLayers,
 
+	/**
+	 * Side cut of the underground; %Window numbers:
+	 *   - 0 = #UndergroundSectionWidgets
+	 */
+	UndergroundSection,
+
 	Invalid = 0xFFFF, ///< Invalid window.
 };
 

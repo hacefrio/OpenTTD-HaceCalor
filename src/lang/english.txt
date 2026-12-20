@@ -508,6 +508,20 @@ STR_UL_GAUGE_SURFACE                                            :Surface
 STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Depth gauge. Black: air. Grey: rock. Dark grey: below sea level. Green line: the ground in the centre of the view. Blue line: sea level. Orange: levels with constructions nearby. Yellow box: the level you see.{}Click or drag to go to a level; the mouse wheel goes up and down
 STR_UL_GHOSTS                                                   :Neighbour levels
 STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Show the rails of the level above (raised) and the level below (sunk) in blue, to line up tunnels and see why something cannot be built
+STR_UL_SECTION                                                  :Side cut
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}Open a profile view: the terrain and what is underground along a line through the centre of the view
+STR_US_CAPTION                                                  :{WHITE}Side cut of the underground
+STR_US_AXIS_X                                                   :Line: south-west - north-east
+STR_US_AXIS_Y                                                   :Line: north-west - south-east
+STR_US_AXIS_TOOLTIP                                             :{BLACK}Turn the cut by a quarter
+STR_US_ZOOM                                                     :Width: {NUM} tiles
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}Show more or fewer tiles along the line
+STR_US_SOUTH_WEST                                               :SW
+STR_US_NORTH_EAST                                               :NE
+STR_US_NORTH_WEST                                               :NW
+STR_US_SOUTH_EAST                                               :SE
+STR_US_CENTRE                                                   :centre of the view
+STR_US_TOOLTIP                                                  :{BLACK}Profile of the terrain and the underground along the dotted line (the centre of the view). Grey: rock. Dark grey: below sea level. Black: air. Green: the surface. White: rails. Orange: stations. Yellow: ramps. Red: trains. Yellow box: the level you see.{}Click to go to that tile and level
 STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built

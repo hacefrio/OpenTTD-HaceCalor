@@ -509,6 +509,20 @@ STR_UL_GAUGE_SURFACE                                            :Superficie
 STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Medidor de profundidad. Negro: aire. Gris: roca. Gris oscuro: bajo el nivel del mar. Línea verde: el terreno en el centro de la vista. Línea azul: el nivel del mar. Naranja: niveles con obras cerca. Recuadro amarillo: el nivel que ves.{}Haz clic o arrastra para ir a un nivel; la rueda del ratón sube y baja
 STR_UL_GHOSTS                                                   :Niveles vecinos
 STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Mostrar en azul las vías del nivel de arriba (levantadas) y del nivel de abajo (hundidas), para alinear túneles y ver por qué no se puede construir
+STR_UL_SECTION                                                  :Corte lateral
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}Abre una vista de perfil: el terreno y lo que hay bajo tierra a lo largo de una línea por el centro de la vista
+STR_US_CAPTION                                                  :{WHITE}Corte lateral del subsuelo
+STR_US_AXIS_X                                                   :Línea: suroeste - noreste
+STR_US_AXIS_Y                                                   :Línea: noroeste - sureste
+STR_US_AXIS_TOOLTIP                                             :{BLACK}Girar el corte un cuarto de vuelta
+STR_US_ZOOM                                                     :Ancho: {NUM} casillas
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}Ver más o menos casillas a lo largo de la línea
+STR_US_SOUTH_WEST                                               :SO
+STR_US_NORTH_EAST                                               :NE
+STR_US_NORTH_WEST                                               :NO
+STR_US_SOUTH_EAST                                               :SE
+STR_US_CENTRE                                                   :centro de la vista
+STR_US_TOOLTIP                                                  :{BLACK}Perfil del terreno y del subsuelo a lo largo de la línea punteada (el centro de la vista). Gris: roca. Gris oscuro: bajo el nivel del mar. Negro: aire. Verde: la superficie. Blanco: vías. Naranja: estaciones. Amarillo: rampas. Rojo: trenes. Recuadro amarillo: el nivel que ves.{}Haz clic para ir a esa casilla y ese nivel
 STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir

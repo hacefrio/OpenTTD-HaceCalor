@@ -1116,6 +1116,8 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 	if (v.action == "rail") {
 		Window *w = ShowBuildRailToolbar(_last_built_railtype);
 		if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+	} else if (v.action == "section") {
+		ShowUndergroundSectionWindow();
 	} else if (v.action == "ramp") {
 		const TileIndex tile = FindRampLocation(_last_built_railtype, 3);
 		if (tile == INVALID_TILE) return;

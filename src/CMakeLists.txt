@@ -576,6 +576,7 @@ add_files(
     tunnelbridge_cmd.h
     tunnelbridge_map.h
     underground_layers_gui.cpp
+    underground_section_gui.cpp
     underground_test.cpp
     vehicle.cpp
     vehicle_base.h
