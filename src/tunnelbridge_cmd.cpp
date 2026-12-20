@@ -812,38 +812,32 @@ CommandCost CmdBuildTunnel(DoCommandFlags flags, TileIndex start_tile, Transport
  * @param tile The underground start tile.
  * @return The direction, or DiagDirection::Invalid when there is no single connecting rail.
  */
-DiagDirection FindLayerTunnelDirection(TileIndex tile)
+DiagDirection FindLayerTunnelDirection(TileIndex tile, TransportType transport, RoadTramType rtt)
 {
 	DiagDirection found = DiagDirection::Invalid;
 	for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
 		TileIndex neighbour = TileAddByDiagDir(tile, d);
 		if (!IsValidTile(neighbour)) continue;
-		TrackBits tracks = TrackdirBitsToTrackBits(GetTileTrackStatus(neighbour, TransportType::Rail, RoadTramType::Invalid).trackdirs);
-		if ((tracks & DiagdirReachesTracks(d)).None()) continue;
-		if (found != DiagDirection::Invalid) return DiagDirection::Invalid; // More than one rail, ambiguous.
+		if (transport == TransportType::Road) {
+			/* A road piece on the neighbour that points at this tile. */
+			if (!GetAnyRoadBits(neighbour, rtt).Any(DiagDirToRoadBits(ReverseDiagDir(d)))) continue;
+		} else {
+			TrackBits tracks = TrackdirBitsToTrackBits(GetTileTrackStatus(neighbour, TransportType::Rail, RoadTramType::Invalid).trackdirs);
+			if ((tracks & DiagdirReachesTracks(d)).None()) continue;
+		}
+		if (found != DiagDirection::Invalid) return DiagDirection::Invalid; // More than one way in, ambiguous.
 		found = ReverseDiagDir(d);
 	}
 	return found;
 }
 
-/**
- * Find where a ramp starts that goes up one height level from an underground tile.
- * The ramp continues away from the single rail that connects to the tile, so the
- * clicked tile becomes its lower end and the next tile, one level up, its upper end.
- * A ramp is always built from its upper end, so this gives that end and its direction.
- * Ramps going up can follow each other like stairs.
- * @param lower_tile The underground tile where the ramp starts at the bottom.
- * @param[out] start The upper end, underground or on flat surface land.
- * @param[out] direction The direction from the upper end down to \a lower_tile.
- * @return Success, or why there can be no ramp up here.
- */
-CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction)
+CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport, RoadTramType rtt)
 {
 	start = INVALID_TILE;
 	direction = DiagDirection::Invalid;
 	if (!IsValidTile(lower_tile) || !IsUndergroundTile(lower_tile)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND);
-	const DiagDirection dir = FindLayerTunnelDirection(lower_tile);
-	if (!IsValidDiagDirection(dir)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+	const DiagDirection dir = FindLayerTunnelDirection(lower_tile, transport, rtt);
+	if (!IsValidDiagDirection(dir)) return CommandCost(transport == TransportType::Road ? STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD : STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
 
 	const int level = GetLayerLevel(GetTileLayer(lower_tile)) + 1;
 	const TileIndex surface = TileOnLayer(TileAddByDiagDir(lower_tile, dir), MAP_LAYER_SURFACE);
@@ -874,11 +868,14 @@ CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirectio
  * @param direction direction of a ramp, or DiagDirection::Invalid to find it from the rails around
  * @return the cost of this operation or an error
  */
-CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction)
+static CommandCost DoBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, TransportType transport, RailType railtype, RoadType roadtype, DiagDirection direction)
 {
 	_build_tunnel_endtile = INVALID_TILE;
-	if (!ValParamRailType(railtype)) return CMD_ERROR;
+	if (transport == TransportType::Rail && !ValParamRailType(railtype)) return CMD_ERROR;
+	if (transport == TransportType::Road && !ValParamRoadType(roadtype)) return CMD_ERROR;
 	if (!IsValidTile(start_tile) || !IsInnerTile(start_tile)) return CMD_ERROR;
+	const RoadTramType rtt = transport == TransportType::Road ? GetRoadTramType(roadtype) : RoadTramType::Road;
+	const StringID needs_way = transport == TransportType::Road ? STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD : STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL;
 	const uint layer = GetTileLayer(start_tile);
 
 	int end_level;
@@ -887,8 +884,8 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 		auto [start_tileh, start_z] = GetTileSlopeZ(start_tile);
 		if (HasTileWaterGround(start_tile)) return CommandCost(STR_ERROR_CAN_T_BUILD_ON_WATER);
 		if (start_tileh == SLOPE_FLAT) {
-			if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile);
-			if (!IsValidDiagDirection(direction)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+			if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile, transport, rtt);
+			if (!IsValidDiagDirection(direction)) return CommandCost(needs_way);
 			end_level = start_z - 1;
 		} else {
 			/* Into the hill, at the height of the foot of the slope. */
@@ -899,8 +896,8 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 		}
 	} else {
 		if (!IsTileType(start_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
-		if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile);
-		if (!IsValidDiagDirection(direction)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+		if (direction == DiagDirection::Invalid) direction = FindLayerTunnelDirection(start_tile, transport, rtt);
+		if (!IsValidDiagDirection(direction)) return CommandCost(needs_way);
 		end_level = GetLayerLevel(layer) - 1;
 	}
 	if (!IsValidUndergroundLevel(end_level)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
@@ -928,24 +925,60 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 
 	/* Both entrances, and the rail inside them. */
 	cost.AddCost(_price[Price::BuildTunnel] * 2);
-	cost.AddCost(2 * RailBuildCost(railtype));
+	cost.AddCost(transport == TransportType::Road ? 2 * 2 * RoadBuildCost(roadtype) : 2 * RailBuildCost(railtype));
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		CompanyID company = _current_company;
 		Company *c = Company::GetIfValid(company);
-		if (c != nullptr) c->infrastructure.rail[railtype] += 2 * TUNNELBRIDGE_TRACKBIT_FACTOR;
-		MakeRailTunnel(start_tile, company, direction, railtype);
-		SetLayerTunnel(start_tile, false, end_layer);
-		MakeRailTunnel(end_tile, company, ReverseDiagDir(direction), railtype);
-		SetLayerTunnel(end_tile, true, layer);
+		if (transport == TransportType::Road) {
+			if (c != nullptr) c->infrastructure.road[roadtype] += 2 * 2 * TUNNELBRIDGE_TRACKBIT_FACTOR; // A full diagonal road has two road bits.
+			RoadType road_rt = RoadTypeIsRoad(roadtype) ? roadtype : INVALID_ROADTYPE;
+			RoadType tram_rt = RoadTypeIsTram(roadtype) ? roadtype : INVALID_ROADTYPE;
+			MakeRoadTunnel(start_tile, company, direction, road_rt, tram_rt);
+			SetLayerTunnel(start_tile, false, end_layer);
+			MakeRoadTunnel(end_tile, company, ReverseDiagDir(direction), road_rt, tram_rt);
+			SetLayerTunnel(end_tile, true, layer);
+		} else {
+			if (c != nullptr) c->infrastructure.rail[railtype] += 2 * TUNNELBRIDGE_TRACKBIT_FACTOR;
+			MakeRailTunnel(start_tile, company, direction, railtype);
+			SetLayerTunnel(start_tile, false, end_layer);
+			MakeRailTunnel(end_tile, company, ReverseDiagDir(direction), railtype);
+			SetLayerTunnel(end_tile, true, layer);
+			AddSideToSignalBuffer(start_tile, DiagDirection::Invalid, company);
+			YapfNotifyTrackLayoutChange(start_tile, DiagDirToDiagTrack(direction));
+		}
 		MarkTileDirtyByTile(start_tile);
 		MarkTileDirtyByTile(end_tile);
-		AddSideToSignalBuffer(start_tile, DiagDirection::Invalid, company);
-		YapfNotifyTrackLayoutChange(start_tile, DiagDirToDiagTrack(direction));
 		DirtyCompanyInfrastructureWindows(company);
 	}
 
 	return cost;
+}
+
+/**
+ * Build a rail entrance between map layers; see DoBuildLayerTunnel.
+ * @param flags type of operation
+ * @param start_tile tile of the entrance, on the upper layer
+ * @param railtype rail type of the tunnel
+ * @param direction direction of a ramp, or DiagDirection::Invalid to find it from the rails around
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction)
+{
+	return DoBuildLayerTunnel(flags, start_tile, TransportType::Rail, railtype, INVALID_ROADTYPE, direction);
+}
+
+/**
+ * Build a road or tram entrance between map layers; see DoBuildLayerTunnel.
+ * @param flags type of operation
+ * @param start_tile tile of the entrance, on the upper layer
+ * @param roadtype road or tram type of the tunnel
+ * @param direction direction of a ramp, or DiagDirection::Invalid to find it from the roads around
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdBuildLayerRoadTunnel(DoCommandFlags flags, TileIndex start_tile, RoadType roadtype, DiagDirection direction)
+{
+	return DoBuildLayerTunnel(flags, start_tile, TransportType::Road, INVALID_RAILTYPE, roadtype, direction);
 }
 
 

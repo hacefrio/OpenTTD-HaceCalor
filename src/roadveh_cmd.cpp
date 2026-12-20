@@ -1166,6 +1166,8 @@ bool IndividualRoadVehicleController(RoadVehicle *v, const RoadVehicle *prev)
 	if (v->state == RVSB_WORMHOLE) {
 		/* Vehicle is entering a depot or is on a bridge or in a tunnel */
 		GetNewVehiclePosResult gp = GetNewVehiclePos(v);
+		/* Inside a tunnel between map layers we may have to move to the other layer. */
+		UpdateLayerTunnelPosition(v, gp, v->direction);
 
 		if (v->IsFrontEngine()) {
 			const Vehicle *u = RoadVehFindCloseTo(v, gp.x, gp.y, v->direction);
@@ -1181,6 +1183,11 @@ bool IndividualRoadVehicleController(RoadVehicle *v, const RoadVehicle *prev)
 			v->y_pos = gp.y;
 			v->UpdatePosition();
 			v->UpdateInclination(true, true);
+			if (IsSunkLayerTunnelEnd(gp.new_tile)) {
+				/* Out of a sunk ramp entrance the vehicle climbs up to the floor. */
+				v->gv_flags.Reset(GroundVehicleFlag::GoingDown);
+				v->gv_flags.Set(GroundVehicleFlag::GoingUp);
+			}
 			return true;
 		}
 

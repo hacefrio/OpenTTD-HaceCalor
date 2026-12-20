@@ -13,6 +13,7 @@
 #include "rail_type.h"
 #include "dropdown_type.h"
 #include "tile_type.h"
+#include "command_type.h"
 
 struct Window;
 
@@ -36,6 +37,7 @@ enum SignalCycleSettings : uint8_t {
 };
 
 void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &last_tile);
+void ShowLayerRampPreview(Window *w, TileIndex tile, const CommandCost &cost, TileIndex &last_tile);
 void ShowUndergroundLayersWindow();
 void ShowUndergroundSectionWindow();
 

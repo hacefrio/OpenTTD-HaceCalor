@@ -14,6 +14,8 @@
 #include "strings_func.h"
 #include "gfx_func.h"
 #include "map_func.h"
+#include "road_map.h"
+#include "road_func.h"
 #include "tile_map.h"
 #include "zoom_func.h"
 #include "rail_map.h"
@@ -178,6 +180,17 @@ struct UndergroundSectionWindow : Window {
 					GfxFillRect(c.x - third, cell.top + third, c.x + third, cell.bottom - third, PC_WHITE);
 				}
 				break;
+			case TileType::Road:
+				if (IsRoadDepot(tile)) {
+					GfxFillRect(cell.Shrink(0, third / 2), PC_BARE_LAND);
+				} else if (GetAllRoadBits(tile).Any(AxisToRoadBits(this->axis))) {
+					GfxFillRect(cell.left, cell.top + third, cell.right, cell.bottom - third, PC_DARK_BLUE);
+				} else {
+					/* A road across the line: a short piece. */
+					const Point c = Centre(cell);
+					GfxFillRect(c.x - third, cell.top + third, c.x + third, cell.bottom - third, PC_DARK_BLUE);
+				}
+				break;
 			case TileType::Station:
 				GfxFillRect(cell, PC_ORANGE);
 				break;
@@ -233,8 +246,9 @@ struct UndergroundSectionWindow : Window {
 			}
 		}
 
-		/* Trains, in red. */
-		for (const Train *v : Train::Iterate()) {
+		/* Trains and road vehicles, in red. */
+		for (const Vehicle *v : Vehicle::Iterate()) {
+			if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
 			const int column = this->ColumnOf(v->tile);
 			if (column < 0) continue;
 			const int level = IsUndergroundTile(v->tile) ? GetLayerLevel(GetTileLayer(v->tile)) : GetTileZ(v->tile);

@@ -38,6 +38,9 @@
 #include "tunnel_map.h"
 #include "tunnelbridge_map.h"
 #include "tunnelbridge_cmd.h"
+#include "road_func.h"
+#include "road_cmd.h"
+#include "roadveh.h"
 #include "vehicle_cmd.h"
 #include "terraform_cmd.h"
 #include "vehicle_func.h"
@@ -104,6 +107,22 @@ static TileIndex FindRampLocation(RailType rt, int rail_length)
 		if (room) return tile;
 	}
 	return INVALID_TILE;
+}
+
+/**
+ * Find a train engine the company can build for the given rail type.
+ * @param company The company.
+ * @param rt The rail type.
+ * @return The engine, or EngineID::Invalid().
+ */
+static EngineID FindRoadEngine(CompanyID company, RoadType rt)
+{
+	for (const Engine *e : Engine::IterateType(VehicleType::Road)) {
+		if (!IsEngineBuildable(e->index, VehicleType::Road, company)) continue;
+		if (e->VehInfo<RoadVehicleInfo>().roadtype != rt) continue;
+		return e->index;
+	}
+	return EngineID::Invalid();
 }
 
 /**
@@ -252,7 +271,7 @@ static void WatchUndergroundTest()
 	UndergroundTestState &test = *_test;
 
 	bool done = false;
-	const Train *t = Train::GetIfValid(test.vehicle);
+	const Vehicle *t = Vehicle::GetIfValid(test.vehicle);
 	if (t == nullptr) {
 		test.Log(fmt::format("FAIL train disappeared at tick {}", test.tick));
 		done = true;
@@ -264,9 +283,17 @@ static void WatchUndergroundTest()
 			test.last_layer = layer;
 		}
 		if (test.tick % 500 == 0) {
-			test.Log(fmt::format("INFO tick {}: tile {}x{} layer {}, track {:x}, speed {}, crashed={}", test.tick, TileX(t->tile), TileLayerY(t->tile), layer, t->track.base(), t->cur_speed, t->vehstatus.Test(VehState::Crashed)));
+			test.Log(fmt::format("INFO tick {}: tile {}x{} layer {}, speed {}, crashed={}", test.tick, TileX(t->tile), TileLayerY(t->tile), layer, t->cur_speed, t->vehstatus.Test(VehState::Crashed)));
 		}
-		if (!t->vehstatus.Test(VehState::Hidden) && t->track != Track::Wormhole && t->track != Track::Depot) {
+		bool driving_in_open;
+		if (t->type == VehicleType::Train) {
+			const Train *tr = Train::From(t);
+			driving_in_open = tr->track != Track::Wormhole && tr->track != Track::Depot;
+		} else {
+			const RoadVehicle *rv = RoadVehicle::From(t);
+			driving_in_open = rv->state != RVSB_WORMHOLE && !rv->IsInDepot();
+		}
+		if (!t->vehstatus.Test(VehState::Hidden) && driving_in_open) {
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer != (int)MAP_LAYER_SURFACE) test.seen_underground = true;
 			test.layers_seen.insert(layer);
@@ -301,7 +328,7 @@ static void WatchUndergroundTest()
 			const Station *st = Station::GetIfValid(test.station_b);
 			if (st != nullptr) test.max_waiting_b = std::max(test.max_waiting_b, st->goods[test.passengers].TotalCount());
 			uint on_board = 0;
-			for (const Train *u = t; u != nullptr; u = u->Next()) {
+			for (const Vehicle *u = t; u != nullptr; u = u->Next()) {
 				if (u->cargo_type == test.passengers) on_board += u->cargo.StoredCount();
 			}
 			test.max_on_board = std::max(test.max_on_board, on_board);
@@ -443,7 +470,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -452,7 +479,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	auto file = FileHandle::Open(_personal_dir + "underground_test.txt", "w");
 	auto log = [&file](const std::string &message) {
 		IConsolePrint(CC_DEFAULT, message);
-		if (file.has_value()) fmt::print(*file, "{}\n", message);
+		if (file.has_value()) {
+			fmt::print(*file, "{}\n", message);
+			fflush(*file);
+		}
 	};
 	auto check = [&log](std::string_view what, const CommandCost &cost) {
 		if (cost.Succeeded()) {
@@ -705,6 +735,108 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "road") {
+		/* A road ramp from flat land down one level, an underground road and depot, and a bus driving through. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RoadType rt = ROADTYPE_ROAD;
+		bool ok = true;
+
+		TileIndex entrance = INVALID_TILE;
+		DiagDirection dir = DiagDirection::NE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 12) continue;
+			auto [slope, z] = GetTileSlopeZ(tile);
+			if (slope != SLOPE_FLAT || z < 2 || !IsTileType(tile, TileType::Clear)) continue;
+			for (DiagDirection d : {DiagDirection::NE, DiagDirection::SE}) {
+				bool flat = true;
+				for (int i = -4; i <= 6 && flat; i++) {
+					TileIndex t = TileAdd(tile, TileOffsByDiagDir(d) * i);
+					auto [s2, z2] = GetTileSlopeZ(t);
+					flat = s2 == SLOPE_FLAT && z2 == z && IsTileType(t, TileType::Clear);
+				}
+				if (flat) { entrance = tile; dir = d; break; }
+			}
+			if (entrance != INVALID_TILE) break;
+		}
+		if (entrance == INVALID_TILE) {
+			log("FAIL no flat place for a road entrance");
+			cur_company.Restore();
+			return true;
+		}
+		const DiagDirection back = ReverseDiagDir(dir);
+		const Axis axis = DiagDirToAxis(dir);
+		auto along = [&](TileIndex from, int i) { return TileAdd(from, TileOffsByDiagDir(dir) * i); };
+		auto build_road = [&](TileIndex from, int first, int last) {
+			CommandCost total(ExpensesType::Construction);
+			for (int i = first; i <= last; i++) {
+				CommandCost c = Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, along(from, i), AxisToRoadBits(axis), rt, DisallowedRoadDirections{}, TownID::Invalid());
+				if (c.Failed()) return c;
+				total.AddCost(c.GetCost());
+			}
+			return total;
+		};
+
+		CommandCost no_road = Command<Commands::BuildLayerRoadTunnel>::Do({}, entrance, rt, DiagDirection::Invalid);
+		log(fmt::format("{} a road entrance without a road to it is refused: {}", no_road.Failed() ? "OK  " : "FAIL", no_road.Failed() ? GetString(no_road.GetErrorMessage()) : ""));
+		ok &= no_road.Failed();
+
+		ok &= check("build surface road to the entrance", build_road(entrance, -4, -1));
+		if (!check("build road entrance on flat land", Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Execute, entrance, rt, DiagDirection::Invalid))) {
+			cur_company.Restore();
+			return true;
+		}
+		const TileIndex exit = GetOtherTunnelEnd(entrance);
+		const bool exit_ok = IsTileType(exit, TileType::TunnelBridge) && GetTunnelBridgeTransportType(exit) == TransportType::Road && exit == TileOnLayer(along(entrance, 1), GetTileLayer(exit));
+		log(fmt::format("{} the road ramp comes out on level {}", exit_ok ? "OK  " : "FAIL", GetLayerLevel(GetTileLayer(exit))));
+		ok &= exit_ok;
+
+		ok &= check("build road underground", build_road(exit, 1, 3));
+		const TileIndex depot = along(exit, 4);
+		ok &= check("build road depot underground", Command<Commands::BuildRoadDepot>::Do(DoCommandFlag::Execute, depot, rt, back));
+
+		/* A ramp going up from the underground road would follow the road too. */
+		TileIndex start;
+		DiagDirection ramp_dir;
+		CommandCost up = FindLayerRampUp(TileOnLayer(along(entrance, -5), GetTileLayer(exit)), start, ramp_dir, TransportType::Road, RoadTramType::Road);
+		log(fmt::format("{} a road ramp up needs a road leading to it: {}", up.Failed() ? "OK  " : "FAIL", up.Failed() ? GetString(up.GetErrorMessage()) : ""));
+		ok &= up.Failed();
+
+		EngineID engine = FindRoadEngine(company, rt);
+		if (engine == EngineID::Invalid()) {
+			log("FAIL no road vehicle to build");
+			cur_company.Restore();
+			return true;
+		}
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, engine, true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build road vehicle", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start road vehicle", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		cur_company.Restore();
+		log(fmt::format("{} screenshot of the road entrance", MakeTileScreenshot(entrance, 640, 400, "ug_road_entrance") ? "OK  " : "FAIL"));
+		log(fmt::format("{} screenshot of the road underground", MakeTileScreenshot(along(exit, 2), 640, 400, "ug_road_below") ? "OK  " : "FAIL"));
+		if (!ok) log("FAIL some checks of the road test failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->save_when_done = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the road vehicle for {} ticks", ticks));
 		return true;
 	}
 

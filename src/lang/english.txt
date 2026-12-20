@@ -494,10 +494,10 @@ STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Back to 
 STR_UL_RAMP_SURFACE                                             :Entrance underground
 STR_UL_SURFACE                                                  :Surface
 STR_UL_RAMP                                                     :Ramp: down to level {NUM}
-STR_UL_RAMP_TOOLTIP                                             :{BLACK}On a hillside: a tunnel straight into the hill. On flat land or underground: a ramp that goes down one level, following your rail
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}On a hillside: a tunnel straight into the hill. On flat land or underground: a ramp that goes down one level, following your rail, road or tram
 STR_UL_RAMP_UP                                                  :Ramp: up to level {NUM}
 STR_UL_RAMP_UP_SURFACE                                          :Ramp: up
-STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Underground: a ramp that goes up one level, following your rail. Click the tile after the end of the rail; it comes up on the tile after that. If flat surface land is right above, it comes out on the surface. Several can follow each other, like stairs
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Underground: a ramp that goes up one level, following your rail, road or tram. Click the tile after its end; it comes up on the tile after that. If flat surface land is right above, it comes out on the surface. Several can follow each other, like stairs
 STR_UL_RAIL                                                     :Build rails on this level
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the level you are looking at
 STR_UL_BUILT                                                    :{BLACK}Built nearby on levels: {WHITE}{RAW_STRING}
@@ -524,7 +524,7 @@ STR_US_NORTH_EAST                                               :NE
 STR_US_NORTH_WEST                                               :NW
 STR_US_SOUTH_EAST                                               :SE
 STR_US_CENTRE                                                   :centre of the view
-STR_US_TOOLTIP                                                  :{BLACK}Profile of the terrain and the underground along the dotted line (the centre of the view). Grey: rock. Dark grey: below sea level. Black: air. Green: the surface. White: rails. Orange: stations. Yellow: ramps. Red: trains. Yellow box: the level you see.{}Click to go to that tile and level
+STR_US_TOOLTIP                                                  :{BLACK}Profile of the terrain and the underground along the dotted line (the centre of the view). Grey: rock. Dark grey: below sea level. Black: air. Green: the surface. White: rails. Dark blue: roads. Orange: stations. Yellow: ramps. Red: trains and road vehicles. Yellow box: the level you see.{}Click to go to that tile and level
 STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built
@@ -532,11 +532,12 @@ STR_UL_CURSOR_ROCK                                              :rock
 STR_UL_CURSOR_EXCAVATED                                         :dug-out tunnel
 STR_UL_CURSOR_BUILT                                             :construction
 STR_UL_CURSOR_RAIL                                              :rails
+STR_UL_CURSOR_ROAD                                              :road
 STR_UL_CURSOR_DEPOT                                             :depot
 STR_UL_CURSOR_STATION                                           :station
 STR_UL_CURSOR_RAMP                                              :ramp entrance
-STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
+STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail, road or tram line up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail, road or tram up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
@@ -5482,6 +5483,7 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :cannot go deepe
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above: at this height it would be outside the earth
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :first build a road up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :a ramp going up starts underground
 STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :the trains of a ramp going down pass here
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :tunnel would end out of the map

@@ -381,6 +381,7 @@ enum class Commands : uint8_t {
 	RemoveLeagueTableElement, ///< remove a league table element
 
 	BuildLayerTunnel, ///< build a rail tunnel from the surface down to the underground layer
+	BuildLayerRoadTunnel, ///< build a road or tram tunnel between underground levels
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

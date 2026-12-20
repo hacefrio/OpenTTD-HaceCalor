@@ -1645,7 +1645,9 @@ static void DrawRoadBits(TileInfo *ti)
 		/* DrawFoundation() modifies ti. */
 	}
 
-	DrawRoadGroundSprites(ti, road, tram, road_rti, tram_rti, GetRoadside(ti->tile), IsOnSnowOrDesert(ti->tile));
+	/* Underground roads are always paved, like a tunnel floor. */
+	const bool underground = IsUndergroundTile(ti->tile);
+	DrawRoadGroundSprites(ti, road, tram, road_rti, tram_rti, underground ? Roadside::Paved : GetRoadside(ti->tile), !underground && IsOnSnowOrDesert(ti->tile));
 
 	/* Draw one way */
 	if (road_rti != nullptr) {
@@ -2019,6 +2021,17 @@ static_assert(lengthof(_town_road_types_2) == NUM_HOUSE_ZONES);
 /** @copydoc TileLoopProc */
 static void TileLoop_Road(TileIndex tile)
 {
+	if (IsUndergroundTile(tile)) {
+		/* No grass, trees, snow, desert or road works underground: always paved. */
+		if (IsRoadDepot(tile)) return;
+		if (IsOnSnowOrDesert(tile)) ToggleSnowOrDesert(tile);
+		if (HasRoadWorks(tile)) TerminateRoadWorks(tile);
+		if (GetRoadside(tile) != Roadside::Paved) {
+			SetRoadside(tile, Roadside::Paved);
+			MarkTileDirtyByTile(tile);
+		}
+		return;
+	}
 	switch (_settings_game.game_creation.landscape) {
 		case LandscapeType::Arctic: {
 			/* Roads use the snow level of their maximum height minus one, unless flat. */

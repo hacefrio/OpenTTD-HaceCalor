@@ -25,6 +25,8 @@
 #include "tile_map.h"
 #include "rock_map.h"
 #include "rail_map.h"
+#include "road_map.h"
+#include "road_func.h"
 #include "gfx_func.h"
 #include "tilehighlight_type.h"
 #include "timer/timer.h"
@@ -357,6 +359,7 @@ struct UndergroundLayersWindow : Window {
 			StringID built;
 			switch (GetTileType(tile)) {
 				case TileType::Railway: built = IsRailDepot(tile) ? STR_UL_CURSOR_DEPOT : STR_UL_CURSOR_RAIL; break;
+				case TileType::Road: built = IsRoadDepot(tile) ? STR_UL_CURSOR_DEPOT : STR_UL_CURSOR_ROAD; break;
 				case TileType::Station: built = STR_UL_CURSOR_STATION; break;
 				case TileType::TunnelBridge: built = STR_UL_CURSOR_RAMP; break;
 				default: built = STR_UL_CURSOR_BUILT; break;
@@ -568,34 +571,82 @@ struct UndergroundLayersWindow : Window {
 		return true;
 	}
 
+	/** What a ramp carries: it follows the rail, road or tram that leads to it. */
+	struct RampWay {
+		TransportType transport = TransportType::Rail; ///< Rail, or road and tram.
+		RoadTramType rtt = RoadTramType::Road; ///< Road or tram, for a road ramp.
+		RoadType roadtype = INVALID_ROADTYPE; ///< Road or tram type, for a road ramp.
+	};
+
+	/**
+	 * Find what a ramp at \a tile would carry: the single rail, road or tram that leads to it.
+	 * Rail is preferred; with nothing leading to it, it is rail, so the error asks for a rail.
+	 * @param tile Where the ramp starts.
+	 * @return What the ramp carries.
+	 */
+	static RampWay DetectRampWay(TileIndex tile)
+	{
+		RampWay way;
+		if (IsValidDiagDirection(FindLayerTunnelDirection(tile, TransportType::Rail))) return way;
+		for (RoadTramType rtt : {RoadTramType::Road, RoadTramType::Tram}) {
+			DiagDirection dir = FindLayerTunnelDirection(tile, TransportType::Road, rtt);
+			if (!IsValidDiagDirection(dir)) continue;
+			way.transport = TransportType::Road;
+			way.rtt = rtt;
+			way.roadtype = GetRoadType(TileAddByDiagDir(tile, ReverseDiagDir(dir)), rtt);
+			if (way.roadtype == INVALID_ROADTYPE) way.roadtype = rtt == RoadTramType::Road ? _last_built_roadtype : _last_built_tramtype;
+			return way;
+		}
+		return way;
+	}
+
+	/** Test building a ramp from its upper end. */
+	static CommandCost TestRamp(const RampWay &way, TileIndex start, DiagDirection direction)
+	{
+		if (way.transport == TransportType::Road) return Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Auto, start, way.roadtype, direction);
+		return Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, start, _last_built_railtype, direction);
+	}
+
+	/** Build a ramp from its upper end. */
+	static void PostRamp(const RampWay &way, TileIndex start, DiagDirection direction)
+	{
+		if (way.transport == TransportType::Road) {
+			Command<Commands::BuildLayerRoadTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, way.roadtype, direction);
+		} else {
+			Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, _last_built_railtype, direction);
+		}
+	}
+
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
-			Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _last_built_railtype, DiagDirection::Invalid);
+			PostRamp(way, tile, DiagDirection::Invalid);
 			return;
 		}
 		/* A ramp up is built from its upper end, one level up. */
 		TileIndex start;
 		DiagDirection direction;
-		CommandCost found = FindLayerRampUp(tile, start, direction);
+		CommandCost found = FindLayerRampUp(tile, start, direction, way.transport, way.rtt);
 		if (found.Failed()) {
 			ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE), TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, found);
 			return;
 		}
-		Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, _last_built_railtype, direction);
+		PostRamp(way, start, direction);
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
-			PreviewLayerRamp(this, tile, _last_built_railtype, this->ramp_preview_tile);
+			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
 			return;
 		}
 		/* Mark the clicked tile and the tile where the ramp comes out one level up. */
 		TileIndex start;
 		DiagDirection direction;
-		CommandCost cost = FindLayerRampUp(tile, start, direction);
-		if (cost.Succeeded()) cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, start, _last_built_railtype, direction);
+		CommandCost cost = FindLayerRampUp(tile, start, direction, way.transport, way.rtt);
+		if (cost.Succeeded()) cost = TestRamp(way, start, direction);
 		const TileIndex shown_top = start == INVALID_TILE ? tile : TileOnLayer(start, GetTileLayer(tile));
 		VpSetPresizeRange(tile, cost.Succeeded() ? shown_top : tile);
 

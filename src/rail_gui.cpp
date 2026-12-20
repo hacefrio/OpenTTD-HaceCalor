@@ -35,6 +35,9 @@
 #include "vehicle_func.h"
 #include "zoom_func.h"
 #include "rail_gui.h"
+#include "widgets/road_widget.h"
+#include "road_map.h"
+#include "road_gui.h"
 #include "toolbar_gui.h"
 #include "station_cmd.h"
 #include "tunnelbridge_cmd.h"
@@ -315,7 +318,18 @@ static void PlaceRail_Bridge(TileIndex tile, Window *w)
  */
 void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &last_tile)
 {
-	CommandCost cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, tile, railtype, DiagDirection::Invalid);
+	ShowLayerRampPreview(w, tile, Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, tile, railtype, DiagDirection::Invalid), last_tile);
+}
+
+/**
+ * Mark where a ramp down from \a tile comes out, and show its cost or why it cannot be built.
+ * @param w The window that shows the tooltip.
+ * @param tile The tile under the cursor.
+ * @param cost The result of testing the ramp; _build_tunnel_endtile holds its exit.
+ * @param[in,out] last_tile The tile of the tooltip shown last, so it is not shown again for the same tile.
+ */
+void ShowLayerRampPreview(Window *w, TileIndex tile, const CommandCost &cost, TileIndex &last_tile)
+{
 	const TileIndex exit = _build_tunnel_endtile;
 	/* The exit is on the layer below, which is not drawn; mark the tile above it instead. */
 	const TileIndex shown_exit = exit == INVALID_TILE ? INVALID_TILE : TileOnLayer(exit, GetTileLayer(tile));
@@ -347,8 +361,16 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile)
 			const TileIndex exit = GetTileLayer(other) == _view_layer ? tile : other;
 			SetViewLayer(GetTileLayer(exit));
 			ScrollMainWindowToTile(exit);
-			Window *w = ShowBuildRailToolbar(_last_built_railtype);
-			if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+			if (GetTunnelBridgeTransportType(exit) == TransportType::Road) {
+				/* A road or tram ramp: get ready to build road there. */
+				RoadType rt = GetRoadTypeRoad(exit);
+				if (rt == INVALID_ROADTYPE) rt = GetRoadTypeTram(exit);
+				Window *w = ShowBuildRoadToolbar(rt);
+				if (w != nullptr && !w->IsWidgetLowered(WID_ROT_AUTOROAD)) w->OnClick({}, WID_ROT_AUTOROAD, 1);
+			} else {
+				Window *w = ShowBuildRailToolbar(_last_built_railtype);
+				if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+			}
 		}
 	} else {
 		/* The exit of a ramp is on another layer; mark the tile above it, which is the one that is shown. */

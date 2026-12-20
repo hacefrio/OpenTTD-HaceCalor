@@ -495,10 +495,10 @@ STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Volver a
 STR_UL_RAMP_SURFACE                                             :Entrada al subsuelo
 STR_UL_SURFACE                                                  :Superficie
 STR_UL_RAMP                                                     :Rampa: bajar al nivel {NUM}
-STR_UL_RAMP_TOOLTIP                                             :{BLACK}En una ladera: túnel recto hacia dentro del cerro. En terreno plano o bajo tierra: rampa que baja un nivel siguiendo tu vía
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}En una ladera: túnel recto hacia dentro del cerro. En terreno plano o bajo tierra: rampa que baja un nivel siguiendo tu vía, calle o tranvía
 STR_UL_RAMP_UP                                                  :Rampa: subir al nivel {NUM}
 STR_UL_RAMP_UP_SURFACE                                          :Rampa: subir
-STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Bajo tierra: rampa que sube un nivel siguiendo tu vía. Haz clic en la casilla siguiente al final de la vía; sube en la casilla de después. Si arriba está la superficie plana, sale a la superficie. Se pueden poner varias seguidas, como una escalera
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Bajo tierra: rampa que sube un nivel siguiendo tu vía, calle o tranvía. Haz clic en la casilla siguiente al final; sube en la casilla de después. Si arriba está la superficie plana, sale a la superficie. Se pueden poner varias seguidas, como una escalera
 STR_UL_RAIL                                                     :Construir vías en este nivel
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Abre la barra de construcción de vías. Construye en el nivel que estás viendo
 STR_UL_BUILT                                                    :{BLACK}Obras cerca en los niveles: {WHITE}{STRING}
@@ -525,7 +525,7 @@ STR_US_NORTH_EAST                                               :NE
 STR_US_NORTH_WEST                                               :NO
 STR_US_SOUTH_EAST                                               :SE
 STR_US_CENTRE                                                   :centro de la vista
-STR_US_TOOLTIP                                                  :{BLACK}Perfil del terreno y del subsuelo a lo largo de la línea punteada (el centro de la vista). Gris: roca. Gris oscuro: bajo el nivel del mar. Negro: aire. Verde: la superficie. Blanco: vías. Naranja: estaciones. Amarillo: rampas. Rojo: trenes. Recuadro amarillo: el nivel que ves.{}Haz clic para ir a esa casilla y ese nivel
+STR_US_TOOLTIP                                                  :{BLACK}Perfil del terreno y del subsuelo a lo largo de la línea punteada (el centro de la vista). Gris: roca. Gris oscuro: bajo el nivel del mar. Negro: aire. Verde: la superficie. Blanco: vías. Azul oscuro: calles. Naranja: estaciones. Amarillo: rampas. Rojo: trenes y vehículos de carretera. Recuadro amarillo: el nivel que ves.{}Haz clic para ir a esa casilla y ese nivel
 STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir
@@ -533,11 +533,12 @@ STR_UL_CURSOR_ROCK                                              :roca
 STR_UL_CURSOR_EXCAVATED                                         :túnel excavado
 STR_UL_CURSOR_BUILT                                             :construcción
 STR_UL_CURSOR_RAIL                                              :vías
+STR_UL_CURSOR_ROAD                                              :calle
 STR_UL_CURSOR_DEPOT                                             :depósito
 STR_UL_CURSOR_STATION                                           :estación
 STR_UL_CURSOR_RAMP                                              :boca de rampa
-STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM} o subir: haz una vía hasta donde quieres la rampa, pulsa "Rampa: bajar" o "Rampa: subir" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
+STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía, calle o línea de tranvía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM} o subir: haz una vía, calle o tranvía hasta donde quieres la rampa, pulsa "Rampa: bajar" o "Rampa: subir" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sale en el nivel {NUM} bajo tierra, debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
@@ -5483,6 +5484,7 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :no se puede baj
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra encima: a esta altura estaría fuera del terreno
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra
 STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :por aquí pasan los trenes de una rampa que baja
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :el túnel terminaría fuera del mapa

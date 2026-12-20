@@ -13,6 +13,8 @@
 #include "vehicle_base.h"
 #include "landscape.h"
 #include "window_func.h"
+#include "tunnel_map.h"
+#include "vehicle_func.h"
 
 #include "widgets/vehicle_widget.h"
 
@@ -396,5 +398,40 @@ protected:
 		return scaled_spd;
 	}
 };
+
+/**
+ * Move a ground vehicle inside the wormhole of a tunnel between map layers to the layer it is heading to.
+ * Vehicles are hidden inside tunnels, so they can simply be moved to the same X/Y position
+ * on the other layer, from where they continue to the tunnel exit as in a normal tunnel.
+ * @param v The vehicle inside a wormhole.
+ * @param gp The new position of the vehicle, updated when the vehicle changes layers.
+ * @param moving The direction the vehicle is moving in.
+ */
+template <class T>
+void UpdateLayerTunnelPosition(T *v, GetNewVehiclePosResult &gp, Direction moving)
+{
+	if (!IsLayerTunnelTile(v->tile)) return;
+
+	/* The exit we are heading to is the end whose wormhole faces us. */
+	TileIndex other_end = GetOtherTunnelEnd(v->tile);
+	DiagDirection vdir = DirToDiagDir(moving);
+	TileIndex target = GetTunnelBridgeDirection(v->tile) == ReverseDiagDir(vdir) ? TileIndex(v->tile) : other_end;
+
+	const int layer_height = Map::SizeY() * TILE_SIZE;
+	int current_layer = gp.y / layer_height;
+	int target_layer = GetTileLayer(target);
+	if (current_layer == target_layer) return;
+
+	int delta_y = (target_layer - current_layer) * layer_height;
+	gp.y += delta_y;
+	gp.old_tile = TileVirtXY(v->x_pos, v->y_pos + delta_y);
+	gp.new_tile = TileVirtXY(gp.x, gp.y);
+	/* Tunnel exits are entered at the height of the ramp at that point. Out of a sunk
+	 * ramp entrance the vehicle climbs up to the floor. */
+	const bool sunk = IsSunkLayerTunnelEnd(target);
+	v->z_pos = GetTilePixelZ(target) - (sunk ? GetSunkLayerTunnelDepth(GetTunnelBridgeDirection(target)) : 0);
+	v->gv_flags.Reset({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
+	if (sunk) v->gv_flags.Set(GroundVehicleFlag::GoingUp);
+}
 
 #endif /* GROUND_VEHICLE_HPP */

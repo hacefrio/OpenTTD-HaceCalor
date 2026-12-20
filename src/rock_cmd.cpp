@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "rock_map.h"
+#include "road_map.h"
 #include "void_map.h"
 #include "tunnel_map.h"
 #include "landscape.h"
@@ -74,7 +75,16 @@ static TrackBits GetGhostTracks(TileIndex tile)
 		case TileType::Station:
 			return HasStationRail(tile) ? TrackBits{AxisToTrack(GetRailStationAxis(tile))} : TrackBits{};
 		case TileType::TunnelBridge:
-			return GetTunnelBridgeTransportType(tile) == TransportType::Rail ? TrackBits{DiagDirToDiagTrack(GetTunnelBridgeDirection(tile))} : TrackBits{};
+			return GetTunnelBridgeTransportType(tile) != TransportType::Water ? TrackBits{DiagDirToDiagTrack(GetTunnelBridgeDirection(tile))} : TrackBits{};
+		case TileType::Road: {
+			/* Roads are shown with the same straight shapes as rails. */
+			if (IsRoadDepot(tile)) return TrackBits{DiagDirToDiagTrack(GetRoadDepotDirection(tile))};
+			const RoadBits bits = GetAllRoadBits(tile);
+			TrackBits tracks{};
+			if (bits.Any(ROAD_X)) tracks.Set(Track::X);
+			if (bits.Any(ROAD_Y)) tracks.Set(Track::Y);
+			return tracks;
+		}
 		default:
 			return TrackBits{};
 	}

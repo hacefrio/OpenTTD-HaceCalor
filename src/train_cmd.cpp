@@ -3369,39 +3369,6 @@ static bool CheckTrainCollision(Train *moving_front)
  * @param reverse Set to false to not execute the vehicle reversing. This does not change any other logic.
  * @return True if the vehicle could be moved forward, false otherwise.
  */
-/**
- * Move a vehicle inside the wormhole of a tunnel between map layers to the layer it is heading to.
- * Vehicles are hidden inside tunnels, so they can simply be moved to the same X/Y position
- * on the other layer, from where they continue to the tunnel exit as in a normal tunnel.
- * @param v The vehicle inside a wormhole.
- * @param gp The new position of the vehicle, updated when the vehicle changes layers.
- */
-static void UpdateLayerTunnelPosition(Train *v, GetNewVehiclePosResult &gp)
-{
-	if (!IsLayerTunnelTile(v->tile)) return;
-
-	/* The exit we are heading to is the end whose wormhole faces us. */
-	TileIndex other_end = GetOtherTunnelEnd(v->tile);
-	DiagDirection vdir = DirToDiagDir(v->GetMovingDirection());
-	TileIndex target = GetTunnelBridgeDirection(v->tile) == ReverseDiagDir(vdir) ? v->tile : other_end;
-
-	const int layer_height = Map::SizeY() * TILE_SIZE;
-	int current_layer = gp.y / layer_height;
-	int target_layer = GetTileLayer(target);
-	if (current_layer == target_layer) return;
-
-	int delta_y = (target_layer - current_layer) * layer_height;
-	gp.y += delta_y;
-	gp.old_tile = TileVirtXY(v->x_pos, v->y_pos + delta_y);
-	gp.new_tile = TileVirtXY(gp.x, gp.y);
-	/* Tunnel exits are entered at the height of the ramp at that point. Out of a sunk
-	 * ramp entrance the train climbs up to the floor. */
-	const bool sunk = IsSunkLayerTunnelEnd(target);
-	v->z_pos = GetTilePixelZ(target) - (sunk ? GetSunkLayerTunnelDepth(GetTunnelBridgeDirection(target)) : 0);
-	v->gv_flags.Reset({GroundVehicleFlag::GoingUp, GroundVehicleFlag::GoingDown});
-	if (sunk) v->gv_flags.Set(GroundVehicleFlag::GoingUp);
-}
-
 bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 {
 	Train *first = v->First();
@@ -3634,7 +3601,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 			}
 		} else {
 			/* Inside a tunnel between map layers we may have to move to the other layer. */
-			UpdateLayerTunnelPosition(v, gp);
+			UpdateLayerTunnelPosition(v, gp, v->GetMovingDirection());
 
 			if (IsTileType(gp.new_tile, TileType::TunnelBridge) && VehicleEnterTile(v, gp.new_tile, gp.x, gp.y).Test(VehicleEnterTileState::EnteredWormhole)) {
 				/* Perform look-ahead on tunnel exit. */
