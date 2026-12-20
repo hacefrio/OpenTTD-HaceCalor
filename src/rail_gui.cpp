@@ -315,7 +315,8 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile)
 		if (_settings_client.sound.confirm) SndPlayTileFx(SND_20_CONSTRUCTION_RAIL, tile);
 		if (!_settings_client.gui.persistent_buildingtools) ResetObjectToPlace();
 	} else {
-		SetRedErrorSquare(_build_tunnel_endtile);
+		/* The exit of a ramp is on another layer; mark the tile above it, which is the one that is shown. */
+		SetRedErrorSquare(_build_tunnel_endtile == INVALID_TILE ? INVALID_TILE : TileOnLayer(_build_tunnel_endtile, GetTileLayer(tile)));
 	}
 }
 
@@ -841,13 +842,38 @@ struct BuildRailToolbarWindow : Window {
 		CloseWindowByClass(WindowClass::BuildBridge);
 	}
 
+	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview, to update its tooltip only when needed.
+
+	/**
+	 * Preview a ramp down to the layer below: mark the entrance and the tile above
+	 * the exit, and tell where it comes out or why it cannot be built.
+	 * @param tile The entrance tile under the mouse.
+	 */
+	void PreviewLayerRamp(TileIndex tile)
+	{
+		CommandCost cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, tile, _cur_railtype, DiagDirection::Invalid);
+		const TileIndex exit = _build_tunnel_endtile;
+		/* The exit is on the layer below, which is not drawn; mark the tile above it instead. */
+		const TileIndex shown_exit = exit == INVALID_TILE ? INVALID_TILE : TileOnLayer(exit, GetTileLayer(tile));
+		VpSetPresizeRange(tile, cost.Succeeded() && shown_exit != INVALID_TILE ? shown_exit : tile);
+
+		if (tile == this->ramp_preview_tile) return;
+		this->ramp_preview_tile = tile;
+		if (cost.Succeeded()) {
+			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW, GetTileLayer(exit), cost.GetCost()), TooltipCloseCondition::ExitViewport);
+		} else {
+			StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
+			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
+		}
+	}
+
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (IsCtrlPressed()) {
-			/* A ramp to the underground layer only occupies the entrance tile on the surface. */
-			VpSetPresizeRange(tile, tile);
+		if (IsCtrlPressed() || IsUndergroundTile(tile)) {
+			this->PreviewLayerRamp(tile);
 			return;
 		}
+		this->ramp_preview_tile = INVALID_TILE;
 		Command<Commands::BuildTunnel>::Do(DoCommandFlag::Auto, tile, TransportType::Rail, _cur_railtype, INVALID_ROADTYPE);
 		VpSetPresizeRange(tile, _build_tunnel_endtile == INVALID_TILE ? tile : _build_tunnel_endtile);
 	}

@@ -841,6 +841,7 @@ static DiagDirection FindLayerTunnelDirection(TileIndex tile)
  */
 CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction)
 {
+	_build_tunnel_endtile = INVALID_TILE;
 	if (!ValParamRailType(railtype)) return CMD_ERROR;
 	const uint layer = GetTileLayer(start_tile);
 	if (layer >= MAP_LAYER_DEEPEST) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
@@ -860,6 +861,7 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 	TileIndex below_tile = TileOnLayer(start_tile, layer + 1);
 	TileIndex end_tile = TileAddByDiagDir(below_tile, direction);
 	if (!IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
+	_build_tunnel_endtile = end_tile; // For the preview and error marking in the GUI.
 	if (!IsTileType(below_tile, TileType::Rock) || !IsTileType(end_tile, TileType::Rock)) {
 		return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
 	}

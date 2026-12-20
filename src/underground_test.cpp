@@ -44,6 +44,7 @@
 #include "newgrf_station.h"
 #include "town.h"
 #include "strings_func.h"
+#include "table/strings.h"
 #include "tilearea_spiral.h"
 #include "cargotype.h"
 #include "landscape_cmd.h"
@@ -678,6 +679,17 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		log(fmt::format("{} a ramp underground without a rail next to it is refused", no_rail.Failed() ? "OK  " : "FAIL"));
 		check("build layer 1 rail", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, r1, rt, track, false));
 		UpdateSignalsInBuffer();
+		{
+			/* What the GUI preview does: a test run tells where the ramp would come out. */
+			extern TileIndex _build_tunnel_endtile;
+			CommandCost preview = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, c, rt, DiagDirection::Invalid);
+			TileIndex expected = TileAddByDiagDir(TileOnLayer(c, 2), dir);
+			bool preview_ok = preview.Succeeded() && _build_tunnel_endtile == expected;
+			log(fmt::format("{} preview: exit at {}x{} on layer {}, tile marked above it {}x{} on layer {}", preview_ok ? "OK  " : "FAIL",
+					TileX(_build_tunnel_endtile), TileLayerY(_build_tunnel_endtile), GetTileLayer(_build_tunnel_endtile),
+					TileX(TileOnLayer(_build_tunnel_endtile, 1)), TileLayerY(TileOnLayer(_build_tunnel_endtile, 1)), 1));
+			log(fmt::format("INFO preview text: {}", GetString(STR_LAYER_RAMP_PREVIEW, GetTileLayer(_build_tunnel_endtile), preview.GetCost())));
+		}
 		check("build ramp layer 1 -> layer 2 (direction from the rail)", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, c, rt, DiagDirection::Invalid));
 		UpdateSignalsInBuffer();
 		bool second_ok = IsLayerTunnelTile(c) && GetTunnelBridgeDirection(c) == dir;
@@ -690,6 +702,11 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		}
 		CommandCost dig = Command<Commands::LandscapeClear>::Do({}, TileOnLayer(c, 2));
 		log(fmt::format("{} digging on layer 2 below the second ramp entrance is refused", dig.Failed() ? "OK  " : "FAIL"));
+		{
+			/* A preview where the ramp cannot be built explains why. */
+			CommandCost blocked = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, TileAddByDiagDir(c, ReverseDiagDir(dir)), rt, ReverseDiagDir(dir));
+			log(fmt::format("{} preview over the existing ramp is refused: {}", blocked.Failed() ? "OK  " : "FAIL", blocked.Failed() ? GetString(STR_LAYER_RAMP_PREVIEW_ERROR, blocked.GetErrorMessage()) : std::string{}));
+		}
 
 		TileIndex e1 = TileAddByDiagDir(e, dir);
 		TileIndex e2 = TileAddByDiagDir(e1, dir);

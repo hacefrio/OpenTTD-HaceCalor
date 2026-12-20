@@ -483,6 +483,8 @@ STR_MAP_MENU_SIGN_LIST                                          :Lista de letrer
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
 STR_MAP_MENU_SHOW_LAYER                                         :Ver capa {NUM} del subsuelo (Ctrl+U: bajar)
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}CAPA {NUM} DE {NUM} DEL SUBSUELO {SILVER}- Ctrl+U: bajar, Ctrl+Mayús+U: subir
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Rampa a la capa {NUM} del subsuelo: sale debajo de la casilla marcada. Coste: {CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Lista de municipios

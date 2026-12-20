@@ -482,6 +482,8 @@ STR_MAP_MENU_SIGN_LIST                                          :Sign list
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
 STR_MAP_MENU_SHOW_LAYER                                         :Show underground layer {NUM} (Ctrl+U: down)
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND LAYER {NUM} OF {NUM} {SILVER}- Ctrl+U: down, Ctrl+Shift+U: up
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Ramp down to underground layer {NUM}: it comes out below the marked tile. Cost: {CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Town directory
