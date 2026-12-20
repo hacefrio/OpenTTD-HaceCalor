@@ -52,6 +52,7 @@ inline void MakeRock(Tile t, bool excavated)
 void InitializeUndergroundLayer();
 CommandCost CheckUndergroundSpace(TileIndex tile);
 bool IsUndergroundBuildToolActive();
+extern bool _underground_show_ghosts;
 std::map<uint, TileIndex> FindBuiltLayersNear(TileIndex centre, uint radius);
 
 #endif /* ROCK_MAP_H */

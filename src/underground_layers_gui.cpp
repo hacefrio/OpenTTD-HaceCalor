@@ -444,6 +444,12 @@ struct UndergroundLayersWindow : Window {
 				this->GaugeGoTo(pt.y);
 				break;
 			case WID_UL_SURFACE: SetViewLayer(MAP_LAYER_SURFACE); break;
+			case WID_UL_GHOSTS:
+				_underground_show_ghosts = !_underground_show_ghosts;
+				this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
+				this->SetWidgetDirty(WID_UL_GHOSTS);
+				MarkWholeScreenDirty();
+				break;
 			case WID_UL_PREV_BUILT: this->GoToBuiltLevel(false); break;
 			case WID_UL_NEXT_BUILT: this->GoToBuiltLevel(true); break;
 
@@ -504,6 +510,7 @@ struct UndergroundLayersWindow : Window {
 	{
 		if (!gui_scope) return;
 		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
+		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP);
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
@@ -529,7 +536,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP, STR_UL_UP_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN, STR_UL_DOWN_TOOLTIP),
 		EndContainer(),
-		NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_GHOSTS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_GHOSTS, STR_UL_GHOSTS_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_BUILT), SetFill(1, 0),
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),

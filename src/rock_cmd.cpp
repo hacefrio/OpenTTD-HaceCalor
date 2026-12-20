@@ -17,6 +17,11 @@
 #include "economy_func.h"
 #include "command_type.h"
 #include "tilehighlight_func.h"
+#include "rail.h"
+#include "rail_map.h"
+#include "track_func.h"
+#include "station_map.h"
+#include "tunnelbridge_map.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -53,6 +58,65 @@ void InitializeUndergroundTile(TileIndex tile)
 
 static void DrawRockSurfaceFootprint(TileInfo *ti);
 
+bool _underground_show_ghosts = true; ///< Show the rails of the levels right above and below the shown one.
+
+/**
+ * The rails on an underground tile, as shown in the ghost of a neighbouring level.
+ * @param tile The tile; it does not have to be stored.
+ * @return The tracks, or none.
+ */
+static TrackBits GetGhostTracks(TileIndex tile)
+{
+	if (!Map::IsStored(tile)) return TrackBits{};
+	switch (GetTileType(tile)) {
+		case TileType::Railway:
+			return IsRailDepot(tile) ? TrackBits{DiagDirToDiagTrack(GetRailDepotDirection(tile))} : GetTrackBits(tile);
+		case TileType::Station:
+			return HasStationRail(tile) ? TrackBits{AxisToTrack(GetRailStationAxis(tile))} : TrackBits{};
+		case TileType::TunnelBridge:
+			return GetTunnelBridgeTransportType(tile) == TransportType::Rail ? TrackBits{DiagDirToDiagTrack(GetTunnelBridgeDirection(tile))} : TrackBits{};
+		default:
+			return TrackBits{};
+	}
+}
+
+/**
+ * Draw the rails of another level as a blue ghost, raised for the level above, sunk for the level below.
+ * @param tile The tile on the other level.
+ * @param z_offset How far to raise (or sink, when negative) the ghost, in pixels.
+ */
+static void DrawGhostTracks(TileIndex tile, int z_offset)
+{
+	const TrackBits tracks = GetGhostTracks(tile);
+	if (tracks.None()) return;
+
+	/* Only the shape matters; the plain rail sprites exist for every rail type. */
+	const auto &sprites = GetRailTypeInfo(RAILTYPE_RAIL)->base_sprites;
+	const std::pair<Track, SpriteID> pieces[] = {
+		{Track::X, sprites.single_x}, {Track::Y, sprites.single_y},
+		{Track::Upper, sprites.single_n}, {Track::Lower, sprites.single_s},
+		{Track::Left, sprites.single_w}, {Track::Right, sprites.single_e},
+	};
+	for (const auto &[track, sprite] : pieces) {
+		if (!tracks.Test(track)) continue;
+		/* Blue, unlike anything real underground: grey rock, grey rails, red marks. */
+		DrawGroundSpriteAt(sprite, PALETTE_SEL_TILE_BLUE, 0, 0, z_offset);
+	}
+}
+
+/**
+ * Draw the ghosts of the levels right above and below an underground tile.
+ * @param ti The tile.
+ */
+static void DrawNeighbourGhosts(const TileInfo *ti)
+{
+	if (!_underground_show_ghosts) return;
+	const uint layer = GetTileLayer(ti->tile);
+	const int lift = TILE_HEIGHT / 2;
+	if (layer > MAP_LAYER_UNDERGROUND) DrawGhostTracks(TileOnLayer(ti->tile, layer - 1), lift);
+	if (layer + 1 < Map::LayerCount()) DrawGhostTracks(TileOnLayer(ti->tile, layer + 1), -lift);
+}
+
 /**
  * Is the player using a tool that builds on tiles (rails, stations, signals, ...)?
  * Then the underground shows where it cannot be built.
@@ -77,6 +141,7 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
 		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
+		DrawNeighbourGhosts(ti);
 		return;
 	}
 
@@ -90,6 +155,7 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	if (IsUndergroundBuildToolActive() && CheckUndergroundSpace(ti->tile).Failed()) {
 		DrawGroundSprite(SPR_SELECT_TILE + SlopeToSpriteOffset(ti->tileh), PALETTE_SEL_TILE_RED);
 	}
+	DrawNeighbourGhosts(ti);
 }
 
 /**

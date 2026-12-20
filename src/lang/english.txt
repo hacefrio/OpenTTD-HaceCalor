@@ -506,6 +506,8 @@ STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Jump to 
 STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Jump to the next deeper level with something built, first near what you are looking at; otherwise to where it is on the map
 STR_UL_GAUGE_SURFACE                                            :Surface
 STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Depth gauge. Black: air. Grey: rock. Dark grey: below sea level. Green line: the ground in the centre of the view. Blue line: sea level. Orange: levels with constructions nearby. Yellow box: the level you see.{}Click or drag to go to a level; the mouse wheel goes up and down
+STR_UL_GHOSTS                                                   :Neighbour levels
+STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Show the rails of the level above (raised) and the level below (sunk) in blue, to line up tunnels and see why something cannot be built
 STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built

@@ -17,6 +17,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_UP, ///< Go one level up.
 	WID_UL_DOWN, ///< Go one level down.
 	WID_UL_SURFACE, ///< Show the surface.
+	WID_UL_GHOSTS, ///< Toggle the ghosts of the levels above and below.
 	WID_UL_BUILT, ///< Levels with constructions near the view.
 	WID_UL_PREV_BUILT, ///< Go to the next higher level with constructions.
 	WID_UL_NEXT_BUILT, ///< Go to the next deeper level with constructions.
