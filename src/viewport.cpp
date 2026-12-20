@@ -2023,6 +2023,11 @@ void UpdateViewportPosition(Window *w, uint32_t delta_ms)
 
 	if (vp.follow_vehicle != VehicleID::Invalid()) {
 		const Vehicle *veh = Vehicle::Get(vp.follow_vehicle)->GetMovingFront();
+		if (w == GetMainWindow()) {
+			/* Go along when the followed vehicle moves to another level, through a ramp. */
+			const uint layer = std::min<uint>(static_cast<uint>(std::max(veh->y_pos, 0)) / (Map::SizeY() * TILE_SIZE), Map::DeepestLayer());
+			if (layer != _view_layer) SetViewLayer(layer);
+		}
 		Point pt = MapXYZToViewport(vp, veh->x_pos, veh->y_pos, veh->z_pos);
 
 		vp.scrollpos_x = pt.x;

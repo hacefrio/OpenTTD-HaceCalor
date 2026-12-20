@@ -1116,6 +1116,12 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 	if (v.action == "rail") {
 		Window *w = ShowBuildRailToolbar(_last_built_railtype);
 		if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+	} else if (v.action == "follow") {
+		for (const Train *t : Train::Iterate()) {
+			if (!t->IsFrontEngine()) continue;
+			GetMainWindow()->viewport->follow_vehicle = t->index;
+			break;
+		}
 	} else if (v.action == "section") {
 		ShowUndergroundSectionWindow();
 	} else if (v.action == "ramp") {

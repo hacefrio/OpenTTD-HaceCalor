@@ -38,6 +38,71 @@
 
 void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile);
 
+/**
+ * Small window just above the status bar that says the view is underground.
+ * A window and not a drawing on the view, so scrolling the view does not smear it.
+ */
+struct UndergroundIndicatorWindow : Window {
+	UndergroundIndicatorWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
+	{
+		this->InitNested(window_number);
+	}
+
+	static std::string Text()
+	{
+		return GetString(STR_UNDERGROUND_VIEW_INDICATOR, _view_layer == MAP_LAYER_SURFACE ? 0 : GetLayerLevel(_view_layer));
+	}
+
+	Point OnInitialPosition(int16_t sm_width, int16_t sm_height, [[maybe_unused]] int window_number) override
+	{
+		return {(_screen.width - sm_width) / 2, GetMainViewBottom() - sm_height - ScaleGUITrad(4)};
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_UL_INDICATOR) return;
+		/* Room for the deepest level number, so the window does not have to grow. */
+		const Dimension d = GetStringBoundingBox(GetString(STR_UNDERGROUND_VIEW_INDICATOR, -888));
+		size.width = std::max(size.width, d.width + ScaleGUITrad(8));
+		size.height = std::max(size.height, d.height + ScaleGUITrad(8));
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget != WID_UL_INDICATOR) return;
+		GfxFillRect(r, PC_BLACK);
+		DrawStringMultiLine(r, Text(), TextColour::FromString, {AlignmentH::Centre, AlignmentV::Middle});
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (gui_scope) this->SetDirty();
+	}
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_underground_indicator_widgets = {
+	NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_INDICATOR),
+};
+
+static WindowDesc _underground_indicator_desc(
+	WindowPosition::Manual, {}, 0, 0,
+	WindowClass::UndergroundLayers, WindowClass::None,
+	{WindowDefaultFlag::NoFocus, WindowDefaultFlag::NoClose},
+	_nested_underground_indicator_widgets
+);
+
+/** Show the underground indicator while the view is underground, and hide it on the surface. */
+static void UpdateUndergroundIndicator()
+{
+	const bool underground = _game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE;
+	Window *w = FindWindowById(WindowClass::UndergroundLayers, 1);
+	if (underground && w == nullptr) {
+		new UndergroundIndicatorWindow(_underground_indicator_desc, 1);
+	} else if (!underground && w != nullptr) {
+		w->Close();
+	}
+}
+
 /** Window to choose the shown height level and build entrances and ramps. */
 struct UndergroundLayersWindow : Window {
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
@@ -335,6 +400,7 @@ struct UndergroundLayersWindow : Window {
 
 	/** Follow the cursor and the build tools often, so it feels immediate. */
 	const IntervalTimer<TimerWindow> cursor_interval = {std::chrono::milliseconds(100), [this](auto) {
+		UpdateUndergroundIndicator();
 		this->UpdateBuildMarks();
 		this->UpdateCursorInfo();
 	}};

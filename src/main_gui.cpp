@@ -275,17 +275,6 @@ struct MainWindow : Window
 			DrawString(0, this->width - 1, text_y, STR_INTRO_VERSION, TextColour::White, {AlignmentH::Centre, AlignmentV::Middle});
 		}
 
-		if (_game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE) {
-			/* Show clearly that the view is underground, just above the status bar where no toolbar covers it. */
-			const int pad = ScaleGUITrad(4);
-			const std::string text = GetString(STR_UNDERGROUND_VIEW_INDICATOR, GetLayerLevel(_view_layer));
-			const Dimension d = GetStringBoundingBox(text);
-			const int top = GetMainViewBottom() - static_cast<int>(d.height) - 3 * pad;
-			const int left = (this->width - static_cast<int>(d.width)) / 2 - pad;
-			const int right = left + static_cast<int>(d.width) + 2 * pad;
-			GfxFillRect(left, top, right, top + static_cast<int>(d.height) + 2 * pad, PC_BLACK);
-			DrawString(left + pad, right - pad, top + pad, text);
-		}
 	}
 
 	EventState OnHotkey(int hotkey) override
