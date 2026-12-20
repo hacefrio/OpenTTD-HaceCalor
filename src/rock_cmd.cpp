@@ -16,6 +16,7 @@
 #include "slope_func.h"
 #include "economy_func.h"
 #include "command_type.h"
+#include "tilehighlight_func.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -50,9 +51,21 @@ void InitializeUndergroundTile(TileIndex tile)
 	}
 }
 
+static void DrawRockSurfaceFootprint(TileInfo *ti);
+
+/**
+ * Is the player using a tool that builds on tiles (rails, stations, signals, ...)?
+ * Then the underground shows where it cannot be built.
+ * @return True when such a tool is active.
+ */
+bool IsUndergroundBuildToolActive()
+{
+	return (_thd.place_mode & HT_DRAG_MASK) != HT_NONE;
+}
+
 /**
  * Draw the ground of a rock tile. At a height level where the surface above is lower
- * than the tile, there is no earth: draw it as open air, a smooth light grey, so the
+ * than the tile, there is no earth: draw it black (open air), so the
  * outline of the hills at this height shows. Inside the earth, show the footprint of
  * what is built on the surface above, so you can find your way underground: brown earth
  * below towns, industries, roads and rails, grey rock elsewhere.
@@ -69,8 +82,23 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 
 	if (excavated) {
 		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_TO_GREY);
-		return;
+	} else {
+		DrawRockSurfaceFootprint(ti);
 	}
+
+	/* While building, mark in red the rock that cannot be used: too close to another tunnel or below a ramp. */
+	if (IsUndergroundBuildToolActive() && CheckUndergroundSpace(ti->tile).Failed()) {
+		DrawGroundSprite(SPR_SELECT_TILE + SlopeToSpriteOffset(ti->tileh), PALETTE_SEL_TILE_RED);
+	}
+}
+
+/**
+ * Draw untouched rock, brown where something is built on the surface above.
+ * @param ti The tile.
+ */
+static void DrawRockSurfaceFootprint(TileInfo *ti)
+{
+	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 
 	switch (GetTileType(above)) {
 		case TileType::House:

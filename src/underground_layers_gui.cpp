@@ -23,6 +23,9 @@
 #include "zoom_func.h"
 #include "tile_map.h"
 #include "rock_map.h"
+#include "rail_map.h"
+#include "gfx_func.h"
+#include "tilehighlight_type.h"
 #include "timer/timer.h"
 #include "timer/timer_window.h"
 
@@ -110,6 +113,84 @@ struct UndergroundLayersWindow : Window {
 		}
 		return GetString(STR_UL_BUILT, list);
 	}
+
+	bool marks_shown = false; ///< Whether the red marks for rock that cannot be used are shown.
+	TileIndex cursor_tile = INVALID_TILE; ///< Tile described by the cursor tooltip.
+	const Window *cursor_tip = nullptr; ///< The tooltip window this window opened; only compared, never used.
+
+	/** Redraw the view when a build tool is picked or put away, to show or hide the red marks. */
+	void UpdateBuildMarks()
+	{
+		const bool shown = _game_mode == GameMode::Normal && _view_layer != MAP_LAYER_SURFACE && IsUndergroundBuildToolActive();
+		if (shown == this->marks_shown) return;
+		this->marks_shown = shown;
+		MarkWholeScreenDirty();
+	}
+
+	/**
+	 * Describe an underground tile for the cursor tooltip.
+	 * @param tile The tile, on the shown layer.
+	 * @return The text.
+	 */
+	static EncodedString CursorText(TileIndex tile)
+	{
+		const int level = GetLayerLevel(GetTileLayer(tile));
+		const int ground = GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE));
+		if (level >= ground) return GetEncodedString(STR_UL_CURSOR_AIR, level, ground);
+
+		const bool stored = Map::IsStored(tile);
+		const int rock_above = ground - level - 1;
+		if (stored && !IsTileType(tile, TileType::Rock)) {
+			StringID built;
+			switch (GetTileType(tile)) {
+				case TileType::Railway: built = IsRailDepot(tile) ? STR_UL_CURSOR_DEPOT : STR_UL_CURSOR_RAIL; break;
+				case TileType::Station: built = STR_UL_CURSOR_STATION; break;
+				case TileType::TunnelBridge: built = STR_UL_CURSOR_RAMP; break;
+				default: built = STR_UL_CURSOR_BUILT; break;
+			}
+			return GetEncodedString(STR_UL_CURSOR, level, built, rock_above);
+		}
+
+		const StringID kind = (stored && IsRockExcavated(tile)) ? STR_UL_CURSOR_EXCAVATED : STR_UL_CURSOR_ROCK;
+		const CommandCost space = CheckUndergroundSpace(tile);
+		if (space.Failed()) return GetEncodedString(STR_UL_CURSOR_BLOCKED, level, kind, rock_above, space.GetErrorMessage());
+		return GetEncodedString(STR_UL_CURSOR, level, kind, rock_above);
+	}
+
+	/** Show what is under the cursor while looking underground. */
+	void UpdateCursorInfo()
+	{
+		const Window *tip = FindWindowById(WindowClass::ToolTips, 0);
+		/* Leave the tooltips of others alone, such as button help or the ramp preview. */
+		if (tip != nullptr && tip != this->cursor_tip) {
+			this->cursor_tile = INVALID_TILE;
+			return;
+		}
+		auto hide = [&]() {
+			if (tip != nullptr) CloseWindowById(WindowClass::ToolTips, 0);
+			this->cursor_tip = nullptr;
+			this->cursor_tile = INVALID_TILE;
+		};
+		if (_game_mode != GameMode::Normal || _view_layer == MAP_LAYER_SURFACE || !_cursor.in_window || IsLeftButtonDown()) return hide();
+
+		Window *w = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y);
+		if (w == nullptr || w->window_class != WindowClass::MainWindow || IsPtInWindowViewport(w, _cursor.pos.x, _cursor.pos.y) == nullptr) return hide();
+		const Point pt = GetTileBelowCursor();
+		if (pt.x < 0 || pt.y < 0) return hide();
+		const TileIndex tile = TileVirtXY(pt.x, pt.y);
+		if (!IsValidTile(tile) || GetTileLayer(tile) != _view_layer) return hide();
+
+		if (tile == this->cursor_tile && tip != nullptr) return;
+		this->cursor_tile = tile;
+		GuiShowTooltips(this, CursorText(tile), TooltipCloseCondition::ExitViewport);
+		this->cursor_tip = FindWindowById(WindowClass::ToolTips, 0);
+	}
+
+	/** Follow the cursor and the build tools often, so it feels immediate. */
+	const IntervalTimer<TimerWindow> cursor_interval = {std::chrono::milliseconds(100), [this](auto) {
+		this->UpdateBuildMarks();
+		this->UpdateCursorInfo();
+	}};
 
 	/** The view can move without telling this window, so look again now and then. */
 	const IntervalTimer<TimerWindow> built_interval = {std::chrono::milliseconds(700), [this](auto) {

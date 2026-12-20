@@ -11,6 +11,7 @@
 #define ROCK_MAP_H
 
 #include "tile_map.h"
+#include "command_type.h"
 #include <map>
 
 /** Height level of the (flat) underground layer. */
@@ -49,6 +50,8 @@ inline void MakeRock(Tile t, bool excavated)
 }
 
 void InitializeUndergroundLayer();
+CommandCost CheckUndergroundSpace(TileIndex tile);
+bool IsUndergroundBuildToolActive();
 std::map<uint, TileIndex> FindBuiltLayersNear(TileIndex centre, uint radius);
 
 #endif /* ROCK_MAP_H */

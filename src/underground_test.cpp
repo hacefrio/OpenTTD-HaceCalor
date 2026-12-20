@@ -29,6 +29,10 @@
 #include "rail_cmd.h"
 #include "rail_map.h"
 #include "rock_map.h"
+#include "toolbar_gui.h"
+#include "rail.h"
+#include "widgets/rail_widget.h"
+#include "rail_gui.h"
 #include "slope_func.h"
 #include "train.h"
 #include "tunnel_map.h"
@@ -63,6 +67,7 @@
 
 extern uint64_t _underground_tile_loop_count;
 extern TileIndex _build_tunnel_endtile;
+void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile);
 extern Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid());
 
 /**
@@ -1091,6 +1096,7 @@ struct PendingView {
 	uint layer;
 	uint x, y;
 	int wait; ///< Checks left before applying, so a game that is still loading is not caught early.
+	std::string action; ///< Afterwards: "rail" picks the rail tool, "ramp" builds an entrance as a player would.
 };
 static std::optional<PendingView> _pending_view;
 
@@ -1107,6 +1113,15 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 	if (v.layer >= Map::LayerCount()) return;
 	SetViewLayer(v.layer);
 	if (v.x < Map::SizeX() && v.y < Map::SizeY()) ScrollMainWindowToTile(TileOnLayer(TileXY(v.x, v.y), v.layer), true);
+	if (v.action == "rail") {
+		Window *w = ShowBuildRailToolbar(_last_built_railtype);
+		if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+	} else if (v.action == "ramp") {
+		const TileIndex tile = FindRampLocation(_last_built_railtype, 3);
+		if (tile == INVALID_TILE) return;
+		ScrollMainWindowToTile(tile, true);
+		Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _last_built_railtype, DiagDirection::Invalid);
+	}
 }};
 
 /**
@@ -1129,6 +1144,6 @@ bool ConUndergroundView(std::span<std::string_view> argv)
 		x = ParseInteger<uint>(argv[2]).value_or(UINT_MAX);
 		y = ParseInteger<uint>(argv[3]).value_or(UINT_MAX);
 	}
-	_pending_view = PendingView{*layer, x, y, 4};
+	_pending_view = PendingView{*layer, x, y, 4, argv.size() >= 5 ? std::string(argv[4]) : std::string()};
 	return true;
 }

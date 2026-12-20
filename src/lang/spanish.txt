@@ -507,6 +507,16 @@ STR_UL_PREV_BUILT                                               :Obras más arri
 STR_UL_NEXT_BUILT                                               :Obras más abajo
 STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más alto donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
 STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Salta al siguiente nivel más profundo donde hay algo construido, primero cerca de lo que miras; si no hay, va a donde esté en el mapa
+STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir
+STR_UL_CURSOR_ROCK                                              :roca
+STR_UL_CURSOR_EXCAVATED                                         :túnel excavado
+STR_UL_CURSOR_BUILT                                             :construcción
+STR_UL_CURSOR_RAIL                                              :vías
+STR_UL_CURSOR_DEPOT                                             :depósito
+STR_UL_CURSOR_STATION                                           :estación
+STR_UL_CURSOR_RAMP                                              :boca de rampa
 STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
 STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM}: haz una vía hasta donde quieres la rampa, pulsa "Construir rampa" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.

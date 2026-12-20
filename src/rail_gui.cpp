@@ -16,6 +16,7 @@
 #include "station_gui.h"
 #include "terraform_gui.h"
 #include "viewport_func.h"
+#include "tunnel_map.h"
 #include "command_func.h"
 #include "waypoint_func.h"
 #include "newgrf_badge_gui.h"
@@ -340,6 +341,14 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile)
 	if (result.Succeeded()) {
 		if (_settings_client.sound.confirm) SndPlayTileFx(SND_20_CONSTRUCTION_RAIL, tile);
 		if (!_settings_client.gui.persistent_buildingtools) ResetObjectToPlace();
+		if (IsLayerTunnelTile(tile)) {
+			/* Go to where the ramp comes out and get ready to lay track there. */
+			const TileIndex exit = GetOtherTunnelEnd(tile);
+			SetViewLayer(GetTileLayer(exit));
+			ScrollMainWindowToTile(exit);
+			Window *w = ShowBuildRailToolbar(_last_built_railtype);
+			if (w != nullptr && !w->IsWidgetLowered(WID_RAT_AUTORAIL)) w->OnClick({}, WID_RAT_AUTORAIL, 1);
+		}
 	} else {
 		/* The exit of a ramp is on another layer; mark the tile above it, which is the one that is shown. */
 		SetRedErrorSquare(_build_tunnel_endtile == INVALID_TILE ? INVALID_TILE : TileOnLayer(_build_tunnel_endtile, GetTileLayer(tile)));

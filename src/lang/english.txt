@@ -506,6 +506,16 @@ STR_UL_PREV_BUILT                                               :Built higher up
 STR_UL_NEXT_BUILT                                               :Built deeper down
 STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Jump to the next higher level with something built, first near what you are looking at; otherwise to where it is on the map
 STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Jump to the next deeper level with something built, first near what you are looking at; otherwise to where it is on the map
+STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built
+STR_UL_CURSOR_ROCK                                              :rock
+STR_UL_CURSOR_EXCAVATED                                         :dug-out tunnel
+STR_UL_CURSOR_BUILT                                             :construction
+STR_UL_CURSOR_RAIL                                              :rails
+STR_UL_CURSOR_DEPOT                                             :depot
+STR_UL_CURSOR_STATION                                           :station
+STR_UL_CURSOR_RAMP                                              :ramp entrance
 STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
 STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails.{}To go down to level {NUM}: build a rail up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
