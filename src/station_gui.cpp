@@ -20,6 +20,7 @@
 #include "cargotype.h"
 #include "station_func.h"
 #include "station_gui.h"
+#include "underground_economy.h"
 #include "strings_func.h"
 #include "string_func.h"
 #include "window_func.h"
@@ -868,6 +869,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_station_view_widgets
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_SV_CLOSE_AIRPORT), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
 					SetStringTip(STR_STATION_VIEW_CLOSE_AIRPORT, STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP),
 		EndContainer(),
+		NWidget(NWID_SELECTION, Colours::Invalid, WID_SV_ESCALATORS_SEL),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_ESCALATORS), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
+					SetStringTip(STR_STATION_VIEW_ESCALATORS, STR_STATION_VIEW_ESCALATORS_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_SV_CATCHMENT), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1), SetStringTip(STR_BUTTON_CATCHMENT, STR_TOOLTIP_CATCHMENT),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_GRAPH), SetResize(1, 0), SetFill(1, 0), SetStringTip(STR_STATION_VIEW_GRAPH, STR_STATION_VIEW_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_TRAINS), SetAspect(WidgetDimensions::ASPECT_VEHICLE_ICON), SetFill(0, 1), SetStringTip(STR_TRAIN, STR_STATION_VIEW_SCHEDULED_TRAINS_TOOLTIP),
@@ -1362,6 +1367,7 @@ struct StationViewWindow : public Window {
 	{
 		this->CreateNestedTree();
 		this->GetWidget<NWidgetStacked>(WID_SV_CLOSE_AIRPORT_SEL)->SetDisplayedPlane(Station::Get(window_number)->facilities.Test(StationFacility::Airport) ? 0 : SZSP_NONE);
+		this->GetWidget<NWidgetStacked>(WID_SV_ESCALATORS_SEL)->SetDisplayedPlane(GetStationDepth(Station::Get(window_number)) > 0 ? 0 : SZSP_NONE);
 		this->vscroll = this->GetScrollbar(WID_SV_SCROLLBAR);
 		/* Nested widget tree creation is done in two steps to ensure that this->GetWidget<NWidgetCore>(WID_SV_ACCEPTS_RATINGS) exists in UpdateWidgetSize(). */
 		this->FinishInitNested(window_number);
@@ -1518,6 +1524,11 @@ struct StationViewWindow : public Window {
 		if (widget == WID_SV_CAPTION) {
 			const Station *st = Station::Get(this->window_number);
 			return GetString(STR_STATION_VIEW_CAPTION, st->index, st->facilities);
+		}
+		if (widget == WID_SV_ESCALATORS) {
+			const Station *st = Station::Get(this->window_number);
+			if (st->escalators) return GetString(STR_STATION_VIEW_ESCALATORS_BUILT, GetStationDepth(st));
+			return GetString(STR_STATION_VIEW_ESCALATORS_BUILD, GetStationDepth(st), GetEscalatorCost(st));
 		}
 
 		return this->Window::GetWidgetString(widget, stringid);
@@ -2038,6 +2049,10 @@ struct StationViewWindow : public Window {
 
 			case WID_SV_CLOSE_AIRPORT:
 				Command<Commands::OpenCloseAirport>::Post(this->window_number);
+				break;
+
+			case WID_SV_ESCALATORS:
+				Command<Commands::BuildStationEscalators>::Post(STR_ERROR_CAN_T_BUILD_ESCALATORS, static_cast<StationID>(this->window_number));
 				break;
 
 			case WID_SV_TRAINS:   // Show list of scheduled trains to this station

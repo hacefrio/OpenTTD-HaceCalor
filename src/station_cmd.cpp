@@ -61,6 +61,7 @@
 #include "linkgraph/linkgraph_base.h"
 #include "linkgraph/refresh.h"
 #include "station_cmd.h"
+#include "underground_economy.h"
 #include "waypoint_cmd.h"
 #include "landscape_cmd.h"
 #include "rail_cmd.h"
@@ -3974,6 +3975,9 @@ static void UpdateStationRating(Station *st)
 	byte_inc_sat(&st->time_since_load);
 	byte_inc_sat(&st->time_since_unload);
 
+	/* Passengers dislike going far down to a station. */
+	const int depth_penalty = GetStationDepthPenalty(st);
+
 	for (const CargoSpec *cs : CargoSpec::Iterate()) {
 		GoodsEntry *ge = &st->goods[cs->Index()];
 
@@ -4062,6 +4066,8 @@ static void UpdateStationRating(Station *st)
 		}
 
 		if (Company::IsValidID(st->owner) && st->town->statues.Test(st->owner)) rating += 26;
+
+		if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) rating -= depth_penalty;
 
 		uint8_t age = ge->last_age;
 		if (age < 3) rating += 10;

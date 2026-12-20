@@ -289,6 +289,13 @@ private:
 		bool empty() { return false; }
 	};
 
+	/** Iterable ensemble of the stored underground tiles only. */
+	struct IterateUndergroundWrapper {
+		AllocatedIterator begin() { return AllocatedIterator(Map::SkipUnallocated(Map::size)); }
+		AllocatedIterator end() { return AllocatedIterator(Map::TotalSize()); }
+		bool empty() { return false; }
+	};
+
 	static uint log_x;     ///< 2^_map_log_x == _map_size_x
 	static uint log_y;     ///< 2^_map_log_y == _map_size_y
 	static uint size_x;    ///< Size of the map along the X
@@ -442,6 +449,12 @@ public:
 	 * @return an iterable ensemble of all tiles of all layers.
 	 */
 	static IterateAllWrapper IterateAll() { return IterateAllWrapper(); }
+
+	/**
+	 * Returns an iterable ensemble of the stored underground tiles; untouched solid rock is skipped.
+	 * @return an iterable ensemble of the stored underground tiles.
+	 */
+	static IterateUndergroundWrapper IterateUnderground() { return IterateUndergroundWrapper(); }
 
 	/**
 	 * Get the number of tiles of all layers together.

@@ -427,6 +427,7 @@ enum class SaveLoadVersion : uint16_t {
 	UndergroundLayer, ///< Saveload version: 370, underground fork\n The map contains an underground layer below the surface.
 	UndergroundLayers, ///< Saveload version: 371, underground fork\n The map contains three underground layers, ramps know their lower end.
 	UndergroundLevels, ///< Saveload version: 372, underground fork\n One underground layer per height level, only stored pages are saved; ramps know the layer of their other end.
+	UndergroundGameplay, ///< Saveload version: 373, underground fork\n Stations may have escalators, towns ask for a metro.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

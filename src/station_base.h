@@ -609,6 +609,7 @@ public:
 
 	StationVehicleTypes had_vehicle_of_type{};
 
+	bool escalators = false; ///< Escalators go down to the underground parts of the station.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;
 

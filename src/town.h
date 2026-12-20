@@ -18,6 +18,7 @@
 #include "newgrf_storage.h"
 #include "cargo_type.h"
 #include "station_type.h"
+#include "underground_economy.h"
 
 template <typename T>
 struct BuildingCounts {
@@ -196,6 +197,7 @@ struct Town : TownPool::PoolItem<&_town_pool> {
 
 	uint8_t fund_buildings_months = 0; ///< fund buildings program in action?
 	uint8_t road_build_months = 0; ///< fund road reconstruction in action?
+	TownMetroState metro_state = TownMetroState::None; ///< Has the town asked for a metro, or got one?
 
 	bool larger_town = false; ///< if this is a larger town and should grow more quickly
 	TownLayout layout{}; ///< town specific road layout

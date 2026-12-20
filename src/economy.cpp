@@ -654,6 +654,9 @@ static void CompaniesGenStatistics()
 		}
 	}
 
+	/* Upkeep of the underground, water leaks and towns asking for a metro. */
+	UndergroundMonthlyLoop();
+
 	/* Only run the economic statistics and update company stats every 3rd economy month (1st of quarter). */
 	if (!HasBit(1 << 0 | 1 << 3 | 1 << 6 | 1 << 9, TimerGameEconomy::month)) return;
 

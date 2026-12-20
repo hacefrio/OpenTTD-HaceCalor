@@ -373,6 +373,7 @@ enum class Commands : uint8_t {
 	SetTimetableStart, ///< set the date that a timetable should start
 
 	OpenCloseAirport, ///< open/close an airport to incoming aircraft
+	BuildStationEscalators, ///< install escalators down to an underground station
 
 	CreateLeagueTable, ///< create a new league table
 	CreateLeagueTableElement, ///< create a new element in a league table

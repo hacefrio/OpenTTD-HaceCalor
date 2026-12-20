@@ -13,6 +13,9 @@
 #include "../saveload/saveload_func.h"
 #include "../window_func.h"
 #include "null_v.h"
+#include "../openttd.h"
+#include "../network/network.h"
+#include <thread>
 
 #include "../safeguards.h"
 
@@ -51,6 +54,9 @@ void VideoDriver_Null::MainLoop()
 	uint i;
 
 	for (i = 0; i < this->ticks; i++) {
+		if (_exit_game) break;
+		/* A network client cannot run ahead of its server: do not spin while waiting for it. */
+		if (_networking && !_network_server) std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		::GameLoop();
 		::InputLoop();
 		::UpdateWindows();

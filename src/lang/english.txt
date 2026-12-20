@@ -1049,6 +1049,9 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}Service subsidy awarded to {RAW_STRING}!{}{}{STRING} from {STRING1} to {STRING1} will pay quadruple rates for the next {UNITS_YEARS_OR_MINUTES}!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}Traffic chaos in {TOWN}!{}{}Road rebuilding programme funded by {RAW_STRING} brings 6 months of misery to motorists!
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}Water leaks into a tunnel of {RAW_STRING}!{}{}Water got into the tunnel below {TOWN}. Repairs cost {CURRENCY_LONG}. Tunnels 4 or more levels below the water do not leak.
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN} asks for a metro!{}{}Residents want an underground passenger station. The first company to build one near the town and serve it gets a bonus.
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{RAW_STRING} opens the metro of {TOWN}!{}{}The town pays a bonus of {CURRENCY_LONG} and thinks much better of the company.
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}Traffic chaos in {TOWN}!{}{}Road rebuilding programme funded by {RAW_STRING} brings 6 minutes of misery to motorists!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}Transport monopoly!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}Local authority of {TOWN} signs contract with {RAW_STRING} for 12 months of exclusive transport rights!
@@ -4075,6 +4078,10 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}Edit sta
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Close airport
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Prevent aircraft from landing on this airport
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escalators
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escalators ({NUM} lvl): {CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Escalators ({NUM} lvl)
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}Passengers dislike going down to deep stations: the passenger rating drops 4 points per level below ground (at most 80). Escalators cut that loss to a quarter. They cost more the deeper the station
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -5489,6 +5496,9 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :cannot go deepe
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above: at this height it would be outside the earth
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :water above: leave at least one level of rock below water
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Can't install escalators...
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... part of the station is on the surface
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... the station already has escalators
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no solid rock left to dig out here
 STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}Can't dig here...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction

@@ -1050,6 +1050,9 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}¡Subvención otorgada a {STRING}!{}{}¡El transporte de {STRING} desde {STRING} a {STRING} se pagará a tarifa cuádruple durante {UNITS_YEARS_OR_MINUTES}!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 meses de desesperación a los conductores!
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}¡Filtración de agua en un túnel de {RAW_STRING}!{}{}El agua entró en el túnel bajo {TOWN}. La reparación costó {CURRENCY_LONG}. Los túneles a 4 o más niveles bajo el agua no tienen filtraciones.
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}¡{TOWN} pide un metro!{}{}Los vecinos quieren una estación subterránea de pasajeros. La primera empresa que la construya cerca del pueblo y la atienda recibirá una bonificación.
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}¡{RAW_STRING} inauguró el metro de {TOWN}!{}{}El pueblo paga una bonificación de {CURRENCY_LONG} y mejora mucho su opinión de la empresa.
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 minutos de desesperación a los conductores!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}¡Monopolio de transportes!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}¡Las autoridades locales de {TOWN} firman un contrato de exclusividad de derechos de transporte con {STRING} durante 12 meses!
@@ -4076,6 +4079,10 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}Editar l
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Cerrar aeropuerto
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Evita que las aeronaves aterricen en este aeropuerto
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escaleras
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Con escaleras ({NUM} niv.)
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}A los pasajeros no les gusta bajar a estaciones profundas: la valoración de pasajeros baja 4 puntos por cada nivel bajo tierra (como mucho 80). Las escaleras mecánicas reducen esa pérdida a la cuarta parte. Cuestan más cuanto más profunda es la estación
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -5490,6 +5497,9 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :no se puede baj
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra encima: a esta altura estaría fuera del terreno
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}No se pueden instalar escaleras mecánicas...
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... la estación tiene una parte en la superficie
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... la estación ya tiene escaleras mecánicas
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no queda roca sin excavar en esta zona
 STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}No se puede excavar aquí...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección

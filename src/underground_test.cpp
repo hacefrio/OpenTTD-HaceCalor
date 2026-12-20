@@ -25,6 +25,7 @@
 #include "core/string_consumer.hpp"
 #include "engine_base.h"
 #include "engine_func.h"
+#include "newgrf_config.h"
 #include "fileio_func.h"
 #include "rail_cmd.h"
 #include "rail_map.h"
@@ -63,6 +64,8 @@
 #include "openttd.h"
 #include "timer/timer.h"
 #include "timer/timer_game_tick.h"
+#include "network/network.h"
+#include "underground_economy.h"
 #include "timer/timer_window.h"
 #include "openttd.h"
 #include "signal_func.h"
@@ -621,7 +624,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -908,6 +911,151 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_ai_test->ticks_left = ticks;
 		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchAiTest(); });
 		_ai_test->Log(fmt::format("INFO started the example AI, watching for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "gameplay") {
+		/* Deep stations and escalators, upkeep, water leaks and a town asking for a metro. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID company = comp->index;
+		comp->money = INT64_MAX / 4;
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+
+		/* The biggest town. */
+		Town *town = nullptr;
+		for (Town *t : Town::Iterate()) if (town == nullptr || t->cache.population > town->cache.population) town = t;
+		if (town == nullptr) {
+			log("FAIL no town");
+			return true;
+		}
+		log(fmt::format("INFO town {} with {} inhabitants", town->index, town->cache.population));
+
+		/* The town asks for a metro, when it is big enough. */
+		if (town->cache.population >= TOWN_METRO_MIN_POPULATION) {
+			town->metro_state = TownMetroState::None;
+			for (int i = 0; i < 400 && town->metro_state == TownMetroState::None; i++) UndergroundMonthlyLoop();
+			expect(town->metro_state == TownMetroState::Requested, "the big town asked for a metro");
+		} else {
+			log("INFO the biggest town is too small to ask for a metro by itself; asking for it");
+		}
+		town->metro_state = TownMetroState::Requested;
+
+		/* An underground station six levels below the town centre. */
+		Station *st = nullptr;
+		int depth = 0;
+		for (int r = 0; r < 8 && st == nullptr; r++) {
+			for (int dx = -r; dx <= r && st == nullptr; dx++) {
+				for (int dy = -r; dy <= r && st == nullptr; dy++) {
+					const TileIndex o = TileAddWrap(town->xy, dx, dy);
+					if (o == INVALID_TILE || DistanceFromEdge(o) < 6) continue;
+					int z = INT_MAX;
+					for (int i = 0; i < 3; i++) z = std::min(z, GetTileZ(TileAddXY(o, i, 0)));
+					const int level = std::max(z - 6, Map::BottomLevel());
+					const TileIndex ug = TileOnLayer(o, GetLevelLayer(level));
+					if (Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, ug, rt, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Failed()) continue;
+					st = Station::GetByTile(ug);
+					depth = GetTileZ(o) - level;
+				}
+			}
+		}
+		if (st == nullptr) {
+			log("FAIL could not build an underground station near the town");
+			return true;
+		}
+		expect(GetStationDepth(st) == depth, fmt::format("the station is {} levels deep (expected {})", GetStationDepth(st), depth));
+		const int penalty = GetStationDepthPenalty(st);
+		expect(penalty == std::min(depth * STATION_DEPTH_PENALTY_PER_LEVEL, STATION_DEPTH_PENALTY_MAX), fmt::format("passengers take {} rating points off for the depth", penalty));
+
+		/* Escalators: priced by depth, cut the penalty, only once. */
+		CommandCost esc = Command<Commands::BuildStationEscalators>::Do(DoCommandFlag::Execute, st->index);
+		expect(esc.Succeeded() && esc.GetCost() == _price[Price::ClearRocks] * 20 * depth, fmt::format("escalators cost {} (expected {})", esc.Succeeded() ? esc.GetCost() : Money{-1}, _price[Price::ClearRocks] * 20 * depth));
+		expect(st->escalators && GetStationDepthPenalty(st) == penalty / ESCALATOR_PENALTY_DIVISOR, fmt::format("with escalators the penalty drops to {}", GetStationDepthPenalty(st)));
+		expect(Command<Commands::BuildStationEscalators>::Do({}, st->index).Failed(), "escalators cannot be installed twice");
+
+		/* No escalators on the surface. */
+		for (TileIndex t = TileXY(10, 10); t < Map::Size(); t++) {
+			if (!IsTileType(t, TileType::Clear) || GetTileSlope(t) != SLOPE_FLAT || DistanceFromEdge(t) < 4) continue;
+			if (Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, t, rt, Axis::X, 1, 1, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Failed()) continue;
+			expect(Command<Commands::BuildStationEscalators>::Do({}, GetStationIndex(t)).Failed(), "a surface station cannot get escalators");
+			break;
+		}
+
+		/* Upkeep: charged every month for everything underground, dearer the deeper. */
+		{
+			Money expected = 0;
+			for (TileIndex t : Map::IterateUnderground()) {
+				if ((IsTileType(t, TileType::Station) || IsTileType(t, TileType::Railway)) && GetTileOwner(t) == company) expected += GetUndergroundMaintenanceCost(t);
+			}
+			const Money before = comp->money;
+			const uint leaks = _underground_leak_count;
+			UndergroundMonthlyLoop();
+			const Money paid = before - comp->money;
+			expect(expected > 0 && (paid == expected || _underground_leak_count != leaks), fmt::format("monthly upkeep of the underground: paid {} (expected {})", paid, expected));
+		}
+
+		/* The town gets its metro once the station is served, and pays a bonus. */
+		{
+			for (const CargoSpec *cs : CargoSpec::Iterate()) {
+				if (!cs->IsValid() || !IsCargoInClass(cs->Index(), CargoClass::Passengers)) continue;
+				GoodsEntry &ge = st->goods[cs->Index()];
+				ge.status.Set(GoodsEntry::State::Rating);
+				ge.last_age = 0;
+			}
+			const int rating_before = town->ratings[company];
+			const Money before = comp->money;
+			UndergroundMonthlyLoop();
+			expect(town->metro_state == TownMetroState::Opened, "serving the station opens the town's metro");
+			expect(comp->money > before && town->ratings[company] > rating_before, fmt::format("the town paid a bonus (money {} -> {}) and its rating went up ({} -> {})", before, comp->money, rating_before, town->ratings[company]));
+		}
+
+		/* Water leaks: only into tunnels close below water. */
+		{
+			TileIndex sea = INVALID_TILE;
+			for (uint y = 6; y + 10 < Map::SizeY() && sea == INVALID_TILE; y++) {
+				for (uint x = 6; x + 26 < Map::SizeX() && sea == INVALID_TILE; x++) {
+					bool all = true;
+					for (int i = 0; i < 20 && all; i++) for (int j = 0; j < 4 && all; j += 3) {
+						const TileIndex t = TileXY(x + i, y + j);
+						all = IsTileType(t, TileType::Water) && GetTileZ(t) == 0;
+					}
+					if (all) sea = TileXY(x, y);
+				}
+			}
+			if (sea == INVALID_TILE) {
+				log("INFO no open sea for the leak test");
+			} else {
+				const TileIndex deep_a = TileOnLayer(sea, GetLevelLayer(-5));
+				const TileIndex deep_b = TileOnLayer(TileAddXY(sea, 19, 0), GetLevelLayer(-5));
+				expect(Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, deep_b, deep_a, rt, Track::X, false, false).Succeeded(), "rails five levels below the sea");
+				uint leaks = _underground_leak_count;
+				for (int i = 0; i < 200; i++) UndergroundMonthlyLoop();
+				expect(_underground_leak_count == leaks, fmt::format("no leaks deep below the sea in 200 months ({})", _underground_leak_count - leaks));
+
+				const TileIndex shallow_a = TileOnLayer(TileAddXY(sea, 0, 3), GetLevelLayer(-2));
+				const TileIndex shallow_b = TileOnLayer(TileAddXY(sea, 19, 3), GetLevelLayer(-2));
+				CommandCost shallow = Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, shallow_b, shallow_a, rt, Track::X, false, false);
+				expect(shallow.Succeeded(), "rails two levels below the sea");
+				const Money before = comp->money;
+				leaks = _underground_leak_count;
+				for (int i = 0; i < 200 && _underground_leak_count == leaks; i++) UndergroundMonthlyLoop();
+				expect(_underground_leak_count > leaks && comp->money < before, fmt::format("water leaked into the shallow tunnel ({} leaks)", _underground_leak_count - leaks));
+			}
+		}
+
+		cur_company.Restore();
+		log(fmt::format("RESULT {}: gameplay test", ok ? "PASS" : "FAIL"));
+		file.reset();
+		_exit_game = true;
 		return true;
 	}
 
@@ -1226,7 +1374,27 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			company = c->index;
 		}
 		Backup<CompanyID> cur_company(_current_company, company);
-		const RoadType rt = ROADTYPE_ROAD;
+		/* 'underground_test road <ticks> tram' does the same with tram tracks and a tram. */
+		const bool tram = argv.size() > 3 && argv[3] == "tram";
+		RoadType rt = ROADTYPE_ROAD;
+		if (tram) {
+			rt = INVALID_ROADTYPE;
+			/* The track type of the first tram the company can buy. */
+			for (const Engine *e : Engine::IterateType(VehicleType::Road)) {
+				const RoadType t = e->VehInfo<RoadVehicleInfo>().roadtype;
+				if (RoadTypeIsTram(t) && IsEngineBuildable(e->index, VehicleType::Road, company) && HasRoadTypeAvail(company, t)) { rt = t; break; }
+			}
+			if (rt == INVALID_ROADTYPE) {
+				for (const auto &c : _grfconfig) log(fmt::format("INFO NewGRF loaded: {}", c->filename));
+				for (const Engine *e : Engine::IterateType(VehicleType::Road)) {
+					if (RoadTypeIsTram(e->VehInfo<RoadVehicleInfo>().roadtype)) log(fmt::format("INFO tram engine {} intro {} buildable {}", e->index, e->intro_date, IsEngineBuildable(e->index, VehicleType::Road, company)));
+				}
+				log("FAIL no tram track type: load a NewGRF with trams");
+				cur_company.Restore();
+				return true;
+			}
+			log(fmt::format("INFO testing with tram tracks (road type {})", rt));
+		}
 		bool ok = true;
 
 		TileIndex entrance = INVALID_TILE;
@@ -1285,7 +1453,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		/* A ramp going up from the underground road would follow the road too. */
 		TileIndex start;
 		DiagDirection ramp_dir;
-		CommandCost up = FindLayerRampUp(TileOnLayer(along(entrance, -5), GetTileLayer(exit)), start, ramp_dir, TransportType::Road, RoadTramType::Road);
+		CommandCost up = FindLayerRampUp(TileOnLayer(along(entrance, -5), GetTileLayer(exit)), start, ramp_dir, TransportType::Road, GetRoadTramType(rt));
 		log(fmt::format("{} a road ramp up needs a road leading to it: {}", up.Failed() ? "OK  " : "FAIL", up.Failed() ? GetString(up.GetErrorMessage()) : ""));
 		ok &= up.Failed();
 
@@ -1302,8 +1470,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		}
 		check("start road vehicle", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
 		cur_company.Restore();
-		log(fmt::format("{} screenshot of the road entrance", MakeTileScreenshot(entrance, 640, 400, "ug_road_entrance") ? "OK  " : "FAIL"));
-		log(fmt::format("{} screenshot of the road underground", MakeTileScreenshot(along(exit, 2), 640, 400, "ug_road_below") ? "OK  " : "FAIL"));
+		log(fmt::format("{} screenshot of the road entrance", MakeTileScreenshot(entrance, 640, 400, tram ? "ug_tram_entrance" : "ug_road_entrance") ? "OK  " : "FAIL"));
+		log(fmt::format("{} screenshot of the road underground", MakeTileScreenshot(along(exit, 2), 640, 400, tram ? "ug_tram_below" : "ug_road_below") ? "OK  " : "FAIL"));
 		if (!ok) log("FAIL some checks of the road test failed");
 
 		_test = std::make_unique<UndergroundTestState>();
@@ -1886,5 +2054,104 @@ bool ConUndergroundView(std::span<std::string_view> argv)
 		y = ParseInteger<uint>(argv[3]).value_or(UINT_MAX);
 	}
 	_pending_view = PendingView{*layer, x, y, 4, argv.size() >= 5 ? std::string(argv[4]) : std::string()};
+	return true;
+}
+
+/** State of the network check: fingerprints of the game written at fixed ticks. */
+struct NetCheckState {
+	std::string role; ///< Name of this process in the file name.
+	uint64_t first; ///< First tick to fingerprint.
+	uint64_t step; ///< Ticks between fingerprints.
+	uint64_t last; ///< Last tick to fingerprint; quit afterwards.
+	bool ai = false; ///< Start the example AI once the game runs on the server.
+	std::optional<FileHandle> file; ///< Output file.
+};
+static std::unique_ptr<NetCheckState> _net_check; ///< The running network check, if any.
+static std::unique_ptr<IntervalTimer<TimerGameTick>> _net_check_timer; ///< Timer of the network check.
+
+/** FNV-1a hash of some bytes. */
+static void NetHash(uint64_t &h, uint64_t value)
+{
+	for (int i = 0; i < 8; i++) {
+		h ^= (value >> (i * 8)) & 0xFF;
+		h *= 0x100000001B3ULL;
+	}
+}
+
+/** Per tick check of the network test: fingerprint the game state at the chosen ticks. */
+static void WatchNetCheck()
+{
+	if (_net_check == nullptr) return;
+	NetCheckState &nc = *_net_check;
+	if (nc.ai && _network_server) {
+		nc.ai = false;
+		IConsoleCmdExec("start_ai MetroDemo");
+	}
+	uint64_t tick = TimerGameTick::counter;
+	/* The server stays a little longer so its clients write their last fingerprint first. */
+	if (tick >= nc.last + (_network_server ? 300 : 1)) {
+		_net_check.reset();
+		_exit_game = true;
+		return;
+	}
+	if (tick < nc.first || tick > nc.last || (tick - nc.first) % nc.step != 0) return;
+
+	uint64_t h = 0xCBF29CE484222325ULL;
+	uint ug_tiles = 0;
+	for (TileIndex t : Map::IterateAll()) {
+		bool ug = IsUndergroundTile(t);
+		/* Untouched rock is the same everywhere, whether or not its page is allocated on this side. */
+		if (ug && IsTileType(t, TileType::Rock) && !IsRockExcavated(t) && !IsBridgeAbove(t)) continue;
+		if (ug) ug_tiles++;
+		Tile tile(t);
+		NetHash(h, t.base());
+		NetHash(h, tile.type() | (tile.height() << 8) | (tile.m1() << 16) | (uint64_t{tile.m2()} << 24) | (uint64_t{tile.m3()} << 40) | (uint64_t{tile.m4()} << 48));
+		NetHash(h, tile.m5() | (tile.m6() << 8) | (tile.m7() << 16) | (uint64_t{tile.m8()} << 24));
+	}
+	uint vehicles = 0, ug_vehicles = 0;
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		vehicles++;
+		if (IsUndergroundTile(v->tile)) ug_vehicles++;
+		NetHash(h, v->index.base() | (uint64_t{to_underlying(v->type)} << 32) | (uint64_t{v->owner.base()} << 40));
+		NetHash(h, v->tile.base() | (uint64_t{static_cast<uint32_t>(v->z_pos)} << 32));
+		NetHash(h, static_cast<uint32_t>(v->x_pos) | (uint64_t{static_cast<uint32_t>(v->y_pos)} << 32));
+		NetHash(h, to_underlying(v->direction) | (uint64_t{v->cur_speed} << 8) | (uint64_t{v->progress} << 24));
+	}
+	for (const Company *c : Company::Iterate()) NetHash(h, c->index.base() ^ static_cast<uint64_t>(c->money.base()));
+
+	std::string line = fmt::format("tick {} hash {:016x} underground_tiles {} vehicles {} underground_vehicles {}", tick, h, ug_tiles, vehicles, ug_vehicles);
+	IConsolePrint(CC_DEFAULT, line);
+	if (nc.file.has_value()) {
+		fmt::print(*nc.file, "{}\n", line);
+		fflush(*nc.file);
+	}
+}
+
+/**
+ * Network check of the underground: write fingerprints of the whole game, underground included, at fixed ticks.
+ * Run it on a server and its clients and compare the files.
+ * @copydoc IConsoleCmdProc
+ */
+bool ConUndergroundNetCheck(std::span<std::string_view> argv)
+{
+	if (argv.size() < 4) {
+		IConsolePrint(CC_HELP, "Write fingerprints of the game at fixed ticks. Usage: 'ug_netcheck <first tick> <step> <last tick> [ai]'.");
+		return true;
+	}
+	auto first = ParseInteger<uint64_t>(argv[1]);
+	auto step = ParseInteger<uint64_t>(argv[2]);
+	auto last = ParseInteger<uint64_t>(argv[3]);
+	if (!first.has_value() || !step.has_value() || !last.has_value() || *step == 0) return false;
+
+	if (_net_check != nullptr) return true; // Already running; the start scripts may call it twice.
+	_net_check = std::make_unique<NetCheckState>();
+	_net_check->role = _network_server ? std::string("server") : fmt::format("client_{}", std::chrono::steady_clock::now().time_since_epoch().count() % 1000000);
+	_net_check->first = *first;
+	_net_check->step = *step;
+	_net_check->last = *last;
+	_net_check->ai = argv.size() > 4 && argv[4] == "ai";
+	_net_check->file = FileHandle::Open(_personal_dir + "ug_net_" + _net_check->role + ".txt", "w");
+	_net_check_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchNetCheck(); });
+	IConsolePrint(CC_DEFAULT, fmt::format("Network check as {}: ticks {} to {} every {}", _net_check->role, *first, *last, *step));
 	return true;
 }
