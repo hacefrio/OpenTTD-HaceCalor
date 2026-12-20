@@ -22,6 +22,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_PREV_BUILT, ///< Go to the next higher level with constructions.
 	WID_UL_NEXT_BUILT, ///< Go to the next deeper level with constructions.
 	WID_UL_RAMP, ///< Build an entrance or a ramp down.
+	WID_UL_RAMP_UP, ///< Build a ramp up.
 	WID_UL_RAIL, ///< Open the rail construction toolbar.
 	WID_UL_SECTION, ///< Open the side cut.
 	WID_UL_HELP, ///< Explanation for the shown level.

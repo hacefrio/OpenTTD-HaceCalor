@@ -342,8 +342,9 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile)
 		if (_settings_client.sound.confirm) SndPlayTileFx(SND_20_CONSTRUCTION_RAIL, tile);
 		if (!_settings_client.gui.persistent_buildingtools) ResetObjectToPlace();
 		if (IsLayerTunnelTile(tile)) {
-			/* Go to where the ramp comes out and get ready to lay track there. */
-			const TileIndex exit = GetOtherTunnelEnd(tile);
+			/* Go to where the ramp comes out and get ready to lay track there: the end on the other level. */
+			const TileIndex other = GetOtherTunnelEnd(tile);
+			const TileIndex exit = GetTileLayer(other) == _view_layer ? tile : other;
 			SetViewLayer(GetTileLayer(exit));
 			ScrollMainWindowToTile(exit);
 			Window *w = ShowBuildRailToolbar(_last_built_railtype);

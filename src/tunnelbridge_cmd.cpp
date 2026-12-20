@@ -812,7 +812,7 @@ CommandCost CmdBuildTunnel(DoCommandFlags flags, TileIndex start_tile, Transport
  * @param tile The underground start tile.
  * @return The direction, or DiagDirection::Invalid when there is no single connecting rail.
  */
-static DiagDirection FindLayerTunnelDirection(TileIndex tile)
+DiagDirection FindLayerTunnelDirection(TileIndex tile)
 {
 	DiagDirection found = DiagDirection::Invalid;
 	for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
@@ -824,6 +824,40 @@ static DiagDirection FindLayerTunnelDirection(TileIndex tile)
 		found = ReverseDiagDir(d);
 	}
 	return found;
+}
+
+/**
+ * Find where a ramp starts that goes up one height level from an underground tile.
+ * The ramp continues away from the single rail that connects to the tile, so the
+ * clicked tile becomes its lower end and the next tile, one level up, its upper end.
+ * A ramp is always built from its upper end, so this gives that end and its direction.
+ * Ramps going up can follow each other like stairs.
+ * @param lower_tile The underground tile where the ramp starts at the bottom.
+ * @param[out] start The upper end, underground or on flat surface land.
+ * @param[out] direction The direction from the upper end down to \a lower_tile.
+ * @return Success, or why there can be no ramp up here.
+ */
+CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction)
+{
+	start = INVALID_TILE;
+	direction = DiagDirection::Invalid;
+	if (!IsValidTile(lower_tile) || !IsUndergroundTile(lower_tile)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND);
+	const DiagDirection dir = FindLayerTunnelDirection(lower_tile);
+	if (!IsValidDiagDirection(dir)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+
+	const int level = GetLayerLevel(GetTileLayer(lower_tile)) + 1;
+	const TileIndex surface = TileOnLayer(TileAddByDiagDir(lower_tile, dir), MAP_LAYER_SURFACE);
+	if (!IsValidTile(surface) || !IsInnerTile(surface)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
+	auto [tileh, z] = GetTileSlopeZ(surface);
+	if (level < z) {
+		start = TileOnLayer(surface, GetLevelLayer(level));
+	} else if (level == z && tileh == SLOPE_FLAT) {
+		start = surface; // It comes out on flat land.
+	} else {
+		return CommandCost(STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE);
+	}
+	direction = ReverseDiagDir(dir);
+	return CommandCost();
 }
 
 /**

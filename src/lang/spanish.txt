@@ -492,10 +492,13 @@ STR_UL_DOWN                                                     :Bajar 1 nivel
 STR_UL_UP_TOOLTIP                                               :{BLACK}Ver un nivel más alto. Por encima del terreno se vuelve a la superficie. Atajo: Ctrl+Mayús+U
 STR_UL_DOWN_TOOLTIP                                             :{BLACK}Ver un nivel más profundo. Desde la superficie va al primer nivel bajo el terreno del centro de la vista. Atajo: Ctrl+U
 STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Volver a la superficie
-STR_UL_RAMP_SURFACE                                             :Construir entrada al subsuelo
+STR_UL_RAMP_SURFACE                                             :Entrada al subsuelo
 STR_UL_SURFACE                                                  :Superficie
-STR_UL_RAMP                                                     :Construir rampa: bajar al nivel {NUM}
+STR_UL_RAMP                                                     :Rampa: bajar al nivel {NUM}
 STR_UL_RAMP_TOOLTIP                                             :{BLACK}En una ladera: túnel recto hacia dentro del cerro. En terreno plano o bajo tierra: rampa que baja un nivel siguiendo tu vía
+STR_UL_RAMP_UP                                                  :Rampa: subir al nivel {NUM}
+STR_UL_RAMP_UP_SURFACE                                          :Rampa: subir
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Bajo tierra: rampa que sube un nivel siguiendo tu vía. Haz clic en la casilla siguiente al final de la vía; sube en la casilla de después. Si arriba está la superficie plana, sale a la superficie. Se pueden poner varias seguidas, como una escalera
 STR_UL_RAIL                                                     :Construir vías en este nivel
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Abre la barra de construcción de vías. Construye en el nivel que estás viendo
 STR_UL_BUILT                                                    :{BLACK}Obras cerca en los niveles: {WHITE}{STRING}
@@ -534,10 +537,12 @@ STR_UL_CURSOR_DEPOT                                             :depósito
 STR_UL_CURSOR_STATION                                           :estación
 STR_UL_CURSOR_RAMP                                              :boca de rampa
 STR_UL_HELP_SURFACE                                             :{BLACK}Cómo entrar al subsuelo:{}1. Pulsa "Construir entrada".{}2a. En una ladera: el túnel entra recto al cerro, a la altura del pie de la ladera.{}2b. En terreno plano: haz antes una vía hasta ahí y haz clic en la casilla siguiente; la entrada baja un nivel.{}3. Pulsa "Bajar" para ver el nivel donde sale y construir ahí vías, estaciones y señales.
-STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM}: haz una vía hasta donde quieres la rampa, pulsa "Construir rampa" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {NUM}. Gris: roca que se puede excavar (la forma del cerro a esta altura). Negro: a esta altura no hay tierra. Marrón: debajo de pueblos y vías.{}Para bajar al nivel {NUM} o subir: haz una vía hasta donde quieres la rampa, pulsa "Rampa: bajar" o "Rampa: subir" y haz clic en la casilla siguiente al final de la vía.{}Entre túnel y túnel deja un nivel de roca.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sale en el nivel {NUM} bajo tierra, debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
+STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Sube al nivel {NUM}, en la casilla marcada. Coste: {CURRENCY_LONG}
+STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Sube a la superficie, en la casilla marcada. Coste: {CURRENCY_LONG}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Lista de municipios
@@ -5478,6 +5483,7 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :no se puede baj
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra encima: a esta altura estaría fuera del terreno
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
+STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra
 STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :por aquí pasan los trenes de una rampa que baja
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :el túnel terminaría fuera del mapa
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :no se puede excavar la tierra al otro lado del túnel

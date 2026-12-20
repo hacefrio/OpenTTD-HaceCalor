@@ -14,6 +14,7 @@
 #include "tilehighlight_func.h"
 #include "command_func.h"
 #include "tunnelbridge_cmd.h"
+#include "error.h"
 #include "rail_gui.h"
 #include "rail.h"
 #include "toolbar_gui.h"
@@ -450,6 +451,9 @@ struct UndergroundLayersWindow : Window {
 			case WID_UL_RAMP:
 				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_RAMP_SURFACE);
 				return GetString(STR_UL_RAMP, GetLayerLevel(_view_layer) - 1);
+			case WID_UL_RAMP_UP:
+				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_RAMP_UP_SURFACE);
+				return GetString(STR_UL_RAMP_UP, GetLayerLevel(_view_layer) + 1);
 			default:
 				return this->Window::GetWidgetString(widget, stringid);
 		}
@@ -523,6 +527,10 @@ struct UndergroundLayersWindow : Window {
 				HandlePlacePushButton(this, WID_UL_RAMP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
 				break;
 
+			case WID_UL_RAMP_UP:
+				HandlePlacePushButton(this, WID_UL_RAMP_UP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
+				break;
+
 			case WID_UL_RAIL:
 				ShowBuildRailToolbar(_last_built_railtype);
 				break;
@@ -562,12 +570,44 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _last_built_railtype, DiagDirection::Invalid);
+		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
+			Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, tile, _last_built_railtype, DiagDirection::Invalid);
+			return;
+		}
+		/* A ramp up is built from its upper end, one level up. */
+		TileIndex start;
+		DiagDirection direction;
+		CommandCost found = FindLayerRampUp(tile, start, direction);
+		if (found.Failed()) {
+			ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE), TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, found);
+			return;
+		}
+		Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, _last_built_railtype, direction);
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		PreviewLayerRamp(this, tile, _last_built_railtype, this->ramp_preview_tile);
+		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
+			PreviewLayerRamp(this, tile, _last_built_railtype, this->ramp_preview_tile);
+			return;
+		}
+		/* Mark the clicked tile and the tile where the ramp comes out one level up. */
+		TileIndex start;
+		DiagDirection direction;
+		CommandCost cost = FindLayerRampUp(tile, start, direction);
+		if (cost.Succeeded()) cost = Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, start, _last_built_railtype, direction);
+		const TileIndex shown_top = start == INVALID_TILE ? tile : TileOnLayer(start, GetTileLayer(tile));
+		VpSetPresizeRange(tile, cost.Succeeded() ? shown_top : tile);
+
+		if (tile == this->ramp_preview_tile) return;
+		this->ramp_preview_tile = tile;
+		if (cost.Succeeded()) {
+			const bool to_surface = GetTileLayer(start) == MAP_LAYER_SURFACE;
+			GuiShowTooltips(this, to_surface ? GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW_SURFACE, cost.GetCost()) : GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW, GetLayerLevel(GetTileLayer(start)), cost.GetCost()), TooltipCloseCondition::ExitViewport);
+		} else {
+			StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
+			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
+		}
 	}
 
 	void OnPlaceObjectAbort() override
@@ -583,6 +623,8 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP);
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
+		this->SetWidgetDisabledState(WID_UL_RAMP_UP, _view_layer == MAP_LAYER_SURFACE);
+		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_RAMP_UP)) ResetObjectToPlace();
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
 		this->built_near.clear();
 		this->built_all.clear();
@@ -615,7 +657,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_NEXT_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_NEXT_BUILT, STR_UL_NEXT_BUILT_TOOLTIP),
 		EndContainer(),
-		NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP_UP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_UP_TOOLTIP),
+		EndContainer(),
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SECTION), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SECTION, STR_UL_SECTION_TOOLTIP),

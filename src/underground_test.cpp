@@ -206,6 +206,8 @@ struct UndergroundTestState {
 	int last_layer = -1; ///< Layer the train was on in the previous tick.
 	std::set<int> layers_seen; ///< The layers the train was seen driving on.
 	bool require_deep = false; ///< Must the train reach the second underground layer?
+	bool underground_only = false; ///< The line is all underground: the train need not reach the surface.
+	size_t min_layers = 0; ///< Least number of different layers the train must drive on.
 	TileIndex sunk_ramp = INVALID_TILE; ///< Sunk ramp entrance to photograph the train in.
 	bool sunk_shot_taken = false; ///< Has the train been photographed going down the sunk ramp?
 	int sunk_lowest = 0; ///< Lowest height of the train on the sunk ramp, relative to the floor.
@@ -314,7 +316,12 @@ static void WatchUndergroundTest()
 	if (test.tick >= test.ticks_left) done = true;
 	if (!done) return;
 
-	bool pass = test.seen_underground && test.seen_surface && test.layer_changes >= 2;
+	bool pass = test.seen_underground && (test.seen_surface || test.underground_only) && test.layer_changes >= 2;
+	if (test.min_layers > 0) {
+		bool layers_ok = test.layers_seen.size() >= test.min_layers;
+		test.Log(fmt::format("{} train drove on {} different levels (at least {} needed)", layers_ok ? "OK  " : "FAIL", test.layers_seen.size(), test.min_layers));
+		pass = pass && layers_ok;
+	}
 	if (test.require_deep) {
 		bool deep_ok = test.layers_seen.contains(MAP_LAYER_SURFACE) && test.layers_seen.size() >= 3;
 		test.Log(fmt::format("{} train went down into the sunk ramp entrance, {} pixels below the floor", test.sunk_lowest < 0 ? "OK  " : "FAIL", -test.sunk_lowest));
@@ -436,7 +443,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -698,6 +705,101 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->demolish_ok = ok;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchDemolishTest(); });
 		_test->Log("INFO waiting for the train to enter the ramp");
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "slopes") {
+		/* Ramps going up underground, chained like stairs over three levels, a depot at both ends. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		bool ok = true;
+		/* Ten tiles in a row of dry land; the stairs go up to just below the lowest of them. */
+		TileIndex first = INVALID_TILE;
+		DiagDirection dir = DiagDirection::NE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 14) continue;
+			for (DiagDirection d : {DiagDirection::SW, DiagDirection::SE}) {
+				bool high = true;
+				for (int i = 0; i < 10 && high; i++) {
+					TileIndex t = TileAdd(tile, TileOffsByDiagDir(d) * i);
+					high = GetTileZ(t) >= 2 && !IsTileType(t, TileType::Water);
+				}
+				if (high) { first = tile; dir = d; break; }
+			}
+			if (first != INVALID_TILE) break;
+		}
+		if (first == INVALID_TILE) {
+			log("FAIL no high ground for underground stairs");
+			cur_company.Restore();
+			return true;
+		}
+		int min_z = INT_MAX;
+		for (int i = 0; i < 10; i++) min_z = std::min(min_z, GetTileZ(TileAdd(first, TileOffsByDiagDir(dir) * i)));
+		const int low = min_z - 3;
+		auto at = [&](int i, int level) { return TileOnLayer(TileAdd(first, TileOffsByDiagDir(dir) * i), GetLevelLayer(level)); };
+		const Track track = DiagDirToDiagTrack(dir);
+		const DiagDirection back = ReverseDiagDir(dir);
+		log(fmt::format("INFO stairs from {}x{} going {}, ground at height {}", TileX(first), TileY(first), to_underlying(dir), GetTileZ(first)));
+
+		ok &= check(fmt::format("build depot on level {}", low), Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0, low), rt, dir));
+		ok &= check(fmt::format("build rails on level {}", low), Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(1, low), at(2, low), rt, track, false, false));
+
+		TileIndex start;
+		DiagDirection ramp_dir;
+		CommandCost none = FindLayerRampUp(at(5, low), start, ramp_dir);
+		log(fmt::format("{} a ramp up with no rail to it is refused", none.Failed() ? "OK  " : "FAIL"));
+		ok &= none.Failed();
+		CommandCost surface_up = FindLayerRampUp(TileOnLayer(first, MAP_LAYER_SURFACE), start, ramp_dir);
+		log(fmt::format("{} a ramp up from the surface is refused", surface_up.Failed() ? "OK  " : "FAIL"));
+		ok &= surface_up.Failed();
+
+		for (int step = 0; step < 2; step++) {
+			const int level = low + step;
+			const TileIndex lower = at(3 + 2 * step, level);
+			CommandCost found = FindLayerRampUp(lower, start, ramp_dir);
+			const bool where_ok = found.Succeeded() && start == at(4 + 2 * step, level + 1) && ramp_dir == back;
+			log(fmt::format("{} ramp up from level {}: it starts on the next tile, one level up", where_ok ? "OK  " : "FAIL", level));
+			ok &= where_ok;
+			if (!where_ok) break;
+			ok &= check(fmt::format("build ramp from level {} up to level {}", level, level + 1), Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, start, rt, ramp_dir));
+			UpdateSignalsInBuffer();
+			const bool ends_ok = IsTileType(lower, TileType::TunnelBridge) && GetOtherTunnelEnd(start) == lower;
+			log(fmt::format("{} its lower end is the clicked tile", ends_ok ? "OK  " : "FAIL"));
+			ok &= ends_ok;
+		}
+		ok &= check(fmt::format("build rails on level {}", low + 2), Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(7, low + 2), at(8, low + 2), rt, track, false, false));
+		ok &= check(fmt::format("build depot on level {}", low + 2), Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(9, low + 2), rt, back));
+		UpdateSignalsInBuffer();
+
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, low), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build train", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		log(fmt::format("{} screenshot of the stairs", MakeTileScreenshot(at(5, low + 1), 640, 400, "ug_slopes") ? "OK  " : "FAIL"));
+		if (!ok) log("FAIL some checks of the slopes test failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = true;
+		_test->min_layers = 3;
+		_test->save_when_done = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
 		return true;
 	}
 
