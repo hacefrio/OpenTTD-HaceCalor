@@ -622,6 +622,18 @@ enum class WindowClass : uint16_t {
 	Lines,
 
 	/**
+	 * Annual report of the company; %Window numbers:
+	 *   - #CompanyID = #AnnualReportWidgets
+	 */
+	AnnualReport,
+
+	/**
+	 * Destinations of the passengers of a town; %Window numbers:
+	 *   - #TownID = #TownDestinationsWidgets
+	 */
+	TownDestinations,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */

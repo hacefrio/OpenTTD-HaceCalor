@@ -39,6 +39,7 @@
 #include "station_func.h"
 #include "train.h"
 #include "rail_sharing.h"
+#include "passenger_map.h"
 #include "train_cmd.h"
 #include "tunnelbridge_map.h"
 #include "misc_cmd.h"
@@ -3565,6 +3566,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 
 					v->tile = gp.new_tile;
 					if (v->IsFrontEngine()) ChargeTrackFee(v, gp.new_tile);
+					if (v->IsFrontEngine()) CountPassengers(v, gp.new_tile);
 
 					if (GetTileRailType(gp.new_tile) != GetTileRailType(gp.old_tile)) {
 						first->ConsistChanged(CCF_TRACK);

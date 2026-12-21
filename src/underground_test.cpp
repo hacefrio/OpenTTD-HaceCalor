@@ -82,6 +82,9 @@
 #include "widgets/underground_layers_widget.h"
 #include "newgrf_roadstop.h"
 #include "road_toll.h"
+#include "passenger_map.h"
+#include "town_destinations.h"
+#include "section_copy.h"
 #include "lines.h"
 #include "road_map.h"
 #include "gui.h"
@@ -473,6 +476,11 @@ static void WatchUndergroundTest()
 		test.Log(fmt::format("{} station areas cover all their tiles ({} outside), infrastructure {} a recount of all layers", outside == 0 && infra ? "OK  " : "FAIL", outside, infra ? "matches" : "does not match"));
 		pass = pass && outside == 0 && infra;
 	}
+	{
+		uint32_t busiest = 0;
+		for (const auto &[t, pt] : _passenger_traffic) busiest = std::max({busiest, pt.this_month, pt.last_month});
+		test.Log(fmt::format("INFO passenger map: {} places with passengers, the busiest has {} a month", _passenger_traffic.size(), busiest));
+	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
 		bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
@@ -562,6 +570,29 @@ static void WatchTollTest()
 		expect(test.paid_high <= 2, "with a very high fee the bus drives around the booth");
 		expect(test.paid_low >= 2, "with a very low fee the bus drives through the booth again");
 		expect(GetRoadTraffic(test.booth) > 0, fmt::format("the traffic map counts the bus at the booth: {} vehicles a month", GetRoadTraffic(test.booth)));
+		{
+			uint32_t busiest = 0;
+			for (const auto &[t, pt] : _passenger_traffic) busiest = std::max({busiest, pt.this_month, pt.last_month});
+			test.Log(fmt::format("INFO passenger map: {} places with passengers, the busiest has {} a month", _passenger_traffic.size(), busiest));
+			for (const Company *c : Company::Iterate()) {
+				const AnnualReport r = MakeAnnualReport(c->index);
+				test.Log(fmt::format("INFO annual report of company {}: result {}, {} vehicles earned {} ({} losing), {} passengers, {} other cargo, tolls {}, track fees {}, {} lines",
+					c->index, r.result, r.vehicles, r.vehicle_profit, r.losing, r.passengers, r.other_cargo, r.tolls, r.track_fees, r.lines.size()));
+				bool sorted = std::ranges::is_sorted(r.lines, std::greater<>{}, &LineRow::profit_last_year);
+				expect(sorted, "the annual report lists the best lines first");
+			}
+			uint towns_logged = 0;
+			for (const Town *t : Town::Iterate()) {
+				if (towns_logged++ >= 5) break;
+				const TownDestinations d = GetTownDestinations(t->index);
+				uint wanted = 0;
+				for (const TownDestination &dest : d.towns) wanted += dest.wanted;
+				test.Log(fmt::format("INFO destinations of town {}: {} passengers last month, {} carried, {} stations, {} towns wanted, {} wanted in all",
+					t->index, d.generated, d.transported, d.stations, d.towns.size(), wanted));
+				expect(wanted <= d.generated, "the destinations of a town share out no more passengers than the town has");
+				expect(std::ranges::is_sorted(d.towns, std::greater<>{}, &TownDestination::wanted), "the most wanted destination comes first");
+			}
+		}
 		if (const Station *common = Station::GetIfValid(test.common_station); common != nullptr) {
 			const bool visited = common->had_vehicle_of_type.Test(StationVehicleType::Bus) || common->had_vehicle_of_type.Test(StationVehicleType::Truck);
 			expect(visited, fmt::format("a vehicle of company B loaded at the common stop of company A ({}, owner {})", visited ? "it stopped there" : "it never stopped", common->owner.base()));
@@ -852,7 +883,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "copypaste"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -2239,6 +2270,99 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "copypaste") {
+		/* Copy and paste: rail, a signal, a depot, road and a ramp on the surface, copied and built again on a level underground. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Company::Get(company)->money = std::max<Money>(Company::Get(company)->money, 10000000);
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		const RailType rt = RAILTYPE_RAIL;
+		static constexpr int W = 8;
+		static constexpr int H = 8;
+		TileIndex origin = INVALID_TILE;
+		int z = 0;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			z = GetTileZ(tile);
+			if (z < 4) continue;
+			bool good = true;
+			for (int y = 0; y < H && good; y++) {
+				for (int x = 0; x < W && good; x++) {
+					const TileIndex t = TileAddXY(tile, x, y);
+					auto [tileh, tz] = GetTileSlopeZ(t);
+					good = tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear);
+				}
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no flat land of 8x8 tiles");
+			return true;
+		}
+		auto at = [&](int x, int y) { return TileAddXY(origin, x, y); };
+		Backup<CompanyID> cur_company(_current_company, company);
+		ok &= check("rail along X", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(5, 2), at(0, 2), rt, Track::X, false, false));
+		ok &= check("a signal on the rail", Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(2, 2), Track::X, SignalType::Path, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Path, 0, 0));
+		ok &= check("a depot at the end of the rail", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(6, 2), rt, DiagDirection::NE));
+		ok &= check("road", Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(1, 4), ROAD_X, ROADTYPE_ROAD, DisallowedRoadDirections{}, TownID::Invalid()));
+		ok &= check("more road", Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(2, 4), ROAD_X, ROADTYPE_ROAD, DisallowedRoadDirections{}, TownID::Invalid()));
+		ok &= check("a ramp down", Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Execute, at(3, 6), rt, DiagDirection::SW));
+		UpdateSignalsInBuffer();
+
+		const SectionClipboard clip = CopySection(at(0, 2), at(6, 6));
+		size_t kinds[7] = {};
+		for (const SectionPiece &p : clip.pieces) kinds[to_underlying(p.kind)]++;
+		expect(clip.width == 7 && clip.height == 5, fmt::format("the copied area is 7x5 tiles: {}x{}", clip.width, clip.height));
+		expect(kinds[to_underlying(SectionPieceKind::Rail)] == 6, fmt::format("6 rail pieces copied: {}", kinds[to_underlying(SectionPieceKind::Rail)]));
+		expect(kinds[to_underlying(SectionPieceKind::Signal)] == 1, fmt::format("1 signal copied: {}", kinds[to_underlying(SectionPieceKind::Signal)]));
+		expect(kinds[to_underlying(SectionPieceKind::RailDepot)] == 1, "the depot is copied");
+		expect(kinds[to_underlying(SectionPieceKind::Road)] == 2, fmt::format("2 road pieces copied: {}", kinds[to_underlying(SectionPieceKind::Road)]));
+		expect(kinds[to_underlying(SectionPieceKind::RailRamp)] == 1, "the ramp is copied");
+		expect(clip.pieces.back().kind == SectionPieceKind::Signal, "signals are built last, after their rail");
+		expect(CopySection(at(0, 0), at(1, 1)).Empty(), "an area without constructions copies nothing");
+
+		/* Three levels below the surface: room for the ramp to go one more level down. */
+		const uint layer = GetLevelLayer(z - 3);
+		const TileIndex north = TileOnLayer(at(0, 2), layer);
+		const SectionPasteResult estimate = EstimatePasteSection(clip, north);
+		log(fmt::format("INFO estimate underground: {} pieces can be built, {} cannot, cost {}", estimate.built, estimate.failed, estimate.cost));
+		expect(estimate.failed == 0 && estimate.built == clip.pieces.size(), "every piece can be built underground");
+		expect(estimate.cost > 0, "building underground costs money");
+		const SectionPasteResult pasted = PasteSection(clip, north, true);
+		UpdateSignalsInBuffer();
+		expect(pasted.built == clip.pieces.size() && pasted.failed == 0, fmt::format("pasted underground: {} built, {} failed", pasted.built, pasted.failed));
+
+		auto under = [&](int x, int y) { return TileOnLayer(at(x, y), layer); };
+		expect(IsPlainRailTile(under(4, 2)) && HasTrack(under(4, 2), Track::X), "the rail is there underground");
+		expect(IsPlainRailTile(under(2, 2)) && HasSignalOnTrack(under(2, 2), Track::X) && GetSignalType(under(2, 2), Track::X) == SignalType::Path
+				&& (GetPresentSignals(under(2, 2)) & SignalOnTrack(Track::X)) == (GetPresentSignals(at(2, 2)) & SignalOnTrack(Track::X)), "the signal is there underground, same type and direction");
+		expect(IsRailDepotTile(under(6, 2)) && GetRailDepotDirection(under(6, 2)) == DiagDirection::NE, "the depot is there underground, facing the same way");
+		expect(IsNormalRoadTile(under(1, 4)) && GetRoadBits(under(1, 4), RoadTramType::Road) == ROAD_X, "the road is there underground");
+		expect(IsLayerTunnelTile(under(3, 6)) && !IsLayerTunnelLowerEnd(under(3, 6)) && GetTunnelBridgeDirection(under(3, 6)) == DiagDirection::SW, "the ramp is there underground, going down the same way");
+
+		const SectionPasteResult again = EstimatePasteSection(clip, north);
+		expect(again.failed >= 8, fmt::format("pasting on itself again builds nearly nothing: {} of {} refused", again.failed, clip.pieces.size()));
+		const SectionPasteResult edge = EstimatePasteSection(clip, TileOnLayer(TileXY(Map::MaxX() - 3, 5), layer));
+		expect(edge.failed > 0, fmt::format("pasting over the edge of the map leaves pieces out: {} refused", edge.failed));
+		cur_company.Restore();
+
+		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+		expect(saved, "saved the game as ug_test.sav");
+		log(fmt::format("RESULT {}: copy and paste test", ok ? "PASS" : "FAIL"));
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "viaduct") {
 		/* The automatic viaduct: a straight line of flat land with a rail across it, a viaduct over it all, and a train over the viaduct. */
 		CompanyID company = _local_company;
@@ -2962,6 +3086,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				for (const Station *st : Station::Iterate()) common_stations += st->shared ? 1 : 0;
 				log(fmt::format("INFO after loading: {} common stations", common_stations));
 			}
+			log(fmt::format("INFO after loading: {} places with passengers on the passenger map", _passenger_traffic.size()));
 			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
 				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
 			for (const OrderList *ol : OrderList::Iterate()) {
@@ -3146,11 +3271,27 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowSmallMap();
 		Window *w = FindWindowById(WindowClass::SmallMap, 0);
 		if (w != nullptr) w->OnClick({}, WID_SM_TRAFFIC, 1);
+	} else if (v.action == "passengers") {
+		ShowSmallMap();
+		Window *w = FindWindowById(WindowClass::SmallMap, 0);
+		if (w != nullptr) w->OnClick({}, WID_SM_PASSENGERS, 1);
+	} else if (v.action == "report") {
+		ShowAnnualReport(_local_company);
 	} else if (v.action == "population") {
 		ShowPopulationGraph();
 	} else if (v.action == "allwindows") {
 		/* Open every window of the mod once, so a broken window shows up as a crash in the test. */
 		for (const Company *c : Company::Iterate()) ShowLinesWindow(c->index);
+		for (const Company *c : Company::Iterate()) ShowAnnualReport(c->index);
+		for (const Town *t : Town::Iterate()) {
+			ShowTownDestinations(t->index);
+			break;
+		}
+		{
+			ShowSmallMap();
+			Window *sm = FindWindowById(WindowClass::SmallMap, 0);
+			if (sm != nullptr) sm->OnClick({}, WID_SM_PASSENGERS, 1);
+		}
 		for (const Company *c : Company::Iterate()) ShowCompanyInfrastructure(c->index);
 		ShowUndergroundLayersWindow();
 		ShowUndergroundWorksWindow();

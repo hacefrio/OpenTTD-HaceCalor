@@ -44,6 +44,7 @@
 #include "table/strings.h"
 
 #include "road_toll.h"
+#include "passenger_map.h"
 
 #include "underground_economy.h"
 
@@ -1354,6 +1355,7 @@ again:
 			v->frame = start_frame;
 			if (v->IsFrontEngine() && old_tile != tile && IsTileType(tile, TileType::Road)) ChargeRoadToll(v, tile);
 			if (v->IsFrontEngine() && old_tile != tile) CountRoadTraffic(tile);
+			if (v->IsFrontEngine() && old_tile != tile) CountPassengers(v, tile);
 			RoadTramType rtt = GetRoadTramType(v->roadtype);
 			if (GetRoadType(old_tile, rtt) != GetRoadType(tile, rtt)) {
 				if (v->IsFrontEngine()) {

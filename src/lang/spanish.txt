@@ -523,6 +523,14 @@ STR_UL_AUTO_TUNNEL                                              :Túnel automát
 STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos
 STR_UL_AUTO_VIADUCT                                             :Viaducto automático
 STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: suben rampas al comienzo, una vía recta sobre pilares pasa un nivel por encima del terreno más alto entre medio (dos con Ctrl) y bajan rampas al final. Conecta vías a los dos extremos
+STR_UL_COPY                                                     :Copiar
+STR_UL_COPY_TOOLTIP                                             :{BLACK}Arrastra sobre un área del nivel que ves para copiar sus vías, señales, depósitos, caminos y rampas. Las estaciones y puentes no se copian
+STR_UL_PASTE                                                    :Pegar
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}Construye otra vez el área copiada: haz clic donde va su esquina norte, en este nivel o en cualquier otro. Mayús+clic solo muestra el costo. Las piezas con algo en el camino se saltan
+STR_UL_COPY_DONE                                                :{WHITE}Piezas copiadas: {COMMA}, de un área de {COMMA}x{COMMA} casillas. Ahora usa Pegar
+STR_UL_COPY_NOTHING                                             :{WHITE}Aquí no hay nada que copiar: ni vías, señales, depósitos, caminos ni rampas
+STR_UL_PASTE_ESTIMATE                                           :{WHITE}Costo estimado: {CURRENCY_LONG}. Piezas que se pueden construir: {COMMA}; que no: {COMMA}
+STR_UL_PASTE_DONE                                               :{WHITE}Piezas pegadas: {COMMA}; {COMMA} no se pudieron construir: hay algo en el camino o no cabe
 STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella
 STR_UW_STATION                                                  :{BLACK}Nivel {NUM}: estación {STATION}
@@ -649,6 +657,26 @@ STR_LINES_VEHICLES                                              :Vehículos
 STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}Muestra los vehículos de la línea
 STR_LINES_ORDERS                                                :Órdenes
 STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Muestra las órdenes de la línea
+STR_GRAPH_MENU_REPORT                                           :Informe anual
+STR_REPORT_CAPTION                                              :{WHITE}Informe anual de {COMPANY} del año {NUM}
+STR_REPORT_RESULT                                               :{BLACK}Resultado del año (ingresos menos todos los costos): {CURRENCY_LONG}
+STR_REPORT_VEHICLES                                             :{BLACK}Vehículos: {COMMA}, ganaron {CURRENCY_LONG}; {COMMA} perdieron dinero
+STR_REPORT_CARGO                                                :{BLACK}Pasajeros entregados: {COMMA}, otra carga: {COMMA}
+STR_REPORT_TOLLS                                                :{BLACK}Ingresos de peajes: {CURRENCY_LONG}, tarifas de vías de otras empresas: {CURRENCY_LONG}
+STR_REPORT_BEST                                                 :{BLACK}Mejores líneas:
+STR_REPORT_WORST                                                :{BLACK}Líneas que menos ganaron:
+STR_REPORT_LINE                                                 :- {VEHICLE}: {STRING} | {COMMA} veh. | {CURRENCY_LONG}
+STR_REPORT_NO_LINES                                             :{BLACK}- Todavía no hay líneas
+STR_REPORT_ADVICE                                               :{BLACK}Consejos:
+STR_REPORT_ADVICE_LOSING                                        :- {VEHICLE} perdió {CURRENCY_LONG}: revisa sus órdenes o vende algunos de sus vehículos
+STR_REPORT_ADVICE_AUTO_ADD                                      :- Mucha carga espera a {VEHICLE}: activa "Agregar solos" en las líneas
+STR_REPORT_ADVICE_SPREAD                                        :- {VEHICLE} tiene {COMMA} vehículos que pueden amontonarse: usa "Repartir" en las líneas
+STR_REPORT_ADVICE_NONE                                          :- Todo bien: no hay consejos este año
+STR_REPORT_ADVICE_NO_LINES                                      :- Dale órdenes compartidas a los vehículos para formar líneas: así puedes repartirlos y agregar vehículos solos
+STR_REPORT_SHOW_LINES                                           :Líneas
+STR_REPORT_SHOW_LINES_TOOLTIP                                   :{BLACK}Muestra las líneas de la empresa
+STR_NEWS_ANNUAL_REPORT                                          :{BIG_FONT}{BLACK}Informe anual {NUM} de {COMPANY}{}{}Resultado: {CURRENCY_LONG}, {COMMA} pasajeros entregados. Mejor línea: {VEHICLE} con {CURRENCY_LONG}.{}Míralo en Gráficos > Informe anual
+STR_NEWS_ANNUAL_REPORT_NO_LINES                                 :{BIG_FONT}{BLACK}Informe anual {NUM} de {COMPANY}{}{}Resultado: {CURRENCY_LONG}, {COMMA} pasajeros entregados.{}Míralo en Gráficos > Informe anual
 STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}No se puede cambiar la línea...
 
 # Company league menu
@@ -970,6 +998,7 @@ STR_SMALLMAP_TYPE_ROUTES                                        :Rutas
 STR_SMALLMAP_TYPE_VEGETATION                                    :Vegetación
 STR_SMALLMAP_TYPE_OWNERS                                        :Propietarios
 STR_SMALLMAP_TYPE_TRAFFIC                                       :Tráfico
+STR_SMALLMAP_TYPE_PASSENGERS                                    :Pasajeros
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Muestra las curvas de nivel del terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Muestra los vehículos en el mapa
@@ -979,6 +1008,7 @@ STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}Muestra 
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Muestra la vegetación en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Muestra los propietarios de terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra cuántos vehículos de carretera y autos particulares pasan al mes por cada calle. Desde 200 al mes hay atasco y los vehículos van más lentos
+STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Muestra cuántos pasajeros al mes viajan en tren, bus o tranvía por cada lugar, en cualquier nivel: también líneas subterráneas y viaductos
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Clica en un tipo de industria para mostrarlo u ocultarlo. Ctrl+Clic alterna entre mostrar todos los tipos, con excepción del elegido, o mostrar solo el elegido
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Clica en una empresa para mostrar u ocultar sus propiedades. Ctrl+Clic alterna entre mostrar todas las empresas, con excepción de la elegida, o mostrar solo la elegida
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Clica en una carga para mostrar u ocultar sus flujos. Ctrl+Clic alterna entre mostrar todas las cargas, con excepción de la elegida, o mostrar solo la elegida
@@ -993,6 +1023,12 @@ STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 vehículos/mes
 STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399: atasco, 3/4 de velocidad
 STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400 o más: atasco fuerte, mitad
+STR_SMALLMAP_LEGENDA_PASSENGERS_NONE                            :{TINY_FONT}{BLACK}Sin pasajeros
+STR_SMALLMAP_LEGENDA_PASSENGERS_LOW                             :{TINY_FONT}{BLACK}1-499 al mes
+STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLACK}500-1.999 al mes
+STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}2.000-7.999 al mes
+STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}8.000-19.999 al mes
+STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}20.000 o más al mes
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehículos
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trenes
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Vehículos de carretera
@@ -3999,6 +4035,18 @@ STR_TOWN_VIEW_CARGO_GRAPH                                       :Gráfica de Car
 STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP                               :Muestra la gráfica del historial de carga del municipio
 STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}Población
 STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}Muestra cómo cambió la población de este pueblo con el tiempo
+STR_TOWN_VIEW_DESTINATIONS                                      :{BLACK}Destinos
+STR_TOWN_VIEW_DESTINATIONS_TOOLTIP                              :{BLACK}Muestra adónde quieren ir los pasajeros de este pueblo y cuántos llevas allá
+STR_TOWN_DESTINATIONS_CAPTION                                   :{WHITE}Pasajeros de {TOWN}: destinos
+STR_TOWN_DESTINATIONS_GENERATED                                 :{BLACK}El mes pasado {COMMA} pasajeros, {COMMA} transportados ({COMMA}%). Estaciones de pasajeros: {COMMA}
+STR_TOWN_DESTINATIONS_ON                                        :{BLACK}Los pasajeros eligen su destino (cargodist): solo suben a vehículos que van adonde quieren. El deseo por pueblo es una estimación: más hacia pueblos grandes y cercanos
+STR_TOWN_DESTINATIONS_OFF                                       :{ORANGE}Ahora los pasajeros no tienen destino: suben a cualquier vehículo. La lista muestra adónde les gustaría ir. Activa los destinos abajo para que elijan
+STR_TOWN_DESTINATIONS_ROW_SERVED                                :{TOWN} ({COMMA} casillas): ~{COMMA} irían al mes, {COMMA} llevados en {COMMA} asientos
+STR_TOWN_DESTINATIONS_ROW_UNSERVED                              :{TOWN} ({COMMA} casillas): ~{COMMA} irían al mes, sin servicio directo
+STR_TOWN_DESTINATIONS_NONE                                      :{BLACK}No hay otros pueblos cerca
+STR_TOWN_DESTINATIONS_LIST_TOOLTIP                              :{BLACK}Otros pueblos, los más buscados primero. Naranjo: nadie lleva pasajeros allá directamente todavía. Clic para mirar el pueblo
+STR_TOWN_DESTINATIONS_ENABLE                                    :Activar destinos
+STR_TOWN_DESTINATIONS_ENABLE_TOOLTIP                            :{BLACK}Hace que los pasajeros elijan su destino en toda la partida (cargodist para pasajeros, simétrico): así solo suben a vehículos que van hacia allá
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}Expandir
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}Aumentar la población del municipio

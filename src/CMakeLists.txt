@@ -417,6 +417,8 @@ add_files(
     screenshot_pcx.cpp
     settingentry_gui.cpp
     settingentry_gui.h
+    section_copy.cpp
+    section_copy.h
     settings.cpp
     settings_cmd.h
     settings_func.h
@@ -547,6 +549,8 @@ add_files(
     toolbar_gui.h
     town.h
     town_cmd.cpp
+    town_destinations.cpp
+    town_destinations.h
     town_cmd.h
     town_gui.cpp
     town_kdtree.h
@@ -582,6 +586,8 @@ add_files(
     rail_sharing.h
     lines.h
     lines_gui.cpp
+    passenger_map.cpp
+    passenger_map.h
     road_toll.cpp
     road_toll.h
     road_toll_gui.cpp

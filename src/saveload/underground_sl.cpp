@@ -12,6 +12,7 @@
 #include "../underground_economy.h"
 #include "../road_toll.h"
 #include "../town.h"
+#include "../passenger_map.h"
 
 #include "../safeguards.h"
 
@@ -92,6 +93,33 @@ struct TRAFChunkHandler : ChunkHandler {
 	}
 };
 
+/** Passengers carried over each place of the map. */
+struct PAXTChunkHandler : ChunkHandler {
+	PAXTChunkHandler() : ChunkHandler("PAXT", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_road_traffic_desc);
+		int index = 0;
+		for (const auto &[tile, pt] : _passenger_traffic) {
+			RoadTrafficSave s{tile, pt.this_month, pt.last_month};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _road_traffic_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_road_traffic_desc);
+		_passenger_traffic.clear();
+		while (SlIterateArray() != -1) {
+			RoadTrafficSave s;
+			SlObject(&s, _road_traffic_desc);
+			_passenger_traffic[s.tile] = PassengerTraffic{s.this_month, s.last_month};
+		}
+	}
+};
+
 /** Population history of one town or of the world, for saving. */
 struct PopulationHistorySave {
 	ValidHistoryMask valid = 0; ///< Mask of valid records.
@@ -149,10 +177,12 @@ struct POPHChunkHandler : ChunkHandler {
 static const VENTChunkHandler VENT;
 static const TRAFChunkHandler TRAF;
 static const POPHChunkHandler POPH;
+static const PAXTChunkHandler PAXT;
 static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VENT,
 	TRAF,
 	POPH,
+	PAXT,
 };
 
 extern const ChunkHandlerTable _underground_chunk_handlers(underground_chunk_handlers);

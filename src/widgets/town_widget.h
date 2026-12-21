@@ -47,6 +47,7 @@ enum TownViewWidgets : WidgetID {
 	WID_TV_DELETE,         ///< Delete this town (scenario editor only).
 	WID_TV_GRAPH,
 	WID_TV_POPULATION, ///< Population graph of the town.
+	WID_TV_DESTINATIONS, ///< Where the passengers of the town want to go.
 };
 
 /** Widgets of the #FoundTownWindow class. */
@@ -81,6 +82,15 @@ enum BuildHouseWidgets : WidgetID {
 	WID_BH_INFO, ///< Information panel of selected house.
 	WID_BH_PROTECT_TOGGLE, ///< Button to toggle protecting the next house built.
 	WID_BH_REPLACE_TOGGLE, ///< Button to toggle replacing existing houses.
+};
+
+/** Widgets of the #TownDestinationsWindow class. */
+enum TownDestinationsWidgets : WidgetID {
+	WID_TDS_CAPTION, ///< Caption.
+	WID_TDS_INFO, ///< Passengers of the town.
+	WID_TDS_LIST, ///< The other towns.
+	WID_TDS_SCROLLBAR, ///< Scrollbar of the list.
+	WID_TDS_ENABLE, ///< Turn on destinations for passengers.
 };
 
 #endif /* WIDGETS_TOWN_WIDGET_H */

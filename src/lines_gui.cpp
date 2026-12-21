@@ -27,6 +27,11 @@
 #include "window_func.h"
 #include "window_gui.h"
 #include "core/geometry_func.hpp"
+#include "cargotype.h"
+#include "road_toll.h"
+#include "news_func.h"
+#include "vehicle_func.h"
+#include "timer/timer_game_economy.h"
 
 #include "widgets/lines_widget.h"
 
@@ -34,20 +39,58 @@
 
 #include "safeguards.h"
 
-/** One line in the list. */
-struct LineRow {
-	VehicleID first; ///< First vehicle of the line.
-	uint vehicles; ///< Number of vehicles.
-	Money profit_last_year; ///< Profit of all vehicles last year.
-	Money profit_this_year; ///< Profit of all vehicles this year.
-	uint32_t delivered; ///< Cargo moved last month.
-	bool spread; ///< Vehicles kept at an even distance.
-	bool auto_add; ///< Vehicles added automatically.
-	uint16_t auto_added; ///< Vehicles added automatically so far.
-	StationID from; ///< First station of the line.
-	StationID to; ///< Last station of the line that is not the first one.
-	uint stations; ///< Number of station orders.
-};
+/**
+ * Collect the lines of a company: each order list with vehicles of the company.
+ * @param company The company.
+ * @return The lines, in no particular order.
+ */
+std::vector<LineRow> CollectLines(CompanyID company)
+{
+	std::vector<LineRow> rows;
+	for (const OrderList *ol : OrderList::Iterate()) {
+		const Vehicle *v = ol->GetFirstSharedVehicle();
+		if (v == nullptr || v->owner != company || !v->IsPrimaryVehicle()) continue;
+		LineRow row{};
+		row.first = v->index;
+		row.vehicles = ol->GetNumVehicles();
+		for (const Vehicle *u = v; u != nullptr; u = u->NextShared()) {
+			row.profit_last_year += u->profit_last_year;
+			row.profit_this_year += u->profit_this_year;
+			if (u->profit_last_year < 0) row.losing++;
+		}
+		row.delivered = ol->delivered_last_month;
+		row.spread = ol->spread;
+		row.auto_add = ol->auto_add;
+		row.auto_added = ol->auto_added;
+		row.from = StationID::Invalid();
+		row.to = StationID::Invalid();
+		for (VehicleOrderID i = 0; i < ol->GetNumOrders(); i++) {
+			const Order *o = ol->GetOrderAt(i);
+			if (!o->IsType(OT_GOTO_STATION)) continue;
+			const StationID st = o->GetDestination().ToStationID();
+			row.stations++;
+			if (row.from == StationID::Invalid()) {
+				row.from = st;
+			} else if (st != row.from) {
+				row.to = st;
+			}
+		}
+		rows.push_back(row);
+	}
+	return rows;
+}
+
+/**
+ * The stations a line goes between, as text.
+ * @param row The line.
+ * @return The text.
+ */
+std::string GetLineRouteText(const LineRow &row)
+{
+	if (row.from == StationID::Invalid()) return GetString(STR_LINES_NO_STATION);
+	if (row.to == StationID::Invalid()) return GetString(STR_LINES_ONE_STATION, row.from);
+	return GetString(STR_LINES_ROUTE, row.from, row.to, row.stations);
+}
 
 /** The window listing the lines of a company: vehicles with shared orders, or a vehicle alone with its orders. */
 struct LinesWindow : Window {
@@ -70,36 +113,7 @@ struct LinesWindow : Window {
 	void BuildRows()
 	{
 		VehicleID keep = (this->selected >= 0 && this->selected < static_cast<int>(this->rows.size())) ? this->rows[this->selected].first : VehicleID::Invalid();
-		this->rows.clear();
-		for (const OrderList *ol : OrderList::Iterate()) {
-			const Vehicle *v = ol->GetFirstSharedVehicle();
-			if (v == nullptr || v->owner != this->Company() || !v->IsPrimaryVehicle()) continue;
-			LineRow row{};
-			row.first = v->index;
-			row.vehicles = ol->GetNumVehicles();
-			for (const Vehicle *u = v; u != nullptr; u = u->NextShared()) {
-				row.profit_last_year += u->profit_last_year;
-				row.profit_this_year += u->profit_this_year;
-			}
-			row.delivered = ol->delivered_last_month;
-			row.spread = ol->spread;
-			row.auto_add = ol->auto_add;
-			row.auto_added = ol->auto_added;
-			row.from = StationID::Invalid();
-			row.to = StationID::Invalid();
-			for (VehicleOrderID i = 0; i < ol->GetNumOrders(); i++) {
-				const Order *o = ol->GetOrderAt(i);
-				if (!o->IsType(OT_GOTO_STATION)) continue;
-				const StationID st = o->GetDestination().ToStationID();
-				row.stations++;
-				if (row.from == StationID::Invalid()) {
-					row.from = st;
-				} else if (st != row.from) {
-					row.to = st;
-				}
-			}
-			this->rows.push_back(row);
-		}
+		this->rows = CollectLines(this->Company());
 		std::ranges::sort(this->rows, [](const LineRow &a, const LineRow &b) {
 			const Vehicle *va = Vehicle::Get(a.first);
 			const Vehicle *vb = Vehicle::Get(b.first);
@@ -133,14 +147,7 @@ struct LinesWindow : Window {
 
 	std::string RowText(const LineRow &row) const
 	{
-		std::string route;
-		if (row.from == StationID::Invalid()) {
-			route = GetString(STR_LINES_NO_STATION);
-		} else if (row.to == StationID::Invalid()) {
-			route = GetString(STR_LINES_ONE_STATION, row.from);
-		} else {
-			route = GetString(STR_LINES_ROUTE, row.from, row.to, row.stations);
-		}
+		const std::string route = GetLineRouteText(row);
 		std::string flags;
 		if (row.spread) flags += GetString(STR_LINES_FLAG_SPREAD);
 		if (row.auto_add) flags += GetString(STR_LINES_FLAG_AUTO_ADD);
@@ -306,3 +313,209 @@ void ShowLinesWindow(CompanyID company)
 	if (!Company::IsValidID(company)) return;
 	AllocateWindowDescFront<LinesWindow>(_lines_desc, company);
 }
+
+/**
+ * What a company did last year: money, vehicles, cargo and its lines.
+ * @param company The company.
+ * @return The report.
+ */
+AnnualReport MakeAnnualReport(CompanyID company)
+{
+	AnnualReport report;
+	const Company *c = Company::GetIfValid(company);
+	if (c == nullptr) return report;
+
+	/* Costs are positive and income negative in the expenses. */
+	for (const Money &m : c->yearly_expenses[1]) report.result -= m;
+
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		if (v->owner != company || !v->IsPrimaryVehicle()) continue;
+		report.vehicles++;
+		report.vehicle_profit += v->profit_last_year;
+		if (v->economy_age > VEHICLE_PROFIT_MIN_AGE && v->profit_last_year < 0) report.losing++;
+	}
+
+	/* The last four full quarters. */
+	const uint quarters = std::min<uint>(4, c->num_valid_stat_ent);
+	for (uint q = 0; q < quarters; q++) {
+		for (const CargoSpec *cs : CargoSpec::Iterate()) {
+			const uint amount = c->old_economy[q].delivered_cargo[cs->Index()];
+			if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) {
+				report.passengers += amount;
+			} else {
+				report.other_cargo += amount;
+			}
+		}
+	}
+
+	for (const auto &[tile, tb] : _toll_booths) {
+		if (tb.owner == company) report.tolls += tb.vehicle_income_last_year + tb.car_income_last_year;
+	}
+	report.track_fees = c->track_fees_last_year;
+
+	report.lines = CollectLines(company);
+	std::ranges::sort(report.lines, [](const LineRow &a, const LineRow &b) {
+		if (a.profit_last_year != b.profit_last_year) return a.profit_last_year > b.profit_last_year;
+		return a.first < b.first;
+	});
+	return report;
+}
+
+/** The annual report of a company: last year in a few lines, its best and worst lines, and advice. */
+struct AnnualReportWindow : Window {
+	std::vector<std::pair<std::string, TextColour>> text{};
+	uint text_lines = 17; ///< Lines the report has room for.
+
+	AnnualReportWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
+	{
+		this->InitNested(window_number);
+		this->owner = static_cast<Owner>(window_number);
+		this->Rebuild();
+	}
+
+	CompanyID Company() const { return static_cast<CompanyID>(this->window_number); }
+
+	/** Up to three lines of the report, as text. */
+	void AddLines(auto first, auto last)
+	{
+		uint count = 0;
+		for (auto it = first; it != last && count < 3; ++it, ++count) {
+			this->text.emplace_back(GetString(STR_REPORT_LINE, it->first, GetLineRouteText(*it), it->vehicles, it->profit_last_year), it->profit_last_year < 0 ? TextColour::Red : TextColour::Black);
+		}
+	}
+
+	void Rebuild()
+	{
+		const AnnualReport r = MakeAnnualReport(this->Company());
+		this->text.clear();
+		this->text.emplace_back(GetString(STR_REPORT_RESULT, r.result), r.result < 0 ? TextColour::Red : TextColour::Black);
+		this->text.emplace_back(GetString(STR_REPORT_VEHICLES, r.vehicles, r.vehicle_profit, r.losing), TextColour::Black);
+		this->text.emplace_back(GetString(STR_REPORT_CARGO, r.passengers, r.other_cargo), TextColour::Black);
+		this->text.emplace_back(GetString(STR_REPORT_TOLLS, r.tolls, r.track_fees), TextColour::Black);
+		this->text.emplace_back(std::string{}, TextColour::Black);
+
+		this->text.emplace_back(GetString(STR_REPORT_BEST), TextColour::Black);
+		if (r.lines.empty()) {
+			this->text.emplace_back(GetString(STR_REPORT_NO_LINES), TextColour::Black);
+		} else {
+			this->AddLines(r.lines.begin(), r.lines.end());
+		}
+		if (r.lines.size() > 3) {
+			this->text.emplace_back(GetString(STR_REPORT_WORST), TextColour::Black);
+			const size_t worst = std::min<size_t>(3, r.lines.size() - 3);
+			this->AddLines(r.lines.rbegin(), r.lines.rbegin() + static_cast<std::ptrdiff_t>(worst));
+		}
+		this->text.emplace_back(std::string{}, TextColour::Black);
+
+		this->text.emplace_back(GetString(STR_REPORT_ADVICE), TextColour::Black);
+		uint advice = 0;
+		for (auto it = r.lines.rbegin(); it != r.lines.rend() && advice < 2; ++it) {
+			if (it->profit_last_year >= 0) break;
+			this->text.emplace_back(GetString(STR_REPORT_ADVICE_LOSING, it->first, -it->profit_last_year), TextColour::Orange);
+			advice++;
+		}
+		for (const LineRow &row : r.lines) {
+			if (advice >= 4) break;
+			const Vehicle *v = Vehicle::Get(row.first);
+			if (!row.auto_add && row.profit_last_year > 0 && LineNeedsVehicle(v->orders)) {
+				this->text.emplace_back(GetString(STR_REPORT_ADVICE_AUTO_ADD, row.first), TextColour::Orange);
+				advice++;
+			} else if (!row.spread && row.vehicles >= 3) {
+				this->text.emplace_back(GetString(STR_REPORT_ADVICE_SPREAD, row.first, row.vehicles), TextColour::Orange);
+				advice++;
+			}
+		}
+		if (advice == 0) this->text.emplace_back(GetString(r.lines.empty() ? STR_REPORT_ADVICE_NO_LINES : STR_REPORT_ADVICE_NONE), TextColour::Green);
+		this->SetDirty();
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget == WID_AR_CAPTION) return GetString(STR_REPORT_CAPTION, this->Company(), TimerGameEconomy::year - 1);
+		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_AR_REPORT) return;
+		size.height = std::max<uint>(size.height, GetCharacterHeight(FontSize::Normal) * this->text_lines + WidgetDimensions::scaled.framerect.Vertical());
+		size.width = std::max<uint>(size.width, ScaleGUITrad(520));
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget != WID_AR_REPORT) return;
+		Rect ir = r.Shrink(WidgetDimensions::scaled.framerect);
+		for (const auto &[line, colour] : this->text) {
+			if (ir.top + GetCharacterHeight(FontSize::Normal) > ir.bottom + 1) break;
+			if (!line.empty()) DrawString(ir, line, colour);
+			ir.top += GetCharacterHeight(FontSize::Normal);
+		}
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		if (widget == WID_AR_LINES) ShowLinesWindow(this->Company());
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		this->Rebuild();
+	}
+
+	/** Lines come and go; rebuild the report now and then. */
+	const IntervalTimer<TimerWindow> refresh_interval = {std::chrono::seconds(5), [this](auto) {
+		this->Rebuild();
+	}};
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_annual_report_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Grey),
+		NWidget(WWT_CAPTION, Colours::Grey, WID_AR_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Grey),
+		NWidget(WWT_STICKYBOX, Colours::Grey),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Grey, WID_AR_REPORT), SetFill(1, 1), SetResize(1, 1), EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_AR_LINES), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_REPORT_SHOW_LINES, STR_REPORT_SHOW_LINES_TOOLTIP),
+		NWidget(WWT_RESIZEBOX, Colours::Grey),
+	EndContainer(),
+};
+
+static WindowDesc _annual_report_desc(
+	WindowPosition::Automatic, "annual_report", 540, 280,
+	WindowClass::AnnualReport, WindowClass::None,
+	{},
+	_nested_annual_report_widgets
+);
+
+/**
+ * Show the annual report of a company.
+ * @param company The company.
+ */
+void ShowAnnualReport(CompanyID company)
+{
+	if (!Company::IsValidID(company)) return;
+	AllocateWindowDescFront<AnnualReportWindow>(_annual_report_desc, company);
+}
+
+/** On the second day of the year, when all of last year is counted, tell the player how the year went. */
+static const IntervalTimer<TimerGameEconomy> _annual_report_daily({TimerGameEconomy::Trigger::Day, TimerGameEconomy::Priority::None}, [](auto)
+{
+	if (TimerGameEconomy::month != 0 || TimerGameEconomy::ConvertDateToYMD(TimerGameEconomy::date).day != 2) return;
+	InvalidateWindowClassesData(WindowClass::AnnualReport);
+	if (!Company::IsValidID(_local_company)) return;
+
+	const AnnualReport r = MakeAnnualReport(_local_company);
+	if (r.vehicles == 0) return;
+	if (r.lines.empty()) {
+		AddNewsItem(GetEncodedString(STR_NEWS_ANNUAL_REPORT_NO_LINES, TimerGameEconomy::year - 1, _local_company, r.result, r.passengers),
+				NewsType::CompanyInfo, NewsStyle::Normal, {});
+	} else {
+		const LineRow &best = r.lines.front();
+		AddNewsItem(GetEncodedString(STR_NEWS_ANNUAL_REPORT, TimerGameEconomy::year - 1, _local_company, r.result, r.passengers, best.first, best.profit_last_year),
+				NewsType::CompanyInfo, NewsStyle::Normal, {}, best.first);
+	}
+});

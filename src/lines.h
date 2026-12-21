@@ -14,6 +14,10 @@
 #include "order_type.h"
 #include "company_type.h"
 #include "timer/timer_game_tick.h"
+#include "economy_type.h"
+#include "station_type.h"
+#include <string>
+#include <vector>
 
 struct OrderList;
 
@@ -28,5 +32,40 @@ void LineCargoMoved(const Vehicle *front, uint amount);
 bool LineNeedsVehicle(const OrderList *ol);
 void LinesMonthlyLoop();
 void ShowLinesWindow(CompanyID company);
+
+/** One line of a company: vehicles with shared orders, or a vehicle alone with its orders. */
+struct LineRow {
+	VehicleID first; ///< First vehicle of the line.
+	uint vehicles; ///< Number of vehicles.
+	Money profit_last_year; ///< Profit of all vehicles last year.
+	Money profit_this_year; ///< Profit of all vehicles this year.
+	uint32_t delivered; ///< Cargo moved last month.
+	bool spread; ///< Vehicles kept at an even distance.
+	bool auto_add; ///< Vehicles added automatically.
+	uint16_t auto_added; ///< Vehicles added automatically so far.
+	StationID from; ///< First station of the line.
+	StationID to; ///< Last station of the line that is not the first one.
+	uint stations; ///< Number of station orders.
+	uint losing; ///< Vehicles of the line that lost money last year.
+};
+
+std::vector<LineRow> CollectLines(CompanyID company);
+std::string GetLineRouteText(const LineRow &row);
+
+/** What a company did last year, for the annual report. */
+struct AnnualReport {
+	Money result = 0; ///< Income minus all costs last year.
+	uint vehicles = 0; ///< Vehicles of the company.
+	Money vehicle_profit = 0; ///< Profit of the vehicles last year.
+	uint losing = 0; ///< Vehicles old enough to judge that lost money last year.
+	uint64_t passengers = 0; ///< Passengers delivered last year.
+	uint64_t other_cargo = 0; ///< Other cargo delivered last year.
+	Money tolls = 0; ///< Money other companies and private cars paid at the toll booths last year.
+	Money track_fees = 0; ///< Money other companies paid for using the tracks last year.
+	std::vector<LineRow> lines; ///< The lines, the best first.
+};
+
+AnnualReport MakeAnnualReport(CompanyID company);
+void ShowAnnualReport(CompanyID company);
 
 #endif /* LINES_H */

@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "road_toll.h"
+#include "passenger_map.h"
 #include "road_func.h"
 #include "cargotype.h"
 #include "settings_type.h"
@@ -564,6 +565,7 @@ void TollMonthlyLoop()
 
 	/* A new month of traffic, starting with the private cars. */
 	RoadTrafficMonthlyLoop();
+	PassengerTrafficMonthlyLoop();
 	SimulatePrivateTraffic();
 }
 

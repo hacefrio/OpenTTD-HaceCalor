@@ -34,6 +34,7 @@
 
 #include "road_toll.h"
 #include "underground_economy.h"
+#include "passenger_map.h"
 
 #include "safeguards.h"
 
@@ -111,6 +112,7 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	_newgrf_profilers.clear();
 	_toll_booths.clear();
 	_road_traffic.clear();
+	_passenger_traffic.clear();
 	_world_population_history = {};
 	_world_population_valid = 0;
 	_vent_shafts.clear();

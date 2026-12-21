@@ -45,6 +45,8 @@
 #include "underground_economy.h"
 
 #include "elevated.h"
+#include "section_copy.h"
+#include "error.h"
 
 #include "safeguards.h"
 
@@ -567,6 +569,17 @@ struct UndergroundLayersWindow : Window {
 				HandlePlacePushButton(this, WID_UL_AUTO_VIADUCT, SPR_CURSOR_BRIDGE, HT_RECT);
 				break;
 
+			case WID_UL_COPY:
+				HandlePlacePushButton(this, WID_UL_COPY, SPR_CURSOR_MOUSE, HT_RECT);
+				break;
+
+			case WID_UL_PASTE:
+				if (_section_clipboard.Empty()) break;
+				if (HandlePlacePushButton(this, WID_UL_PASTE, SPR_CURSOR_RAIL_STATION, HT_RECT)) {
+					SetTileSelectSize(_section_clipboard.width, _section_clipboard.height);
+				}
+				break;
+
 			case WID_UL_XRAY:
 				_underground_xray = !_underground_xray;
 				this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
@@ -671,8 +684,12 @@ struct UndergroundLayersWindow : Window {
 			Command<Commands::BuildVentShaft>::Post(STR_ERROR_CAN_T_BUILD_VENT_SHAFT, TileOnLayer(tile, MAP_LAYER_SURFACE));
 			return;
 		}
-		if (this->IsWidgetLowered(WID_UL_DIG)) {
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_COPY)) {
 			VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_DEMOLISH_AREA);
+			return;
+		}
+		if (this->IsWidgetLowered(WID_UL_PASTE)) {
+			this->Paste(tile);
 			return;
 		}
 		if (this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT)) {
@@ -714,12 +731,46 @@ struct UndergroundLayersWindow : Window {
 			return;
 		}
 		if (select_proc != DDSP_DEMOLISH_AREA) return;
+		if (this->IsWidgetLowered(WID_UL_COPY)) {
+			this->Copy(start_tile, end_tile);
+			return;
+		}
 		Command<Commands::DigUnderground>::Post(STR_ERROR_UNDERGROUND_CAN_T_DIG, end_tile, start_tile, IsCtrlPressed());
+	}
+
+	/** Copy the rail, signals, depots, roads and ramps of a rectangle of the shown level. */
+	void Copy(TileIndex start_tile, TileIndex end_tile)
+	{
+		SectionClipboard clip = CopySection(TileOnLayer(start_tile, _view_layer), end_tile);
+		if (clip.Empty()) {
+			ShowErrorMessage(GetEncodedString(STR_UL_COPY_NOTHING), {}, WarningLevel::Info);
+			return;
+		}
+		ShowErrorMessage(GetEncodedString(STR_UL_COPY_DONE, clip.pieces.size(), clip.width, clip.height), {}, WarningLevel::Info);
+		_section_clipboard = std::move(clip);
+		ResetObjectToPlace();
+		this->SetWidgetDisabledState(WID_UL_PASTE, false);
+		this->SetWidgetDirty(WID_UL_PASTE);
+	}
+
+	/** Build the copied section with its north corner at a tile of the shown level; with Shift only show the cost. */
+	void Paste(TileIndex tile)
+	{
+		const TileIndex north = TileOnLayer(tile, _view_layer);
+		const int x = TileX(TileOnLayer(tile, MAP_LAYER_SURFACE)) * TILE_SIZE;
+		const int y = TileY(TileOnLayer(tile, MAP_LAYER_SURFACE)) * TILE_SIZE;
+		if (IsShiftPressed()) {
+			const SectionPasteResult r = EstimatePasteSection(_section_clipboard, north);
+			ShowErrorMessage(GetEncodedString(STR_UL_PASTE_ESTIMATE, r.cost, r.built, r.failed), {}, WarningLevel::Info, x, y);
+			return;
+		}
+		const SectionPasteResult r = PasteSection(_section_clipboard, north);
+		if (r.failed > 0) ShowErrorMessage(GetEncodedString(STR_UL_PASTE_DONE, r.built, r.failed), {}, WarningLevel::Info, x, y);
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT)) return;
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT) || this->IsWidgetLowered(WID_UL_COPY) || this->IsWidgetLowered(WID_UL_PASTE)) return;
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
@@ -757,6 +808,7 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
+		this->SetWidgetDisabledState(WID_UL_PASTE, _section_clipboard.Empty());
 		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_DIG)) ResetObjectToPlace();
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
@@ -812,6 +864,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_TUNNEL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_TUNNEL, STR_UL_AUTO_TUNNEL_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_VIADUCT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_VIADUCT, STR_UL_AUTO_VIADUCT_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_COPY, STR_UL_COPY_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PASTE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PASTE, STR_UL_PASTE_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),

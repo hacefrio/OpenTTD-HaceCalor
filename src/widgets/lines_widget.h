@@ -22,4 +22,11 @@ enum LinesWidgets : WidgetID {
 	WID_LN_ORDERS, ///< Show the orders of the selected line.
 };
 
+/** Widgets of the #AnnualReportWindow class. */
+enum AnnualReportWidgets : WidgetID {
+	WID_AR_CAPTION, ///< Caption.
+	WID_AR_REPORT, ///< The report.
+	WID_AR_LINES, ///< Show the lines.
+};
+
 #endif /* WIDGETS_LINES_WIDGET_H */

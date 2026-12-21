@@ -41,6 +41,7 @@
 #include "rock_map.h"
 #include "road_map.h"
 #include "road_toll.h"
+#include "passenger_map.h"
 #include "viewport_func.h"
 
 #include "safeguards.h"
@@ -142,6 +143,18 @@ static const LegendAndColour _legend_traffic[] = {
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH, .colour = PC_ORANGE, .col_break = true},
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH, .colour = PC_RED},
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_JAM, .colour = PC_VERY_DARK_RED},
+	{.legend = STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES, .colour = PC_DARK_GREY, .col_break = true},
+	{.end = true},
+};
+
+/** Passenger colours: how many passengers a month ride over a place. */
+static const LegendAndColour _legend_passengers[] = {
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_NONE, .colour = PC_GREY},
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_LOW, .colour = PC_GREEN},
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM, .colour = PC_YELLOW},
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH, .colour = PC_ORANGE, .col_break = true},
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH, .colour = PC_RED},
+	{.legend = STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE, .colour = PC_VERY_DARK_RED},
 	{.legend = STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES, .colour = PC_DARK_GREY, .col_break = true},
 	{.end = true},
 };
@@ -248,6 +261,7 @@ enum class SmallMapType : uint8_t {
 	Vegetation, ///< Vegetation legend.
 	Owners, ///< Owners legend.
 	Traffic, ///< Road traffic legend.
+	Passengers, ///< Passenger legend.
 	End, ///< End marker.
 };
 
@@ -261,6 +275,7 @@ static const EnumIndexArray<std::span<const LegendAndColour>, SmallMapType, Smal
 	_legend_vegetation,
 	_legend_land_owners,
 	_legend_traffic,
+	_legend_passengers,
 };
 
 #define MKCOLOUR(x)         TO_LE32(x)
@@ -510,6 +525,52 @@ static inline uint32_t GetSmallMapTrafficPixels(TileIndex tile, TileType t)
 
 		case TileType::Railway:
 			return MKCOLOUR_XXXX(GREY_SCALE(5));
+
+		default:
+			return MKCOLOUR_XXXX(GREY_SCALE(std::min<uint>(4, 1 + TileHeight(tile) / 4)));
+	}
+}
+
+/**
+ * The colour of a place for the number of passengers a month riding over it.
+ * @param passengers Passengers a month.
+ * @return The colour.
+ */
+static PixelColour GetPassengerColour(uint32_t passengers)
+{
+	if (passengers == 0) return PC_GREY;
+	if (passengers < 500) return PC_GREEN;
+	if (passengers < 2000) return PC_YELLOW;
+	if (passengers < 8000) return PC_ORANGE;
+	if (passengers < 20000) return PC_RED;
+	return PC_VERY_DARK_RED;
+}
+
+/**
+ * Return the colour a tile would be displayed with in the small map in mode "Passengers".
+ * Places where trains or road vehicles carry passengers, on any level, are coloured by how many a month.
+ * @param tile The tile of which we would like to get the colour.
+ * @param t    Effective tile type of the tile (see #SmallMapWindow::GetTileColours).
+ * @return The colour of tile in the small map in mode "Passengers".
+ */
+static inline uint32_t GetSmallMapPassengerPixels(TileIndex tile, TileType t)
+{
+	uint32_t passengers = GetPassengerTraffic(tile);
+	if (passengers > 0) return MKCOLOUR_XXXX(GetPassengerColour(passengers));
+
+	switch (t) {
+		case TileType::Road:
+		case TileType::Railway:
+		case TileType::Station:
+		case TileType::TunnelBridge:
+			return MKCOLOUR_XXXX(GREY_SCALE(6));
+
+		case TileType::House:
+		case TileType::Industry:
+			return MKCOLOUR_XXXX(PC_DARK_GREY);
+
+		case TileType::Water:
+			return MKCOLOUR_XXXX(PC_VERY_DARK_BLUE);
 
 		default:
 			return MKCOLOUR_XXXX(GREY_SCALE(std::min<uint>(4, 1 + TileHeight(tile) / 4)));
@@ -1471,6 +1532,7 @@ protected:
 			}
 			if (et == TileType::Void) return MKCOLOUR_XXXX(PC_BLACK);
 			if (this->map_type == SmallMapType::Traffic) return GetSmallMapTrafficPixels(tile, et);
+			if (this->map_type == SmallMapType::Passengers && GetPassengerTraffic(tile) > 0) return GetSmallMapPassengerPixels(tile, et);
 			if (this->map_type == SmallMapType::Owners) return GetSmallMapOwnerPixels(tile, et, IncludeHeightmap::Never);
 			return ApplyMask(MKCOLOUR_XXXX(PC_DARK_GREY), _smallmap_contours_andor[et]);
 		}
@@ -1499,6 +1561,9 @@ protected:
 
 			case SmallMapType::Traffic:
 				return GetSmallMapTrafficPixels(tile, et);
+
+			case SmallMapType::Passengers:
+				return GetSmallMapPassengerPixels(tile, et);
 
 			default: NOT_REACHED();
 		}
@@ -1838,6 +1903,7 @@ public:
 			case WID_SM_VEGETATION: // Show vegetation
 			case WID_SM_OWNERS:     // Show land owners
 			case WID_SM_TRAFFIC:    // Show road traffic
+			case WID_SM_PASSENGERS: // Show passengers
 				this->SwitchMapType(static_cast<SmallMapType>(widget - WID_SM_CONTOUR));
 				SndClickBeep();
 				break;
@@ -2031,6 +2097,7 @@ class NWidgetSmallmapButtons : public NWidgetContainer {
 		{WID_SM_VEGETATION, WWT_IMGBTN, SPR_IMG_PLANTTREES, STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP},
 		{WID_SM_OWNERS, WWT_IMGBTN, SPR_IMG_COMPANY_GENERAL, STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP},
 		{WID_SM_TRAFFIC, WWT_IMGBTN, SPR_IMG_ROAD_X_DIR, STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP},
+		{WID_SM_PASSENGERS, WWT_IMGBTN, SPR_IMG_TRAINLIST, STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP},
 		{WID_SM_CONTOUR, WWT_IMGBTN, SPR_IMG_SHOW_COUNTOURS, STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP},
 		{WID_SM_VEHICLES, WWT_IMGBTN, SPR_IMG_SHOW_VEHICLES, STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP},
 		{WID_SM_INDUSTRIES, WWT_IMGBTN, SPR_IMG_INDUSTRY, STR_SMALLMAP_TOOLTIP_SHOW_INDUSTRIES_ON_MAP},
