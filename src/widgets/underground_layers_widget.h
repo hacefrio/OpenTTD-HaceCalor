@@ -36,6 +36,14 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_COPY, ///< Copy the rail, roads and ramps of an area of the shown level.
 	WID_UL_PASTE, ///< Build the copied area again, here or on another level.
 	WID_UL_ROTATE, ///< Turn the copied area a quarter before pasting it.
+	WID_UL_MIRROR, ///< Mirror the copied area before pasting it.
+	WID_UL_SAVE_TEMPLATE, ///< Save the copied area as a template, for any game.
+	WID_UL_TEMPLATES, ///< Load a saved template to paste it.
+	WID_UL_PLAN_MODE, ///< Draw rail and roads in the plan instead of building them.
+	WID_UL_PLAN_BUILD, ///< Build the plan.
+	WID_UL_PLAN_CLEAR, ///< Throw away the plan.
+	WID_UL_UNDO, ///< Undo the last construction.
+	WID_UL_RENEW, ///< Renew the worn rail of an area.
 };
 
 /** Widgets of the #UndergroundWorksWindow class. */

@@ -1,0 +1,258 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gameplay_gui.cpp The window of contracts and events, with the gameplay options. */
+
+#include "stdafx.h"
+#include "gameplay.h"
+#include "gameplay_cmd.h"
+#include "window_gui.h"
+#include "window_func.h"
+#include "strings_func.h"
+#include "company_func.h"
+#include "company_base.h"
+#include "town.h"
+#include "industry.h"
+#include "viewport_func.h"
+#include "command_func.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
+#include "widgets/gameplay_widget.h"
+#include "table/strings.h"
+
+#include "zoom_func.h"
+
+#include "safeguards.h"
+
+/** One row of the list. */
+struct ContractRow {
+	std::string text; ///< What is shown.
+	TextColour colour = TextColour::Black; ///< Its colour.
+	uint32_t contract = 0; ///< The contract; 0 for a heading or an event.
+	TileIndex tile = INVALID_TILE; ///< Where clicking scrolls to.
+	bool offered = false; ///< A contract that can be accepted.
+};
+
+/** Contracts offered and accepted, events going on, and the gameplay options. */
+struct ContractsWindow : Window {
+	std::vector<ContractRow> rows{}; ///< The rows of the list.
+	Scrollbar *vscroll = nullptr; ///< Scrollbar of the list.
+	int selected = -1; ///< Selected row.
+
+	ContractsWindow(WindowDesc &desc, WindowNumber number) : Window(desc)
+	{
+		this->CreateNestedTree();
+		this->vscroll = this->GetScrollbar(WID_CT_SCROLLBAR);
+		this->FinishInitNested(number);
+		this->Rebuild();
+	}
+
+	/** Where a contract is. */
+	static TileIndex ContractTile(const Contract &c)
+	{
+		if (c.kind == ContractKind::IndustrySupply) {
+			const Industry *i = Industry::GetIfValid(c.industry);
+			return i == nullptr ? INVALID_TILE : i->location.tile;
+		}
+		const Town *t = Town::GetIfValid(c.town);
+		return t == nullptr ? INVALID_TILE : t->xy;
+	}
+
+	void Rebuild()
+	{
+		const uint32_t keep = (this->selected >= 0 && this->selected < static_cast<int>(this->rows.size())) ? this->rows[this->selected].contract : 0;
+		this->rows.clear();
+		const TimerGameEconomy::Date today = TimerGameEconomy::date;
+
+		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_MINE), TextColour::Gold});
+		bool any = false;
+		for (const Contract &c : _contracts) {
+			if (c.company != _local_company || c.goal == 0) continue;
+			const int days = (c.deadline - today).base();
+			this->rows.push_back({GetString(STR_CONTRACTS_ROW_MINE, GetContractText(c), c.progress, c.goal, c.reward, std::max(0, days)),
+					TextColour::Black, c.id, ContractTile(c)});
+			any = true;
+		}
+		if (!any) this->rows.push_back({GetString(STR_CONTRACTS_NONE_MINE), TextColour::Grey});
+
+		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_OFFERED), TextColour::Gold});
+		any = false;
+		for (const Contract &c : _contracts) {
+			if (c.company != CompanyID::Invalid()) continue;
+			const int days = (c.offer_end - today).base();
+			this->rows.push_back({GetString(STR_CONTRACTS_ROW_OFFERED, GetContractText(c), c.reward, std::max(0, days)),
+					TextColour::Black, c.id, ContractTile(c), true});
+			any = true;
+		}
+		if (!any) this->rows.push_back({GetString(STR_CONTRACTS_NONE_OFFERED), TextColour::Grey});
+
+		bool others = false;
+		for (const Contract &c : _contracts) {
+			if (c.company == CompanyID::Invalid() || c.company == _local_company || !Company::IsValidID(c.company)) continue;
+			if (!others) this->rows.push_back({GetString(STR_CONTRACTS_HEADING_OTHERS), TextColour::Gold});
+			others = true;
+			this->rows.push_back({GetString(STR_CONTRACTS_ROW_OTHER, c.company, GetContractText(c), c.progress, c.goal), TextColour::Grey, c.id, ContractTile(c)});
+		}
+
+		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_EVENTS), TextColour::Gold});
+		if (_game_events.empty()) this->rows.push_back({GetString(_gameplay_options.events ? STR_CONTRACTS_NO_EVENTS : STR_CONTRACTS_EVENTS_OFF), TextColour::Grey});
+		for (const GameEvent &e : _game_events) {
+			const int days = std::max(0, (e.end - today).base());
+			std::string text;
+			TileIndex tile = INVALID_TILE;
+			switch (e.kind) {
+				case GameEventKind::Festival: text = GetString(STR_CONTRACTS_EVENT_FESTIVAL, e.town, days); break;
+				case GameEventKind::Tourists: text = GetString(STR_CONTRACTS_EVENT_TOURISTS, e.town, days); break;
+				case GameEventKind::Strike: text = GetString(STR_CONTRACTS_EVENT_STRIKE, e.industry, days); break;
+				case GameEventKind::Boom: text = GetString(STR_CONTRACTS_EVENT_BOOM, e.industry, days); break;
+				default: break;
+			}
+			if (const Town *t = Town::GetIfValid(e.town); t != nullptr) tile = t->xy;
+			if (const Industry *i = Industry::GetIfValid(e.industry); i != nullptr) tile = i->location.tile;
+			this->rows.push_back({std::move(text), TextColour::DarkGreen, 0, tile});
+		}
+
+		this->selected = -1;
+		for (size_t i = 0; i < this->rows.size(); i++) {
+			if (keep != 0 && this->rows[i].contract == keep) this->selected = static_cast<int>(i);
+		}
+		this->vscroll->SetCount(this->rows.size());
+		this->UpdateButtons();
+		this->SetDirty();
+	}
+
+	void UpdateButtons()
+	{
+		const bool can_accept = this->selected >= 0 && this->rows[this->selected].offered && Company::IsValidID(_local_company);
+		this->SetWidgetDisabledState(WID_CT_ACCEPT, !can_accept);
+		this->SetWidgetLoweredState(WID_CT_EVENTS, _gameplay_options.events);
+		this->SetWidgetLoweredState(WID_CT_WEAR, _gameplay_options.track_wear);
+		this->SetWidgetLoweredState(WID_CT_ALERTS, _gameplay_options.alerts);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, Dimension &resize) override
+	{
+		if (widget != WID_CT_LIST) return;
+		resize.height = GetCharacterHeight(FontSize::Normal) + ScaleGUITrad(2);
+		fill.height = resize.height;
+		size.height = 14 * resize.height;
+		size.width = std::max<uint>(size.width, ScaleGUITrad(520));
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget == WID_CT_INFO) {
+			DrawStringMultiLine(r.Shrink(WidgetDimensions::scaled.framerect), STR_CONTRACTS_INFO, TextColour::Black);
+			return;
+		}
+		if (widget != WID_CT_LIST) return;
+		Rect ir = r.Shrink(WidgetDimensions::scaled.framerect);
+		const int row = GetCharacterHeight(FontSize::Normal) + ScaleGUITrad(2);
+		auto [first, last] = this->vscroll->GetVisibleRangeIterators(this->rows);
+		for (auto it = first; it != last; ++it) {
+			const Rect line = ir.WithHeight(row);
+			const int index = static_cast<int>(std::distance(this->rows.begin(), it));
+			if (index == this->selected) GfxFillRect(line, PC_DARK_GREY);
+			DrawString(line, it->text, index == this->selected ? TextColour::White : it->colour);
+			ir.top += row;
+		}
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, int click_count) override
+	{
+		switch (widget) {
+			case WID_CT_LIST: {
+				auto it = this->vscroll->GetScrolledItemFromWidget(this->rows, pt.y, this, WID_CT_LIST, WidgetDimensions::scaled.framerect.top);
+				if (it == this->rows.end()) return;
+				this->selected = static_cast<int>(std::distance(this->rows.begin(), it));
+				if (it->tile != INVALID_TILE && (click_count > 1 || it->contract == 0)) ScrollMainWindowToTile(it->tile);
+				this->UpdateButtons();
+				this->SetDirty();
+				break;
+			}
+
+			case WID_CT_ACCEPT:
+				if (this->selected >= 0 && this->rows[this->selected].offered) {
+					Command<Commands::AcceptContract>::Post(STR_ERROR_CAN_T_ACCEPT_CONTRACT, this->rows[this->selected].contract);
+				}
+				break;
+
+			case WID_CT_GOTO:
+				if (this->selected >= 0 && this->rows[this->selected].tile != INVALID_TILE) ScrollMainWindowToTile(this->rows[this->selected].tile);
+				break;
+
+			case WID_CT_EVENTS:
+				Command<Commands::SetGameplayOptions>::Post(GameplayOption::Events, !_gameplay_options.events);
+				break;
+
+			case WID_CT_WEAR:
+				Command<Commands::SetGameplayOptions>::Post(GameplayOption::TrackWear, !_gameplay_options.track_wear);
+				break;
+
+			case WID_CT_ALERTS:
+				Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts);
+				break;
+
+			default: break;
+		}
+	}
+
+	void OnResize() override
+	{
+		this->vscroll->SetCapacityFromWidget(this, WID_CT_LIST, WidgetDimensions::scaled.framerect.Vertical());
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (gui_scope) this->Rebuild();
+	}
+
+	/** The days left change every day. */
+	const IntervalTimer<TimerWindow> refresh_interval = {std::chrono::seconds(3), [this](auto) {
+		this->Rebuild();
+	}};
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_contracts_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown), SetStringTip(STR_CONTRACTS_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Brown),
+		NWidget(WWT_DEFSIZEBOX, Colours::Brown),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Brown, WID_CT_LIST), SetFill(1, 1), SetResize(1, 1), SetScrollbar(WID_CT_SCROLLBAR), SetToolTip(STR_CONTRACTS_LIST_TOOLTIP), EndContainer(),
+		NWidget(NWID_VSCROLLBAR, Colours::Brown, WID_CT_SCROLLBAR),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_CT_ACCEPT), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_ACCEPT, STR_CONTRACTS_ACCEPT_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_CT_GOTO), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_GOTO, STR_CONTRACTS_GOTO_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_EVENTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_EVENTS, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_WEAR), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_WEAR, STR_CONTRACTS_OPTION_WEAR_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_ALERTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_ALERTS, STR_CONTRACTS_OPTION_ALERTS_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 56), EndContainer(),
+		NWidget(WWT_RESIZEBOX, Colours::Brown),
+	EndContainer(),
+};
+
+static WindowDesc _contracts_desc(
+	WindowPosition::Automatic, "contracts", 0, 0,
+	WindowClass::Contracts, WindowClass::None,
+	{},
+	_nested_contracts_widgets
+);
+
+/** Show the contracts, the events going on and the gameplay options. */
+void ShowContractsWindow()
+{
+	AllocateWindowDescFront<ContractsWindow>(_contracts_desc, 0);
+}

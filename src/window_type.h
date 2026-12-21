@@ -658,6 +658,12 @@ enum class WindowClass : uint16_t {
 	StatsPanel,
 
 	/**
+	 * Contracts, random events and gameplay options; %Window numbers:
+	 *   - 0 = #ContractsWidgets
+	 */
+	Contracts,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */

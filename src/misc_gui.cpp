@@ -42,6 +42,9 @@
 
 #include "table/strings.h"
 
+#include "gameplay.h"
+#include "rail_map.h"
+
 #include "safeguards.h"
 
 
@@ -260,6 +263,18 @@ public:
 			} else {
 				this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC, traffic));
 			}
+		}
+
+		/* Wear of the rail. */
+		if (IsPlainRailTile(tile) && _gameplay_options.track_wear) {
+			const uint wear = GetTrackWearPercent(tile);
+			const uint speed = GetTrackWearSpeedPercent(tile);
+			this->landinfo_data.push_back(GetString(speed < 100 ? STR_LAND_AREA_INFORMATION_TRACK_WORN : STR_LAND_AREA_INFORMATION_TRACK_WEAR, wear, speed));
+		}
+
+		/* Vehicles standing still here last month. */
+		if (const uint jam = GetJamDays(tile); jam > 0) {
+			this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_JAM, jam));
 		}
 
 		/* Tile protection status */

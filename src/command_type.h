@@ -396,6 +396,12 @@ enum class Commands : uint8_t {
 	BuildAutoTunnel, ///< build a whole rail tunnel from one surface tile to another: ramps down, rail, ramps up
 	BuildAutoViaduct, ///< build a whole viaduct from one surface tile to another
 	SetOpenTracks, ///< open the tracks of a company to trains of other companies, or close them, and set the fee
+	RemoveRoadPieces, ///< remove some road or tram pieces of one tile
+	UndoBuild, ///< undo the last thing the company built
+	RenewTrack, ///< renew worn rail in an area
+	AcceptContract, ///< accept a transport contract
+	SetGameplayOptions, ///< turn random events, track wear and alerts on or off
+	SetLineTargetInterval, ///< how often a vehicle of a line should come; vehicles are added or taken away for it
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

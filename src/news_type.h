@@ -61,6 +61,7 @@ enum class AdviceType : uint8_t {
 	VehicleOld, ///< The vehicle is starting to get old.
 	VehicleUnprofitable, ///< The vehicle is costing you money.
 	VehicleWaiting, ///< The vehicle is waiting in the depot.
+	VehicleStopped, ///< The vehicle has not moved for a long time.
 
 	Invalid, ///< Invalid marker.
 };

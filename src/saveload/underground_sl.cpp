@@ -14,6 +14,8 @@
 #include "../town.h"
 #include "../passenger_map.h"
 #include "../game_stats.h"
+#include "../gameplay.h"
+#include "../build_plan.h"
 
 #include "../safeguards.h"
 
@@ -478,6 +480,300 @@ struct TMILChunkHandler : ChunkHandler {
 	}
 };
 
+/** The gameplay options and counters, for saving. */
+struct GameplaySave {
+	bool events = true; ///< Random events.
+	bool track_wear = true; ///< Track wear.
+	bool alerts = true; ///< Smart alerts.
+	uint32_t next_contract_id = 1; ///< Number of the next contract.
+};
+
+static const SaveLoad _gameplay_desc[] = {
+	SaveLoad::Variable<VarFileType::Bool>("events", SLE_OBJECT_ADDRESS(GameplaySave, events)),
+	SaveLoad::Variable<VarFileType::Bool>("track_wear", SLE_OBJECT_ADDRESS(GameplaySave, track_wear)),
+	SaveLoad::Variable<VarFileType::Bool>("alerts", SLE_OBJECT_ADDRESS(GameplaySave, alerts)),
+	SaveLoad::Variable<VarFileType::U32>("next_contract_id", SLE_OBJECT_ADDRESS(GameplaySave, next_contract_id)),
+};
+
+/** The gameplay options. */
+struct GPLOChunkHandler : ChunkHandler {
+	GPLOChunkHandler() : ChunkHandler("GPLO", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_gameplay_desc);
+		GameplaySave s{_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts, _next_contract_id};
+		SlSetArrayIndex(0);
+		SlObject(&s, _gameplay_desc);
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_gameplay_desc);
+		while (SlIterateArray() != -1) {
+			GameplaySave s;
+			SlObject(&s, _gameplay_desc);
+			_gameplay_options = {s.events, s.track_wear, s.alerts};
+			_next_contract_id = s.next_contract_id;
+		}
+	}
+};
+
+/** One random event, for saving. */
+struct GameEventSave {
+	uint8_t kind = 0; ///< What happens.
+	uint16_t town = 0; ///< The town.
+	uint16_t industry = 0; ///< The industry.
+	int32_t start = 0; ///< When it started.
+	int32_t end = 0; ///< When it ends.
+};
+
+static const SaveLoad _game_event_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("kind", SLE_OBJECT_ADDRESS(GameEventSave, kind)),
+	SaveLoad::Variable<VarFileType::U16>("town", SLE_OBJECT_ADDRESS(GameEventSave, town)),
+	SaveLoad::Variable<VarFileType::U16>("industry", SLE_OBJECT_ADDRESS(GameEventSave, industry)),
+	SaveLoad::Variable<VarFileType::I32>("start", SLE_OBJECT_ADDRESS(GameEventSave, start)),
+	SaveLoad::Variable<VarFileType::I32>("end", SLE_OBJECT_ADDRESS(GameEventSave, end)),
+};
+
+/** The random events going on. */
+struct GEVTChunkHandler : ChunkHandler {
+	GEVTChunkHandler() : ChunkHandler("GEVT", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_game_event_desc);
+		int index = 0;
+		for (const GameEvent &e : _game_events) {
+			GameEventSave s{to_underlying(e.kind), e.town.base(), e.industry.base(), e.start.base(), e.end.base()};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _game_event_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_game_event_desc);
+		_game_events.clear();
+		while (SlIterateArray() != -1) {
+			GameEventSave s;
+			SlObject(&s, _game_event_desc);
+			if (s.kind >= to_underlying(GameEventKind::End)) continue;
+			_game_events.push_back({static_cast<GameEventKind>(s.kind), TownID(s.town), IndustryID(s.industry), TimerGameEconomy::Date{s.start}, TimerGameEconomy::Date{s.end}});
+		}
+	}
+};
+
+/** One contract, for saving. */
+struct ContractSave {
+	uint32_t id = 0; ///< Number.
+	uint8_t kind = 0; ///< What has to be done.
+	uint16_t town = 0; ///< The town.
+	uint16_t industry = 0; ///< The industry.
+	uint8_t cargo = 0; ///< The cargo.
+	uint32_t goal = 0; ///< Amount to deliver.
+	uint32_t progress = 0; ///< Amount delivered.
+	int64_t reward = 0; ///< The reward.
+	uint8_t company = 0; ///< Who accepted it.
+	int32_t offer_end = 0; ///< When the offer ends.
+	int32_t deadline = 0; ///< When it has to be done.
+	bool warned = false; ///< The company was warned.
+};
+
+static const SaveLoad _contract_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("id", SLE_OBJECT_ADDRESS(ContractSave, id)),
+	SaveLoad::Variable<VarFileType::U8>("kind", SLE_OBJECT_ADDRESS(ContractSave, kind)),
+	SaveLoad::Variable<VarFileType::U16>("town", SLE_OBJECT_ADDRESS(ContractSave, town)),
+	SaveLoad::Variable<VarFileType::U16>("industry", SLE_OBJECT_ADDRESS(ContractSave, industry)),
+	SaveLoad::Variable<VarFileType::U8>("cargo", SLE_OBJECT_ADDRESS(ContractSave, cargo)),
+	SaveLoad::Variable<VarFileType::U32>("goal", SLE_OBJECT_ADDRESS(ContractSave, goal)),
+	SaveLoad::Variable<VarFileType::U32>("progress", SLE_OBJECT_ADDRESS(ContractSave, progress)),
+	SaveLoad::Variable<VarFileType::I64>("reward", SLE_OBJECT_ADDRESS(ContractSave, reward)),
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(ContractSave, company)),
+	SaveLoad::Variable<VarFileType::I32>("offer_end", SLE_OBJECT_ADDRESS(ContractSave, offer_end)),
+	SaveLoad::Variable<VarFileType::I32>("deadline", SLE_OBJECT_ADDRESS(ContractSave, deadline)),
+	SaveLoad::Variable<VarFileType::Bool>("warned", SLE_OBJECT_ADDRESS(ContractSave, warned)),
+};
+
+/** The contracts offered and accepted. */
+struct CNTRChunkHandler : ChunkHandler {
+	CNTRChunkHandler() : ChunkHandler("CNTR", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_contract_desc);
+		int index = 0;
+		for (const Contract &c : _contracts) {
+			ContractSave s{c.id, to_underlying(c.kind), c.town.base(), c.industry.base(), c.cargo, c.goal, c.progress, c.reward.base(),
+					static_cast<uint8_t>(c.company.base()), c.offer_end.base(), c.deadline.base(), c.warned};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _contract_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_contract_desc);
+		_contracts.clear();
+		while (SlIterateArray() != -1) {
+			ContractSave s;
+			SlObject(&s, _contract_desc);
+			if (s.kind >= to_underlying(ContractKind::End)) continue;
+			Contract c;
+			c.id = s.id;
+			c.kind = static_cast<ContractKind>(s.kind);
+			c.town = TownID(s.town);
+			c.industry = IndustryID(s.industry);
+			c.cargo = static_cast<CargoType>(s.cargo);
+			c.goal = s.goal;
+			c.progress = s.progress;
+			c.reward = s.reward;
+			c.company = CompanyID(s.company);
+			c.offer_end = TimerGameEconomy::Date{s.offer_end};
+			c.deadline = TimerGameEconomy::Date{s.deadline};
+			c.warned = s.warned;
+			_contracts.push_back(c);
+		}
+	}
+};
+
+/** A number for each tile, for saving. */
+struct TileCountSave {
+	TileIndex tile = INVALID_TILE; ///< The tile.
+	uint16_t count = 0; ///< The number.
+};
+
+static const SaveLoad _tile_count_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(TileCountSave, tile)),
+	SaveLoad::Variable<VarFileType::U16>("count", SLE_OBJECT_ADDRESS(TileCountSave, count)),
+};
+
+/** Save or load a number for each tile. */
+static void SaveTileCounts(const std::map<TileIndex, uint16_t> &counts)
+{
+	SlTableHeader(_tile_count_desc);
+	int index = 0;
+	for (const auto &[tile, count] : counts) {
+		TileCountSave s{tile, count};
+		SlSetArrayIndex(index++);
+		SlObject(&s, _tile_count_desc);
+	}
+}
+
+/** Load a number for each tile. */
+static void LoadTileCounts(std::map<TileIndex, uint16_t> &counts)
+{
+	SlTableHeader(_tile_count_desc);
+	counts.clear();
+	while (SlIterateArray() != -1) {
+		TileCountSave s;
+		SlObject(&s, _tile_count_desc);
+		counts[s.tile] = s.count;
+	}
+}
+
+/** The wear of the rail. */
+struct TWEAChunkHandler : ChunkHandler {
+	TWEAChunkHandler() : ChunkHandler("TWEA", ChunkType::Table) {}
+	void Save() const override { SaveTileCounts(_track_wear); }
+	void Load() const override { LoadTileCounts(_track_wear); }
+};
+
+/** Where vehicles stood still last month. */
+struct JAMSChunkHandler : ChunkHandler {
+	JAMSChunkHandler() : ChunkHandler("JAMS", ChunkType::Table) {}
+	void Save() const override { SaveTileCounts(_jam_last_month); }
+	void Load() const override { LoadTileCounts(_jam_last_month); }
+};
+
+/** A vehicle, for saving. */
+struct VehicleRefSave {
+	uint32_t vehicle = 0; ///< The vehicle.
+};
+
+static const SaveLoad _vehicle_ref_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("vehicle", SLE_OBJECT_ADDRESS(VehicleRefSave, vehicle)),
+};
+
+/** Vehicles lines no longer need, on their way to be sold. */
+struct LSELChunkHandler : ChunkHandler {
+	LSELChunkHandler() : ChunkHandler("LSEL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_vehicle_ref_desc);
+		int index = 0;
+		for (VehicleID v : _line_vehicles_to_sell) {
+			VehicleRefSave s{v.base()};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _vehicle_ref_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_vehicle_ref_desc);
+		_line_vehicles_to_sell.clear();
+		while (SlIterateArray() != -1) {
+			VehicleRefSave s;
+			SlObject(&s, _vehicle_ref_desc);
+			_line_vehicles_to_sell.push_back(VehicleID(s.vehicle));
+		}
+	}
+};
+
+/** The plan on one tile, for saving. */
+struct PlanTileSave {
+	TileIndex tile = INVALID_TILE; ///< The tile.
+	uint8_t company = 0; ///< Whose plan.
+	uint8_t tracks = 0; ///< Planned rail.
+	uint8_t railtype = 0; ///< Its rail type.
+	uint8_t road = 0; ///< Planned road pieces.
+	uint8_t roadtype = 0; ///< Their road type.
+};
+
+static const SaveLoad _plan_tile_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(PlanTileSave, tile)),
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(PlanTileSave, company)),
+	SaveLoad::Variable<VarFileType::U8>("tracks", SLE_OBJECT_ADDRESS(PlanTileSave, tracks)),
+	SaveLoad::Variable<VarFileType::U8>("railtype", SLE_OBJECT_ADDRESS(PlanTileSave, railtype)),
+	SaveLoad::Variable<VarFileType::U8>("road", SLE_OBJECT_ADDRESS(PlanTileSave, road)),
+	SaveLoad::Variable<VarFileType::U8>("roadtype", SLE_OBJECT_ADDRESS(PlanTileSave, roadtype)),
+};
+
+/** The plans of the companies. */
+struct PLANChunkHandler : ChunkHandler {
+	PLANChunkHandler() : ChunkHandler("PLAN", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_plan_tile_desc);
+		int index = 0;
+		for (const auto &[tile, p] : _build_plan) {
+			PlanTileSave s{tile, p.company.base(), p.tracks.base(), static_cast<uint8_t>(p.railtype), p.road.base(), static_cast<uint8_t>(p.roadtype)};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _plan_tile_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_plan_tile_desc);
+		_build_plan.clear();
+		while (SlIterateArray() != -1) {
+			PlanTileSave s;
+			SlObject(&s, _plan_tile_desc);
+			PlanTile p;
+			p.company = CompanyID(s.company);
+			p.tracks = TrackBits{s.tracks};
+			p.railtype = static_cast<RailType>(s.railtype);
+			p.road = RoadBits{s.road};
+			p.roadtype = static_cast<RoadType>(s.roadtype);
+			_build_plan[s.tile] = p;
+		}
+	}
+};
+
 static const VENTChunkHandler VENT;
 static const TRAFChunkHandler TRAF;
 static const POPHChunkHandler POPH;
@@ -489,6 +785,13 @@ static const SINCChunkHandler SINC;
 static const MILEChunkHandler MILE;
 static const CMILChunkHandler CMIL;
 static const TMILChunkHandler TMIL;
+static const GPLOChunkHandler GPLO;
+static const GEVTChunkHandler GEVT;
+static const CNTRChunkHandler CNTR;
+static const TWEAChunkHandler TWEA;
+static const JAMSChunkHandler JAMS;
+static const LSELChunkHandler LSEL;
+static const PLANChunkHandler PLAN;
 static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VENT,
 	TRAF,
@@ -501,6 +804,13 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	MILE,
 	CMIL,
 	TMIL,
+	GPLO,
+	GEVT,
+	CNTR,
+	TWEA,
+	JAMS,
+	LSEL,
+	PLAN,
 };
 
 extern const ChunkHandlerTable _underground_chunk_handlers(underground_chunk_handlers);

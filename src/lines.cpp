@@ -22,6 +22,9 @@
 #include "core/backup_type.hpp"
 #include "window_func.h"
 
+#include "gameplay.h"
+#include "gameplay_cmd.h"
+
 #include "safeguards.h"
 
 /**
@@ -48,6 +51,17 @@ int GetLineFirstStationOrder(const OrderList *ol)
 TimerGameTick::Ticks GetLineInterval(const OrderList *ol)
 {
 	if (ol == nullptr || ol->GetNumVehicles() < 2) return 0;
+	return static_cast<TimerGameTick::Ticks>(GetLineRoundTrip(ol) / ol->GetNumVehicles());
+}
+
+/**
+ * The time of a round trip of a line: travelled between all orders and waited at every station but the first one.
+ * @param ol The orders of the line.
+ * @return Ticks, or 0 when not known yet (a vehicle did not drive the whole line yet).
+ */
+int64_t GetLineRoundTrip(const OrderList *ol)
+{
+	if (ol == nullptr) return 0;
 	const int first = GetLineFirstStationOrder(ol);
 	if (first < 0) return 0;
 	int64_t round_trip = 0;
@@ -58,7 +72,21 @@ TimerGameTick::Ticks GetLineInterval(const OrderList *ol)
 		round_trip += o->GetTravelTime();
 		if (i != first) round_trip += o->GetWaitTime();
 	}
-	return static_cast<TimerGameTick::Ticks>(round_trip / ol->GetNumVehicles());
+	return round_trip;
+}
+
+/**
+ * How many vehicles a line needs to have one every so many days.
+ * @param ol The orders of the line.
+ * @return The number, or 0 when there is no target or the round trip is not known yet.
+ */
+uint GetLineTargetVehicles(const OrderList *ol)
+{
+	if (ol == nullptr || ol->target_interval == 0) return 0;
+	const int64_t round_trip = GetLineRoundTrip(ol);
+	if (round_trip <= 0) return 0;
+	const int64_t interval = static_cast<int64_t>(ol->target_interval) * Ticks::DAY_TICKS;
+	return static_cast<uint>(std::clamp<int64_t>((round_trip + interval - 1) / interval, 1, LINE_TARGET_MAX));
 }
 
 /**
@@ -144,6 +172,27 @@ bool LineNeedsVehicle(const OrderList *ol)
 	return false;
 }
 
+/**
+ * Take a vehicle away from a line with a target interval that has too many: it goes to a depot and is sold there.
+ * The vehicle with the least profit this year goes.
+ * @param ol The orders of the line.
+ */
+static void TakeVehicleFromLine(OrderList *ol)
+{
+	Vehicle *worst = nullptr;
+	for (Vehicle *u = ol->GetFirstSharedVehicle(); u != nullptr; u = u->NextShared()) {
+		if (std::ranges::find(_line_vehicles_to_sell, u->index) != _line_vehicles_to_sell.end()) continue;
+		if (u->vehstatus.Test(VehState::Crashed)) continue;
+		if (worst == nullptr || u->profit_this_year < worst->profit_this_year) worst = u;
+	}
+	if (worst == nullptr) return;
+	Backup<CompanyID> cur_company(_current_company, worst->owner);
+	if (worst->IsStoppedInDepot() || Command<Commands::SendVehicleToDepot>::Do(DoCommandFlag::Execute, worst->index, DepotCommandFlags{}, {}).Succeeded()) {
+		_line_vehicles_to_sell.push_back(worst->index);
+	}
+	cur_company.Restore();
+}
+
 /** Once a month: count the cargo of a new month, and add vehicles to lines that need them. */
 void LinesMonthlyLoop()
 {
@@ -151,7 +200,24 @@ void LinesMonthlyLoop()
 	for (OrderList *ol : OrderList::Iterate()) {
 		ol->delivered_last_month = ol->delivered_this_month;
 		ol->delivered_this_month = 0;
-		if (ol->auto_add && ol->GetFirstSharedVehicle() != nullptr && LineNeedsVehicle(ol)) needy.push_back(ol);
+		if (ol->GetFirstSharedVehicle() == nullptr) continue;
+		if (ol->target_interval > 0) {
+			/* A vehicle every so many days: one more or one less each month, until it fits. */
+			const uint target = GetLineTargetVehicles(ol);
+			if (target == 0) continue;
+			uint leaving = 0;
+			for (const Vehicle *u = ol->GetFirstSharedVehicle(); u != nullptr; u = u->NextShared()) {
+				if (std::ranges::find(_line_vehicles_to_sell, u->index) != _line_vehicles_to_sell.end()) leaving++;
+			}
+			const uint staying = ol->GetNumVehicles() - leaving;
+			if (staying < target) {
+				needy.push_back(ol);
+			} else if (staying > target) {
+				TakeVehicleFromLine(ol);
+			}
+			continue;
+		}
+		if (ol->auto_add && LineNeedsVehicle(ol)) needy.push_back(ol);
 	}
 
 	for (OrderList *ol : needy) {
@@ -174,6 +240,29 @@ void LinesMonthlyLoop()
 		cur_company.Restore();
 	}
 	InvalidateWindowClassesData(WindowClass::Lines);
+}
+
+/**
+ * Set how often a vehicle of a line should come; vehicles are added or taken away each month for it.
+ * @param flags Operation to perform.
+ * @param veh A vehicle of the line.
+ * @param days Days between two vehicles; 0 to stop.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdSetLineTargetInterval(DoCommandFlags flags, VehicleID veh, uint16_t days)
+{
+	Vehicle *v = Vehicle::GetIfValid(veh);
+	if (v == nullptr || !IsCompanyBuildableVehicleType(v) || !v->IsPrimaryVehicle() || v->orders == nullptr) return CMD_ERROR;
+	if (days > LINE_TARGET_MAX_DAYS) return CMD_ERROR;
+
+	CommandCost ret = CheckOwnership(v->owner);
+	if (ret.Failed()) return ret;
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		v->orders->target_interval = days;
+		InvalidateWindowClassesData(WindowClass::Lines);
+	}
+	return CommandCost();
 }
 
 /**

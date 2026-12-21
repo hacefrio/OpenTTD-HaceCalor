@@ -18,6 +18,7 @@ enum LinesWidgets : WidgetID {
 	WID_LN_INFO, ///< Details of the selected line.
 	WID_LN_SPREAD, ///< Spread the vehicles of the selected line evenly.
 	WID_LN_AUTO_ADD, ///< Add vehicles to the selected line automatically.
+	WID_LN_FREQUENCY, ///< Set how often a vehicle of the selected line should come.
 	WID_LN_VEHICLES, ///< Show the vehicles of the selected line.
 	WID_LN_ORDERS, ///< Show the orders of the selected line.
 	WID_LN_GRAPH, ///< Show the profit of the selected line over time.

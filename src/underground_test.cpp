@@ -86,6 +86,14 @@
 #include "town_destinations.h"
 #include "section_copy.h"
 #include "lines.h"
+#include "gameplay.h"
+#include "gameplay_cmd.h"
+#include "build_plan.h"
+#include "undo.h"
+#include "industry.h"
+#include "timetable_cmd.h"
+#include "newgrf_roadstop.h"
+#include <filesystem>
 #include "road_map.h"
 #include "gui.h"
 #include "rail_sharing.h"
@@ -951,7 +959,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "copypaste"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -2389,7 +2397,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		UpdateSignalsInBuffer();
 
 		const SectionClipboard clip = CopySection(at(0, 2), at(6, 6));
-		size_t kinds[7] = {};
+		size_t kinds[10] = {};
 		for (const SectionPiece &p : clip.pieces) kinds[to_underlying(p.kind)]++;
 		expect(clip.width == 7 && clip.height == 5, fmt::format("the copied area is 7x5 tiles: {}x{}", clip.width, clip.height));
 		expect(kinds[to_underlying(SectionPieceKind::Rail)] == 6, fmt::format("6 rail pieces copied: {}", kinds[to_underlying(SectionPieceKind::Rail)]));
@@ -2457,6 +2465,280 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 		expect(saved, "saved the game as ug_test.sav");
 		log(fmt::format("RESULT {}: copy and paste test", ok ? "PASS" : "FAIL"));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "features") {
+		/* The construction and gameplay features: copy with stations and bridges, mirror, templates, undo, plan, contracts, events, track wear, jams and the frequency of a line. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		if (_local_company != company) SetLocalCompany(company);
+		Company::Get(company)->money = std::max<Money>(Company::Get(company)->money, 50000000);
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		const RailType rt = RAILTYPE_RAIL;
+		static constexpr int W = 16;
+		static constexpr int H = 14;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			const int z = GetTileZ(tile);
+			bool good = true;
+			for (int y = 0; y < H && good; y++) {
+				for (int x = 0; x < W && good; x++) {
+					const TileIndex t = TileAddXY(tile, x, y);
+					auto [tileh, tz] = GetTileSlopeZ(t);
+					good = tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear) && !IsBridgeAbove(t);
+				}
+			}
+			if (good) { origin = tile; break; }
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		Company::Get(company)->clear_limit = UINT32_MAX;
+		Company::Get(company)->terraform_limit = UINT32_MAX;
+		if (origin == INVALID_TILE) {
+			/* Make it: clear land without water or buildings, levelled. */
+			int attempts = 0;
+			for (TileIndex tile : Map::Iterate()) {
+				if (DistanceFromEdge(tile) < 16 || TileX(tile) % 8 != 0) continue;
+				bool good = true;
+				for (int y = 0; y < H + 2 && good; y++) {
+					for (int x = 0; x < W + 2 && good; x++) {
+						const TileIndex t = TileAddXY(tile, x - 1, y - 1);
+						good = (IsTileType(t, TileType::Clear) || IsTileType(t, TileType::Trees)) && !IsBridgeAbove(t);
+					}
+				}
+				if (!good) continue;
+				if (++attempts > 40) break;
+				const CommandCost clear = std::get<0>(Command<Commands::ClearArea>::Do(DoCommandFlag::Execute, TileAddXY(tile, W, H), TileAddXY(tile, -1, -1), false));
+				const CommandCost level = std::get<0>(Command<Commands::LevelLand>::Do(DoCommandFlag::Execute, TileAddXY(tile, W, H), TileAddXY(tile, -1, -1), false, LevelMode::Level));
+				bool flat = true;
+				std::string why;
+				const int z = GetTileZ(tile);
+				for (int y = 0; y < H && flat; y++) {
+					for (int x = 0; x < W && flat; x++) {
+						const TileIndex t = TileAddXY(tile, x, y);
+						auto [tileh, tz] = GetTileSlopeZ(t);
+						flat = tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear);
+						if (!flat) why = fmt::format("{}x{} slope {} z {}/{} type {}", x, y, tileh, tz, z, GetTileType(t));
+					}
+				}
+				log(fmt::format("INFO levelling at {}x{}: {} / {} {}", TileX(tile), TileY(tile), clear.Succeeded() ? "ok" : GetString(clear.GetErrorMessage()), level.Succeeded() ? "ok" : GetString(level.GetErrorMessage()), why));
+				if (flat) { origin = tile; break; }
+			}
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no flat land of 16x14 tiles");
+			return true;
+		}
+		log(fmt::format("INFO land at {}x{}", TileX(origin), TileY(origin)));
+		/* The levelling made the towns angry: make them happy again. */
+		for (Town *t : Town::Iterate()) {
+			t->ratings[company] = RATING_MAXIMUM;
+			t->have_ratings.Set(company);
+		}
+		auto at = [&](int x, int y) { return TileAddXY(origin, x, y); };
+
+		/* 1. Copy a station, a bus stop, a bridge and a curve; mirror it; save and load it as a template. */
+		ok &= check("rail station of 3 tiles", Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(1, 1), rt, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false));
+		ok &= check("rail next to the station", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(7, 1), at(4, 1), rt, Track::X, false, false));
+		ok &= check("a curve", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(6, 2), rt, Track::Upper, false));
+		ok &= check("road", Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(1, 3), ROAD_X, ROADTYPE_ROAD, DisallowedRoadDirections{}, TownID::Invalid()));
+		ok &= check("a bus stop on the road", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(1, 3), 1, 1, RoadStopType::Bus, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+		ok &= check("a rail bridge", Command<Commands::BuildBridge>::Do(DoCommandFlag::Execute, at(5, 5), at(1, 5), TransportType::Rail, 0, rt, INVALID_ROADTYPE));
+		const SectionClipboard clip = CopySection(at(0, 0), at(7, 6));
+		size_t kinds[10] = {};
+		for (const SectionPiece &p : clip.pieces) kinds[to_underlying(p.kind)]++;
+		expect(kinds[to_underlying(SectionPieceKind::RailStation)] == 3, fmt::format("3 station tiles copied: {}", kinds[to_underlying(SectionPieceKind::RailStation)]));
+		expect(kinds[to_underlying(SectionPieceKind::RoadStop)] == 1, "the bus stop is copied");
+		expect(kinds[to_underlying(SectionPieceKind::Bridge)] == 1, "the bridge is copied once");
+		SectionClipboard twice = clip;
+		MirrorSection(twice);
+		MirrorSection(twice);
+		bool same = twice.pieces.size() == clip.pieces.size();
+		for (size_t i = 0; same && i < clip.pieces.size(); i++) {
+			const SectionPiece &a = clip.pieces[i];
+			const SectionPiece &b = twice.pieces[i];
+			same = a.dx == b.dx && a.dy == b.dy && a.track == b.track && a.direction == b.direction && a.road_bits == b.road_bits && a.length == b.length;
+		}
+		expect(same, "mirroring twice gives the section back");
+		SectionClipboard mirrored = clip;
+		MirrorSection(mirrored);
+		const SectionPasteResult mp = PasteSection(mirrored, at(8, 0), true);
+		expect(mp.failed == 0, fmt::format("pasted mirrored: {} built, {} failed", mp.built, mp.failed));
+		expect(IsRailStationTile(at(12, 1)) && IsRailStationTile(at(14, 1)) && GetStationIndex(at(12, 1)) == GetStationIndex(at(14, 1)) && GetStationIndex(at(12, 1)) != GetStationIndex(at(1, 1)),
+				"the mirrored station is one new station of 3 tiles");
+		expect(IsPlainRailTile(at(9, 2)) && HasTrack(at(9, 2), Track::Left), "the mirrored curve goes the other way");
+		expect(IsDriveThroughStopTile(at(14, 3)), "the mirrored bus stop is there");
+		expect(IsBridgeTile(at(14, 5)) && IsBridgeTile(at(10, 5)) && GetOtherBridgeEnd(at(14, 5)) == at(10, 5), "the mirrored bridge is there");
+		const std::string template_name = "prueba automatica";
+		expect(SaveSectionTemplate(clip, template_name), "the section is saved as a template");
+		const std::vector<std::string> names = ListSectionTemplates();
+		expect(std::ranges::find(names, template_name) != names.end(), fmt::format("the template is in the list ({} templates)", names.size()));
+		SectionClipboard loaded;
+		expect(LoadSectionTemplate(template_name, loaded), "the template is loaded again");
+		same = loaded.width == clip.width && loaded.height == clip.height && loaded.pieces.size() == clip.pieces.size();
+		for (size_t i = 0; same && i < clip.pieces.size(); i++) {
+			const SectionPiece &a = clip.pieces[i];
+			const SectionPiece &b = loaded.pieces[i];
+			same = a.kind == b.kind && a.dx == b.dx && a.dy == b.dy && a.track == b.track && a.direction == b.direction && a.road_bits == b.road_bits
+				&& a.railtype == b.railtype && a.roadtype == b.roadtype && a.signals == b.signals && a.bridge_type == b.bridge_type && a.length == b.length && a.drive_through == b.drive_through;
+		}
+		expect(same, "the loaded template is the same as the saved section");
+		std::error_code ec;
+		std::filesystem::remove(OTTD2FS(GetSectionTemplateDir() + template_name + ".txt"), ec);
+
+		/* 2. Undo: only what the command built goes, and most of the money comes back. */
+		ok &= check("rail built before, not undone", Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(2, 9), rt, Track::X, false));
+		const uint undo_before = GetUndoCount();
+		Command<Commands::BuildRailLong>::Post(at(5, 8), at(0, 8), rt, Track::X, false, false);
+		Command<Commands::BuildRailLong>::Post(at(5, 9), at(0, 9), rt, Track::X, false, false);
+		expect(IsPlainRailTile(at(4, 8)) && IsPlainRailTile(at(4, 9)), "two rails built by the player");
+		expect(GetUndoCount() == undo_before + 2, fmt::format("two things can be undone: {}", GetUndoCount() - undo_before));
+		const Money before_undo = Company::Get(company)->money;
+		Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+		expect(!IsPlainRailTile(at(4, 9)) && IsPlainRailTile(at(2, 9)) && IsPlainRailTile(at(4, 8)), "undo removes the last rail, but not the rail that was there before");
+		expect(Company::Get(company)->money > before_undo, fmt::format("undo gives money back: {} more", Company::Get(company)->money - before_undo));
+		Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+		expect(!IsPlainRailTile(at(4, 8)), "undo again removes the first rail");
+		{
+			ok &= check("rail to copy", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(3, 11), at(0, 11), rt, Track::X, false, false));
+			const SectionClipboard row = CopySection(at(0, 11), at(3, 11));
+			const uint count = GetUndoCount();
+			{
+				UndoGroup group;
+				PasteSection(row, at(0, 12));
+			}
+			expect(IsPlainRailTile(at(3, 12)) && GetUndoCount() == count + 1, "a paste is one thing to undo");
+			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+			expect(!IsPlainRailTile(at(0, 12)) && !IsPlainRailTile(at(3, 12)) && IsPlainRailTile(at(3, 11)), "undoing the paste removes all of it, and only it");
+		}
+
+		/* 3. The plan: rail goes into the plan for free, and is built later. */
+		SetBuildPlanMode(true);
+		const Money before_plan = Company::Get(company)->money;
+		Command<Commands::BuildRailLong>::Post(at(14, 10), at(9, 10), rt, Track::X, false, false);
+		expect(!IsPlainRailTile(at(10, 10)) && GetBuildPlanPieces(company) == 6 && Company::Get(company)->money == before_plan, fmt::format("in plan mode the rail is planned, not built: {} pieces", GetBuildPlanPieces(company)));
+		expect(GetPlanTile(at(10, 10)) != nullptr && GetPlanTile(at(10, 10))->tracks.Test(Track::X), "the plan has the rail");
+		SetBuildPlanMode(false);
+		const PlanBuildResult plan_estimate = EstimateBuildPlan(company);
+		expect(plan_estimate.built == 6 && plan_estimate.cost > 0, fmt::format("the plan can be built: {} pieces for {}", plan_estimate.built, plan_estimate.cost));
+		const PlanBuildResult plan_built = BuildThePlan(company, true);
+		expect(plan_built.built == 6 && IsPlainRailTile(at(10, 10)) && GetBuildPlanPieces(company) == 0, "the plan is built and empty");
+
+		/* 4. Track wear. */
+		_track_wear.erase(at(10, 10));
+		for (int i = 0; i < 3; i++) NoteTrackPass(at(10, 10));
+		expect(_track_wear[at(10, 10)] == 3 && GetTrackWearSpeedPercent(at(10, 10)) == 100, "three trains wear the rail a little");
+		_track_wear[at(10, 10)] = TRACK_WEAR_WORN;
+		expect(GetTrackWearSpeedPercent(at(10, 10)) == 75, "worn rail: 3/4 of the speed");
+		_track_wear[at(10, 10)] = TRACK_WEAR_VERY_WORN;
+		expect(GetTrackWearSpeedPercent(at(10, 10)) == 50 && CountWornTracks(company) >= 1, "very worn rail: half the speed");
+		const CommandCost renew = Command<Commands::RenewTrack>::Do(DoCommandFlag::Execute, at(14, 10), at(9, 10));
+		ok &= check("renew the rail", renew);
+		expect(GetTrackWearSpeedPercent(at(10, 10)) == 100 && renew.GetCost() > 0, "renewed rail: full speed again");
+		expect(Command<Commands::RenewTrack>::Do({}, at(14, 10), at(9, 10)).Failed(), "nothing to renew a second time");
+
+		/* 5. Contracts. */
+		const Station *st = IsTileType(at(1, 1), TileType::Station) ? Station::GetByTile(at(1, 1)) : nullptr;
+		CargoType passengers = INVALID_CARGO;
+		for (const CargoSpec *cs : CargoSpec::Iterate()) {
+			if (cs->IsValid() && IsCargoInClass(cs->Index(), CargoClass::Passengers)) { passengers = cs->Index(); break; }
+		}
+		if (st != nullptr && st->town != nullptr && IsValidCargoType(passengers)) {
+			Contract c;
+			c.id = _next_contract_id++;
+			c.kind = ContractKind::TownDelivery;
+			c.town = st->town->index;
+			c.cargo = passengers;
+			c.goal = 100;
+			c.reward = 50000;
+			c.offer_end = TimerGameEconomy::date + 90;
+			_contracts.push_back(c);
+			log(fmt::format("INFO contract: {}", GetContractText(c)));
+			ok &= check("accept the contract", Command<Commands::AcceptContract>::Do(DoCommandFlag::Execute, c.id));
+			const Money before_contract = Company::Get(company)->money;
+			NoteContractTownDelivery(company, passengers, st->index, 60);
+			auto it = std::ranges::find_if(_contracts, [&](const Contract &o) { return o.id == c.id; });
+			expect(it != _contracts.end() && it->progress == 60 && it->company == company, "60 of 100 passengers delivered");
+			NoteContractTownDelivery(company, passengers, st->index, 50);
+			it = std::ranges::find_if(_contracts, [&](const Contract &o) { return o.id == c.id; });
+			expect(it == _contracts.end() && Company::Get(company)->money - before_contract == 50000, fmt::format("the contract is done and pays its reward: {}", Company::Get(company)->money - before_contract));
+		} else {
+			expect(false, "a station of a town for the contract");
+		}
+
+		/* 6. Events, and new contracts and events over the months. */
+		const Town *town = st != nullptr ? st->town : nullptr;
+		const Industry *industry = nullptr;
+		for (const Industry *i : Industry::Iterate()) { industry = i; break; }
+		if (town != nullptr && industry != nullptr) {
+			_game_events.clear();
+			_game_events.push_back({GameEventKind::Festival, town->index, IndustryID::Invalid(), TimerGameEconomy::date, TimerGameEconomy::date + 30});
+			_game_events.push_back({GameEventKind::Strike, TownID::Invalid(), industry->index, TimerGameEconomy::date, TimerGameEconomy::date + 30});
+			expect(GetTownEventPercent(town->index) == 200, "a festival doubles the passengers of the town");
+			expect(GetIndustryEventPercent(industry->index) == 0, "a strike stops the industry");
+			for (GameEvent &e : _game_events) e.end = TimerGameEconomy::date;
+			_gameplay_options.events = false;
+			GameplayMonthlyLoop();
+			expect(_game_events.empty(), "events end when their time is over");
+			_gameplay_options.events = true;
+		}
+		uint started = 0;
+		size_t offered = 0;
+		for (int month = 0; month < 36; month++) {
+			const size_t events_before = _game_events.size();
+			GameplayMonthlyLoop();
+			if (_game_events.size() > events_before) started++;
+			offered = std::max(offered, _contracts.size());
+		}
+		expect(started > 0, fmt::format("random events start over three years: {}", started));
+		expect(offered > 0, fmt::format("towns and industries offer contracts: up to {} at the same time", offered));
+		for (const Contract &c : _contracts) log(fmt::format("INFO offered: {}, reward {}", GetContractText(c), c.reward));
+
+		/* 7. Jams: the days counted this month are shown next month. */
+		_jam_this_month[at(10, 10)] = 12;
+		GameplayMonthlyLoop();
+		expect(GetJamDays(at(10, 10)) == 12, "the jam of last month is on the map");
+
+		/* 8. The frequency of a line: one train between the two stations, a vehicle every 10 days needs two. */
+		ok &= check("depot at the end of the mirrored station", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(15, 1), rt, DiagDirection::NE));
+		UpdateSignalsInBuffer();
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(15, 1), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (check("build a train", build_cost)) {
+			Order order_a, order_b;
+			order_a.MakeGoToStation(GetStationIndex(at(1, 1)));
+			order_b.MakeGoToStation(GetStationIndex(at(12, 1)));
+			check("order to the first station", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle, 0, order_a));
+			check("order to the second station", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle, 1, order_b));
+			check("travel time to the first station", Command<Commands::ChangeTimetable>::Do(DoCommandFlag::Execute, vehicle, 0, MTF_TRAVEL_TIME, static_cast<uint16_t>(Ticks::DAY_TICKS * 10)));
+			check("travel time to the second station", Command<Commands::ChangeTimetable>::Do(DoCommandFlag::Execute, vehicle, 1, MTF_TRAVEL_TIME, static_cast<uint16_t>(Ticks::DAY_TICKS * 10)));
+			const Vehicle *v = Vehicle::Get(vehicle);
+			ok &= check("a vehicle every 10 days", Command<Commands::SetLineTargetInterval>::Do(DoCommandFlag::Execute, vehicle, 10));
+			expect(GetLineTargetVehicles(v->orders) == 2, fmt::format("a round trip of 20 days needs 2 vehicles: {}", GetLineTargetVehicles(v->orders)));
+			LinesMonthlyLoop();
+			expect(v->orders->GetNumVehicles() == 2, fmt::format("a vehicle is added to the line: {}", v->orders->GetNumVehicles()));
+			ok &= check("a vehicle every 30 days", Command<Commands::SetLineTargetInterval>::Do(DoCommandFlag::Execute, vehicle, 30));
+			LinesMonthlyLoop();
+			expect(_line_vehicles_to_sell.size() == 1, fmt::format("one vehicle goes to be sold: {}", _line_vehicles_to_sell.size()));
+		} else {
+			ok = false;
+		}
+		cur_company.Restore();
+
+		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+		expect(saved, "saved the game as ug_test.sav");
+		log(fmt::format("RESULT {}: features test", ok ? "PASS" : "FAIL"));
 		return true;
 	}
 
@@ -3187,6 +3469,13 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			log(fmt::format("INFO after loading: statistics of {} lines, {} vehicle marks, {} milestones, {} companies with cargo income, {} stations with income",
 				_line_stats.size(), _vehicle_profit_marks.size(), _milestones.size(), _cargo_income.size(), _station_income.size()));
 			log(fmt::format("INFO after loading: milestones known of {} companies and {} towns (of {} towns)", _company_milestones.size(), _town_milestones.size(), Town::GetNumItems()));
+			{
+				uint targets = 0;
+				for (const OrderList *ol : OrderList::Iterate()) targets += ol->target_interval > 0 ? 1 : 0;
+				log(fmt::format("INFO after loading: {} contracts, {} events, {} worn tiles, {} jam tiles, {} vehicles to sell, {} plan tiles, {} lines with a frequency, options {}/{}/{}",
+					_contracts.size(), _game_events.size(), _track_wear.size(), _jam_last_month.size(), _line_vehicles_to_sell.size(), _build_plan.size(), targets,
+					_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts));
+			}
 			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
 				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
 			for (const OrderList *ol : OrderList::Iterate()) {
@@ -3394,6 +3683,23 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		}
 	} else if (v.action == "population") {
 		ShowPopulationGraph();
+	} else if (v.action == "contracts") {
+		ShowContractsWindow();
+	} else if (v.action == "jams") {
+		ShowSmallMap();
+		Window *w = FindWindowById(WindowClass::SmallMap, 0);
+		if (w != nullptr) w->OnClick({}, WID_SM_JAMS, 1);
+	} else if (v.action == "plan") {
+		/* A small plan around the middle of the view, to see the blue ghosts. */
+		const TileIndex centre = TileXY(v.x, v.y);
+		for (int i = -4; i <= 4; i++) {
+			const TileIndex t = TileAddXY(centre, i, 2);
+			if (t != INVALID_TILE) AddPlanRail(_local_company, t, Track::X, RAILTYPE_RAIL);
+			const TileIndex r = TileAddXY(centre, 3, i);
+			if (r != INVALID_TILE) AddPlanRoad(_local_company, r, ROAD_Y, ROADTYPE_ROAD);
+		}
+		ShowUndergroundLayersWindow();
+		MarkWholeScreenDirty();
 	} else if (v.action == "allwindows") {
 		/* Open every window of the mod once, so a broken window shows up as a crash in the test. */
 		for (const Company *c : Company::Iterate()) ShowLinesWindow(c->index);
@@ -3412,6 +3718,7 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowUndergroundWorksWindow();
 		ShowUndergroundSectionWindow();
 		ShowPopulationGraph();
+		ShowContractsWindow();
 		ShowStatisticsWindow();
 		if (Window *st = FindWindowById(WindowClass::Statistics, 0); st != nullptr) {
 			for (WidgetID b : {WID_GS_LINES, WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) st->OnClick({}, b, 1);
@@ -3420,6 +3727,7 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			Window *sm = FindWindowById(WindowClass::SmallMap, 0);
 			if (sm != nullptr) sm->OnClick({}, WID_SM_PROFIT, 1);
 			if (sm != nullptr) sm->OnClick({}, WID_SM_SATURATION, 1);
+			if (sm != nullptr) sm->OnClick({}, WID_SM_JAMS, 1);
 		}
 		for (const auto &[tile, booth] : _toll_booths) {
 			ShowTollBoothWindow(tile);

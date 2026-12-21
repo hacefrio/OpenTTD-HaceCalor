@@ -1,0 +1,28 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file gameplay_cmd.h Commands of undo, track wear, contracts, the gameplay options and the frequency of lines. */
+
+#ifndef GAMEPLAY_CMD_H
+#define GAMEPLAY_CMD_H
+
+#include "command_type.h"
+#include "gameplay.h"
+
+CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count);
+CommandCost CmdRenewTrack(DoCommandFlags flags, TileIndex tile, TileIndex start_tile);
+CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id);
+CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, bool value);
+CommandCost CmdSetLineTargetInterval(DoCommandFlags flags, VehicleID veh, uint16_t days);
+
+DEF_CMD_TRAIT(Commands::UndoBuild, CmdUndoBuild, CommandFlag::NoTest, CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::RenewTrack, CmdRenewTrack, {}, CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::AcceptContract, CmdAcceptContract, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::SetGameplayOptions, CmdSetGameplayOptions, {}, CommandType::ServerSetting)
+DEF_CMD_TRAIT(Commands::SetLineTargetInterval, CmdSetLineTargetInterval, {}, CommandType::RouteManagement)
+
+#endif /* GAMEPLAY_CMD_H */

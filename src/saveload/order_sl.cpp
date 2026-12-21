@@ -217,6 +217,7 @@ SaveLoadTable GetOrderListDescription()
 		SaveLoad::Variable<VarFileType::U32>("delivered_this_month", SLE_OBJECT_ADDRESS(OrderList, delivered_this_month), SaveLoadVersion::TrafficLines),
 		SaveLoad::Variable<VarFileType::U32>("delivered_last_month", SLE_OBJECT_ADDRESS(OrderList, delivered_last_month), SaveLoadVersion::TrafficLines),
 		SaveLoad::Variable<VarFileType::U16>("auto_added", SLE_OBJECT_ADDRESS(OrderList, auto_added), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::U16>("target_interval", SLE_OBJECT_ADDRESS(OrderList, target_interval), SaveLoadVersion::GameplayFeatures),
 	};
 
 	return _orderlist_desc;

@@ -198,6 +198,17 @@ add_files(
     game_stats.cpp
     game_stats.h
     game_stats_gui.cpp
+    game_alerts.cpp
+    game_events.cpp
+    gameplay.h
+    gameplay_cmd.h
+    gameplay_gui.cpp
+    track_wear.cpp
+    build_plan.cpp
+    build_plan.h
+    undo.cpp
+    undo.h
+    construction_hooks.h
     gamelog.cpp
     gamelog.h
     gamelog_internal.h

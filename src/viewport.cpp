@@ -102,6 +102,9 @@
 #include "table/strings.h"
 #include "table/string_colours.h"
 
+#include "build_plan.h"
+#include "road_func.h"
+
 #include "safeguards.h"
 
 Point _tile_fract_coords;
@@ -1005,6 +1008,26 @@ static void DrawAutorailSelection(const TileInfo *ti, HighLightStyle highlight_s
 	DrawSelectionSprite(image, _thd.make_square_red ? PALETTE_SEL_TILE_RED : pal, ti, 7, foundation_part);
 }
 
+/**
+ * Draw the plan on a tile: planned rail and roads as blue ghost arrows of the autorail tool.
+ * @param ti The tile.
+ */
+static void DrawBuildPlanTile(const TileInfo *ti)
+{
+	const PlanTile *plan = GetPlanTile(ti->tile);
+	if (plan == nullptr) return;
+	TrackBits tracks = plan->tracks;
+	/* Roads are shown with the straight shapes. */
+	if (plan->road.Any(ROAD_X)) tracks.Set(Track::X);
+	if (plan->road.Any(ROAD_Y)) tracks.Set(Track::Y);
+	const Slope slope = RemoveHalftileSlope(ti->tileh);
+	const PaletteID pal = plan->company == _local_company ? PALETTE_SEL_TILE_BLUE : PALETTE_TO_TRANSPARENT;
+	for (Track track : tracks) {
+		const int offset = _autorail_slope_sprite_offsets[slope][to_underlying(track)];
+		DrawSelectionSprite(SPR_AUTORAIL_BASE + std::abs(offset), pal, ti, 7, FoundationPart::Normal);
+	}
+}
+
 /** Types of tile highlight. */
 enum class TileHighlightType : uint8_t {
 	None, ///< No tile highlight.
@@ -1375,6 +1398,7 @@ static void ViewportAddLandscape()
 				} else {
 					DrawUntouchedRock(&_cur_ti);
 				}
+				if (_cur_ti.tile != INVALID_TILE && !_build_plan.empty()) DrawBuildPlanTile(&_cur_ti);
 				if (_cur_ti.tile != INVALID_TILE) DrawTileSelection(&_cur_ti);
 			}
 		}

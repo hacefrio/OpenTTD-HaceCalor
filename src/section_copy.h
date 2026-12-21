@@ -5,7 +5,7 @@
  * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/** @file section_copy.h Copy a piece of rail, road, signals and ramps, and build it again somewhere else or on another level. */
+/** @file section_copy.h Copy a piece of rail, road, signals, ramps, stations and bridges, and build it again somewhere else or on another level. */
 
 #ifndef SECTION_COPY_H
 #define SECTION_COPY_H
@@ -17,6 +17,10 @@
 #include "signal_type.h"
 #include "direction_type.h"
 #include "economy_type.h"
+#include "station_type.h"
+#include "bridge_type.h"
+#include "transport_type.h"
+#include <string>
 #include <vector>
 
 /** What one piece of a copied section is. */
@@ -28,6 +32,9 @@ enum class SectionPieceKind : uint8_t {
 	RoadDepot, ///< A road vehicle depot.
 	RailRamp, ///< A rail ramp to the next level down, from its upper end.
 	RoadRamp, ///< A road or tram ramp to the next level down, from its upper end.
+	RailStation, ///< One tile of a rail station.
+	RoadStop, ///< One tile of a bus or lorry stop.
+	Bridge, ///< A bridge, from one of its ends.
 };
 
 /** One piece of a copied section, relative to the north corner of the section. */
@@ -43,6 +50,11 @@ struct SectionPiece {
 	SignalType signal_type{}; ///< Type of the signals.
 	SignalVariant signal_variant{}; ///< Electric or semaphore.
 	uint8_t signals = 0; ///< Which signals of the track: the bits of GetPresentSignals.
+	RoadStopType stop_type = RoadStopType::Bus; ///< Bus or lorry stop.
+	bool drive_through = false; ///< Drive-through stop; its direction then only gives the axis.
+	BridgeType bridge_type = 0; ///< Type of a bridge.
+	uint16_t length = 0; ///< Tiles from this end of a bridge to the other end.
+	TransportType transport = TransportType::Rail; ///< What a bridge carries.
 };
 
 /** A copied section: a rectangle of one level. */
@@ -65,6 +77,11 @@ extern SectionClipboard _section_clipboard;
 
 SectionClipboard CopySection(TileIndex corner1, TileIndex corner2);
 void RotateSection(SectionClipboard &clip);
+void MirrorSection(SectionClipboard &clip);
+bool SaveSectionTemplate(const SectionClipboard &clip, const std::string &name);
+bool LoadSectionTemplate(const std::string &name, SectionClipboard &clip);
+std::vector<std::string> ListSectionTemplates();
+std::string GetSectionTemplateDir();
 SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex north);
 SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once = false);
 

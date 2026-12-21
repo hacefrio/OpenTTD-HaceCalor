@@ -26,6 +26,7 @@ CommandCost CmdConvertRoad(DoCommandFlags flags, TileIndex tile, TileIndex area_
 CommandCost CmdBuildTollBooth(DoCommandFlags flags, TileIndex tile);
 CommandCost CmdRemoveTollBooth(DoCommandFlags flags, TileIndex tile);
 CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, TollFeeKind kind, uint8_t fee_level);
+CommandCost CmdRemoveRoadPieces(DoCommandFlags flags, TileIndex tile, RoadBits pieces, RoadTramType rtt);
 
 DEF_CMD_TRAIT(Commands::BuildRoadLong, CmdBuildLongRoad, CommandFlags({CommandFlag::Auto, CommandFlag::NoWater, CommandFlag::Deity}), CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RemoveRoadLong, CmdRemoveLongRoad, CommandFlags({CommandFlag::Auto, CommandFlag::NoTest}), CommandType::LandscapeConstruction) // towns may disallow removing road bits (as they are connected) in test, but in exec they're removed and thus removing is allowed.
@@ -35,6 +36,7 @@ DEF_CMD_TRAIT(Commands::ConvertRoad, CmdConvertRoad, {}, CommandType::LandscapeC
 DEF_CMD_TRAIT(Commands::BuildTollBooth, CmdBuildTollBooth, {}, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RemoveTollBooth, CmdRemoveTollBooth, {}, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::SetTollFee, CmdSetTollFee, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::RemoveRoadPieces, CmdRemoveRoadPieces, CommandFlags({CommandFlag::Auto, CommandFlag::NoTest}), CommandType::LandscapeConstruction)
 
 CommandCallback CcPlaySound_CONSTRUCTION_OTHER;
 CommandCallback CcBuildRoadTunnel;

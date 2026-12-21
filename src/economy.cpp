@@ -70,6 +70,8 @@
 #include "rail_sharing.h"
 #include "underground_economy.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 
@@ -666,6 +668,7 @@ static void CompaniesGenStatistics()
 	LinesMonthlyLoop();
 	RailSharingMonthlyLoop();
 	GameStatsMonthlyLoop();
+	GameplayMonthlyLoop();
 
 	/* Only run the economic statistics and update company stats every 3rd economy month (1st of quarter). */
 	if (!HasBit(1 << 0 | 1 << 3 | 1 << 6 | 1 << 9, TimerGameEconomy::month)) return;
@@ -1067,6 +1070,7 @@ static uint DeliverGoodsToIndustry(const Station *st, CargoType cargo_type, uint
 
 		/* Update the cargo monitor. */
 		AddCargoDelivery(cargo_type, company, amount, {source, SourceType::Industry}, st, ind->index);
+		NoteContractIndustryDelivery(company, ind->index, cargo_type, amount);
 	}
 
 	return accepted;
@@ -1222,6 +1226,7 @@ void CargoPayment::PayFinalDelivery(CargoType cargo, const CargoPacket *cp, uint
 	this->route_profit += profit;
 	LineCargoMoved(this->front, count);
 	NoteDeliveryIncome(this->front->owner, cargo, this->current_station, profit);
+	NoteContractTownDelivery(this->front->owner, cargo, this->current_station, count);
 
 	/* The vehicle's profit is whatever route profit there is minus feeder shares. */
 	this->visual_profit += profit - cp->GetFeederShare(count);

@@ -533,6 +533,33 @@ STR_UL_PASTE_ESTIMATE                                           :{WHITE}Costo es
 STR_UL_ROTATE                                                   :Girar
 STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Gira un cuarto de vuelta el área copiada, para pegarla en otra dirección. Las vías, señales, depósitos, caminos y rampas giran con ella. Se puede usar mientras pegas
 STR_UL_ROTATE_DONE                                              :{WHITE}Área copiada girada: ahora mide {COMMA}x{COMMA} casillas
+STR_UL_MIRROR                                                   :Espejo
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}Da vuelta el área copiada como en un espejo antes de pegarla: una curva a la izquierda queda a la derecha
+STR_UL_MIRROR_DONE                                              :{WHITE}El área copiada quedó dada vuelta como en un espejo
+STR_UL_SAVE_TEMPLATE                                            :Guardar
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}Guarda el área copiada como plantilla con un nombre, para pegarla en cualquier partida
+STR_UL_TEMPLATES                                                :Plantillas
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}Elige una plantilla guardada: queda como área copiada, lista para pegar
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}Primero copia un área, después guárdala como plantilla
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}Nombre de la plantilla
+STR_UL_TEMPLATES_NONE                                           :{WHITE}Todavía no hay plantillas guardadas. Se guardan en la carpeta {STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}Plantilla "{STRING}" guardada en {STRING}
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}No se pudo guardar la plantilla
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}No se pudo leer la plantilla
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}Plantilla "{STRING}": {COMMA} pieza{P "" s}, {COMMA}x{COMMA} casillas. Usa Pegar para construirla
+STR_UL_PLAN_MODE                                                :Plan
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Modo plano: las vías y caminos que construyas con las herramientas de siempre se dibujan en azul como plano, gratis. Después constrúyelo todo con "Construir"
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Modo plan activo: las vías y caminos se dibujan en azul y no cuestan nada. Haz clic de nuevo en "Plan" para construir normal
+STR_UL_PLAN_BUILD                                               :Construir
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Construye todo el plano. Lo que no se pueda construir queda en el plano. Shift+clic solo muestra el costo
+STR_UL_PLAN_CLEAR                                               :Borrar
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}Borra el plano
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}Construir el plano cuesta {CURRENCY_LONG}: se pueden construir {COMMA} pieza{P "" s}, {COMMA} no
+STR_UL_PLAN_BUILT                                               :{WHITE}Se construyeron {COMMA} pieza{P "" s} del plano; {COMMA} no se pudieron construir y siguen en el plano
+STR_UL_UNDO                                                     :Deshacer
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}Deshace la última obra (Ctrl+Z): se quita y vuelven tres cuartos de lo que costó. Vías, caminos, señales, depósitos, estaciones, puentes y rampas
+STR_UL_RENEW                                                    :Renovar vías
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renueva las vías gastadas de un área: arrastra sobre ella. Los trenes andan más lento en vías gastadas
 STR_UL_PASTE_DONE                                               :{WHITE}Piezas pegadas: {COMMA}; {COMMA} no se pudieron construir: hay algo en el camino o no cabe
 STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella
@@ -643,6 +670,7 @@ STR_LINES_ONE_STATION                                           :{STATION}
 STR_LINES_ROUTE                                                 :{STATION} - {STATION} ({COMMA} paradas)
 STR_LINES_FLAG_SPREAD                                           : [reparte]
 STR_LINES_FLAG_AUTO_ADD                                         : [agrega]
+STR_LINES_FLAG_FREQUENCY                                        : [cada {COMMA} día{P "" s}]
 STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veh. | {COMMA} carga el mes pasado | {CURRENCY_LONG} el año pasado{STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Tus líneas: vehículos que comparten órdenes. Clic para elegir una, doble clic para ver sus vehículos
 STR_LINES_INFO_NONE                                             :{BLACK}Elige una línea de la lista
@@ -652,6 +680,9 @@ STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Aún no 
 STR_LINES_INFO_SPREAD                                           :{BLACK}Un vehículo cada {COMMA} día{P "" s} con {COMMA} vehículos
 STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}Agregar solos: activado ({COMMA} agregados). Una vez al mes, si esperan {2:COMMA} cargas en una estación y la línea gana dinero, hasta {1:COMMA} vehículos
 STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}Agregar solos: desactivado ({COMMA} agregados hasta ahora)
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}Frecuencia: sin meta. Usa "Frecuencia" para tener un vehículo cada tantos días
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}Frecuencia: un vehículo cada {COMMA} día{P "" s}. Se agregan o retiran vehículos cuando uno haya recorrido toda la línea
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}Frecuencia: un vehículo cada {COMMA} día{P "" s} necesita {COMMA} vehículo{P "" s}, tiene {COMMA}. Cada mes se agrega o se vende uno hasta que calce
 STR_LINES_SPREAD                                                :Repartir
 STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}Mantiene los vehículos de la línea a distancias parejas: en la primera estación un vehículo espera (y carga más) hasta que el anterior va lo bastante adelante
 STR_LINES_AUTO_ADD                                              :Agregar solos
@@ -662,8 +693,12 @@ STR_LINES_ORDERS                                                :Órdenes
 STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Muestra las órdenes de la línea
 STR_LINES_GRAPH                                                 :Gráfico
 STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Muestra la ganancia de la línea mes a mes
+STR_LINES_FREQUENCY                                             :Frecuencia
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Elige cada cuántos días debe pasar un vehículo de la línea. Cada mes se agrega uno, o se vende el que menos gana, hasta que calce. 0 para ninguna
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Días entre dos vehículos (0 para ninguna)
 STR_GRAPH_MENU_REPORT                                           :Informe anual
 STR_GRAPH_MENU_STATISTICS                                       :Estadísticas...
+STR_GRAPH_MENU_CONTRACTS                                        :Contratos y eventos...
 STR_STATS_CAPTION                                               :{WHITE}Estadísticas
 STR_STATS_LINES                                                 :Ganancia por línea
 STR_STATS_LINES_TOOLTIP                                         :{BLACK}Gráfico de la ganancia de cada línea de tu empresa, mes a mes, y qué tan llenos viajan sus vehículos
@@ -680,6 +715,45 @@ STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}Guarda p
 STR_STATS_INFO                                                  :{BLACK}En el minimapa también están los botones Ganancias (estaciones según lo que ganan) y Estaciones saturadas (carga esperando).
 STR_STATS_EXPORT_DONE                                           :{WHITE}Estadísticas guardadas en la carpeta {STRING}
 STR_STATS_EXPORT_FAILED                                         :{WHITE}No se pudieron guardar las estadísticas
+STR_CONTRACTS_CAPTION                                           :{WHITE}Contratos y eventos
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}Tus contratos, los contratos ofrecidos y los eventos en curso. Clic para elegir, doble clic para ir al lugar
+STR_CONTRACTS_HEADING_MINE                                      :Tus contratos
+STR_CONTRACTS_HEADING_OFFERED                                   :Ofrecidos: se lo queda la primera empresa que acepte
+STR_CONTRACTS_HEADING_OTHERS                                    :Contratos de otras empresas
+STR_CONTRACTS_HEADING_EVENTS                                    :Eventos en curso
+STR_CONTRACTS_NONE_MINE                                         :  Ninguno: acepta uno de abajo
+STR_CONTRACTS_NONE_OFFERED                                      :  Ninguno por ahora: los pueblos e industrias ofrecen nuevos de vez en cuando
+STR_CONTRACTS_ROW_MINE                                          :  {STRING}: {COMMA}/{COMMA} hecho, premio {CURRENCY_LONG}, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_ROW_OFFERED                                       :  {STRING} en un año, premio {CURRENCY_LONG}; la oferta termina en {COMMA} día{P "" s}
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}: {STRING}, {COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  Ninguno por ahora
+STR_CONTRACTS_EVENTS_OFF                                        :  Los eventos aleatorios están apagados
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  Festival en {TOWN}: el doble de pasajeros y correo, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_EVENT_TOURISTS                                    :  Turistas en {TOWN}: la mitad más de pasajeros y correo, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_EVENT_STRIKE                                      :  Huelga en {INDUSTRY}: no produce nada, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_EVENT_BOOM                                        :  Bonanza en {INDUSTRY}: produce el doble, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_ACCEPT                                            :Aceptar
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Acepta el contrato elegido: tienes un año para cumplirlo. Como máximo 3 contratos a la vez
+STR_CONTRACTS_GOTO                                              :Ir al lugar
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Muestra el pueblo o la industria de la fila elegida
+STR_CONTRACTS_OPTION_EVENTS                                     :Eventos aleatorios
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Festivales, turistas, huelgas y bonanzas, para toda la partida
+STR_CONTRACTS_OPTION_WEAR                                       :Desgaste de vías
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Las vías se gastan con los trenes que pasan: después de 2.500 trenes andan a 3/4 de su velocidad, después de 5.000 a la mitad. Se renuevan en la ventana de niveles
+STR_CONTRACTS_OPTION_ALERTS                                     :Alertas inteligentes
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Noticias de vehículos detenidos por semanas, estaciones saturadas, líneas que pierden plata, vías gastadas y contratos que se acaban
+STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta
+STR_CONTRACT_TOWN                                               :Llevar {CARGO_LONG} a las estaciones de {TOWN}
+STR_CONTRACT_INDUSTRY                                           :Entregar {CARGO_LONG} a {INDUSTRY}
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}No se puede aceptar el contrato...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... ya lo tomó otra empresa o terminó
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... ya tienes 3 contratos
+STR_ERROR_UNDO_FAILED                                           :{WHITE}No se puede deshacer...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... solo en partidas sin red
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}... no hay obras para deshacer
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... está en uso o ya se cambió
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}No se pueden renovar las vías...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... aquí no hay vías tuyas gastadas
 STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Elige qué se muestra
 STR_STATS_REFRESH                                               :Contar otra vez
 STR_STATS_NO_COMPANY                                            :No tienes empresa
@@ -1094,6 +1168,7 @@ STR_SMALLMAP_TYPE_TRAFFIC                                       :Tráfico
 STR_SMALLMAP_TYPE_PASSENGERS                                    :Pasajeros
 STR_SMALLMAP_TYPE_PROFIT                                        :Ganancias
 STR_SMALLMAP_TYPE_SATURATION                                    :Estaciones saturadas
+STR_SMALLMAP_TYPE_JAMS                                          :Atascos
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Muestra las curvas de nivel del terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Muestra los vehículos en el mapa
@@ -1106,6 +1181,7 @@ STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra 
 STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Muestra cuántos pasajeros al mes viajan en tren, bus o tranvía por cada lugar, en cualquier nivel: también líneas subterráneas y viaductos
 STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}Muestra las estaciones según cuánto ganaron el mes pasado con la carga entregada ahí, de cualquier empresa y en cualquier nivel
 STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}Muestra las estaciones según cuánta carga espera ahí: las rojas necesitan más vehículos
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}Muestra dónde se quedaron detenidos trenes y vehículos de carretera el mes pasado, fuera de las estaciones: en señales rojas, en filas, sin camino
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Clica en un tipo de industria para mostrarlo u ocultarlo. Ctrl+Clic alterna entre mostrar todos los tipos, con excepción del elegido, o mostrar solo el elegido
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Clica en una empresa para mostrar u ocultar sus propiedades. Ctrl+Clic alterna entre mostrar todas las empresas, con excepción de la elegida, o mostrar solo la elegida
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Clica en una carga para mostrar u ocultar sus flujos. Ctrl+Clic alterna entre mostrar todas las cargas, con excepción de la elegida, o mostrar solo la elegida
@@ -1138,6 +1214,11 @@ STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999 esperando
 STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1.000-2.999: saturada
 STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3.000 o más: muy saturada
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}Sin esperas
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}1-9 días de espera
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}10-29 días de espera
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89: atasco
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90 o más: gran atasco
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehículos
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trenes
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Vehículos de carretera
@@ -1278,6 +1359,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}{VEHICLE
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}{VEHICLE} se ha perdido
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}El beneficio de {VEHICLE} el año pasado fue de {CURRENCY_LONG}
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}El beneficio de {VEHICLE} durante el último periodo fue de {CURRENCY_LONG}
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} lleva {COMMA} días sin moverse: revisa las señales y el camino
+STR_NEWS_STATION_FULL                                           :{WHITE}En {0:STATION} esperan {1:COMMA} unidades de carga: faltan vehículos
+STR_NEWS_LINE_LOSING                                            :{WHITE}La línea de {VEHICLE} perdió {CURRENCY_LONG} en tres meses con {COMMA} vehículo{P "" s}
+STR_NEWS_TRACK_WORN                                             :{WHITE}{COMMA} casilla{P "" s} de tus vías {P está están} gastada{P "" s}: ahí los trenes andan más lento. Usa "Renovar vías" en la ventana de niveles
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}Se acaba el plazo: {STRING} - {COMMA}/{COMMA} antes del {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}{VEHICLE} no puede llegar al siguiente destino por que está fuera de alcance
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}{VEHICLE} se ha detenido debido a un fallo en una orden de reforma
@@ -1305,6 +1391,13 @@ STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLAC
 STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}¡Filtración de agua en un túnel de {STRING}!{}{}El agua entró en el túnel bajo {TOWN}. La reparación costó {CURRENCY_LONG}. Los túneles a 4 o más niveles bajo el agua no tienen filtraciones.
 STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}¡{TOWN} pide un metro!{}{}Los vecinos quieren una estación subterránea de pasajeros. La primera empresa que la construya cerca del pueblo y la atienda recibirá una bonificación.
 STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}¡{STRING} inauguró el metro de {TOWN}!{}{}El pueblo paga una bonificación de {CURRENCY_LONG} y mejora mucho su opinión de la empresa.
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}¡Festival en {TOWN}!{}{}Durante un mes el pueblo genera el doble de pasajeros y correo
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}¡Temporada de turistas en {TOWN}!{}{}Durante tres meses el pueblo genera la mitad más de pasajeros y correo
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}¡Huelga en {INDUSTRY}!{}{}Los trabajadores paran un mes: no produce nada
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}¡Bonanza en {INDUSTRY}!{}{}Durante dos meses produce el doble
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}¡Nuevo contrato ofrecido!{}{}{STRING} en un año. Premio: {CURRENCY_LONG}. Acéptalo en Gráficos > Contratos y eventos
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}¡{STRING} cumple un contrato!{}{}{STRING}: listo. Se pagó el premio de {CURRENCY_LONG}
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING} no cumplió un contrato{}{}{STRING}: no se hizo a tiempo. El pueblo quedó molesto
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 minutos de desesperación a los conductores!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}¡Monopolio de transportes!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}¡Las autoridades locales de {TOWN} firman un contrato de exclusividad de derechos de transporte con {STRING} durante 12 meses!
@@ -3571,6 +3664,9 @@ STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}El munic
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}El municipio puede reemplazarlo: {LTBLUE}No
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Tráfico: {LTBLUE}{COMMA} vehículo{P "" s} al mes
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Tráfico: {RED}{COMMA} vehículos al mes - atasco, vehículos al {NUM}% de velocidad
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Desgaste de la vía: {LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Desgaste de la vía: {RED}{NUM}% - trenes al {NUM}% de velocidad, renuévala
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Vehículos detenidos aquí el mes pasado: {ORANGE}{COMMA} día{P "" s}
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Rocas

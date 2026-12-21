@@ -54,6 +54,8 @@
 
 #include "underground_economy.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 static Track ChooseTrainTrack(Train *v, TileIndex tile, DiagDirection enterdir, TrackBits tracks, bool force_res, bool *got_reservation, bool mark_stuck);
@@ -443,6 +445,10 @@ int Train::GetCurrentMaxSpeed() const
 	}
 
 	max_speed = std::min<int>(max_speed, this->current_order.GetMaxSpeed());
+
+	/* Worn rail slows trains down until it is renewed. */
+	const uint wear_percent = GetTrackWearSpeedPercent(moving_front->tile);
+	if (wear_percent < 100) max_speed = std::max(1, max_speed * static_cast<int>(wear_percent) / 100);
 
 	/* If the train is going backwards, without a leading cab, restrict its speed. */
 	if (!moving_front->CanLeadTrain()) {
@@ -3567,6 +3573,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 					v->tile = gp.new_tile;
 					if (v->IsFrontEngine()) ChargeTrackFee(v, gp.new_tile);
 					if (v->IsFrontEngine()) CountPassengers(v, gp.new_tile);
+					if (v->IsFrontEngine()) NoteTrackPass(gp.new_tile);
 
 					if (GetTileRailType(gp.new_tile) != GetTileRailType(gp.old_tile)) {
 						first->ConsistChanged(CCF_TRACK);

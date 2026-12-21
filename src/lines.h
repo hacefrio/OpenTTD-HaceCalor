@@ -23,9 +23,13 @@ struct OrderList;
 
 static constexpr uint LINE_AUTO_ADD_MAX = 16; ///< A line with this many vehicles gets no more automatically.
 static constexpr uint LINE_AUTO_ADD_WAITING = 2; ///< A vehicle is added when this many vehicle loads wait at a station.
+static constexpr uint LINE_TARGET_MAX = 32; ///< A line gets at most this many vehicles for its target interval.
+static constexpr uint16_t LINE_TARGET_MAX_DAYS = 365; ///< Longest target interval of a line.
 
 int GetLineFirstStationOrder(const OrderList *ol);
 TimerGameTick::Ticks GetLineInterval(const OrderList *ol);
+int64_t GetLineRoundTrip(const OrderList *ol);
+uint GetLineTargetVehicles(const OrderList *ol);
 bool LineHoldsVehicle(const Vehicle *v);
 void LineVehicleDeparted(Vehicle *v);
 void LineCargoMoved(const Vehicle *front, uint amount);
@@ -47,6 +51,7 @@ struct LineRow {
 	StationID to; ///< Last station of the line that is not the first one.
 	uint stations; ///< Number of station orders.
 	uint losing; ///< Vehicles of the line that lost money last year.
+	uint16_t target_interval; ///< Days between two vehicles the line should have; 0 for none.
 };
 
 std::vector<LineRow> CollectLines(CompanyID company);

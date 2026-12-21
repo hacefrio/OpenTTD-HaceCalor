@@ -1060,6 +1060,20 @@ CommandCost CmdBuildLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex
 }
 
 /**
+ * Remove some road or tram pieces of one tile, for undoing what was built.
+ * @param flags Operation to perform.
+ * @param tile The tile.
+ * @param pieces The pieces to remove.
+ * @param rtt Road or tram.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdRemoveRoadPieces(DoCommandFlags flags, TileIndex tile, RoadBits pieces, RoadTramType rtt)
+{
+	if (pieces.None() || !IsTileType(tile, TileType::Road) || !HasTileRoadType(tile, rtt)) return CMD_ERROR;
+	return RemoveRoad(tile, flags, pieces, rtt, true);
+}
+
+/**
  * Remove a long piece of road.
  * @param flags operation to perform
  * @param end_tile end tile of drag

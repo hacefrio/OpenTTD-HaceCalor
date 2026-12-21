@@ -38,6 +38,10 @@
 
 #include "table/strings.h"
 
+#include "gameplay_cmd.h"
+#include "textbuf_gui.h"
+#include "core/string_consumer.hpp"
+
 #include "safeguards.h"
 
 /**
@@ -63,6 +67,7 @@ std::vector<LineRow> CollectLines(CompanyID company)
 		row.spread = ol->spread;
 		row.auto_add = ol->auto_add;
 		row.auto_added = ol->auto_added;
+		row.target_interval = ol->target_interval;
 		row.from = StationID::Invalid();
 		row.to = StationID::Invalid();
 		for (VehicleOrderID i = 0; i < ol->GetNumOrders(); i++) {
@@ -98,6 +103,7 @@ struct LinesWindow : Window {
 	std::vector<LineRow> rows{};
 	Scrollbar *vscroll = nullptr;
 	int selected = -1;
+	VehicleID query_vehicle = VehicleID::Invalid(); ///< The line whose frequency is asked.
 	uint line_height = 0;
 
 	LinesWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
@@ -140,7 +146,8 @@ struct LinesWindow : Window {
 	{
 		const LineRow *row = this->Selected();
 		const bool mine = row != nullptr && this->Company() == _local_company;
-		this->SetWidgetsDisabledState(!mine, WID_LN_SPREAD, WID_LN_AUTO_ADD);
+		this->SetWidgetsDisabledState(!mine, WID_LN_SPREAD, WID_LN_AUTO_ADD, WID_LN_FREQUENCY);
+		this->SetWidgetLoweredState(WID_LN_FREQUENCY, row != nullptr && row->target_interval > 0);
 		this->SetWidgetsDisabledState(row == nullptr, WID_LN_VEHICLES, WID_LN_ORDERS, WID_LN_GRAPH);
 		this->SetWidgetLoweredState(WID_LN_SPREAD, row != nullptr && row->spread);
 		this->SetWidgetLoweredState(WID_LN_AUTO_ADD, row != nullptr && row->auto_add);
@@ -152,6 +159,7 @@ struct LinesWindow : Window {
 		std::string flags;
 		if (row.spread) flags += GetString(STR_LINES_FLAG_SPREAD);
 		if (row.auto_add) flags += GetString(STR_LINES_FLAG_AUTO_ADD);
+		if (row.target_interval > 0) flags += GetString(STR_LINES_FLAG_FREQUENCY, row.target_interval);
 		return GetString(STR_LINES_ROW, row.first, route, row.vehicles, row.delivered, row.profit_last_year, flags);
 	}
 
@@ -215,7 +223,17 @@ struct LinesWindow : Window {
 					spread = STR_LINES_INFO_SPREAD;
 				}
 				ir.top = DrawStringMultiLine(ir, GetString(spread, interval / Ticks::DAY_TICKS, row->vehicles), TextColour::Black);
-				DrawStringMultiLine(ir, GetString(row->auto_add ? STR_LINES_INFO_AUTO_ADD_ON : STR_LINES_INFO_AUTO_ADD_OFF, row->auto_added, LINE_AUTO_ADD_MAX, LINE_AUTO_ADD_WAITING), TextColour::Black);
+				ir.top = DrawStringMultiLine(ir, GetString(row->auto_add ? STR_LINES_INFO_AUTO_ADD_ON : STR_LINES_INFO_AUTO_ADD_OFF, row->auto_added, LINE_AUTO_ADD_MAX, LINE_AUTO_ADD_WAITING), TextColour::Black);
+				if (row->target_interval == 0) {
+					DrawStringMultiLine(ir, STR_LINES_INFO_FREQUENCY_OFF, TextColour::Black);
+				} else {
+					const uint target = GetLineTargetVehicles(v->orders);
+					if (target == 0) {
+						DrawStringMultiLine(ir, GetString(STR_LINES_INFO_FREQUENCY_UNKNOWN, row->target_interval), TextColour::Black);
+					} else {
+						DrawStringMultiLine(ir, GetString(STR_LINES_INFO_FREQUENCY_ON, row->target_interval, target, row->vehicles), TextColour::Black);
+					}
+				}
 				break;
 			}
 
@@ -245,6 +263,13 @@ struct LinesWindow : Window {
 				if (row != nullptr) Command<Commands::SetLineOptions>::Post(STR_ERROR_CAN_T_CHANGE_LINE, row->first, row->spread, !row->auto_add);
 				break;
 
+			case WID_LN_FREQUENCY:
+				if (row != nullptr) {
+					this->query_vehicle = row->first;
+					ShowQueryString(GetString(STR_JUST_INT, row->target_interval), STR_LINES_FREQUENCY_QUERY, 4, this, CS_NUMERAL, QueryStringFlag::EnableDefault);
+				}
+				break;
+
 			case WID_LN_VEHICLES:
 				if (row != nullptr) ShowVehicleListWindow(Vehicle::Get(row->first));
 				break;
@@ -259,6 +284,14 @@ struct LinesWindow : Window {
 
 			default: break;
 		}
+	}
+
+	void OnQueryTextFinished(std::optional<std::string> str) override
+	{
+		if (!str.has_value() || this->query_vehicle == VehicleID::Invalid()) return;
+		const uint days = str->empty() ? 0 : ParseInteger<uint>(*str).value_or(0);
+		Command<Commands::SetLineTargetInterval>::Post(STR_ERROR_CAN_T_CHANGE_LINE, this->query_vehicle, static_cast<uint16_t>(std::min<uint>(days, LINE_TARGET_MAX_DAYS)));
+		this->query_vehicle = VehicleID::Invalid();
 	}
 
 	void OnResize() override
@@ -295,6 +328,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_lines_widgets = {
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_LN_SPREAD), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_SPREAD, STR_LINES_SPREAD_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_LN_AUTO_ADD), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_AUTO_ADD, STR_LINES_AUTO_ADD_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_LN_FREQUENCY), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_FREQUENCY, STR_LINES_FREQUENCY_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_VEHICLES), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_VEHICLES, STR_LINES_VEHICLES_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_ORDERS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_ORDERS, STR_LINES_ORDERS_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_GRAPH), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_GRAPH, STR_LINES_GRAPH_TOOLTIP),

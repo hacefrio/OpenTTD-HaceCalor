@@ -876,6 +876,28 @@ static CommandCost ValidateAutoDrag(Trackdir *trackdir, TileIndex start, TileInd
 }
 
 /**
+ * The rail pieces a drag of rail from one tile to another builds, as the rail command walks them.
+ * @param tile Start tile of the drag.
+ * @param end_tile End tile of the drag.
+ * @param track Track of the first tile.
+ * @return The tiles and tracks; empty when the drag is not possible.
+ */
+std::vector<std::pair<TileIndex, Track>> GetRailDragPieces(TileIndex tile, TileIndex end_tile, Track track)
+{
+	std::vector<std::pair<TileIndex, Track>> pieces;
+	if (!ValParamTrackOrientation(track) || end_tile >= Map::TotalSize() || tile >= Map::TotalSize()) return pieces;
+	Trackdir trackdir = TrackToTrackdir(track);
+	if (ValidateAutoDrag(&trackdir, tile, end_tile).Failed()) return pieces;
+	for (uint i = 0; i < Map::Size(); i++) {
+		pieces.emplace_back(tile, TrackdirToTrack(trackdir));
+		if (tile == end_tile) break;
+		tile += ToTileIndexDiff(_trackdelta[trackdir]);
+		if (!IsDiagonalTrackdir(trackdir)) trackdir = GetOtherTrackdir(trackdir);
+	}
+	return pieces;
+}
+
+/**
  * Build or remove a stretch of railroad tracks.
  * @param flags operation to perform
  * @param tile start tile of drag

@@ -46,6 +46,13 @@
 
 #include "elevated.h"
 #include "section_copy.h"
+#include "build_plan.h"
+#include "company_base.h"
+#include "undo.h"
+#include "gameplay_cmd.h"
+#include "textbuf_gui.h"
+#include "dropdown_func.h"
+#include "dropdown_type.h"
 #include "error.h"
 
 #include "safeguards.h"
@@ -119,6 +126,7 @@ static void UpdateUndergroundIndicator()
 
 /** Window to choose the shown height level and build entrances and ramps. */
 struct UndergroundLayersWindow : Window {
+	std::vector<std::string> template_names{}; ///< Names of the saved templates, while the list is open.
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
 	std::map<uint, TileIndex> built_near; ///< Layers with constructions near the centre of the view.
 	std::map<uint, TileIndex> built_all; ///< Layers with constructions anywhere on the map.
@@ -580,6 +588,67 @@ struct UndergroundLayersWindow : Window {
 				}
 				break;
 
+			case WID_UL_MIRROR:
+				if (_section_clipboard.Empty()) break;
+				MirrorSection(_section_clipboard);
+				if (this->IsWidgetLowered(WID_UL_PASTE)) {
+					SetTileSelectSize(_section_clipboard.width, _section_clipboard.height);
+				} else {
+					ShowErrorMessage(GetEncodedString(STR_UL_MIRROR_DONE), {}, WarningLevel::Info);
+				}
+				break;
+
+			case WID_UL_SAVE_TEMPLATE:
+				if (_section_clipboard.Empty()) {
+					ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATE_NOTHING), {}, WarningLevel::Info);
+					break;
+				}
+				ShowQueryString({}, STR_UL_TEMPLATE_NAME_QUERY, 32, this, CS_ALPHANUMERAL, {});
+				break;
+
+			case WID_UL_TEMPLATES: {
+				this->template_names = ListSectionTemplates();
+				if (this->template_names.empty()) {
+					ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATES_NONE, GetSectionTemplateDir()), {}, WarningLevel::Info);
+					break;
+				}
+				DropDownList list;
+				for (size_t i = 0; i < this->template_names.size(); i++) {
+					list.push_back(MakeDropDownListStringItem(std::string(this->template_names[i]), static_cast<int>(i)));
+				}
+				ShowDropDownList(this, std::move(list), -1, WID_UL_TEMPLATES);
+				break;
+			}
+
+			case WID_UL_PLAN_MODE:
+				SetBuildPlanMode(!_build_plan_mode);
+				if (_build_plan_mode) ShowErrorMessage(GetEncodedString(STR_UL_PLAN_MODE_ON), {}, WarningLevel::Info);
+				break;
+
+			case WID_UL_PLAN_BUILD: {
+				if (!Company::IsValidID(_local_company)) break;
+				if (IsShiftPressed()) {
+					const PlanBuildResult r = EstimateBuildPlan(_local_company);
+					ShowErrorMessage(GetEncodedString(STR_UL_PLAN_ESTIMATE, r.cost, r.built, r.failed), {}, WarningLevel::Info);
+					break;
+				}
+				const PlanBuildResult r = BuildThePlan(_local_company);
+				ShowErrorMessage(GetEncodedString(STR_UL_PLAN_BUILT, r.built, r.failed), {}, WarningLevel::Info);
+				break;
+			}
+
+			case WID_UL_PLAN_CLEAR:
+				if (Company::IsValidID(_local_company)) ForgetBuildPlan(_local_company);
+				break;
+
+			case WID_UL_UNDO:
+				Command<Commands::UndoBuild>::Post(STR_ERROR_UNDO_FAILED, static_cast<uint8_t>(1));
+				break;
+
+			case WID_UL_RENEW:
+				HandlePlacePushButton(this, WID_UL_RENEW, SPR_CURSOR_MOUSE, HT_RECT);
+				break;
+
 			case WID_UL_ROTATE:
 				if (_section_clipboard.Empty()) break;
 				RotateSection(_section_clipboard);
@@ -694,7 +763,7 @@ struct UndergroundLayersWindow : Window {
 			Command<Commands::BuildVentShaft>::Post(STR_ERROR_CAN_T_BUILD_VENT_SHAFT, TileOnLayer(tile, MAP_LAYER_SURFACE));
 			return;
 		}
-		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_COPY)) {
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_COPY) || this->IsWidgetLowered(WID_UL_RENEW)) {
 			VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_DEMOLISH_AREA);
 			return;
 		}
@@ -745,6 +814,10 @@ struct UndergroundLayersWindow : Window {
 			this->Copy(start_tile, end_tile);
 			return;
 		}
+		if (this->IsWidgetLowered(WID_UL_RENEW)) {
+			Command<Commands::RenewTrack>::Post(STR_ERROR_CAN_T_RENEW_TRACK, TileOnLayer(end_tile, _view_layer), TileOnLayer(start_tile, _view_layer));
+			return;
+		}
 		Command<Commands::DigUnderground>::Post(STR_ERROR_UNDERGROUND_CAN_T_DIG, end_tile, start_tile, IsCtrlPressed());
 	}
 
@@ -759,9 +832,32 @@ struct UndergroundLayersWindow : Window {
 		ShowErrorMessage(GetEncodedString(STR_UL_COPY_DONE, clip.pieces.size(), clip.width, clip.height), {}, WarningLevel::Info);
 		_section_clipboard = std::move(clip);
 		ResetObjectToPlace();
-		this->SetWidgetsDisabledState(false, WID_UL_PASTE, WID_UL_ROTATE);
-		this->SetWidgetDirty(WID_UL_PASTE);
-		this->SetWidgetDirty(WID_UL_ROTATE);
+		this->SetWidgetsDisabledState(false, WID_UL_PASTE, WID_UL_ROTATE, WID_UL_MIRROR);
+		this->SetDirty();
+	}
+
+	void OnQueryTextFinished(std::optional<std::string> str) override
+	{
+		if (!str.has_value() || str->empty()) return;
+		if (SaveSectionTemplate(_section_clipboard, *str)) {
+			ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATE_SAVED, *str, GetSectionTemplateDir()), {}, WarningLevel::Info);
+		} else {
+			ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATE_SAVE_FAILED), {}, WarningLevel::Error);
+		}
+	}
+
+	void OnDropdownSelect(WidgetID widget, int index, int) override
+	{
+		if (widget != WID_UL_TEMPLATES || index < 0 || index >= static_cast<int>(this->template_names.size())) return;
+		SectionClipboard clip;
+		if (!LoadSectionTemplate(this->template_names[index], clip)) {
+			ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATE_LOAD_FAILED), {}, WarningLevel::Error);
+			return;
+		}
+		_section_clipboard = std::move(clip);
+		ShowErrorMessage(GetEncodedString(STR_UL_TEMPLATE_LOADED, this->template_names[index], _section_clipboard.pieces.size(), _section_clipboard.width, _section_clipboard.height), {}, WarningLevel::Info);
+		this->SetWidgetsDisabledState(false, WID_UL_PASTE, WID_UL_ROTATE, WID_UL_MIRROR);
+		this->SetDirty();
 	}
 
 	/** Build the copied section with its north corner at a tile of the shown level; with Shift only show the cost. */
@@ -775,13 +871,14 @@ struct UndergroundLayersWindow : Window {
 			ShowErrorMessage(GetEncodedString(STR_UL_PASTE_ESTIMATE, r.cost, r.built, r.failed), {}, WarningLevel::Info, x, y);
 			return;
 		}
+		UndoGroup undo_group;
 		const SectionPasteResult r = PasteSection(_section_clipboard, north);
 		if (r.failed > 0) ShowErrorMessage(GetEncodedString(STR_UL_PASTE_DONE, r.built, r.failed), {}, WarningLevel::Info, x, y);
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT) || this->IsWidgetLowered(WID_UL_COPY) || this->IsWidgetLowered(WID_UL_PASTE)) return;
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT) || this->IsWidgetLowered(WID_UL_COPY) || this->IsWidgetLowered(WID_UL_PASTE) || this->IsWidgetLowered(WID_UL_RENEW)) return;
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
@@ -819,7 +916,11 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
-		this->SetWidgetsDisabledState(_section_clipboard.Empty(), WID_UL_PASTE, WID_UL_ROTATE);
+		this->SetWidgetsDisabledState(_section_clipboard.Empty(), WID_UL_PASTE, WID_UL_ROTATE, WID_UL_MIRROR);
+		this->SetWidgetLoweredState(WID_UL_PLAN_MODE, _build_plan_mode);
+		const bool has_plan = Company::IsValidID(_local_company) && GetBuildPlanPieces(_local_company) > 0;
+		this->SetWidgetsDisabledState(!has_plan, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR);
+		this->SetWidgetDisabledState(WID_UL_UNDO, GetUndoCount() == 0);
 		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_DIG)) ResetObjectToPlace();
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
@@ -880,6 +981,20 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_COPY, STR_UL_COPY_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PASTE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PASTE, STR_UL_PASTE_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_ROTATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_ROTATE, STR_UL_ROTATE_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_MIRROR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_MIRROR, STR_UL_MIRROR_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SAVE_TEMPLATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SAVE_TEMPLATE, STR_UL_SAVE_TEMPLATE_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_TEMPLATES), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TEMPLATES, STR_UL_TEMPLATES_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_PLAN_MODE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_MODE, STR_UL_PLAN_MODE_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PLAN_BUILD), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_BUILD, STR_UL_PLAN_BUILD_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PLAN_CLEAR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_CLEAR, STR_UL_PLAN_CLEAR_TOOLTIP),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RENEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RENEW, STR_UL_RENEW_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),

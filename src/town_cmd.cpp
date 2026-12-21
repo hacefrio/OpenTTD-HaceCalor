@@ -72,6 +72,8 @@
 
 #include "elevated.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 /* Initialize the town-pool */
@@ -519,6 +521,10 @@ static void AdvanceHouseConstruction(TileIndex tile)
  */
 static void TownGenerateCargo(Town *t, CargoType cargo, uint amount, StationFinder &stations, bool affected_by_recession)
 {
+	if (amount == 0) return;
+
+	/* Festivals and tourists bring more passengers and mail. */
+	if (!_game_events.empty()) amount = amount * GetTownEventPercent(t->index) / 100;
 	if (amount == 0) return;
 
 	/* All production is halved during a recession (except for NewGRF-supplied town cargo). */

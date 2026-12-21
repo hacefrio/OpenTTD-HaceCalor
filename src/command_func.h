@@ -17,6 +17,7 @@
 #include "core/backup_type.hpp"
 #include "misc/endian_buffer.hpp"
 #include "tile_map.h"
+#include "construction_hooks.h"
 
 /**
  * Define a default return value for a failed command.
@@ -331,10 +332,25 @@ protected:
 		auto [err, estimate_only, only_sending] = InternalPostBefore(Tcmd, GetCommandFlags<Tcmd>(), tile, err_message, network_command);
 		if (err) return false;
 
+		/* In the plan mode, rail and roads of the player are drawn in the plan instead of being built. */
+		if constexpr (IsPlannableCommand(Tcmd)) {
+			if (_build_plan_mode && my_cmd && !network_command && !estimate_only && PlanTakeCommand(Tcmd, EndianBufferWriter<CommandDataBuffer>::FromValue(args))) return true;
+		}
+
 		/* Only set client IDs when the command does not come from the network. */
 		if (!network_command && GetCommandFlags<Tcmd>().Test(CommandFlag::ClientID)) SetClientIds(args, std::index_sequence_for<Targs...>{});
 
+		/* Remember what the player builds, to undo it later. */
+		[[maybe_unused]] bool undo_watch = false;
+		if constexpr (IsUndoableCommand(Tcmd)) {
+			undo_watch = my_cmd && !network_command && !estimate_only && !only_sending;
+			if (undo_watch) UndoBeforeCommand(Tcmd, EndianBufferWriter<CommandDataBuffer>::FromValue(args));
+		}
+
 		Tret res = Execute(err_message, reinterpret_cast<CommandCallback *>(reinterpret_cast<void(*)()>(callback)), my_cmd, estimate_only, network_command, tile, args);
+		if constexpr (IsUndoableCommand(Tcmd)) {
+			if (undo_watch) UndoAfterCommand(Tcmd, ExtractCommandCost(res));
+		}
 		InternalPostResult(ExtractCommandCost(res), tile, estimate_only, only_sending, err_message, my_cmd);
 
 		if (!estimate_only && !only_sending && callback != nullptr) {

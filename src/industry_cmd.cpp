@@ -60,6 +60,8 @@
 
 #include "elevated.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 IndustryPool _industry_pool("Industry");
@@ -1158,6 +1160,8 @@ static void ProduceIndustryGoodsHelper(Industry *i, bool scale)
 		if (!IsValidCargoType(p.cargo)) continue;
 
 		uint16_t amount = p.rate;
+		/* Strikes and booms. */
+		if (!_game_events.empty()) amount = ClampTo<uint16_t>(amount * GetIndustryEventPercent(i->index) / 100);
 		if (scale) amount = ScaleByCargoScale(amount, false);
 
 		p.waiting = ClampTo<uint16_t>(p.waiting + amount);

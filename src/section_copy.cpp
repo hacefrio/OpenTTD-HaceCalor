@@ -22,14 +22,25 @@
 #include "tunnelbridge_cmd.h"
 #include "company_func.h"
 #include "town_type.h"
+#include "station_map.h"
+#include "station_cmd.h"
+#include "bridge_map.h"
+#include "newgrf_station.h"
+#include "newgrf_roadstop.h"
+#include "road_func.h"
+#include "rail.h"
+#include "road.h"
+#include "fileio_func.h"
+#include "core/string_consumer.hpp"
+#include <filesystem>
 
 #include "safeguards.h"
 
 SectionClipboard _section_clipboard; ///< The section copied last, of this player only.
 
 /**
- * Copy the rail, signals, depots, roads and ramps in a rectangle of one level.
- * Stations, bridges, buildings and other things are left out.
+ * Copy the rail, signals, depots, roads, ramps, stations and bridges in a rectangle of one level.
+ * Waypoints, buildings and other things are left out; a bridge only when both ends are inside.
  * @param corner1 One corner, on the level to copy.
  * @param corner2 The opposite corner, on any level: only its position counts.
  * @return The copied section; empty when there was nothing to copy.
@@ -107,7 +118,42 @@ SectionClipboard CopySection(TileIndex corner1, TileIndex corner2)
 					}
 					break;
 
+				case TileType::Station:
+					if (IsRailStation(t)) {
+						p.kind = SectionPieceKind::RailStation;
+						p.railtype = GetRailType(t);
+						p.direction = AxisToDiagDir(GetRailStationAxis(t));
+						middle.push_back(p);
+					} else if (IsStationRoadStop(t)) {
+						p.kind = SectionPieceKind::RoadStop;
+						p.stop_type = GetRoadStopType(t);
+						p.drive_through = IsDriveThroughStopTile(t);
+						p.direction = p.drive_through ? AxisToDiagDir(GetDriveThroughStopAxis(t)) : GetBayRoadStopDir(t);
+						p.roadtype = GetRoadTypeRoad(t) != INVALID_ROADTYPE ? GetRoadTypeRoad(t) : GetRoadTypeTram(t);
+						middle.push_back(p);
+					}
+					break;
+
 				case TileType::TunnelBridge:
+					if (IsBridge(t)) {
+						/* From one end only, and only when the other end is copied too. */
+						const TileIndex other = GetOtherBridgeEnd(t);
+						if (other < t) break;
+						const TileIndex other_surface = TileOnLayer(other, MAP_LAYER_SURFACE);
+						if (TileX(other_surface) < x0 || TileX(other_surface) > x1 || TileY(other_surface) < y0 || TileY(other_surface) > y1) break;
+						p.kind = SectionPieceKind::Bridge;
+						p.direction = GetTunnelBridgeDirection(t);
+						p.length = static_cast<uint16_t>(DistanceManhattan(TileOnLayer(t, MAP_LAYER_SURFACE), other_surface));
+						p.bridge_type = GetBridgeType(t);
+						p.transport = GetTunnelBridgeTransportType(t);
+						if (p.transport == TransportType::Rail) {
+							p.railtype = GetRailType(t);
+						} else if (p.transport == TransportType::Road) {
+							p.roadtype = GetRoadTypeRoad(t) != INVALID_ROADTYPE ? GetRoadTypeRoad(t) : GetRoadTypeTram(t);
+						}
+						first.push_back(p);
+						break;
+					}
 					/* Ramps between levels, from their upper end; the lower end comes with it. */
 					if (!IsTunnel(t) || !IsLayerTunnel(t) || IsLayerTunnelLowerEnd(t)) break;
 					p.direction = GetTunnelBridgeDirection(t);
@@ -131,35 +177,57 @@ SectionClipboard CopySection(TileIndex corner1, TileIndex corner2)
 	return clip;
 }
 
-/** A tile edge after turning the section a quarter: north-east becomes north-west, and so on. */
-static DiagDirection RotateDiagDir(DiagDirection d)
+/** The edges a track joins. */
+static std::pair<DiagDirection, DiagDirection> TrackEdges(Track track)
 {
-	if (d == DiagDirection::Invalid) return d;
-	return static_cast<DiagDirection>((to_underlying(d) + 3) % 4);
+	const Trackdir td = TrackToTrackdir(track);
+	return {TrackdirToExitdir(td), TrackdirToExitdir(ReverseTrackdir(td))};
 }
 
-/** A track after turning the section a quarter: each end goes to the turned edge. */
-static Track RotateTrack(Track track)
+/**
+ * Move every piece of a section to another place and turn its edges.
+ * @param clip The section.
+ * @param edge_map Where each tile edge goes, indexed by DiagDirection.
+ * @param place Gives the new position of a piece from its old one.
+ * @param swap_size Whether width and height swap.
+ */
+template <typename Tplace>
+static void TransformSection(SectionClipboard &clip, const std::array<DiagDirection, 4> &edge_map, Tplace place, bool swap_size)
 {
-	switch (track) {
-		case Track::X: return Track::Y;
-		case Track::Y: return Track::X;
-		case Track::Upper: return Track::Left;
-		case Track::Left: return Track::Lower;
-		case Track::Lower: return Track::Right;
-		case Track::Right: return Track::Upper;
-		default: return track;
-	}
-}
+	auto map_dir = [&](DiagDirection d) { return d == DiagDirection::Invalid ? d : edge_map[to_underlying(d)]; };
+	auto map_track = [&](Track track) {
+		const auto [a, b] = TrackEdges(track);
+		const DiagDirection na = map_dir(a), nb = map_dir(b);
+		for (uint i = 0; i < to_underlying(Track::End); i++) {
+			const Track t = static_cast<Track>(i);
+			const auto [ta, tb] = TrackEdges(t);
+			if ((ta == na && tb == nb) || (ta == nb && tb == na)) return t;
+		}
+		return track;
+	};
 
-/** Road pieces after turning the section a quarter. */
-static RoadBits RotateRoadBits(RoadBits bits)
-{
-	RoadBits result{};
-	for (uint i = 0; i < 4; i++) {
-		if (bits.Test(static_cast<RoadBit>(i))) result.Set(static_cast<RoadBit>((i + 1) % 4));
+	for (SectionPiece &p : clip.pieces) {
+		place(p);
+		p.direction = map_dir(p.direction);
+		RoadBits bits{};
+		for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+			if (p.road_bits.Any(DiagDirToRoadBits(d))) bits.Set(DiagDirToRoadBits(map_dir(d)));
+		}
+		p.road_bits = bits;
+		if (p.track == Track::Invalid) continue;
+		const Track moved = map_track(p.track);
+		if (p.kind == SectionPieceKind::Signal) {
+			/* Each signal faces one way along its track: move that way too. */
+			uint8_t signals = 0;
+			for (Trackdir td : {TrackToTrackdir(p.track), ReverseTrackdir(TrackToTrackdir(p.track))}) {
+				if ((p.signals & SignalAlongTrackdir(td)) == 0) continue;
+				signals |= SignalAlongTrackdir(TrackExitdirToTrackdir(moved, map_dir(TrackdirToExitdir(td))));
+			}
+			p.signals = signals;
+		}
+		p.track = moved;
 	}
-	return result;
+	if (swap_size) std::swap(clip.width, clip.height);
 }
 
 /**
@@ -170,26 +238,28 @@ static RoadBits RotateRoadBits(RoadBits bits)
 void RotateSection(SectionClipboard &clip)
 {
 	const uint16_t old_height = clip.height;
-	for (SectionPiece &p : clip.pieces) {
+	/* NE -> NW, SE -> NE, SW -> SE, NW -> SW. */
+	const std::array<DiagDirection, 4> edges = {DiagDirection::NW, DiagDirection::NE, DiagDirection::SE, DiagDirection::SW};
+	TransformSection(clip, edges, [old_height](SectionPiece &p) {
 		const uint16_t dx = p.dx;
 		p.dx = static_cast<uint16_t>(old_height - 1 - p.dy);
 		p.dy = dx;
-		p.direction = RotateDiagDir(p.direction);
-		p.road_bits = RotateRoadBits(p.road_bits);
-		if (p.track == Track::Invalid) continue;
-		const Track turned = RotateTrack(p.track);
-		if (p.kind == SectionPieceKind::Signal) {
-			/* Each signal faces one way along its track: turn that way too. */
-			uint8_t signals = 0;
-			for (Trackdir td : {TrackToTrackdir(p.track), ReverseTrackdir(TrackToTrackdir(p.track))}) {
-				if ((p.signals & SignalAlongTrackdir(td)) == 0) continue;
-				signals |= SignalAlongTrackdir(TrackExitdirToTrackdir(turned, RotateDiagDir(TrackdirToExitdir(td))));
-			}
-			p.signals = signals;
-		}
-		p.track = turned;
-	}
-	std::swap(clip.width, clip.height);
+	}, true);
+}
+
+/**
+ * Mirror a copied section from north-east to south-west, so a curve to the left becomes a curve to the right.
+ * Twice gives the section back as it was.
+ * @param clip The section to mirror.
+ */
+void MirrorSection(SectionClipboard &clip)
+{
+	const uint16_t width = clip.width;
+	/* NE <-> SW; SE and NW stay. */
+	const std::array<DiagDirection, 4> edges = {DiagDirection::SW, DiagDirection::SE, DiagDirection::NE, DiagDirection::NW};
+	TransformSection(clip, edges, [width](SectionPiece &p) {
+		p.dx = static_cast<uint16_t>(width - 1 - p.dx);
+	}, false);
 }
 
 /**
@@ -203,6 +273,22 @@ static TileIndex PieceTile(const SectionPiece &p, TileIndex north)
 	const uint y = TileY(surface) + p.dy;
 	if (x == 0 || y == 0 || x >= Map::MaxX() || y >= Map::MaxY()) return INVALID_TILE;
 	return TileOnLayer(TileXY(x, y), GetTileLayer(north));
+}
+
+/**
+ * The other end of a bridge piece.
+ * @param p The bridge.
+ * @param tile Where its first end goes.
+ * @return The tile of the other end, or INVALID_TILE when it would be outside the map.
+ */
+static TileIndex BridgeEndTile(const SectionPiece &p, TileIndex tile)
+{
+	const TileIndex surface = TileOnLayer(tile, MAP_LAYER_SURFACE);
+	const TileIndexDiffC d = TileIndexDiffCByDiagDir(p.direction);
+	const int x = static_cast<int>(TileX(surface)) + d.x * p.length;
+	const int y = static_cast<int>(TileY(surface)) + d.y * p.length;
+	if (x <= 0 || y <= 0 || x >= static_cast<int>(Map::MaxX()) || y >= static_cast<int>(Map::MaxY())) return INVALID_TILE;
+	return TileOnLayer(TileXY(x, y), GetTileLayer(tile));
 }
 
 /** How a piece is built. */
@@ -244,6 +330,17 @@ static CommandCost DoPiece(const SectionPiece &p, TileIndex tile, PieceMode mode
 		case SectionPieceKind::RoadDepot: return RunPiece<Commands::BuildRoadDepot>(mode, tile, p.roadtype, p.direction);
 		case SectionPieceKind::RailRamp: return RunPiece<Commands::BuildLayerTunnel>(mode, tile, p.railtype, p.direction);
 		case SectionPieceKind::RoadRamp: return RunPiece<Commands::BuildLayerRoadTunnel>(mode, tile, p.roadtype, p.direction);
+		case SectionPieceKind::RailStation:
+			return RunPiece<Commands::BuildRailStation>(mode, tile, p.railtype, DiagDirToAxis(p.direction), static_cast<uint8_t>(1), static_cast<uint8_t>(1), STAT_CLASS_DFLT, static_cast<uint16_t>(0), StationID::Invalid(), false);
+		case SectionPieceKind::RoadStop:
+			return RunPiece<Commands::BuildRoadStop>(mode, tile, static_cast<uint8_t>(1), static_cast<uint8_t>(1), p.stop_type, p.drive_through, p.direction, p.roadtype, ROADSTOP_CLASS_DFLT, static_cast<uint16_t>(0), StationID::Invalid(), false);
+		case SectionPieceKind::Bridge: {
+			const TileIndex end = BridgeEndTile(p, tile);
+			if (end == INVALID_TILE) return CMD_ERROR;
+			/* The command takes the end first and the start, where the bridge is placed from, second. */
+			return RunPiece<Commands::BuildBridge>(mode, end, tile, p.transport, p.bridge_type,
+					p.transport == TransportType::Rail ? p.railtype : INVALID_RAILTYPE, p.transport == TransportType::Road ? p.roadtype : INVALID_ROADTYPE);
+		}
 	}
 	return CMD_ERROR;
 }
@@ -313,4 +410,164 @@ SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, b
 		}
 	}
 	return result;
+}
+
+/** A label as a number, to write it in a file. */
+static uint32_t LabelToNumber(const BaseLabel &label)
+{
+	return (label[0] << 24) | (label[1] << 16) | (label[2] << 8) | label[3];
+}
+
+/** A label from a number of a file. */
+template <typename Tlabel>
+static Tlabel NumberToLabel(uint32_t value)
+{
+	const uint8_t bytes[4] = {static_cast<uint8_t>(value >> 24), static_cast<uint8_t>(value >> 16), static_cast<uint8_t>(value >> 8), static_cast<uint8_t>(value)};
+	return Tlabel(bytes);
+}
+
+/** First line of a template file. */
+static const std::string_view TEMPLATE_HEADER = "OTTD-PLANTILLA";
+
+/**
+ * The folder with the saved templates, with a separator at the end.
+ * @return The folder in the personal folder of the game.
+ */
+std::string GetSectionTemplateDir()
+{
+	return _personal_dir + "plantillas" PATHSEP;
+}
+
+/**
+ * A template name that is safe as a file name.
+ * @param name The name the player typed.
+ * @return Letters, digits, spaces, '-' and '_'; the rest becomes '_'.
+ */
+static std::string SafeTemplateName(const std::string &name)
+{
+	std::string safe;
+	for (char c : name) {
+		const unsigned char u = static_cast<unsigned char>(c);
+		safe += (std::isalnum(u) || c == ' ' || c == '-' || c == '_' || u >= 0x80) ? c : '_';
+	}
+	while (!safe.empty() && safe.back() == ' ') safe.pop_back();
+	return safe;
+}
+
+/**
+ * Save a copied section in a file, to use it in any game.
+ * Rail and road types are saved by their label, so they are found again with other NewGRFs.
+ * @param clip The section.
+ * @param name The name of the template.
+ * @return Whether it was saved.
+ */
+bool SaveSectionTemplate(const SectionClipboard &clip, const std::string &name)
+{
+	const std::string safe = SafeTemplateName(name);
+	if (safe.empty() || clip.Empty()) return false;
+	const std::string dir = GetSectionTemplateDir();
+	FioCreateDirectory(dir);
+	auto f = FileHandle::Open(dir + safe + ".txt", "wb");
+	if (!f.has_value()) return false;
+
+	fmt::print(*f, "{} 1 {} {}\n", TEMPLATE_HEADER, clip.width, clip.height);
+	for (const SectionPiece &p : clip.pieces) {
+		const uint32_t rail_label = p.railtype == INVALID_RAILTYPE ? 0 : LabelToNumber(GetRailTypeInfo(p.railtype)->label);
+		const uint32_t road_label = p.roadtype == INVALID_ROADTYPE ? 0 : LabelToNumber(GetRoadTypeInfo(p.roadtype)->label);
+		fmt::print(*f, "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}\n",
+				to_underlying(p.kind), p.dx, p.dy, rail_label, road_label,
+				to_underlying(p.track), p.road_bits.base(), to_underlying(p.direction),
+				to_underlying(p.signal_type), to_underlying(p.signal_variant), p.signals,
+				to_underlying(p.stop_type), p.drive_through ? 1 : 0, p.bridge_type, p.length, to_underlying(p.transport));
+	}
+	return true;
+}
+
+/**
+ * Load a saved template as the copied section.
+ * @param name The name of the template.
+ * @param[out] clip The section that was loaded.
+ * @return Whether the file was found and could be read.
+ */
+bool LoadSectionTemplate(const std::string &name, SectionClipboard &clip)
+{
+	size_t len = 0;
+	std::unique_ptr<char[]> data = ReadFileToMem(GetSectionTemplateDir() + SafeTemplateName(name) + ".txt", len, 4 << 20);
+	if (data == nullptr) return false;
+
+	StringConsumer file(std::string_view(data.get(), len));
+	auto read_line = [&file]() {
+		std::vector<int64_t> values;
+		StringConsumer line(file.ReadUntilChar('\n', StringConsumer::SKIP_ONE_SEPARATOR));
+		while (line.AnyBytesLeft()) {
+			std::string_view word = line.ReadUntilChar(' ', StringConsumer::SKIP_ALL_SEPARATORS);
+			while (!word.empty() && (word.back() == '\r')) word.remove_suffix(1);
+			if (word.empty()) continue;
+			if (word == TEMPLATE_HEADER) {
+				values.push_back(-1);
+				continue;
+			}
+			values.push_back(ParseInteger<int64_t>(word).value_or(0));
+		}
+		return values;
+	};
+
+	const std::vector<int64_t> header = read_line();
+	if (header.size() < 4 || header[0] != -1 || header[2] <= 0 || header[3] <= 0) return false;
+	SectionClipboard result;
+	result.width = static_cast<uint16_t>(header[2]);
+	result.height = static_cast<uint16_t>(header[3]);
+
+	while (file.AnyBytesLeft()) {
+		const std::vector<int64_t> v = read_line();
+		if (v.size() < 16) continue;
+		if (v[0] < 0 || v[0] > to_underlying(SectionPieceKind::Bridge)) continue;
+		SectionPiece p;
+		p.kind = static_cast<SectionPieceKind>(v[0]);
+		p.dx = static_cast<uint16_t>(v[1]);
+		p.dy = static_cast<uint16_t>(v[2]);
+		if (p.dx >= result.width || p.dy >= result.height) continue;
+		if (v[3] != 0) {
+			p.railtype = GetRailTypeByLabel(NumberToLabel<RailTypeLabel>(static_cast<uint32_t>(v[3])));
+			if (p.railtype == INVALID_RAILTYPE) p.railtype = RAILTYPE_RAIL;
+		}
+		if (v[4] != 0) {
+			p.roadtype = GetRoadTypeByLabel(NumberToLabel<RoadTypeLabel>(static_cast<uint32_t>(v[4])));
+			if (p.roadtype == INVALID_ROADTYPE) p.roadtype = ROADTYPE_ROAD;
+		}
+		p.track = v[5] < to_underlying(Track::End) ? static_cast<Track>(v[5]) : Track::Invalid;
+		p.road_bits = RoadBits{static_cast<uint8_t>(v[6] & 0x0F)};
+		p.direction = v[7] < to_underlying(DiagDirection::End) ? static_cast<DiagDirection>(v[7]) : DiagDirection::Invalid;
+		p.signal_type = static_cast<SignalType>(v[8]);
+		p.signal_variant = static_cast<SignalVariant>(v[9]);
+		p.signals = static_cast<uint8_t>(v[10]);
+		p.stop_type = v[11] == 1 ? RoadStopType::Truck : RoadStopType::Bus;
+		p.drive_through = v[12] != 0;
+		p.bridge_type = static_cast<BridgeType>(v[13]);
+		p.length = static_cast<uint16_t>(v[14]);
+		p.transport = v[15] == to_underlying(TransportType::Road) ? TransportType::Road : TransportType::Rail;
+		result.pieces.push_back(p);
+	}
+	if (result.Empty()) return false;
+	clip = std::move(result);
+	return true;
+}
+
+/**
+ * The names of the saved templates.
+ * @return The names, sorted.
+ */
+std::vector<std::string> ListSectionTemplates()
+{
+	std::vector<std::string> names;
+	std::error_code error_code;
+	for (const auto &entry : std::filesystem::directory_iterator(OTTD2FS(GetSectionTemplateDir()), error_code)) {
+		if (!entry.is_regular_file()) continue;
+		std::string name = FS2OTTD(entry.path().filename().native());
+		if (name.size() <= 4 || name.substr(name.size() - 4) != ".txt") continue;
+		name.resize(name.size() - 4);
+		names.push_back(std::move(name));
+	}
+	std::sort(names.begin(), names.end());
+	return names;
 }

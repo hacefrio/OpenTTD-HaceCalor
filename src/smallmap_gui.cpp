@@ -45,6 +45,8 @@
 #include "game_stats.h"
 #include "viewport_func.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 static int _smallmap_industry_count; ///< Number of used industries
@@ -184,6 +186,17 @@ static const LegendAndColour _legend_saturation[] = {
 	{.end = true},
 };
 
+/** Jam colours: days vehicles stood still on a tile last month. */
+static const LegendAndColour _legend_jams[] = {
+	{.legend = STR_SMALLMAP_LEGENDA_JAM_NONE, .colour = PC_GREY},
+	{.legend = STR_SMALLMAP_LEGENDA_JAM_LOW, .colour = PC_YELLOW},
+	{.legend = STR_SMALLMAP_LEGENDA_JAM_MEDIUM, .colour = PC_ORANGE, .col_break = true},
+	{.legend = STR_SMALLMAP_LEGENDA_JAM_HIGH, .colour = PC_RED},
+	{.legend = STR_SMALLMAP_LEGENDA_JAM_HUGE, .colour = PC_VERY_DARK_RED},
+	{.legend = STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES, .colour = PC_DARK_GREY, .col_break = true},
+	{.end = true},
+};
+
 static LegendAndColour _legend_land_owners[NUM_NO_COMPANY_ENTRIES + MAX_COMPANIES + 1] = {
 	{.legend = STR_SMALLMAP_LEGENDA_WATER, .colour = PC_WATER},
 	{.legend = STR_SMALLMAP_LEGENDA_NO_OWNER}, // This colour will vary depending on settings.
@@ -289,6 +302,7 @@ enum class SmallMapType : uint8_t {
 	Passengers, ///< Passenger legend.
 	Profit, ///< Station income legend.
 	Saturation, ///< Cargo waiting at stations legend.
+	Jams, ///< Vehicles standing still legend.
 	End, ///< End marker.
 };
 
@@ -305,6 +319,7 @@ static const EnumIndexArray<std::span<const LegendAndColour>, SmallMapType, Smal
 	_legend_passengers,
 	_legend_profit,
 	_legend_saturation,
+	_legend_jams,
 };
 
 #define MKCOLOUR(x)         TO_LE32(x)
@@ -636,6 +651,38 @@ static inline uint32_t GetSmallMapSaturationPixels(TileIndex tile, TileType t)
 	if (waiting < 1000) return MKCOLOUR_XXXX(PC_ORANGE);
 	if (waiting < 3000) return MKCOLOUR_XXXX(PC_RED);
 	return MKCOLOUR_XXXX(PC_VERY_DARK_RED);
+}
+
+/**
+ * Return the colour a tile would be displayed with in the small map in mode "Jams":
+ * where trains and road vehicles stood still last month, outside stations.
+ * @param tile The tile.
+ * @param t Effective tile type of the tile.
+ * @return The colour.
+ */
+static inline uint32_t GetSmallMapJamPixels(TileIndex tile, TileType t)
+{
+	const uint days = GetJamDays(tile);
+	if (days > 0) {
+		if (days < 10) return MKCOLOUR_XXXX(PC_YELLOW);
+		if (days < 30) return MKCOLOUR_XXXX(PC_ORANGE);
+		if (days < 90) return MKCOLOUR_XXXX(PC_RED);
+		return MKCOLOUR_XXXX(PC_VERY_DARK_RED);
+	}
+	switch (t) {
+		case TileType::Road:
+		case TileType::Railway:
+		case TileType::Station:
+		case TileType::TunnelBridge:
+			return MKCOLOUR_XXXX(PC_GREY);
+		case TileType::House:
+		case TileType::Industry:
+			return MKCOLOUR_XXXX(PC_DARK_GREY);
+		case TileType::Water:
+			return MKCOLOUR_XXXX(PC_VERY_DARK_BLUE);
+		default:
+			return MKCOLOUR_XXXX(GREY_SCALE(std::min<uint>(4, 1 + TileHeight(tile) / 4)));
+	}
 }
 
 /**
@@ -1627,6 +1674,7 @@ protected:
 			if (this->map_type == SmallMapType::Passengers && GetPassengerTraffic(tile) > 0) return GetSmallMapPassengerPixels(tile, et);
 			if (this->map_type == SmallMapType::Profit && et == TileType::Station) return GetSmallMapProfitPixels(tile, et);
 			if (this->map_type == SmallMapType::Saturation && et == TileType::Station) return GetSmallMapSaturationPixels(tile, et);
+			if (this->map_type == SmallMapType::Jams) return GetSmallMapJamPixels(tile, et);
 			if (this->map_type == SmallMapType::Owners) return GetSmallMapOwnerPixels(tile, et, IncludeHeightmap::Never);
 			return ApplyMask(MKCOLOUR_XXXX(PC_DARK_GREY), _smallmap_contours_andor[et]);
 		}
@@ -1664,6 +1712,9 @@ protected:
 
 			case SmallMapType::Saturation:
 				return GetSmallMapSaturationPixels(tile, et);
+
+			case SmallMapType::Jams:
+				return GetSmallMapJamPixels(tile, et);
 
 			default: NOT_REACHED();
 		}
@@ -2006,6 +2057,7 @@ public:
 			case WID_SM_PASSENGERS: // Show passengers
 			case WID_SM_PROFIT:     // Show station income
 			case WID_SM_SATURATION: // Show cargo waiting at stations
+			case WID_SM_JAMS:       // Show vehicles standing still
 				this->SwitchMapType(static_cast<SmallMapType>(widget - WID_SM_CONTOUR));
 				SndClickBeep();
 				break;
@@ -2202,6 +2254,7 @@ class NWidgetSmallmapButtons : public NWidgetContainer {
 		{WID_SM_PASSENGERS, WWT_IMGBTN, SPR_IMG_TRAINLIST, STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP},
 		{WID_SM_PROFIT, WWT_IMGBTN, SPR_IMG_COMPANY_FINANCE, STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP},
 		{WID_SM_SATURATION, WWT_IMGBTN, SPR_IMG_RAIL_STATION, STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP},
+		{WID_SM_JAMS, WWT_IMGBTN, SPR_IMG_SIGNAL_ELECTRIC_NORM, STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP},
 		{WID_SM_CONTOUR, WWT_IMGBTN, SPR_IMG_SHOW_COUNTOURS, STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP},
 		{WID_SM_VEHICLES, WWT_IMGBTN, SPR_IMG_SHOW_VEHICLES, STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP},
 		{WID_SM_INDUSTRIES, WWT_IMGBTN, SPR_IMG_INDUSTRY, STR_SMALLMAP_TOOLTIP_SHOW_INDUSTRIES_ON_MAP},

@@ -37,6 +37,10 @@
 #include "game_stats.h"
 #include "passenger_map.h"
 
+#include "gameplay.h"
+#include "undo.h"
+#include "build_plan.h"
+
 #include "safeguards.h"
 
 extern TileIndex _cur_tileloop_tile;
@@ -115,6 +119,9 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	_road_traffic.clear();
 	_passenger_traffic.clear();
 	ClearGameStats();
+	ClearGameplay();
+	ClearUndo();
+	ClearBuildPlan();
 	_world_population_history = {};
 	_world_population_valid = 0;
 	_vent_shafts.clear();

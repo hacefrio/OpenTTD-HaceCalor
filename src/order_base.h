@@ -394,6 +394,7 @@ public:
 	uint32_t delivered_this_month = 0; ///< Cargo the vehicles of the line delivered or transferred this month.
 	uint32_t delivered_last_month = 0; ///< Cargo the vehicles of the line delivered or transferred last month.
 	uint16_t auto_added = 0; ///< Vehicles added by #auto_add.
+	uint16_t target_interval = 0; ///< Days between two vehicles the line should have; vehicles are added or taken away for it. 0 for none.
 
 	/**
 	 * Default constructor producing an invalid order list.

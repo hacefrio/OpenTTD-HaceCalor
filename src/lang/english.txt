@@ -532,6 +532,33 @@ STR_UL_PASTE_ESTIMATE                                           :{WHITE}Estimate
 STR_UL_ROTATE                                                   :Turn
 STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Turn the copied area a quarter, to paste it in another direction. Rails, signals, depots, roads and ramps turn with it. Can be used while pasting
 STR_UL_ROTATE_DONE                                              :{WHITE}The copied area is turned: now {COMMA}x{COMMA} tiles
+STR_UL_MIRROR                                                   :Mirror
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}Mirror the copied area before pasting it: a curve to the left becomes a curve to the right
+STR_UL_MIRROR_DONE                                              :{WHITE}The copied area is mirrored
+STR_UL_SAVE_TEMPLATE                                            :Save
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}Save the copied area as a template with a name, to paste it in any game
+STR_UL_TEMPLATES                                                :Templates
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}Choose a saved template: it becomes the copied area, ready to paste
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}Copy an area first, then save it as a template
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}Name of the template
+STR_UL_TEMPLATES_NONE                                           :{WHITE}No templates saved yet. They are kept in the folder {RAW_STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}Template "{RAW_STRING}" saved in {RAW_STRING}
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}The template could not be saved
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}The template could not be read
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}Template "{RAW_STRING}": {COMMA} piece{P "" s}, {COMMA}x{COMMA} tiles. Use Paste to build it
+STR_UL_PLAN_MODE                                                :Plan
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Plan mode: rail and roads you build with the usual tools are drawn in blue as a plan, for free. Build it all later with "Build plan"
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Plan mode on: rail and roads are drawn in blue and cost nothing. Click "Plan" again to build normally
+STR_UL_PLAN_BUILD                                               :Build
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Build the whole plan. What cannot be built stays in the plan. Shift+Click shows the cost only
+STR_UL_PLAN_CLEAR                                               :Erase
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}Throw away the plan
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}Building the plan costs {CURRENCY_LONG}: {COMMA} piece{P "" s} can be built, {COMMA} cannot
+STR_UL_PLAN_BUILT                                               :{WHITE}{COMMA} piece{P "" s} of the plan built; {COMMA} could not be built and stay in the plan
+STR_UL_UNDO                                                     :Undo
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}Undo the last construction (Ctrl+Z): it is removed and three quarters of what it cost come back. Rail, roads, signals, depots, stations, bridges and ramps
+STR_UL_RENEW                                                    :Renew rail
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renew the worn rail of an area: drag over it. Trains go slower on worn rail
 STR_UL_PASTE_DONE                                               :{WHITE}Pasted {COMMA} piece{P "" s}; {COMMA} could not be built: something is in the way, or it does not fit
 STR_UW_CAPTION                                                  :{WHITE}Underground works
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Click: go to it (changes the level). Ctrl+Click: open a new view on it
@@ -642,6 +669,7 @@ STR_LINES_ONE_STATION                                           :{STATION}
 STR_LINES_ROUTE                                                 :{STATION} - {STATION} ({COMMA} stops)
 STR_LINES_FLAG_SPREAD                                           : [spread]
 STR_LINES_FLAG_AUTO_ADD                                         : [adds]
+STR_LINES_FLAG_FREQUENCY                                        : [every {COMMA} day{P "" s}]
 STR_LINES_ROW                                                   :{VEHICLE}: {RAW_STRING} | {COMMA} veh. | {COMMA} cargo last month | {CURRENCY_LONG} last year{RAW_STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Your lines: vehicles that share their orders. Click to choose one, double click to see its vehicles
 STR_LINES_INFO_NONE                                             :{BLACK}Choose a line in the list
@@ -651,6 +679,9 @@ STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Distance
 STR_LINES_INFO_SPREAD                                           :{BLACK}A vehicle every {COMMA} day{P "" s} with {COMMA} vehicles
 STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}Adds vehicles: on ({COMMA} added). Once a month, when {2:COMMA} loads wait at a station and the line earns money, at most {1:COMMA} vehicles
 STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}Adds vehicles: off ({COMMA} added so far)
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}Frequency: none. Use "Frequency" to have a vehicle every so many days
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}Frequency: a vehicle every {COMMA} day{P "" s}. Vehicles are added or taken away once a vehicle drove the whole line
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}Frequency: a vehicle every {COMMA} day{P "" s} needs {COMMA} vehicle{P "" s}, it has {COMMA}. One is added or sold each month until it fits
 STR_LINES_SPREAD                                                :Spread
 STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}Keep the vehicles of the line at an even distance: at the first station a vehicle waits (and loads more) until the one before is far enough ahead
 STR_LINES_AUTO_ADD                                              :Add automatically
@@ -661,8 +692,12 @@ STR_LINES_ORDERS                                                :Orders
 STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Show the orders of the line
 STR_LINES_GRAPH                                                 :Graph
 STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Show the profit of the line month by month
+STR_LINES_FREQUENCY                                             :Frequency
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Set how often a vehicle of the line should come. Each month a vehicle is added, or the one earning least is sold, until it fits. 0 for none
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Days between two vehicles (0 for none)
 STR_GRAPH_MENU_REPORT                                           :Annual report
 STR_GRAPH_MENU_STATISTICS                                       :Statistics...
+STR_GRAPH_MENU_CONTRACTS                                        :Contracts and events...
 STR_STATS_CAPTION                                               :{WHITE}Statistics
 STR_STATS_LINES                                                 :Profit of each line
 STR_STATS_LINES_TOOLTIP                                         :{BLACK}Graph of the profit of each line of your company, month by month, with how full its vehicles are
@@ -679,6 +714,45 @@ STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}Write po
 STR_STATS_INFO                                                  :{BLACK}On the minimap there are also the buttons Income (stations by what they earn) and Waiting cargo (saturated stations).
 STR_STATS_EXPORT_DONE                                           :{WHITE}Statistics written to the folder {RAW_STRING}
 STR_STATS_EXPORT_FAILED                                         :{WHITE}The statistics could not be written
+STR_CONTRACTS_CAPTION                                           :{WHITE}Contracts and events
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}Your contracts, the contracts offered, and the events going on. Click to choose, double click to go there
+STR_CONTRACTS_HEADING_MINE                                      :Your contracts
+STR_CONTRACTS_HEADING_OFFERED                                   :Offered: the first company to accept gets it
+STR_CONTRACTS_HEADING_OTHERS                                    :Contracts of other companies
+STR_CONTRACTS_HEADING_EVENTS                                    :Events going on
+STR_CONTRACTS_NONE_MINE                                         :  None: accept one below
+STR_CONTRACTS_NONE_OFFERED                                      :  None right now: towns and industries offer new ones now and then
+STR_CONTRACTS_ROW_MINE                                          :  {RAW_STRING}: {COMMA}/{COMMA} done, reward {CURRENCY_LONG}, {COMMA} day{P "" s} left
+STR_CONTRACTS_ROW_OFFERED                                       :  {RAW_STRING} within a year, reward {CURRENCY_LONG}; offer ends in {COMMA} day{P "" s}
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}: {RAW_STRING}, {COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  None right now
+STR_CONTRACTS_EVENTS_OFF                                        :  Random events are off
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  Festival in {TOWN}: twice the passengers and mail, {COMMA} day{P "" s} left
+STR_CONTRACTS_EVENT_TOURISTS                                    :  Tourists in {TOWN}: half more passengers and mail, {COMMA} day{P "" s} left
+STR_CONTRACTS_EVENT_STRIKE                                      :  Strike at {INDUSTRY}: it produces nothing, {COMMA} day{P "" s} left
+STR_CONTRACTS_EVENT_BOOM                                        :  Boom at {INDUSTRY}: it produces twice as much, {COMMA} day{P "" s} left
+STR_CONTRACTS_ACCEPT                                            :Accept
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Accept the chosen contract: you have a year to do it. At most 3 contracts at the same time
+STR_CONTRACTS_GOTO                                              :Go there
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Show the town or industry of the chosen row
+STR_CONTRACTS_OPTION_EVENTS                                     :Random events
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Festivals, tourists, strikes and booms, for the whole game
+STR_CONTRACTS_OPTION_WEAR                                       :Track wear
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Rail wears out with the trains passing: after 2,500 trains they go at 3/4 of their speed, after 5,000 at half. Renew it in the levels window
+STR_CONTRACTS_OPTION_ALERTS                                     :Smart alerts
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}News about vehicles that have not moved for weeks, full stations, lines losing money, worn rail and contracts running out of time
+STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
+STR_CONTRACT_TOWN                                               :Deliver {CARGO_LONG} at stations of {TOWN}
+STR_CONTRACT_INDUSTRY                                           :Deliver {CARGO_LONG} to {INDUSTRY}
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Can't accept the contract...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... it was already taken or ended
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... you already have 3 contracts
+STR_ERROR_UNDO_FAILED                                           :{WHITE}Can't undo...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... only in a game without network
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}... nothing built to undo
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... it is in use or was changed
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}Can't renew the rail...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... no worn rail of yours here
 STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Choose what is shown
 STR_STATS_REFRESH                                               :Count again
 STR_STATS_NO_COMPANY                                            :You have no company
@@ -1093,6 +1167,7 @@ STR_SMALLMAP_TYPE_TRAFFIC                                       :Road traffic
 STR_SMALLMAP_TYPE_PASSENGERS                                    :Passengers
 STR_SMALLMAP_TYPE_PROFIT                                        :Station income
 STR_SMALLMAP_TYPE_SATURATION                                    :Waiting cargo
+STR_SMALLMAP_TYPE_JAMS                                          :Jams
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Show land contours on map
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Show vehicles on map
@@ -1105,6 +1180,7 @@ STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Show how
 STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Show how many passengers a month ride by train, bus or tram over each place, on any level: underground lines and viaducts too
 STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}Show the stations by the income of the cargo delivered there last month, of any company and on any level
 STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}Show the stations by how much cargo waits there: red stations need more vehicles
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}Show where trains and road vehicles stood still last month, outside stations: at red signals, in queues, without a path
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Click on an industry type to toggle displaying it. Ctrl+Click disables all types except the selected one. Ctrl+Click on it again to enable all industry types
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Click on a company to toggle displaying its property. Ctrl+Click disables all companies except the selected one. Ctrl+Click on it again to enable all companies
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Click on a cargo to toggle displaying its property. Ctrl+Click disables all cargoes except the selected one. Ctrl+Click on it again to enable all cargoes
@@ -1137,6 +1213,11 @@ STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999 waiting
 STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1,000-2,999: saturated
 STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3,000+: very saturated
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}No waiting
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}1-9 vehicle days
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}10-29 vehicle days
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89: jam
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90+: heavy jam
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehicles
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trains
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Road Vehicles
@@ -1277,6 +1358,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}{VEHICLE
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}{VEHICLE} is lost
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}{VEHICLE}'s profit last year was {CURRENCY_LONG}
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}{VEHICLE}'s profit last period was {CURRENCY_LONG}
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} has not moved for {COMMA} days: check signals and the path
+STR_NEWS_STATION_FULL                                           :{WHITE}{1:COMMA} units of cargo wait at {0:STATION}: more vehicles are needed
+STR_NEWS_LINE_LOSING                                            :{WHITE}The line of {VEHICLE} lost {CURRENCY_LONG} in three months with {COMMA} vehicle{P "" s}
+STR_NEWS_TRACK_WORN                                             :{WHITE}{COMMA} tile{P "" s} of your rail {P is are} worn: trains go slower there. Use "Renew rail" in the levels window
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}Time runs out: {RAW_STRING} - {COMMA}/{COMMA} by {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}{VEHICLE} can't get to the next destination because it is out of range
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}{VEHICLE} stopped because an ordered refit failed
@@ -1304,6 +1390,13 @@ STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLAC
 STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}Water leaks into a tunnel of {RAW_STRING}!{}{}Water got into the tunnel below {TOWN}. Repairs cost {CURRENCY_LONG}. Tunnels 4 or more levels below the water do not leak.
 STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN} asks for a metro!{}{}Residents want an underground passenger station. The first company to build one near the town and serve it gets a bonus.
 STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{RAW_STRING} opens the metro of {TOWN}!{}{}The town pays a bonus of {CURRENCY_LONG} and thinks much better of the company.
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}Festival in {TOWN}!{}{}For a month the town makes twice the passengers and mail
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}Tourist season in {TOWN}!{}{}For three months the town makes half more passengers and mail
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}Strike at {INDUSTRY}!{}{}The workers stop for a month: it produces nothing
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}Boom at {INDUSTRY}!{}{}For two months it produces twice as much
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}New contract offered!{}{}{RAW_STRING} within a year. Reward: {CURRENCY_LONG}. Accept it in Graphs > Contracts and events
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{RAW_STRING} fulfils a contract!{}{}{RAW_STRING}: done. Reward of {CURRENCY_LONG} paid
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{RAW_STRING} fails a contract{}{}{RAW_STRING}: not done in time. The town is disappointed
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}Traffic chaos in {TOWN}!{}{}Road rebuilding programme funded by {RAW_STRING} brings 6 minutes of misery to motorists!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}Transport monopoly!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}Local authority of {TOWN} signs contract with {RAW_STRING} for 12 months of exclusive transport rights!
@@ -3570,6 +3663,9 @@ STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}Town can
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}Town can upgrade: {LTBLUE}No
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Road traffic: {LTBLUE}{COMMA} vehicle{P "" s} a month
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Road traffic: {RED}{COMMA} vehicles a month - jam, road vehicles at {NUM}% speed
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Rail wear: {LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Rail wear: {RED}{NUM}% - trains at {NUM}% speed, renew it
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Vehicles stood still here last month: {ORANGE}{COMMA} day{P "" s}
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Rocks
