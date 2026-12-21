@@ -873,6 +873,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_station_view_widgets
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_ESCALATORS), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
 					SetStringTip(STR_STATION_VIEW_ESCALATORS, STR_STATION_VIEW_ESCALATORS_TOOLTIP),
 		EndContainer(),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_TRANSFER), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
+				SetStringTip(STR_STATION_VIEW_TRANSFER_NONE, STR_STATION_VIEW_TRANSFER_TOOLTIP),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_SV_CATCHMENT), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1), SetStringTip(STR_BUTTON_CATCHMENT, STR_TOOLTIP_CATCHMENT),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_GRAPH), SetResize(1, 0), SetFill(1, 0), SetStringTip(STR_STATION_VIEW_GRAPH, STR_STATION_VIEW_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_TRAINS), SetAspect(WidgetDimensions::ASPECT_VEHICLE_ICON), SetFill(0, 1), SetStringTip(STR_TRAIN, STR_STATION_VIEW_SCHEDULED_TRAINS_TOOLTIP),
@@ -1525,6 +1527,11 @@ struct StationViewWindow : public Window {
 			const Station *st = Station::Get(this->window_number);
 			return GetString(STR_STATION_VIEW_CAPTION, st->index, st->facilities);
 		}
+		if (widget == WID_SV_TRANSFER) {
+			const Station *st = Station::Get(this->window_number);
+			if (Station::IsValidID(st->transfer_station)) return GetString(STR_STATION_VIEW_TRANSFER_JOINED, st->transfer_station);
+			return GetString(STR_STATION_VIEW_TRANSFER_NONE);
+		}
 		if (widget == WID_SV_ESCALATORS) {
 			const Station *st = Station::Get(this->window_number);
 			if (st->escalators) return GetString(STR_STATION_VIEW_ESCALATORS_BUILT, GetStationDepth(st));
@@ -2054,6 +2061,12 @@ struct StationViewWindow : public Window {
 			case WID_SV_ESCALATORS:
 				Command<Commands::BuildStationEscalators>::Post(STR_ERROR_CAN_T_BUILD_ESCALATORS, static_cast<StationID>(this->window_number));
 				break;
+
+			case WID_SV_TRANSFER: {
+				const Station *st = Station::Get(this->window_number);
+				Command<Commands::SetStationTransfer>::Post(STR_ERROR_CAN_T_CHANGE_TRANSFER, st->index, !Station::IsValidID(st->transfer_station));
+				break;
+			}
 
 			case WID_SV_TRAINS:   // Show list of scheduled trains to this station
 			case WID_SV_ROADVEHS: // Show list of scheduled road-vehicles to this station

@@ -716,7 +716,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1003,6 +1003,136 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_ai_test->ticks_left = ticks;
 		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchAiTest(); });
 		_ai_test->Log(fmt::format("INFO started the example AI, watching for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "transfer") {
+		/* Combined surface and underground station: a walkway joins them and waiting passengers walk over. */
+		Company *comp_a = DoStartupNewCompany(false);
+		Company *comp_b = DoStartupNewCompany(false);
+		if (comp_a == nullptr || comp_b == nullptr) {
+			log("FAIL no companies to build with");
+			return true;
+		}
+		const CompanyID a = comp_a->index;
+		const CompanyID b = comp_b->index;
+		comp_a->money = INT64_MAX / 4;
+		comp_b->money = INT64_MAX / 4;
+		_settings_game.linkgraph.distribution_pax = DistributionType::Manual;
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		auto as = [&](CompanyID c, auto &&f) {
+			Backup<CompanyID> cur_company(_current_company, c);
+			CommandCost r = f();
+			cur_company.Restore();
+			UpdateSignalsInBuffer();
+			return r;
+		};
+
+		/* Flat, clear ground for a station at rows 0 and 8, and ground high enough for underground stations at columns 0 to 22. */
+		TileIndex base = INVALID_TILE;
+		int base_z = 0;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 30) continue;
+			auto [slope0, z0] = GetTileSlopeZ(tile);
+			if (slope0 != SLOPE_FLAT || z0 < 3) continue;
+			bool good = true;
+			for (int x = 0; x < 3 && good; x++) {
+				for (int y : {0, 8}) {
+					TileIndex t = TileAddXY(tile, x, y);
+					auto [s2, z2] = GetTileSlopeZ(t);
+					good &= s2 == SLOPE_FLAT && z2 == z0 && IsTileType(t, TileType::Clear);
+				}
+			}
+			for (int x = 0; x < 23 && good; x++) good &= GetTileZ(TileAddXY(tile, x, 0)) >= z0 && !IsTileType(TileAddXY(tile, x, 0), TileType::Water);
+			for (int x = 0; x < 3 && good; x++) good &= !IsTileType(TileAddXY(tile, x, 8), TileType::Water);
+			if (good) { base = tile; base_z = z0; break; }
+		}
+		if (base == INVALID_TILE) {
+			log("FAIL no place for the transfer test");
+			return true;
+		}
+		const int level = base_z - 2;
+		const uint layer = GetLevelLayer(level);
+		auto at = [&](int x, int y) { return TileAddXY(base, x, y); };
+		auto below = [&](int x, int y) { return TileOnLayer(at(x, y), layer); };
+		auto station = [&](CompanyID c, TileIndex t) {
+			return as(c, [&] { return Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, t, RAILTYPE_RAIL, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false); });
+		};
+		log(fmt::format("INFO surface at level {}, underground stations at level {}", base_z, level));
+
+		expect(station(a, at(0, 0)).Succeeded(), "surface station");
+		Station *top = Station::GetByTile(at(0, 0));
+		expect(top->transfer_station == StationID::Invalid(), "a station alone has no walkway");
+		expect(station(a, below(0, 0)).Succeeded(), fmt::format("underground station right below, on level {}", level));
+		Station *deep = Station::GetByTile(below(0, 0));
+		expect(top != deep, "they are two stations");
+		expect(top->transfer_station == deep->index && deep->transfer_station == top->index, "built right below, they join by themselves with a walkway");
+
+		/* Passengers waiting at the surface walk down when a train loads underground. */
+		CargoType pax = INVALID_CARGO;
+		for (const CargoSpec *cs : CargoSpec::Iterate()) {
+			if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) { pax = cs->Index(); break; }
+		}
+		[[maybe_unused]] const bool can = CargoPacket::CanAllocateItem();
+		top->goods[pax].GetOrCreateData().cargo.Append(CargoPacket::Create(top->index, 100, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+		const uint walked = WalkTransferCargo(deep, pax, 30);
+		const uint left_top = top->goods[pax].AvailableCount();
+		const uint now_deep = deep->goods[pax].HasData() ? deep->goods[pax].GetData().cargo.TotalCount() : 0;
+		expect(walked == 30 && left_top == 70 && now_deep == 30, fmt::format("30 of 100 passengers walk down ({} walked, {} left above, {} waiting below)", walked, left_top, now_deep));
+		const uint walked_back = WalkTransferCargo(top, pax, 1000);
+		expect(walked_back == 30 && top->goods[pax].AvailableCount() == 100, fmt::format("and walk back up: {} walked, {} waiting above", walked_back, top->goods[pax].AvailableCount()));
+		_settings_game.linkgraph.distribution_pax = DistributionType::Asymmetric;
+		expect(WalkTransferCargo(deep, pax, 30) == 0, "with automatic cargo distribution nobody walks");
+		_settings_game.linkgraph.distribution_pax = DistributionType::Manual;
+
+		/* Taking the walkway away, joining again. */
+		expect(as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, top->index, false); }).Failed(), "another company can't take the walkway away");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, top->index, false); }).Succeeded(), "take the walkway away");
+		expect(top->transfer_station == StationID::Invalid() && deep->transfer_station == StationID::Invalid(), "both stations lost the walkway");
+		expect(WalkTransferCargo(deep, pax, 30) == 0, "without a walkway nobody walks");
+		AutoJoinTransferStation(top);
+		AutoJoinTransferStation(deep);
+		expect(top->transfer_station == StationID::Invalid(), "a walkway taken away is not built again by itself");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, top->index, false); }).Failed(), "can't take away a walkway that isn't there");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, deep->index, true); }).Succeeded(), "join them again with the button");
+		expect(top->transfer_station == deep->index && deep->transfer_station == top->index, "joined again");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do({}, top->index, true); }).Failed(), "can't build a second walkway");
+
+		/* Too far, and stations of another company. */
+		expect(station(a, below(20, 0)).Succeeded(), "underground station 20 tiles away");
+		Station *far = Station::GetByTile(below(20, 0));
+		expect(far->transfer_station == StationID::Invalid(), "a station far away is not joined");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do({}, far->index, true); }).Failed(), "no walkway to a station far away");
+		expect(station(a, at(0, 8)).Succeeded(), "another surface station of the first company");
+		expect(station(b, below(0, 8)).Succeeded(), "underground station of another company right below");
+		Station *mine = Station::GetByTile(at(0, 8));
+		Station *theirs = Station::GetByTile(below(0, 8));
+		expect(mine->transfer_station == StationID::Invalid() && theirs->transfer_station == StationID::Invalid(), "stations of different companies are not joined");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do({}, mine->index, true); }).Failed(), "no walkway to a station of another company");
+
+		/* A walkway goes when one of its stations goes. */
+		const StationID deep_id = deep->index;
+		const TileIndex deep_tile = below(0, 0);
+		as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, deep_tile); });
+		as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, TileAddXY(deep_tile, 1, 0)); });
+		as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, TileAddXY(deep_tile, 2, 0)); });
+		expect(!IsTileType(deep_tile, TileType::Station), "underground station demolished");
+		/* The station itself goes a while later; until then it keeps the walkway but has no tiles. */
+		if (Station::IsValidID(deep_id)) delete Station::Get(deep_id);
+		expect(top->transfer_station == StationID::Invalid(), "when a station is gone, the other loses the walkway");
+		expect(station(a, below(0, 0)).Succeeded(), "build the underground station again");
+		Station *again = Station::GetByTile(below(0, 0));
+		expect(top->transfer_station == again->index, "the new station joins the surface station by itself");
+
+		top->goods[pax].GetOrCreateData().cargo.Truncate();
+		expect(as(a, [&] { return Command<Commands::BuildStationEscalators>::Do(DoCommandFlag::Execute, again->index); }).Succeeded() && again->escalators, "escalators in the underground station");
+		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+		expect(saved, "saved the game as ug_test.sav");
+		log(fmt::format("RESULT {}: transfer test", ok ? "PASS" : "FAIL"));
 		return true;
 	}
 
@@ -2139,6 +2269,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 	if (verify) {
 		/* Check what was built by an earlier run, after saving and loading the game. */
+		for (const Station *st : Station::Iterate()) {
+			if (st->escalators) log(fmt::format("INFO escalators after loading in station {}", st->index));
+			if (st->transfer_station == StationID::Invalid()) continue;
+			const Station *other = Station::GetIfValid(st->transfer_station);
+			log(fmt::format("INFO transfer walkway after loading: station {} to {}, both ways={}", st->index, st->transfer_station, other != nullptr && other->transfer_station == st->index));
+		}
 		for (const auto &[tile, tb] : _toll_booths) {
 			log(fmt::format("INFO toll booth after loading at {}x{}: owner {}, fee level {}, {} vehicles paid {}, {} cars paid {}, works={}", TileX(tile), TileY(tile), tb.owner, tb.fee_level,
 					tb.vehicles_this_year, tb.vehicle_income_this_year, tb.cars_this_year, tb.car_income_this_year, HasValidTollBooth(tile)));

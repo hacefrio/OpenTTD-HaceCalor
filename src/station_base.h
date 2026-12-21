@@ -610,6 +610,8 @@ public:
 	StationVehicleTypes had_vehicle_of_type{};
 
 	bool escalators = false; ///< Escalators go down to the underground parts of the station.
+	StationID transfer_station = StationID::Invalid(); ///< Station on another level joined to this one by a walkway: passengers change between them.
+	bool transfer_refused = false; ///< The player took the walkway away; do not join the stations again by themselves.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;
 

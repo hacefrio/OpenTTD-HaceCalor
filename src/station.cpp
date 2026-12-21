@@ -19,6 +19,7 @@
 #include "vehiclelist.h"
 #include "core/pool_func.hpp"
 #include "station_base.h"
+#include "window_func.h"
 #include "station_func.h"
 #include "station_kdtree.h"
 #include "roadstop_base.h"
@@ -93,6 +94,12 @@ Station::~Station()
 
 	while (!this->loading_vehicles.empty()) {
 		this->loading_vehicles.front()->LeaveStation();
+	}
+
+	/* The walkway to a station on another level goes away with this station. */
+	if (Station *other = Station::GetIfValid(this->transfer_station); other != nullptr && other->transfer_station == this->index) {
+		other->transfer_station = StationID::Invalid();
+		SetWindowDirty(WindowClass::StationView, other->index);
 	}
 
 	for (Aircraft *a : Aircraft::Iterate()) {

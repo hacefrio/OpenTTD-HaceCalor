@@ -1643,6 +1643,7 @@ CommandCost CmdBuildRailStation(DoCommandFlags flags, TileIndex tile_org, RailTy
 
 		st->MarkTilesDirty(false);
 		st->AfterStationTileSetChange(true, StationType::Rail);
+		AutoJoinTransferStation(st);
 	}
 
 	return cost;
@@ -2216,6 +2217,7 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 
 		if (st != nullptr) {
 			st->AfterStationTileSetChange(true, is_truck_stop ? StationType::Truck: StationType::Bus);
+			AutoJoinTransferStation(st);
 		}
 	}
 	return cost;

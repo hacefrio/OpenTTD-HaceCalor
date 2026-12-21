@@ -889,3 +889,4 @@ template class CargoList<StationCargoList, StationCargoPacketMap>;
  * @return Amount of cargo actually reassigned.
  */
 template uint VehicleCargoList::Reassign<VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Keep>(uint);
+template uint VehicleCargoList::Reassign<VehicleCargoList::MoveToAction::Keep, VehicleCargoList::MoveToAction::Deliver>(uint);

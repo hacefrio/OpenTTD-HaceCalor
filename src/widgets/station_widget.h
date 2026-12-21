@@ -33,6 +33,7 @@ enum StationViewWidgets : WidgetID {
 	WID_SV_GRAPH,              ///< Button to open cargo history window.
 	WID_SV_ESCALATORS,         ///< Button to install escalators down to an underground station.
 	WID_SV_ESCALATORS_SEL,     ///< Container for the escalators button, hidden on the surface.
+	WID_SV_TRANSFER,           ///< Join the station to a station on another level with a walkway, or take the walkway away.
 };
 
 /** Widgets of the #CompanyStationsWindow class. */

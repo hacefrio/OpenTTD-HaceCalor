@@ -65,6 +65,7 @@
 #include "table/pricebase.h"
 
 #include "road_toll.h"
+#include "underground_economy.h"
 
 #include "safeguards.h"
 
@@ -1764,6 +1765,11 @@ static void LoadUnloadVehicle(Vehicle *front)
 		if (cap_left > 0) {
 			/* If vehicle can load cargo, reset time_since_pickup. */
 			ge->time_since_pickup = 0;
+
+			/* Passengers and cargo waiting at a station on another level, joined by a walkway, come over. */
+			if (st->transfer_station != StationID::Invalid() && cap_left > ge->AvailableCount()) {
+				WalkTransferCargo(st, v->cargo_type, cap_left - ge->AvailableCount());
+			}
 
 			/* If there's goods waiting at the station, and the vehicle
 			 * has capacity for it, load it on the vehicle. */

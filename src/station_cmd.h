@@ -36,6 +36,7 @@ CommandCost CmdRenameStation(DoCommandFlags flags, StationID station_id, const s
 std::tuple<CommandCost, StationID> CmdMoveStationName(DoCommandFlags flags, StationID station_id, TileIndex tile);
 CommandCost CmdOpenCloseAirport(DoCommandFlags flags, StationID station_id);
 CommandCost CmdBuildStationEscalators(DoCommandFlags flags, StationID station_id);
+CommandCost CmdSetStationTransfer(DoCommandFlags flags, StationID station_id, bool join);
 
 DEF_CMD_TRAIT(Commands::BuildAirport, CmdBuildAirport, CommandFlags({CommandFlag::Auto, CommandFlag::NoWater}), CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildDock, CmdBuildDock, CommandFlag::Auto, CommandType::LandscapeConstruction)
@@ -47,6 +48,7 @@ DEF_CMD_TRAIT(Commands::RenameStation, CmdRenameStation, {}, CommandType::OtherM
 DEF_CMD_TRAIT(Commands::MoveStationName, CmdMoveStationName, {}, CommandType::OtherManagement)
 DEF_CMD_TRAIT(Commands::OpenCloseAirport, CmdOpenCloseAirport, {}, CommandType::RouteManagement)
 DEF_CMD_TRAIT(Commands::BuildStationEscalators, CmdBuildStationEscalators, {}, CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::SetStationTransfer, CmdSetStationTransfer, {}, CommandType::OtherManagement)
 
 void CcMoveStationName(Commands, const CommandCost &result, StationID station_id);
 

@@ -13,6 +13,7 @@
 #include "economy_type.h"
 #include "station_type.h"
 #include "tile_type.h"
+#include "cargo_type.h"
 
 struct Station;
 
@@ -34,6 +35,11 @@ int GetStationDepthPenalty(const Station *st);
 Money GetEscalatorCost(const Station *st);
 Money GetUndergroundMaintenanceCost(TileIndex tile);
 void UndergroundMonthlyLoop();
+
+static constexpr int TRANSFER_MAX_DISTANCE = 4; ///< Most tiles between two stations that a walkway can join.
+const Station *FindTransferCandidate(const Station *st);
+void AutoJoinTransferStation(Station *st);
+uint WalkTransferCargo(Station *to, CargoType cargo, uint amount);
 
 extern uint _underground_leak_count; ///< Water leaks since the game started; not saved, for the self-test.
 

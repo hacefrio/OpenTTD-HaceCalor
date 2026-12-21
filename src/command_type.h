@@ -388,6 +388,7 @@ enum class Commands : uint8_t {
 	RemoveTollBooth, ///< remove a toll booth
 	SetTollFee, ///< change the fee of a toll booth
 	AddReturnOrders, ///< add the orders of a vehicle again in reverse, for the way back
+	SetStationTransfer, ///< join or part two stations on different levels with a walkway
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

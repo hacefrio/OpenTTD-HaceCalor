@@ -22,6 +22,8 @@
 #include "rock_map.h"
 #include "station_base.h"
 #include "station_cmd.h"
+#include "cargopacket.h"
+#include "settings_type.h"
 #include "strings_func.h"
 #include "tile_map.h"
 #include "town.h"
@@ -240,4 +242,149 @@ void UndergroundMonthlyLoop()
 {
 	UndergroundUpkeep();
 	TownMetroRequests();
+}
+
+
+/**
+ * Distance between the areas of two stations, as seen from above: the levels do not count.
+ * @param a One station.
+ * @param b The other station.
+ * @return Tiles between them; 0 when one is right above the other.
+ */
+static int StationDistanceFromAbove(const Station *a, const Station *b)
+{
+	if (a->spread.IsEmpty() || b->spread.IsEmpty()) return INT_MAX;
+	const int ax1 = TileX(a->spread.tile), ay1 = TileLayerY(a->spread.tile);
+	const int bx1 = TileX(b->spread.tile), by1 = TileLayerY(b->spread.tile);
+	const int ax2 = ax1 + a->spread.w - 1, ay2 = ay1 + a->spread.h - 1;
+	const int bx2 = bx1 + b->spread.w - 1, by2 = by1 + b->spread.h - 1;
+	const int dx = std::max({0, bx1 - ax2, ax1 - bx2});
+	const int dy = std::max({0, by1 - ay2, ay1 - by2});
+	return std::max(dx, dy);
+}
+
+/**
+ * The best station on another level for a walkway from this station.
+ * @param st The station.
+ * @return A station of the same company on another level, close by and without a walkway yet; or nullptr.
+ */
+const Station *FindTransferCandidate(const Station *st)
+{
+	if (st->spread.IsEmpty()) return nullptr;
+	const uint layer = GetTileLayer(st->spread.tile);
+	const Station *best = nullptr;
+	int best_distance = INT_MAX;
+	int best_layers = INT_MAX;
+	for (const Station *other : Station::Iterate()) {
+		if (other == st || other->owner != st->owner || other->spread.IsEmpty()) continue;
+		if (other->transfer_station != StationID::Invalid()) continue;
+		const uint other_layer = GetTileLayer(other->spread.tile);
+		if (other_layer == layer) continue;
+		const int distance = StationDistanceFromAbove(st, other);
+		if (distance > TRANSFER_MAX_DISTANCE) continue;
+		const int layers = std::abs(static_cast<int>(other_layer) - static_cast<int>(layer));
+		if (distance < best_distance || (distance == best_distance && layers < best_layers)) {
+			best = other;
+			best_distance = distance;
+			best_layers = layers;
+		}
+	}
+	return best;
+}
+
+/**
+ * Join two stations with a walkway.
+ * @param a One station.
+ * @param b The other station.
+ */
+static void JoinTransferStations(Station *a, Station *b)
+{
+	a->transfer_station = b->index;
+	b->transfer_station = a->index;
+	a->transfer_refused = false;
+	b->transfer_refused = false;
+	SetWindowDirty(WindowClass::StationView, a->index);
+	SetWindowDirty(WindowClass::StationView, b->index);
+}
+
+/**
+ * A station was built or grew: join it to a station right above or below it, unless the player did not want that.
+ * @param st The station.
+ */
+void AutoJoinTransferStation(Station *st)
+{
+	if (st->transfer_station != StationID::Invalid() || st->transfer_refused) return;
+	const Station *other = FindTransferCandidate(st);
+	if (other == nullptr || other->transfer_refused) return;
+	JoinTransferStations(st, Station::Get(other->index));
+}
+
+/**
+ * Passengers and cargo walk over from the joined station to a vehicle loading here.
+ * Only cargo without destinations walks (manual cargo distribution); with destinations
+ * the cargo already knows which station it wants.
+ * @param to The station where a vehicle is loading.
+ * @param cargo The cargo it loads.
+ * @param amount How much more it could take.
+ * @return Amount that walked over.
+ */
+uint WalkTransferCargo(Station *to, CargoType cargo, uint amount)
+{
+	if (amount == 0) return 0;
+	Station *from = Station::GetIfValid(to->transfer_station);
+	if (from == nullptr || from->transfer_station != to->index) return 0;
+	if (_settings_game.linkgraph.GetDistributionType(cargo) != DistributionType::Manual) return 0;
+	GoodsEntry &src = from->goods[cargo];
+	if (!src.HasData() || src.AvailableCount() == 0) return 0;
+
+	/* The walkway works like a very short ride: load at one station, transfer at the other. */
+	VehicleCargoList walk;
+	const TileIndex from_tile = TileOnLayer(from->xy, MAP_LAYER_SURFACE);
+	const TileIndex to_tile = TileOnLayer(to->xy, MAP_LAYER_SURFACE);
+	uint moved = src.GetData().cargo.Load(amount, &walk, {}, from_tile);
+	if (moved == 0) return 0;
+	walk.Reassign<VehicleCargoList::MoveToAction::Keep, VehicleCargoList::MoveToAction::Deliver>(moved);
+	walk.Reassign<VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Transfer>(moved);
+	walk.Unload(moved, &to->goods[cargo].GetOrCreateData().cargo, cargo, nullptr, to_tile);
+	assert(walk.TotalCount() == 0);
+
+	/* People are picked up at the other station too, so its rating does not drop. */
+	src.time_since_pickup = 0;
+	SetWindowDirty(WindowClass::StationView, from->index);
+	return moved;
+}
+
+/**
+ * Join a station to a station on another level with a walkway, or take the walkway away.
+ * @param flags Operation to perform.
+ * @param station_id The station.
+ * @param join True to join it to the closest suitable station, false to take its walkway away.
+ * @return The cost or an error.
+ */
+CommandCost CmdSetStationTransfer(DoCommandFlags flags, StationID station_id, bool join)
+{
+	Station *st = Station::GetIfValid(station_id);
+	if (st == nullptr) return CMD_ERROR;
+	CommandCost ret = CheckOwnership(st->owner);
+	if (ret.Failed()) return ret;
+
+	if (!join) {
+		Station *other = Station::GetIfValid(st->transfer_station);
+		if (other == nullptr) return CommandCost(STR_ERROR_NO_TRANSFER_WALKWAY);
+		if (flags.Test(DoCommandFlag::Execute)) {
+			st->transfer_station = StationID::Invalid();
+			other->transfer_station = StationID::Invalid();
+			st->transfer_refused = true;
+			other->transfer_refused = true;
+			SetWindowDirty(WindowClass::StationView, st->index);
+			SetWindowDirty(WindowClass::StationView, other->index);
+		}
+		return CommandCost();
+	}
+
+	if (st->transfer_station != StationID::Invalid()) return CommandCost(STR_ERROR_TRANSFER_WALKWAY_ALREADY);
+	const Station *other = FindTransferCandidate(st);
+	if (other == nullptr) return CommandCost(STR_ERROR_NO_STATION_FOR_WALKWAY);
+	if (flags.Test(DoCommandFlag::Execute)) JoinTransferStations(st, Station::Get(other->index));
+	return CommandCost();
 }

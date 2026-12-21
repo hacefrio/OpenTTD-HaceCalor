@@ -4105,6 +4105,9 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}Edit sta
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Close airport
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Prevent aircraft from landing on this airport
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escalators
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transfer: {STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}No transfer
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to a station on another level, right above or below or at most 4 tiles away. Vehicles loading at one station also take the passengers and cargo waiting at the other (with manual cargo distribution). Stations built above each other are joined by themselves. Click to join the closest station on another level, or to take the walkway away
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escalators ({NUM} lvl): {CURRENCY_SHORT}
 STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Escalators ({NUM} lvl)
 STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}Passengers dislike going down to deep stations: the passenger rating drops 4 points per level below ground (at most 80). Escalators cut that loss to a quarter. They cost more the deeper the station
@@ -5525,6 +5528,10 @@ STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :water above: leave at least one level of rock below water
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Can't install escalators...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}Can't change the transfer walkway...
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... this station has no transfer walkway
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... this station already has a transfer walkway
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... there is no other station of yours on another level within 4 tiles that has no walkway yet
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Can't build a toll booth here...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Can't remove the toll booth...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Can't change the fee...

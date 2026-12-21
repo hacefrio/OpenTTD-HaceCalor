@@ -4106,6 +4106,9 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}Editar l
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Cerrar aeropuerto
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Evita que las aeronaves aterricen en este aeropuerto
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escaleras
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transbordo: {STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Sin transbordo
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con una estación de otro nivel, justo encima o debajo o a 4 casillas como mucho. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra (con distribución de carga manual). Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana de otro nivel, o quitar el pasillo
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
 STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Con escaleras ({NUM} niv.)
 STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}A los pasajeros no les gusta bajar a estaciones profundas: la valoración de pasajeros baja 4 puntos por cada nivel bajo tierra (como mucho 80). Las escaleras mecánicas reducen esa pérdida a la cuarta parte. Cuestan más cuanto más profunda es la estación
@@ -5526,6 +5529,10 @@ STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra e
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}No se pueden instalar escaleras mecánicas...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}No se puede cambiar el pasillo de transbordo...
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... esta estación no tiene pasillo de transbordo
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... esta estación ya tiene un pasillo de transbordo
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay otra estación tuya en otro nivel a 4 casillas o menos que no tenga ya un pasillo
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}No se puede construir un peaje aquí...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}No se puede quitar el peaje...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}No se puede cambiar la tarifa...
