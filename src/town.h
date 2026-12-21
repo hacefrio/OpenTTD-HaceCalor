@@ -136,6 +136,13 @@ struct Town : TownPool::PoolItem<&_town_pool> {
 	EnumIndexArray<uint32_t, TownAcceptanceEffect, TownAcceptanceEffect::End> goal{}; ///< Amount of cargo required for the town to grow.
 	ValidHistoryMask valid_history = 0; ///< Mask of valid history records.
 
+	/** Individual data point for population history. */
+	struct PopulationHistory {
+		uint32_t population = 0; ///< Inhabitants.
+	};
+	HistoryData<PopulationHistory> population_history{}; ///< Population at the end of each month.
+	ValidHistoryMask population_valid = 0; ///< Mask of valid population history records.
+
 	EncodedString text{}; ///< General text with additional information.
 
 	inline SuppliedCargo &GetOrCreateCargoSupplied(CargoType cargo)
@@ -407,5 +414,8 @@ inline uint16_t TownTicksToGameTicks(uint16_t ticks)
 RoadType GetTownRoadType();
 bool CheckTownRoadTypes();
 std::span<const DrawBuildingsTileStruct> GetTownDrawTileData();
+
+extern HistoryData<Town::PopulationHistory> _world_population_history; ///< Population of all towns together, each month.
+extern ValidHistoryMask _world_population_valid; ///< Mask of valid world population history records.
 
 #endif /* TOWN_H */

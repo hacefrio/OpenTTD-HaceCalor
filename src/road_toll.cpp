@@ -10,6 +10,8 @@
 #include "stdafx.h"
 #include "road_toll.h"
 #include "road_func.h"
+#include "cargotype.h"
+#include "settings_type.h"
 #include "command_func.h"
 #include "company_base.h"
 #include "company_func.h"
@@ -266,9 +268,10 @@ void ChargeRoadToll(RoadVehicle *v, TileIndex tile)
 		return;
 	}
 	if (GetRoadTramType(v->roadtype) != RoadTramType::Road) return;
-	if (v->owner == tb->owner || tb->fee_level == 0) return;
+	const uint8_t level = tb->GetLevel(GetTollFeeKind(v));
+	if (v->owner == tb->owner || level == 0) return;
 
-	Money fee = GetTollFee(tb->fee_level);
+	Money fee = GetTollFee(level);
 	PayToll(v->owner, tb->owner, fee);
 	tb->vehicles_this_year++;
 	tb->vehicle_income_this_year += fee;
@@ -285,17 +288,94 @@ void ChargeRoadToll(RoadVehicle *v, TileIndex tile)
  * @param owner The owner of the vehicle looking for a path.
  * @return Extra cost in tiles of detour.
  */
-int GetTollPathPenalty(TileIndex tile, Owner owner)
+int GetTollPathPenalty(TileIndex tile, const RoadVehicle *v)
 {
 	const TollBooth *tb = GetTollBooth(tile);
-	if (tb == nullptr || tb->owner == owner) return 0;
+	if (tb == nullptr || tb->owner == v->owner) return 0;
 	/* The normal fee is worth a detour of 10 tiles. */
-	return tb->fee_level;
+	return tb->GetLevel(GetTollFeeKind(v));
+}
+
+/**
+ * Which fee a road vehicle pays: buses carry passengers, everything else is a truck.
+ * @param v The vehicle.
+ * @return The kind of fee.
+ */
+TollFeeKind GetTollFeeKind(const RoadVehicle *v)
+{
+	const RoadVehicle *front = v->First();
+	return IsCargoInClass(front->cargo_type, CargoClass::Passengers) ? TollFeeKind::Buses : TollFeeKind::Trucks;
+}
+
+/**
+ * The town that has an opinion about a booth: the closest one within its local authority distance.
+ * @param tile Tile of the booth.
+ * @return The town, or nullptr.
+ */
+Town *GetTollTown(TileIndex tile)
+{
+	return ClosestTownFromTile(TileOnLayer(tile, MAP_LAYER_SURFACE), _settings_game.economy.dist_local_authority);
+}
+
+/**
+ * How much a booth changes the rating of its company in the town each month.
+ * Up to one and a half times the normal fee is fine; above that the town is annoyed.
+ * @param tb The booth.
+ * @return Change of the rating, zero or negative.
+ */
+int GetTollTownRatingChange(const TollBooth &tb)
+{
+	int excess = 0;
+	for (uint8_t k = 0; k < to_underlying(TollFeeKind::End); k++) {
+		const TollFeeKind kind = static_cast<TollFeeKind>(k);
+		excess = std::max(excess, static_cast<int>(tb.GetLevel(kind)) - TOLL_NORMAL_LEVEL[k] * 3 / 2);
+	}
+	return -std::min(excess * 2, 60);
+}
+
+RoadTrafficMap _road_traffic; ///< Road vehicles counted on each road tile.
+
+/**
+ * Count road vehicles passing a tile.
+ * @param tile The tile.
+ * @param amount How many vehicles.
+ */
+void CountRoadTraffic(TileIndex tile, uint32_t amount)
+{
+	RoadTraffic &rt = _road_traffic[tile];
+	rt.this_month = static_cast<uint32_t>(std::min<uint64_t>(UINT32_MAX, static_cast<uint64_t>(rt.this_month) + amount));
+}
+
+/**
+ * The traffic of a tile to show: the last full month, or this month if it is already busier.
+ * @param tile The tile.
+ * @return Vehicles a month.
+ */
+uint32_t GetRoadTraffic(TileIndex tile)
+{
+	auto it = _road_traffic.find(tile);
+	if (it == _road_traffic.end()) return 0;
+	return std::max(it->second.last_month, it->second.this_month);
+}
+
+/** Once a month: a new month of traffic starts; tiles without traffic are forgotten. */
+void RoadTrafficMonthlyLoop()
+{
+	for (auto it = _road_traffic.begin(); it != _road_traffic.end();) {
+		it->second.last_month = it->second.this_month;
+		it->second.this_month = 0;
+		if (it->second.last_month == 0) {
+			it = _road_traffic.erase(it);
+		} else {
+			++it;
+		}
+	}
 }
 
 /** Once a month: private cars pay, and the statistics of a new year start. */
 void TollMonthlyLoop()
 {
+	RoadTrafficMonthlyLoop();
 	if (_toll_booths.empty()) return;
 
 	const bool new_year = TimerGameEconomy::month == 0;
@@ -316,6 +396,16 @@ void TollMonthlyLoop()
 			tb.car_income_this_year = 0;
 		}
 
+		/* The town nearby does not like a fee that is too high. */
+		if (const int change = GetTollTownRatingChange(tb); change < 0) {
+			if (Town *t = GetTollTown(tile); t != nullptr) {
+				Backup<CompanyID> cur_company(_current_company, tb.owner);
+				ChangeTownRating(t, change, RATING_VERYPOOR, DoCommandFlag::Execute);
+				cur_company.Restore();
+				SetWindowDirty(WindowClass::TownAuthority, t->index);
+			}
+		}
+
 		if (tb.fee_level == 0) continue;
 		TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
 		if (traffic.cars == 0) continue;
@@ -323,6 +413,7 @@ void TollMonthlyLoop()
 		PayToll(INVALID_OWNER, tb.owner, income);
 		tb.cars_this_year += traffic.cars;
 		tb.car_income_this_year += income;
+		CountRoadTraffic(tile, traffic.cars);
 	}
 	for (TileIndex tile : broken) RemoveTollBooth(tile);
 	InvalidateWindowClassesData(WindowClass::TollBooth);
@@ -394,17 +485,23 @@ CommandCost CmdRemoveTollBooth(DoCommandFlags flags, TileIndex tile)
  * Change the fee of a toll booth.
  * @param flags Operation to perform.
  * @param tile Its tile.
- * @param fee_level New fee in tenths of the normal fee, 0 is free.
+ * @param kind Who pays the fee.
+ * @param fee_level New fee in tenths of the unit fee, 0 is free.
  * @return The cost or an error.
  */
-CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, uint8_t fee_level)
+CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, TollFeeKind kind, uint8_t fee_level)
 {
+	if (kind > TollFeeKind::All) return CMD_ERROR;
 	TollBooth *tb = GetTollBooth(tile);
 	if (tb == nullptr) return CommandCost(STR_ERROR_TOLL_NONE_HERE);
 	if (_current_company != OWNER_DEITY && tb->owner != _current_company) return CommandCost(STR_ERROR_TOLL_NOT_YOURS);
 	if (fee_level > TOLL_MAX_LEVEL) return CMD_ERROR;
 	if (flags.Test(DoCommandFlag::Execute)) {
-		tb->fee_level = fee_level;
+		if (kind == TollFeeKind::All) {
+			for (uint8_t k = 0; k < to_underlying(TollFeeKind::End); k++) tb->SetLevel(static_cast<TollFeeKind>(k), fee_level);
+		} else {
+			tb->SetLevel(kind, fee_level);
+		}
 		SetWindowDirty(WindowClass::TollBooth, tile.base());
 	}
 	return CommandCost();

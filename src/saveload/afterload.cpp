@@ -70,6 +70,8 @@
 
 #include "table/strings.h"
 
+#include "../rock_map.h"
+
 #include "../safeguards.h"
 
 extern Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid());
@@ -563,6 +565,9 @@ bool AfterLoadGame()
 	if (_cur_tileloop_tile == 0) _cur_tileloop_tile = TileIndex{1};
 
 	if (IsSavegameVersionBefore(SaveLoadVersion::Gamelog)) _gamelog.Oldver();
+
+	/* Games from before mineral deposits get them now. */
+	if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundExtras)) GenerateUndergroundDeposits();
 
 	/* Before there were several underground layers, every ramp went from the surface to the
 	 * first underground layer, so the end underground is the lower end. */

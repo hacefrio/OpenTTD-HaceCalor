@@ -44,6 +44,8 @@
 #include "table/strings.h"
 #include "table/object_land.h"
 
+#include "underground_economy.h"
+
 #include "safeguards.h"
 
 ObjectPool _object_pool("Object");
@@ -493,6 +495,7 @@ static void DrawTile_Object(TileInfo *ti)
 	} else {
 		DrawNewObjectTile(ti, spec);
 	}
+	if (type == OBJECT_OWNED_LAND) DrawVentShaft(ti);
 
 	DrawBridgeMiddle(ti, {});
 }
@@ -518,6 +521,7 @@ static void ReallyClearObjectTile(Object *o)
 	Object::DecTypeCount(o->type);
 	for (TileIndex tile_cur : o->location) {
 		DeleteNewGRFInspectWindow(GrfSpecFeature::Objects, tile_cur.base());
+		RemoveVentShaft(tile_cur);
 
 		MakeWaterKeepingClass(tile_cur, GetTileOwner(tile_cur));
 	}
@@ -669,6 +673,7 @@ static void GetTileDesc_Object(TileIndex tile, TileDesc &td)
 {
 	const ObjectSpec *spec = ObjectSpec::GetByTile(tile);
 	td.str = spec->name;
+	if (IsVentShaft(tile)) td.str = STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT;
 	td.owner[0] = GetTileOwner(tile);
 	td.build_date = Object::GetByTile(tile)->build_date;
 

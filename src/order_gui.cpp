@@ -416,7 +416,7 @@ static Order GetOrderCmdFromTile(const Vehicle *v, TileIndex tile)
 			const Industry *in = Industry::GetByTile(tile);
 			st = in->neutral_station;
 		}
-		if (st != nullptr && (st->owner == _local_company || st->owner == OWNER_NONE)) {
+		if (st != nullptr && (st->owner == _local_company || st->owner == OWNER_NONE || (st->shared && v->type != VehicleType::Train))) {
 			StationFacilities facil;
 			switch (v->type) {
 				case VehicleType::Ship:     facil = StationFacility::Dock;    break;
@@ -918,6 +918,7 @@ public:
 		this->SetWidgetDisabledState(WID_O_SKIP, this->vehicle->GetNumOrders() <= 1);
 		/* return trip: needs at least three orders */
 		this->SetWidgetDisabledState(WID_O_RETURN_TRIP, this->vehicle->GetNumManualOrders() < 3);
+		this->SetWidgetDisabledState(WID_O_REVERSE, this->vehicle->GetNumManualOrders() < 2);
 
 		/* delete / stop sharing */
 		NWidgetStacked *delete_sel = this->GetWidget<NWidgetStacked>(WID_O_SEL_BOTTOM_MIDDLE);
@@ -1227,6 +1228,10 @@ public:
 
 			case WID_O_RETURN_TRIP:
 				Command<Commands::AddReturnOrders>::Post(STR_ERROR_CAN_T_ADD_RETURN_TRIP, this->vehicle->tile, this->vehicle->index);
+				break;
+
+			case WID_O_REVERSE:
+				Command<Commands::ReverseOrders>::Post(STR_ERROR_CAN_T_REVERSE_ORDERS, this->vehicle->tile, this->vehicle->index);
 				break;
 
 			case WID_O_DELETE:
@@ -1634,6 +1639,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_orders_train_widgets
 					SetStringTip(STR_ORDERS_SKIP_BUTTON, STR_ORDERS_SKIP_TOOLTIP), SetResize(1, 0),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_RETURN_TRIP), SetFill(1, 0),
 					SetStringTip(STR_ORDERS_RETURN_TRIP_BUTTON, STR_ORDERS_RETURN_TRIP_TOOLTIP), SetResize(1, 0),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_REVERSE), SetFill(1, 0),
+					SetStringTip(STR_ORDERS_REVERSE_BUTTON, STR_ORDERS_REVERSE_TOOLTIP), SetResize(1, 0),
 			NWidget(NWID_SELECTION, Colours::Invalid, WID_O_SEL_BOTTOM_MIDDLE),
 				NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_DELETE), SetFill(1, 0),
 						SetStringTip(STR_ORDERS_DELETE_BUTTON, STR_ORDERS_DELETE_TOOLTIP), SetResize(1, 0),
@@ -1712,6 +1719,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_orders_widgets = {
 				SetStringTip(STR_ORDERS_SKIP_BUTTON, STR_ORDERS_SKIP_TOOLTIP), SetResize(1, 0),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_RETURN_TRIP), SetFill(1, 0),
 				SetStringTip(STR_ORDERS_RETURN_TRIP_BUTTON, STR_ORDERS_RETURN_TRIP_TOOLTIP), SetResize(1, 0),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_REVERSE), SetFill(1, 0),
+				SetStringTip(STR_ORDERS_REVERSE_BUTTON, STR_ORDERS_REVERSE_TOOLTIP), SetResize(1, 0),
 		NWidget(NWID_SELECTION, Colours::Invalid, WID_O_SEL_BOTTOM_MIDDLE),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_O_DELETE), SetFill(1, 0),
 					SetStringTip(STR_ORDERS_DELETE_BUTTON, STR_ORDERS_DELETE_TOOLTIP), SetResize(1, 0),

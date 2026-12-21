@@ -60,6 +60,14 @@ public:
 	static bool IsValidStation(StationID station_id);
 
 	/**
+	 * Checks whether a station, of any company, is a common station: every company may send
+	 * road vehicles, ships and aircraft to it and build more parts of it.
+	 * @param station_id The station to check.
+	 * @return True if and only if the station exists and is common.
+	 */
+	static bool IsCommonStation(StationID station_id);
+
+	/**
 	 * Get the StationID of a tile, if there is a station.
 	 * @param tile The tile to find the stationID of.
 	 * @return StationID of the station.

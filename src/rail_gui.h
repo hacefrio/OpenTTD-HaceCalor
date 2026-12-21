@@ -40,5 +40,6 @@ void PreviewLayerRamp(Window *w, TileIndex tile, RailType railtype, TileIndex &l
 void ShowLayerRampPreview(Window *w, TileIndex tile, const CommandCost &cost, TileIndex &last_tile);
 void ShowUndergroundLayersWindow();
 void ShowUndergroundSectionWindow();
+void ShowUndergroundWorksWindow();
 
 #endif /* RAIL_GUI_H */

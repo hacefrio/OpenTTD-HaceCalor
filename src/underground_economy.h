@@ -14,6 +14,8 @@
 #include "station_type.h"
 #include "tile_type.h"
 #include "cargo_type.h"
+#include "vehicle_type.h"
+#include <set>
 
 struct Station;
 
@@ -37,9 +39,21 @@ Money GetUndergroundMaintenanceCost(TileIndex tile);
 void UndergroundMonthlyLoop();
 
 static constexpr int TRANSFER_MAX_DISTANCE = 4; ///< Most tiles between two stations that a walkway can join.
-const Station *FindTransferCandidate(const Station *st);
+const Station *FindTransferCandidate(const Station *st, bool same_level_too);
 void AutoJoinTransferStation(Station *st);
 uint WalkTransferCargo(Station *to, CargoType cargo, uint amount);
+void WalkwayDailyLoop();
+
+static constexpr int VENT_RADIUS = 6; ///< Tiles around a ventilation shaft, on every level below, that get fresh air.
+extern std::set<TileIndex> _vent_shafts; ///< Surface tiles with a ventilation shaft.
+bool IsVentShaft(TileIndex tile);
+bool IsVentilated(TileIndex tile);
+bool NeedsVentilation(const Vehicle *front);
+int LimitSpeedForVentilation(const Vehicle *front, TileIndex tile, int max_speed);
+void InvalidateVentCoverage();
+void RemoveVentShaft(TileIndex tile);
+void DrawVentShaft(const struct TileInfo *ti);
+Money GetVentShaftCost();
 
 extern uint _underground_leak_count; ///< Water leaks since the game started; not saved, for the self-test.
 

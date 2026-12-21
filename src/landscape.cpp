@@ -826,7 +826,8 @@ static inline void RunTileLoopBelow(TileIndex tile)
 	for (uint layer : Map::StoredLayersBelow(tile)) {
 		TileIndex below = TileOnLayer(tile, layer);
 		TileType type = GetTileType(below);
-		if (type == TileType::Rock || type == TileType::Void) continue; // Nothing happens in plain rock.
+		if (type == TileType::Void) continue;
+		if (type == TileType::Rock && (IsRockExcavated(below) || GetRockDeposit(below) == RockDeposit::None)) continue; // Nothing happens in plain rock.
 		_tile_type_procs[type]->tile_loop_proc(below);
 		_underground_tile_loop_count++;
 	}

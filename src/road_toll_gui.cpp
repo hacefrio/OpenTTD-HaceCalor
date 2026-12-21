@@ -57,10 +57,13 @@ struct TollBoothWindow : Window {
 	{
 		const TollBooth *tb = this->Booth();
 		const bool mine = tb != nullptr && tb->owner == _local_company;
-		this->SetWidgetsDisabledState(!mine, WID_TB_FEE_DOWN, WID_TB_FEE_NORMAL, WID_TB_FEE_BEST, WID_TB_FEE_UP, WID_TB_REMOVE);
-		if (mine) {
-			this->SetWidgetDisabledState(WID_TB_FEE_DOWN, tb->fee_level == 0);
-			this->SetWidgetDisabledState(WID_TB_FEE_UP, tb->fee_level >= TOLL_MAX_LEVEL);
+		this->SetWidgetsDisabledState(!mine, WID_TB_FEE_BEST, WID_TB_REMOVE);
+		for (uint8_t k = 0; k < to_underlying(TollFeeKind::End); k++) {
+			const WidgetID base = WID_TB_FEE_LABEL + 4 * k;
+			const uint8_t level = mine ? tb->GetLevel(static_cast<TollFeeKind>(k)) : 0;
+			this->SetWidgetDisabledState(base + 1, !mine || level == 0);
+			this->SetWidgetDisabledState(base + 2, !mine);
+			this->SetWidgetDisabledState(base + 3, !mine || level >= TOLL_MAX_LEVEL);
 		}
 	}
 
@@ -78,23 +81,33 @@ struct TollBoothWindow : Window {
 		if (tb == nullptr) return lines;
 
 		const Money fee = GetTollFee(tb->fee_level);
-		if (tb->fee_level == 0) {
-			lines.push_back(GetString(STR_TOLL_FEE_FREE));
-		} else {
-			lines.push_back(GetString(STR_TOLL_FEE, fee, tb->fee_level * 10));
-		}
 		lines.push_back(GetString(STR_TOLL_VEHICLES, tb->vehicles_this_year, tb->vehicle_income_this_year, tb->vehicles_last_year, tb->vehicle_income_last_year));
 		lines.push_back(GetString(STR_TOLL_CARS, tb->cars_this_year, tb->car_income_this_year, tb->cars_last_year, tb->car_income_last_year));
 		lines.push_back(GetString(STR_TOLL_SIDE, 1, this->SideText(this->traffic.biggest_a, this->traffic.population_a)));
 		lines.push_back(GetString(STR_TOLL_SIDE, 2, this->SideText(this->traffic.biggest_b, this->traffic.population_b)));
 		lines.push_back(GetString(STR_TOLL_ESTIMATE, this->traffic.cars, fee * this->traffic.cars, this->traffic.cars_free));
 		if (this->traffic.other_booths > 0) lines.push_back(GetString(STR_TOLL_SHARED, this->traffic.other_booths));
+		if (const Town *t = GetTollTown(tb->tile); t == nullptr) {
+			lines.push_back(GetString(STR_TOLL_OPINION_NONE));
+		} else if (const int change = GetTollTownRatingChange(*tb); change < 0) {
+			lines.push_back(GetString(STR_TOLL_OPINION_BAD, t->index, -change));
+		} else {
+			lines.push_back(GetString(STR_TOLL_OPINION_GOOD, t->index));
+		}
 		lines.push_back(GetString(tb->owner == _local_company ? STR_TOLL_HINT : STR_TOLL_NOT_OWNER));
 		return lines;
 	}
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_TB_FEE_LABEL || widget == WID_TB_BUS_LABEL || widget == WID_TB_TRUCK_LABEL) {
+			const TollBooth *tb = this->Booth();
+			const uint8_t k = static_cast<uint8_t>((widget - WID_TB_FEE_LABEL) / 4);
+			const uint8_t level = tb != nullptr ? tb->GetLevel(static_cast<TollFeeKind>(k)) : 0;
+			const StringID name = k == 0 ? STR_TOLL_KIND_CARS : k == 1 ? STR_TOLL_KIND_BUSES : STR_TOLL_KIND_TRUCKS;
+			if (level == 0) return GetString(STR_TOLL_KIND_FREE, name);
+			return GetString(STR_TOLL_KIND_FEE, name, GetTollFee(level), level * 100 / TOLL_NORMAL_LEVEL[k]);
+		}
 		if (widget == WID_TB_CAPTION) {
 			const TollBooth *tb = this->Booth();
 			return GetString(STR_TOLL_CAPTION, tb != nullptr ? tb->owner : CompanyID::Invalid());
@@ -119,13 +132,13 @@ struct TollBoothWindow : Window {
 		}
 	}
 
-	void SetFee(int level)
+	void SetFee(TollFeeKind kind, int level)
 	{
 		const TollBooth *tb = this->Booth();
 		if (tb == nullptr) return;
 		level = std::clamp(level, 0, static_cast<int>(TOLL_MAX_LEVEL));
-		if (level == tb->fee_level) return;
-		Command<Commands::SetTollFee>::Post(STR_ERROR_CAN_T_CHANGE_TOLL, this->Tile(), static_cast<uint8_t>(level));
+		if (level == tb->GetLevel(kind)) return;
+		Command<Commands::SetTollFee>::Post(STR_ERROR_CAN_T_CHANGE_TOLL, this->Tile(), kind, static_cast<uint8_t>(level));
 	}
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
@@ -133,11 +146,19 @@ struct TollBoothWindow : Window {
 		const TollBooth *tb = this->Booth();
 		if (tb == nullptr) return;
 		const int step = IsCtrlPressed() ? 5 : 1;
+		if (widget >= WID_TB_FEE_LABEL && widget <= WID_TB_TRUCK_UP) {
+			const uint8_t k = static_cast<uint8_t>((widget - WID_TB_FEE_LABEL) / 4);
+			const TollFeeKind kind = static_cast<TollFeeKind>(k);
+			switch ((widget - WID_TB_FEE_LABEL) % 4) {
+				case 1: this->SetFee(kind, tb->GetLevel(kind) - step); break;
+				case 2: this->SetFee(kind, TOLL_NORMAL_LEVEL[k]); break;
+				case 3: this->SetFee(kind, tb->GetLevel(kind) + step); break;
+				default: break;
+			}
+			return;
+		}
 		switch (widget) {
-			case WID_TB_FEE_DOWN: this->SetFee(tb->fee_level - step); break;
-			case WID_TB_FEE_UP: this->SetFee(tb->fee_level + step); break;
-			case WID_TB_FEE_NORMAL: this->SetFee(TOLL_DEFAULT_LEVEL); break;
-			case WID_TB_FEE_BEST: this->SetFee(TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2); break;
+			case WID_TB_FEE_BEST: this->SetFee(TollFeeKind::Cars, TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2); break;
 
 			case WID_TB_GOTO: {
 				const TileIndex tile = this->Tile();
@@ -189,13 +210,26 @@ static constexpr std::initializer_list<NWidgetPart> _nested_toll_booth_widgets =
 		NWidget(WWT_STICKYBOX, Colours::Grey),
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Grey, WID_TB_INFO), SetFill(1, 1), EndContainer(),
-	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_DOWN), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
-		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_NORMAL), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
-		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_BEST), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_BEST, STR_TOLL_FEE_BEST_TOOLTIP),
-		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_UP), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXT, Colours::Grey, WID_TB_FEE_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXT, Colours::Grey, WID_TB_BUS_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXT, Colours::Grey, WID_TB_TRUCK_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_BEST), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_BEST, STR_TOLL_FEE_BEST_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_GOTO), SetFill(1, 0), SetStringTip(STR_TOLL_GOTO, STR_TOLL_GOTO_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_REMOVE), SetFill(1, 0), SetStringTip(STR_TOLL_REMOVE, STR_TOLL_REMOVE_TOOLTIP),
 		NWidget(WWT_RESIZEBOX, Colours::Grey),

@@ -878,6 +878,19 @@ uint StationCargoList::Reroute(uint max_move, StationCargoList *dest, StationID 
 	return this->ShiftCargo(StationCargoReroute(this, dest, max_move, avoid, avoid2, ge), {&avoid, 1}, false);
 }
 
+/**
+ * Loads cargo that wants to go to one station next, and nothing else; not reserved cargo either.
+ * @param max_move Maximum amount of cargo to load.
+ * @param dest List to append the cargo to.
+ * @param next The next station of the cargo to load.
+ * @param current_tile Current tile the cargo handling is happening on.
+ * @return Amount of cargo actually loaded.
+ */
+uint StationCargoList::LoadOnlyVia(uint max_move, VehicleCargoList *dest, StationID next, TileIndex current_tile)
+{
+	return this->ShiftCargo(CargoLoad{this, dest, max_move, current_tile}, {&next, 1}, false);
+}
+
 /*
  * We have to instantiate everything we want to be usable.
  */

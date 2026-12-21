@@ -12,6 +12,7 @@
 
 #include "tile_map.h"
 #include "command_type.h"
+#include "cargo_type.h"
 #include <map>
 
 /** Height level of the (flat) underground layer. */
@@ -34,6 +35,35 @@ inline bool IsRockExcavated(Tile t)
  * @param t The tile to make rock.
  * @param excavated Whether the rock has been dug out already.
  */
+/** Kinds of mineral deposit in untouched rock. */
+enum class RockDeposit : uint8_t {
+	None = 0, ///< Plain rock.
+	Coal = 1, ///< Coal, or the first bulk cargo of the climate.
+	Ore = 2, ///< Iron ore, or another bulk cargo of the climate.
+};
+
+/**
+ * The mineral deposit in a rock tile; only untouched rock has one.
+ * @param t The tile.
+ * @return The deposit.
+ */
+inline RockDeposit GetRockDeposit(Tile t)
+{
+	assert(IsTileType(t, TileType::Rock));
+	return static_cast<RockDeposit>(GB(t.m5(), 1, 2));
+}
+
+/**
+ * Put a mineral deposit in untouched rock.
+ * @param t The tile.
+ * @param deposit The deposit.
+ */
+inline void SetRockDeposit(Tile t, RockDeposit deposit)
+{
+	assert(IsTileType(t, TileType::Rock) && !IsRockExcavated(t));
+	SB(t.m5(), 1, 2, to_underlying(deposit));
+}
+
 inline void MakeRock(Tile t, bool excavated)
 {
 	SetTileType(t, TileType::Rock);
@@ -50,6 +80,9 @@ inline void MakeRock(Tile t, bool excavated)
 }
 
 void InitializeUndergroundLayer();
+void GenerateUndergroundDeposits();
+CargoType GetRockDepositCargo(RockDeposit deposit);
+static constexpr uint DEPOSIT_PRODUCTION = 3; ///< Cargo a deposit tile gives every tile loop (about 9 times a month).
 CommandCost CheckUndergroundSpace(TileIndex tile);
 Money GetExcavationCost(TileIndex tile);
 bool IsUnderWater(TileIndex tile);

@@ -38,6 +38,7 @@
 #include "newgrf_railtype.h"
 #include "newgrf_roadtype.h"
 #include "tgp.h"
+#include "rock_map.h"
 
 #include "table/strings.h"
 
@@ -152,6 +153,7 @@ static void _GenerateWorld()
 				GenerateIndustries();
 				GenerateObjects();
 				GenerateTrees();
+				GenerateUndergroundDeposits();
 			}
 		}
 

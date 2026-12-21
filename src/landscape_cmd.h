@@ -15,10 +15,12 @@
 CommandCost CmdLandscapeClear(DoCommandFlags flags, TileIndex tile);
 std::tuple<CommandCost, Money> CmdClearArea(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal);
 CommandCost CmdDigUnderground(DoCommandFlags flags, TileIndex tile, TileIndex start_tile, bool diagonal);
+CommandCost CmdBuildVentShaft(DoCommandFlags flags, TileIndex tile);
 
 DEF_CMD_TRAIT(Commands::LandscapeClear, CmdLandscapeClear, CommandFlag::Deity, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::ClearArea, CmdClearArea, CommandFlag::NoTest, CommandType::LandscapeConstruction) // destroying multi-tile houses makes town rating differ between test and execution
 
 DEF_CMD_TRAIT(Commands::DigUnderground, CmdDigUnderground, {}, CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::BuildVentShaft, CmdBuildVentShaft, {}, CommandType::LandscapeConstruction)
 
 #endif /* LANDSCAPE_CMD_H */

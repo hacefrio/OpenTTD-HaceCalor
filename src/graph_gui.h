@@ -11,6 +11,7 @@
 #define GRAPH_GUI_H
 
 #include "window_type.h"
+#include "town_type.h"
 
 void ShowOperatingProfitGraph();
 void ShowIncomeGraph();
@@ -22,5 +23,6 @@ void ShowPerformanceRatingDetail();
 void ShowIndustryProductionGraph(WindowNumber window_number);
 void ShowTownCargoGraph(WindowNumber window_number);
 void ShowStationGraph(WindowNumber window_number);
+void ShowPopulationGraph(TownID town = TownID::Invalid());
 
 #endif /* GRAPH_GUI_H */

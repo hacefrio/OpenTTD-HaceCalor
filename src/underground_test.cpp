@@ -30,6 +30,8 @@
 #include "rail_cmd.h"
 #include "rail_map.h"
 #include "rock_map.h"
+#include "station_func.h"
+#include "linkgraph/linkgraph.h"
 #include "toolbar_gui.h"
 #include "rail.h"
 #include "widgets/rail_widget.h"
@@ -54,6 +56,9 @@
 #include "station_cmd.h"
 #include "newgrf_station.h"
 #include "town.h"
+#include "widgets/smallmap_widget.h"
+#include "graph_gui.h"
+#include "smallmap_gui.h"
 #include "strings_func.h"
 #include "table/strings.h"
 #include "tilearea_spiral.h"
@@ -441,6 +446,7 @@ struct TollTestState {
 	uint32_t paid_normal = 0; ///< Vehicles that paid with the normal fee.
 	uint32_t paid_high = 0; ///< Vehicles that paid with a very high fee.
 	uint32_t paid_low = 0; ///< Vehicles that paid with a very low fee.
+	StationID common_station = StationID::Invalid(); ///< Common station of company A used by a vehicle of company B.
 	bool ok = true; ///< Have all checks passed so far?
 
 	void Log(const std::string &message)
@@ -466,14 +472,14 @@ static void WatchTollTest()
 		test.ok = false;
 		test.tick = test.phase_ticks * 3;
 	} else if (tb->vehicles_this_year != test.last_paid) {
-		test.expected_income += GetTollFee(tb->fee_level) * (tb->vehicles_this_year - test.last_paid);
+		test.expected_income += GetTollFee(tb->GetLevel(TollFeeKind::Buses)) * (tb->vehicles_this_year - test.last_paid);
 		test.last_paid = tb->vehicles_this_year;
 	}
 	test.tick++;
 
 	auto set_fee = [&](uint8_t level) {
 		Backup<CompanyID> cur_company(_current_company, test.owner);
-		CommandCost c = Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, test.booth, level);
+		CommandCost c = Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, test.booth, TollFeeKind::All, level);
 		cur_company.Restore();
 		test.Log(fmt::format("{} set the fee to level {}", c.Succeeded() ? "OK  " : "FAIL", level));
 		test.ok &= c.Succeeded();
@@ -505,6 +511,24 @@ static void WatchTollTest()
 		expect(test.paid_normal >= 2, "with a low fee the bus of the other company pays at the booth");
 		expect(test.paid_high <= 2, "with a very high fee the bus drives around the booth");
 		expect(test.paid_low >= 2, "with a very low fee the bus drives through the booth again");
+		expect(GetRoadTraffic(test.booth) > 0, fmt::format("the traffic map counts the bus at the booth: {} vehicles a month", GetRoadTraffic(test.booth)));
+		if (const Station *common = Station::GetIfValid(test.common_station); common != nullptr) {
+			const bool visited = common->had_vehicle_of_type.Test(StationVehicleType::Bus) || common->had_vehicle_of_type.Test(StationVehicleType::Truck);
+			expect(visited, fmt::format("a vehicle of company B loaded at the common stop of company A ({}, owner {})", visited ? "it stopped there" : "it never stopped", common->owner.base()));
+		} else {
+			expect(false, "the common stop is still there");
+		}
+		{
+			uint64_t towns_last_month = 0;
+			bool towns_valid = true;
+			for (const Town *t : Town::Iterate()) {
+				towns_last_month += t->population_history[LAST_MONTH].population;
+				towns_valid &= HasBit(t->population_valid, LAST_MONTH);
+			}
+			const uint32_t world = _world_population_history[LAST_MONTH].population;
+			expect(HasBit(_world_population_valid, LAST_MONTH) && towns_valid && world > 0 && world == towns_last_month,
+				fmt::format("the population graph recorded last month: {} inhabitants on the map, {} adding up the towns", world, towns_last_month));
+		}
 		expect(tb->vehicle_income_this_year == test.expected_income, fmt::format("the booth got exactly the fees paid ({} of {})", tb->vehicle_income_this_year, test.expected_income));
 		const Vehicle *v = Vehicle::GetIfValid(test.bus);
 		expect(v != nullptr && !v->vehstatus.Test(VehState::Crashed), "the bus is still running");
@@ -716,7 +740,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1041,7 +1065,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			if (slope0 != SLOPE_FLAT || z0 < 3) continue;
 			bool good = true;
 			for (int x = 0; x < 3 && good; x++) {
-				for (int y : {0, 8}) {
+				for (int y : {0, 4, 8}) {
 					TileIndex t = TileAddXY(tile, x, y);
 					auto [s2, z2] = GetTileSlopeZ(t);
 					good &= s2 == SLOPE_FLAT && z2 == z0 && IsTileType(t, TileType::Clear);
@@ -1113,6 +1137,26 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		Station *theirs = Station::GetByTile(below(0, 8));
 		expect(mine->transfer_station == StationID::Invalid() && theirs->transfer_station == StationID::Invalid(), "stations of different companies are not joined");
 		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do({}, mine->index, true); }).Failed(), "no walkway to a station of another company");
+		expect(station(a, at(0, 4)).Succeeded(), "a surface station between the two");
+		Station *between = Station::GetByTile(at(0, 4));
+		expect(between->transfer_station == StationID::Invalid() && mine->transfer_station == StationID::Invalid(), "stations on the same level are not joined by themselves");
+		expect(as(a, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, mine->index, true); }).Succeeded() && mine->transfer_station == between->index, "the button joins two stations on the same level");
+
+		/* Automatic cargo distribution: cargo the distribution sends to the other station walks over once a day. */
+		_settings_game.linkgraph.distribution_pax = DistributionType::Asymmetric;
+		IncreaseStats(mine, pax, between->index, 1, 0, 1, EdgeUpdateMode::Increase);
+		[[maybe_unused]] const bool can2 = CargoPacket::CanAllocateItem();
+		mine->goods[pax].GetOrCreateData().cargo.Append(CargoPacket::Create(mine->index, 40, Source{Source::Invalid, SourceType::Industry}), between->index);
+		[[maybe_unused]] const bool can3 = CargoPacket::CanAllocateItem();
+		mine->goods[pax].GetOrCreateData().cargo.Append(CargoPacket::Create(mine->index, 25, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+		WalkwayDailyLoop();
+		const uint auto_left = mine->goods[pax].GetData().cargo.TotalCount();
+		const uint auto_over = between->goods[pax].HasData() ? between->goods[pax].GetData().cargo.TotalCount() : 0;
+		expect(auto_left == 25 && auto_over == 40, fmt::format("automatic distribution: the 40 sent to the other station walk over, the 25 going anywhere stay ({} stay, {} walked)", auto_left, auto_over));
+		expect(mine->goods[pax].link_graph != LinkGraphID::Invalid() && mine->goods[pax].link_graph == between->goods[pax].link_graph, "the link graph knows the walkway");
+		mine->goods[pax].GetOrCreateData().cargo.Truncate();
+		between->goods[pax].GetOrCreateData().cargo.Truncate();
+		_settings_game.linkgraph.distribution_pax = DistributionType::Manual;
 
 		/* A walkway goes when one of its stations goes. */
 		const StationID deep_id = deep->index;
@@ -1133,6 +1177,112 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 		expect(saved, "saved the game as ug_test.sav");
 		log(fmt::format("RESULT {}: transfer test", ok ? "PASS" : "FAIL"));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "mine") {
+		/* Mineral deposits mined by an underground station, and ventilation shafts. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID a = comp->index;
+		comp->money = INT64_MAX / 4;
+		_settings_game.order.selectgoods = false;
+		Backup<CompanyID> cur_company(_current_company, a);
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+
+		uint coal = 0, ore = 0;
+		std::vector<TileIndex> deposits;
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsUndergroundTile(t) || !IsTileType(t, TileType::Rock) || IsRockExcavated(t)) continue;
+			const RockDeposit d = GetRockDeposit(t);
+			if (d == RockDeposit::Coal) coal++;
+			if (d == RockDeposit::Ore) ore++;
+			if (d != RockDeposit::None) deposits.push_back(t);
+		}
+		expect(coal > 0 && ore > 0, fmt::format("the new map has deposits: {} coal tiles, {} ore tiles", coal, ore));
+
+		/* An underground station two tiles from a deposit mines it. */
+		Station *mine = nullptr;
+		TileIndex deposit = INVALID_TILE;
+		for (TileIndex d : deposits) {
+			if (TileX(d) + 6 >= Map::SizeX()) continue;
+			const TileIndex at = TileAddXY(d, 2, 0);
+			if (Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at, RAILTYPE_RAIL, Axis::X, 1, 1, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Failed()) continue;
+			UpdateSignalsInBuffer();
+			mine = Station::GetByTile(at);
+			deposit = d;
+			break;
+		}
+		expect(mine != nullptr, "underground station next to a deposit");
+		if (mine != nullptr) {
+			const CargoType cargo = GetRockDepositCargo(GetRockDeposit(deposit));
+			expect(IsValidCargoType(cargo), fmt::format("the deposit gives cargo {}", IsValidCargoType(cargo) ? static_cast<int>(cargo) : -1));
+			for (int i = 0; i < 20; i++) _tile_type_procs[TileType::Rock]->tile_loop_proc(deposit);
+			const uint got = mine->goods[cargo].HasData() ? mine->goods[cargo].GetData().cargo.TotalCount() : 0;
+			expect(got > 0, fmt::format("the station got {} from 20 tile loops of the deposit", got));
+		}
+
+		/* Ventilation. */
+		const TileIndex probe = mine != nullptr ? mine->xy : (deposits.empty() ? INVALID_TILE : deposits.front());
+		if (probe != INVALID_TILE) {
+			expect(!IsVentilated(probe), "no fresh air underground without a shaft");
+			expect(IsVentilated(TileOnLayer(probe, MAP_LAYER_SURFACE)), "the surface always has fresh air");
+			/* A shaft 5 tiles away on clear land. */
+			TileIndex shaft = INVALID_TILE;
+			for (int dx = 5; dx >= -5 && shaft == INVALID_TILE; dx -= 10) {
+				for (int dy = -5; dy <= 5; dy++) {
+					const TileIndex t = TileAddXY(TileOnLayer(probe, MAP_LAYER_SURFACE), dx, dy);
+					if (!IsTileType(t, TileType::Clear)) continue;
+					if (Command<Commands::BuildVentShaft>::Do(DoCommandFlag::Execute, t).Succeeded()) { shaft = t; break; }
+				}
+			}
+			expect(shaft != INVALID_TILE, "ventilation shaft on clear land 5 tiles away");
+			if (shaft != INVALID_TILE) {
+				expect(IsTileType(shaft, TileType::Object) && IsVentShaft(shaft), "the shaft stands on bought land");
+				expect(IsVentilated(probe), "now there is fresh air underground");
+				expect(Command<Commands::BuildVentShaft>::Do({}, shaft).Failed(), "no second shaft on the same tile");
+				Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, shaft);
+				expect(!IsVentShaft(shaft) && !IsVentilated(probe), "clearing the land takes the shaft away");
+				Command<Commands::BuildVentShaft>::Do(DoCommandFlag::Execute, shaft);
+				expect(IsVentShaft(shaft), "shaft built again, to save it");
+			}
+		}
+
+		/* Steam and diesel trains slow down without fresh air. */
+		if (mine != nullptr) {
+			const TileIndex depot = TileAddXY(mine->xy, 1, 0);
+			if (check("underground depot for the speed check", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, depot, RAILTYPE_RAIL, DiagDirection::SW))) {
+				EngineID engine = EngineID::Invalid();
+				for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+					if (!e->IsEnabled() || !e->company_avail.Test(a) || e->VehInfo<RailVehicleInfo>().railveh_type == RailVehicleType::Wagon) continue;
+					if (!e->VehInfo<RailVehicleInfo>().railtypes.Test(RAILTYPE_RAIL)) continue;
+					engine = e->index;
+					break;
+				}
+				auto [cost, vid, rc, rm, cc] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, engine, true, INVALID_CARGO, ClientID::Invalid);
+				if (check("engine for the speed check", cost)) {
+					const Vehicle *v = Vehicle::Get(vid);
+					const bool needs = NeedsVentilation(v);
+					const TileIndex dark = TileAddXY(mine->xy, 0, 0);
+					const int limit = LimitSpeedForVentilation(v, dark, 100);
+					expect(needs, "a steam or diesel engine needs fresh air");
+					expect(limit == (IsVentilated(dark) ? 100 : 50), fmt::format("speed limit underground: {} of 100 ({})", limit, IsVentilated(dark) ? "with fresh air" : "no fresh air"));
+					expect(LimitSpeedForVentilation(v, TileOnLayer(dark, MAP_LAYER_SURFACE), 100) == 100, "full speed on the surface");
+				}
+			}
+		}
+		cur_company.Restore();
+
+		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+		expect(saved, "saved the game as ug_test.sav");
+		log(fmt::format("RESULT {}: mine test", ok ? "PASS" : "FAIL"));
 		return true;
 	}
 
@@ -1227,6 +1377,30 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const Money income = GetTollFee(TOLL_DEFAULT_LEVEL) * cars;
 		expect(tb != nullptr && tb->cars_this_year == cars && tb->car_income_this_year == income, fmt::format("a month of private traffic: {} cars paid {}", tb != nullptr ? tb->cars_this_year : 0, tb != nullptr ? tb->car_income_this_year : Money(0)));
 		expect(comp_a->money - money_before == income, fmt::format("the company got {} from private traffic", comp_a->money - money_before));
+		expect(GetRoadTraffic(at(7, 4)) >= cars, fmt::format("the traffic map counts the cars at the booth: {} a month", GetRoadTraffic(at(7, 4))));
+		{
+			uint32_t busiest = 0;
+			for (const auto &[t, rt] : _road_traffic) busiest = std::max({busiest, rt.this_month, rt.last_month});
+			log(fmt::format("INFO {} road tiles with traffic, the busiest has {} vehicles a month", _road_traffic.size(), busiest));
+		}
+
+		/* Fees per kind of vehicle and the opinion of the town. */
+		expect(tb != nullptr && tb->GetLevel(TollFeeKind::Cars) == 10 && tb->GetLevel(TollFeeKind::Buses) == 10 && tb->GetLevel(TollFeeKind::Trucks) == 20, "a new booth: normal fee for cars and buses, twice that for trucks");
+		expect(as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Trucks, 30); }).Succeeded() && tb->GetLevel(TollFeeKind::Trucks) == 30 && tb->GetLevel(TollFeeKind::Cars) == 10, "the truck fee changes alone");
+		expect(GetTollTownRatingChange(*tb) == 0, "one and a half times the normal fee does not annoy the town");
+		as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Cars, 40); });
+		expect(GetTollTownRatingChange(*tb) == -50, fmt::format("four times the normal car fee: the rating drops {} a month", -GetTollTownRatingChange(*tb)));
+		if (Town *opinion_town = GetTollTown(at(7, 4)); opinion_town != nullptr) {
+			const int rating_before = opinion_town->ratings[a];
+			const bool had = opinion_town->have_ratings.Test(a);
+			TollMonthlyLoop();
+			const int rating_after = opinion_town->ratings[a];
+			expect(rating_after == std::max(had ? rating_before - 50 : RATING_INITIAL - 50, RATING_VERYPOOR) || (!had && rating_after < RATING_INITIAL), fmt::format("the town {} lowers the rating: {} to {}", opinion_town->index, had ? rating_before : RATING_INITIAL, rating_after));
+		} else {
+			log("INFO no town close enough to the booth for an opinion");
+		}
+		as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Cars, 10); });
+		as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Trucks, 20); });
 
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(5, 4)); }).Succeeded(), "a second toll booth on the same road");
 		traffic = GetTollTraffic(at(7, 4), TOLL_DEFAULT_LEVEL);
@@ -1256,7 +1430,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(6, 0)); }).Failed(), "no toll booth on a junction");
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(9, 0)); }).Succeeded(), "toll booth between the junctions");
 		/* The bypass is about 4 tiles longer: with the normal fee (worth 10 tiles) the bus would drive around, so start with a low fee. */
-		expect(as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(9, 0), 2); }).Succeeded(), "low fee (20% of normal) on the bus line");
+		expect(as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(9, 0), TollFeeKind::All, 2); }).Succeeded(), "low fee (20% of normal) on the bus line");
 
 		Backup<CompanyID> cur_company(_current_company, b);
 		const EngineID engine = FindRoadEngine(b, ROADTYPE_ROAD);
@@ -1301,7 +1475,78 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			list.clear();
 			for (VehicleOrderID i = 0; i < v2->GetNumOrders(); i++) list += fmt::format(" {}", v2->GetOrder(i)->GetDestination().ToStationID() == s1 ? 1 : v2->GetOrder(i)->GetDestination().ToStationID() == s2 ? 2 : 3);
 			expect(back2.Succeeded() && list == " 1 2 3 2 3 2", fmt::format("pressing it again on 1 2 3 2 gives{}", list));
+			CommandCost rev = Command<Commands::ReverseOrders>::Do(DoCommandFlag::Execute, vehicle2);
+			list.clear();
+			for (VehicleOrderID i = 0; i < v2->GetNumOrders(); i++) list += fmt::format(" {}", v2->GetOrder(i)->GetDestination().ToStationID() == s1 ? 1 : v2->GetOrder(i)->GetDestination().ToStationID() == s2 ? 2 : 3);
+			expect(rev.Succeeded() && list == " 2 3 2 3 2 1", fmt::format("reverse button on 1 2 3 2 3 2 gives{}", list));
+			Command<Commands::CloneOrder>::Do(DoCommandFlag::Execute, CO_SHARE, vehicle2, vehicle);
+			expect(Command<Commands::ReverseOrders>::Do({}, vehicle2).Failed(), "shared orders can't be reversed");
+			Command<Commands::CloneOrder>::Do(DoCommandFlag::Execute, CO_UNSHARE, vehicle2, VehicleID::Invalid());
 			Command<Commands::SellVehicle>::Do(DoCommandFlag::Execute, vehicle2, false, false, ClientID::Invalid);
+		}
+
+		/* Common stations: a stop of company A that company B may use and extend once A makes it common. */
+		StationID common = StationID::Invalid();
+		TileIndex base2 = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 30) continue;
+			auto [slope0, z0] = GetTileSlopeZ(tile);
+			if (slope0 != SLOPE_FLAT) continue;
+			bool flat = true;
+			for (int x = 0; x < 7 && flat; x++) {
+				for (int y = 0; y < 4 && flat; y++) {
+					TileIndex t = TileAddXY(tile, x, y);
+					auto [s2, z2] = GetTileSlopeZ(t);
+					flat = s2 == SLOPE_FLAT && z2 == z0 && IsTileType(t, TileType::Clear);
+				}
+			}
+			if (flat) { base2 = tile; break; }
+		}
+		if (base2 == INVALID_TILE) {
+			expect(false, "a flat place for the common station");
+		} else {
+			/* Same layout as before, moved to the second place: x 14..19 becomes 0..5, y 8..10 becomes 0..2. */
+			auto at = [&](int x, int y) { return TileAddXY(base2, x - 14, y - 8); };
+			auto road = [&](CompanyID c, int x, int y, RoadBits bits) {
+				Backup<CompanyID> cc(_current_company, c);
+				CommandCost r = Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, at(x, y), bits, ROADTYPE_ROAD, DisallowedRoadDirections{}, TownID::Invalid());
+				cc.Restore();
+				return r.Succeeded();
+			};
+			bool loop = true;
+			for (int x = 15; x <= 18; x++) loop &= road(b, x, 8, ROAD_X);
+			loop &= road(b, 14, 8, RoadBits{RoadBit::SW, RoadBit::SE});
+			loop &= road(b, 14, 9, ROAD_Y);
+			loop &= road(b, 14, 10, RoadBits{RoadBit::NW, RoadBit::SW});
+			for (int x = 15; x <= 18; x++) loop &= road(a, x, 10, ROAD_X);
+			expect(loop, "roads for the common station: company B above, company A below");
+			ok &= check("depot of company B for the common station", Command<Commands::BuildRoadDepot>::Do(DoCommandFlag::Execute, at(19, 8), ROADTYPE_ROAD, DiagDirection::NE));
+			ok &= check("stop of company B", Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(16, 8), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false));
+			expect(as(a, [&] { return Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(16, 10), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false); }).Succeeded(), "stop of company A");
+			common = GetStationIndex(at(16, 10));
+			auto [cost3, vehicle3, rc3, rm3, cc3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(19, 8), engine, true, INVALID_CARGO, ClientID::Invalid);
+			if (check("road vehicle of company B for the common station", cost3)) {
+				Order own; own.MakeGoToStation(GetStationIndex(at(16, 8))); own.SetStopLocation(OrderStopLocation::FarEnd);
+				Order other; other.MakeGoToStation(common); other.SetStopLocation(OrderStopLocation::FarEnd);
+				ok &= check("order to its own stop", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle3, 0, own));
+				expect(Command<Commands::InsertOrder>::Do({}, vehicle3, 1, other).Failed(), "no order to a private stop of company A");
+				expect(Command<Commands::BuildRoadStop>::Do({}, at(17, 10), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, common, false).Failed(), "company B can't extend the private stop of company A");
+				expect(Command<Commands::SetStationShared>::Do({}, common, true).Failed(), "company B can't make the stop of company A common");
+				expect(as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, common, true); }).Succeeded() && Station::Get(common)->shared, "company A makes its stop common");
+				ok &= check("now company B may send its vehicle there", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle3, 1, other));
+				CommandCost extend = Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, at(17, 10), 1, 1, stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, common, false);
+				const bool is_station = IsTileType(at(17, 10), TileType::Station);
+				expect(extend.Succeeded() && is_station && GetStationIndex(at(17, 10)) == common && GetTileOwner(at(17, 10)) == a,
+					fmt::format("company B extends the common stop; the new part belongs to the station of company A (build: {}, station {} owner {}, common {} owner {})",
+						extend.Succeeded() ? "ok" : GetString(extend.GetErrorMessage()), is_station ? GetStationIndex(at(17, 10)).base() : 9999, is_station ? GetTileOwner(at(17, 10)).base() : 99, common.base(), a.base()));
+				CommandCost remove = Command<Commands::RemoveRoadStop>::Do({}, at(16, 10), 1, 1, stop_type, false);
+				expect(remove.Failed(), fmt::format("company B can't remove parts of the common stop (current company {}, tile owner {})", _current_company.base(), GetTileOwner(at(16, 10)).base()));
+				CommandCost priv = as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, common, false); });
+				CommandCost order_after = Command<Commands::InsertOrder>::Do({}, vehicle3, 2, other);
+				expect(priv.Succeeded() && order_after.Failed(), fmt::format("private again: no new orders of company B (private {}, order {})", priv.Succeeded(), order_after.Succeeded()));
+				as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, common, true); });
+				ok &= check("start the vehicle to the common stop", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle3, false));
+			}
 		}
 		cur_company.Restore();
 		if (!ok) log("FAIL some checks of the toll test failed");
@@ -1311,6 +1556,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_toll_test->booth = at(9, 0);
 		_toll_test->owner = a;
 		_toll_test->bus = vehicle;
+		_toll_test->common_station = common;
 		_toll_test->ok = ok;
 		_toll_test->phase_ticks = static_cast<int>(std::max<uint>(ticks, 1500));
 		_toll_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchTollTest(); });
@@ -2269,6 +2515,20 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 	if (verify) {
 		/* Check what was built by an earlier run, after saving and loading the game. */
+		{
+			uint deposit_tiles = 0;
+			for (TileIndex t : Map::IterateAll()) {
+				if (IsUndergroundTile(t) && IsTileType(t, TileType::Rock) && !IsRockExcavated(t) && GetRockDeposit(t) != RockDeposit::None) deposit_tiles++;
+			}
+			log(fmt::format("INFO after loading: {} deposit tiles, {} ventilation shafts", deposit_tiles, _vent_shafts.size()));
+			{
+				int common_stations = 0;
+				for (const Station *st : Station::Iterate()) common_stations += st->shared ? 1 : 0;
+				log(fmt::format("INFO after loading: {} common stations", common_stations));
+			}
+			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
+				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
+		}
 		for (const Station *st : Station::Iterate()) {
 			if (st->escalators) log(fmt::format("INFO escalators after loading in station {}", st->index));
 			if (st->transfer_station == StationID::Invalid()) continue;
@@ -2433,6 +2693,12 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			GetMainWindow()->viewport->follow_vehicle = t->index;
 			break;
 		}
+	} else if (v.action == "traffic") {
+		ShowSmallMap();
+		Window *w = FindWindowById(WindowClass::SmallMap, 0);
+		if (w != nullptr) w->OnClick({}, WID_SM_TRAFFIC, 1);
+	} else if (v.action == "population") {
+		ShowPopulationGraph();
 	} else if (v.action == "section") {
 		ShowUndergroundSectionWindow();
 	} else if (v.action == "dig") {

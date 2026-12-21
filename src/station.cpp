@@ -244,7 +244,8 @@ void Station::AddFacility(StationFacility new_facility_bit, TileIndex facil_xy)
 		this->random_bits = Random();
 	}
 	this->facilities.Set(new_facility_bit);
-	this->owner = _current_company;
+	/* A common station stays with its owner when another company extends it. */
+	if (!this->shared) this->owner = _current_company;
 	this->build_date = TimerGameCalendar::date;
 	SetWindowClassesDirty(WindowClass::VehicleOrders);
 }

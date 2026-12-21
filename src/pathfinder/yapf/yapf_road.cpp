@@ -74,7 +74,7 @@ protected:
 						cost += Yapf().PfGetSettings().road_crossing_penalty;
 					}
 					/* Drive around the toll booths of other companies when the detour is short. */
-					if (!_toll_booths.empty()) cost += GetTollPathPenalty(tile, Yapf().GetVehicle()->owner) * YAPF_TILE_LENGTH;
+					if (!_toll_booths.empty()) cost += GetTollPathPenalty(tile, Yapf().GetVehicle()) * YAPF_TILE_LENGTH;
 					break;
 
 				case TileType::Station: {

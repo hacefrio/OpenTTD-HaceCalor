@@ -612,6 +612,7 @@ public:
 	bool escalators = false; ///< Escalators go down to the underground parts of the station.
 	StationID transfer_station = StationID::Invalid(); ///< Station on another level joined to this one by a walkway: passengers change between them.
 	bool transfer_refused = false; ///< The player took the walkway away; do not join the stations again by themselves.
+	bool shared = false; ///< A common station: every company may send road vehicles, ships and aircraft to it and extend it.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;
 
@@ -736,6 +737,17 @@ void ForAllStationsAroundTiles(const TileArea &ta, Func func)
 			}
 		}
 	}
+}
+
+/**
+ * May vehicles of a company load and unload at a station, and may the company extend it?
+ * @param st The station.
+ * @param company The company.
+ * @return True for its own stations, stations without owner (oil rigs) and common stations.
+ */
+inline bool CanCompanyUseStation(const Station *st, Owner company)
+{
+	return st->owner == company || st->owner == OWNER_NONE || st->shared;
 }
 
 #endif /* STATION_BASE_H */

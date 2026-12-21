@@ -50,6 +50,8 @@
 #include "table/strings.h"
 #include "table/train_sprites.h"
 
+#include "underground_economy.h"
+
 #include "safeguards.h"
 
 static Track ChooseTrainTrack(Train *v, TileIndex tile, DiagDirection enterdir, TrackBits tracks, bool force_res, bool *got_reservation, bool mark_stuck);
@@ -446,6 +448,7 @@ int Train::GetCurrentMaxSpeed() const
 		max_speed = std::min<int>(max_speed, BACKWARDS_NO_CAB_SPEED_LIMIT);
 	}
 
+	max_speed = LimitSpeedForVentilation(this, moving_front->tile, max_speed);
 	return std::min<int>(max_speed, this->gcache.cached_max_track_speed);
 }
 

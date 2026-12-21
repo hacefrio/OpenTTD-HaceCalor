@@ -4209,9 +4209,38 @@ Town::AcceptedHistory SumHistory(std::span<const Town::AcceptedHistory> history)
 	return {.accepted = ClampTo<uint32_t>(accepted / count)};
 }
 
+/**
+ * Average history for population: a quarter or a year shows the average population.
+ * @param history History to be summed.
+ * @return Summary data.
+ */
+template <>
+Town::PopulationHistory SumHistory(std::span<const Town::PopulationHistory> history)
+{
+	uint64_t population = std::accumulate(std::begin(history), std::end(history), uint64_t{0}, [](uint64_t r, const auto &s) { return r + s.population; });
+	auto count = std::size(history);
+	return {.population = ClampTo<uint32_t>(population / count)};
+}
+
+HistoryData<Town::PopulationHistory> _world_population_history{};
+ValidHistoryMask _world_population_valid = 0;
+
 /** Economy monthly timer for towns. */
 static const IntervalTimer<TimerGameEconomy> _economy_towns_monthly({TimerGameEconomy::Trigger::Month, TimerGameEconomy::Priority::Town}, [](auto)
 {
+	/* The population of the month that ended, for the population graph. */
+	uint64_t world_population = 0;
+	for (Town *t : Town::Iterate()) {
+		t->population_history.front().population = t->cache.population;
+		world_population += t->cache.population;
+		UpdateValidHistory(t->population_valid, HISTORY_YEAR, TimerGameEconomy::month);
+		RotateHistory(t->population_history, t->population_valid, HISTORY_YEAR, TimerGameEconomy::month);
+	}
+	_world_population_history.front().population = ClampTo<uint32_t>(world_population);
+	UpdateValidHistory(_world_population_valid, HISTORY_YEAR, TimerGameEconomy::month);
+	RotateHistory(_world_population_history, _world_population_valid, HISTORY_YEAR, TimerGameEconomy::month);
+	InvalidateWindowClassesData(WindowClass::PopulationGraph);
+
 	for (Town *t : Town::Iterate()) {
 		/* Check for active town actions and decrement their counters. */
 		if (t->road_build_months != 0) t->road_build_months--;

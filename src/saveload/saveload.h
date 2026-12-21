@@ -430,6 +430,7 @@ enum class SaveLoadVersion : uint16_t {
 	UndergroundGameplay, ///< Saveload version: 373, underground fork\n Stations may have escalators, towns ask for a metro.
 	RoadTolls, ///< Saveload version: 374, underground fork\n Toll booths on company roads.
 	StationTransfers, ///< Saveload version: 375, underground fork\n Stations on different levels joined by a walkway.
+	UndergroundExtras, ///< Saveload version: 376, underground fork\n Toll fees per kind of vehicle, ventilation shafts, mineral deposits, population history.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

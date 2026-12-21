@@ -604,6 +604,12 @@ enum class WindowClass : uint16_t {
 	TownCargoGraph,
 
 	/**
+	 * Population graph; %Window numbers:
+	 *   - 0 = #GraphWidgets
+	 */
+	PopulationGraph,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */
@@ -766,6 +772,12 @@ enum class WindowClass : uint16_t {
 	 *   - #TileIndex = #TollBoothWidgets
 	 */
 	TollBooth,
+
+	/**
+	 * List of the underground works of a company; %Window numbers:
+	 *   - 0 = #UndergroundWorksWidgets
+	 */
+	UndergroundWorks,
 
 	Invalid = 0xFFFF, ///< Invalid window.
 };

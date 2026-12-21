@@ -29,6 +29,8 @@
 #include "zoom_func.h"
 #include "industry.h"
 #include "town.h"
+#include "viewport_func.h"
+#include <set>
 
 #include "widgets/graph_widget.h"
 
@@ -2094,6 +2096,312 @@ static WindowDesc _town_cargo_graph_desc(
 void ShowTownCargoGraph(WindowNumber window_number)
 {
 	AllocateWindowDescFront<TownCargoGraphWindow>(_town_cargo_graph_desc, window_number);
+}
+
+/*******************/
+/* POPULATION GRAPH */
+/*******************/
+
+/** Graph of the population of the whole map and of each town over time. */
+struct PopulationGraphWindow : BaseGraphWindow {
+	static constexpr uint MAX_ROWS = 64; ///< The map total and at most 63 towns, one bit each.
+
+	static inline bool show_total = true; ///< Whether the map total is shown.
+	static inline std::set<TownID> shown_towns{}; ///< Towns that are shown.
+	static inline bool chosen = false; ///< Whether the player chose what to show; if not the biggest towns are shown.
+
+	Scrollbar *vscroll = nullptr; ///< Town list scrollbar.
+	uint line_height = 0; ///< Pixel height of each row.
+	uint legend_width = 0; ///< Width of legend 'blob'.
+	std::vector<TownID> rows{}; ///< Town of each row; row 0 is the map total.
+
+	PopulationGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseGraphWindow(desc, STR_JUST_COMMA)
+	{
+		this->num_on_x_axis = GRAPH_NUM_MONTHS;
+		this->num_vert_lines = GRAPH_NUM_MONTHS;
+		this->month_increment = 1;
+		this->x_values_increment = ECONOMY_MONTH_MINUTES;
+		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
+
+		this->CreateNestedTree();
+		this->vscroll = this->GetScrollbar(WID_GRAPH_MATRIX_SCROLLBAR);
+		this->BuildRows();
+		this->FinishInitNested(window_number);
+		this->InvalidateData();
+	}
+
+	/** Sort the towns by population, biggest first. */
+	void BuildRows()
+	{
+		this->rows.clear();
+		this->rows.push_back(TownID::Invalid());
+		std::vector<const Town *> towns;
+		for (const Town *t : Town::Iterate()) towns.push_back(t);
+		std::ranges::sort(towns, [](const Town *a, const Town *b) {
+			if (a->cache.population != b->cache.population) return a->cache.population > b->cache.population;
+			return a->index < b->index;
+		});
+		for (const Town *t : towns) {
+			if (this->rows.size() >= MAX_ROWS) break;
+			this->rows.push_back(t->index);
+		}
+		if (!PopulationGraphWindow::chosen) {
+			/* Nothing chosen yet: only the map total. A town next to it would be a flat line at the bottom. */
+			PopulationGraphWindow::show_total = true;
+			PopulationGraphWindow::shown_towns.clear();
+		}
+		if (this->vscroll != nullptr) this->vscroll->SetCount(this->rows.size());
+	}
+
+	bool IsRowShown(size_t row) const
+	{
+		if (row == 0) return PopulationGraphWindow::show_total;
+		return PopulationGraphWindow::shown_towns.contains(this->rows[row]);
+	}
+
+	uint64_t GetExcludedMask() const
+	{
+		uint64_t mask = 0;
+		for (size_t row = 0; row < this->rows.size(); row++) {
+			if (!this->IsRowShown(row)) SetBit(mask, static_cast<uint8_t>(row));
+		}
+		return mask;
+	}
+
+	static PixelColour GetRowColour(size_t row)
+	{
+		if (row == 0) return PC_VERY_LIGHT_YELLOW;
+		return GetColourGradient(static_cast<Colours>((row - 1) % 14), Shade::Lighter);
+	}
+
+	void OnInit() override
+	{
+		this->legend_width = GetCharacterHeight(FontSize::Small) * 9 / 6;
+		this->scales = TimerGameEconomy::UsingWallclockUnits() ? MONTHLY_SCALE_WALLCLOCK : MONTHLY_SCALE_CALENDAR;
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget == WID_GRAPH_CAPTION) {
+			uint64_t total = 0;
+			for (const Town *t : Town::Iterate()) total += t->cache.population;
+			return GetString(STR_GRAPH_POPULATION_CAPTION, total);
+		}
+		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	std::string GetRowName(size_t row) const
+	{
+		if (row == 0) return GetString(STR_GRAPH_POPULATION_TOTAL);
+		const Town *t = Town::GetIfValid(this->rows[row]);
+		if (t == nullptr) return {};
+		return GetString(STR_GRAPH_POPULATION_TOWN, t->index, t->cache.population);
+	}
+
+	std::optional<uint8_t> GetDatasetIndex(int y) override
+	{
+		int row = this->vscroll->GetScrolledRowFromWidget(y, this, WID_GRAPH_MATRIX);
+		if (row < 0 || row >= static_cast<int>(this->rows.size())) return std::nullopt;
+		return static_cast<uint8_t>(row);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_GRAPH_MATRIX) {
+			BaseGraphWindow::UpdateWidgetSize(widget, size, padding, fill, resize);
+			return;
+		}
+
+		size.height = GetCharacterHeight(FontSize::Small) + WidgetDimensions::scaled.framerect.Vertical();
+		Dimension d = GetStringBoundingBox(GetString(STR_GRAPH_POPULATION_TOTAL));
+		for (size_t row = 1; row < this->rows.size(); row++) d = maxdim(d, GetStringBoundingBox(this->GetRowName(row), FontSize::Small));
+		d.width += GetCharacterHeight(FontSize::Small) * 3; // Room for towns that grow.
+		d.width += this->legend_width + WidgetDimensions::scaled.hsep_normal + WidgetDimensions::scaled.framerect.Horizontal();
+		d.height += WidgetDimensions::scaled.framerect.Vertical();
+		size = maxdim(d, size);
+
+		this->line_height = size.height;
+		size.height = this->line_height * 11;
+		resize.width = 0;
+		fill.height = resize.height = this->line_height;
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget != WID_GRAPH_MATRIX) {
+			BaseGraphWindow::DrawWidget(r, widget);
+			return;
+		}
+
+		bool rtl = _current_text_dir == TD_RTL;
+		Rect line = r.WithHeight(this->line_height);
+		auto [first, last] = this->vscroll->GetVisibleRangeIterators(this->rows);
+		for (auto it = first; it != last; ++it) {
+			const size_t row = std::distance(this->rows.begin(), it);
+			if (this->IsRowShown(row)) DrawFrameRect(line, Colours::Brown, FrameFlag::Lowered);
+
+			const Rect text = line.Shrink(WidgetDimensions::scaled.framerect);
+			const Rect blob = text.WithWidth(this->legend_width, rtl);
+			GfxFillRect(blob, PC_BLACK);
+			PixelColour pc = GetRowColour(row);
+			if (this->highlight_data == row) pc = this->highlight_state ? PC_WHITE : PC_BLACK;
+			GfxFillRect(blob.Shrink(WidgetDimensions::scaled.bevel), pc);
+
+			DrawString(text.Indent(this->legend_width + WidgetDimensions::scaled.hsep_normal, rtl), this->GetRowName(row), TextColour::Black, AlignmentH::Start, false, FontSize::Small);
+			line = line.Translate(0, this->line_height);
+		}
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		switch (widget) {
+			case WID_GRAPH_ENABLE_CARGOES:
+				PopulationGraphWindow::chosen = true;
+				PopulationGraphWindow::show_total = true;
+				for (size_t row = 1; row < this->rows.size(); row++) PopulationGraphWindow::shown_towns.insert(this->rows[row]);
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+
+			case WID_GRAPH_DISABLE_CARGOES:
+				PopulationGraphWindow::chosen = true;
+				PopulationGraphWindow::show_total = false;
+				PopulationGraphWindow::shown_towns.clear();
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+
+			case WID_GRAPH_MATRIX: {
+				int row = this->vscroll->GetScrolledRowFromWidget(pt.y, this, WID_GRAPH_MATRIX);
+				if (row < 0 || row >= static_cast<int>(this->rows.size())) return;
+				SndClickBeep();
+				PopulationGraphWindow::chosen = true;
+				if (row == 0) {
+					PopulationGraphWindow::show_total = !PopulationGraphWindow::show_total;
+				} else if (!PopulationGraphWindow::shown_towns.erase(this->rows[row])) {
+					PopulationGraphWindow::shown_towns.insert(this->rows[row]);
+				}
+				/* Ctrl+click on a town: go to it. */
+				if (row != 0 && IsCtrlPressed()) {
+					if (const Town *t = Town::GetIfValid(this->rows[row]); t != nullptr) ScrollMainWindowToTile(t->xy);
+				}
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+			}
+
+			default:
+				this->BaseGraphWindow::OnClick(pt, widget, click_count);
+				break;
+		}
+	}
+
+	void OnResize() override
+	{
+		this->vscroll->SetCapacityFromWidget(this, WID_GRAPH_MATRIX);
+	}
+
+	void UpdateStatistics(bool initialize) override
+	{
+		int mo = (TimerGameEconomy::month / this->month_increment - this->num_vert_lines) * this->month_increment;
+		auto yr = TimerGameEconomy::year;
+		while (mo < 0) {
+			yr--;
+			mo += 12;
+		}
+
+		const uint64_t excluded = this->GetExcludedMask();
+		if (!initialize && this->excluded_data == excluded && this->num_on_x_axis == this->num_vert_lines && this->year == yr && this->month == mo) return;
+
+		if (initialize) this->BuildRows();
+		this->excluded_data = this->GetExcludedMask();
+		this->year = yr;
+		this->month = mo;
+
+		this->data.clear();
+		const HistoryRange &hr = *this->scales[this->selected_scale].history_range;
+		for (size_t row = 0; row < this->rows.size(); row++) {
+			DataSet &dataset = this->data.emplace_back();
+			dataset.colour = GetRowColour(row);
+			dataset.exclude_bit = static_cast<uint8_t>(row);
+			dataset.range_bit = 0;
+			dataset.dash = 0;
+			if (row == 0) {
+				FillFromHistory<GRAPH_NUM_MONTHS>(_world_population_history, _world_population_valid, hr, Filler{{dataset}, &Town::PopulationHistory::population});
+			} else if (const Town *t = Town::GetIfValid(this->rows[row]); t != nullptr) {
+				FillFromHistory<GRAPH_NUM_MONTHS>(t->population_history, t->population_valid, hr, Filler{{dataset}, &Town::PopulationHistory::population});
+			}
+		}
+
+		this->SetDirty();
+	}
+
+	/** Once a month the order of the towns may change. */
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		this->UpdateStatistics(true);
+		this->SetWidgetDirty(WID_GRAPH_CAPTION);
+	}
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_population_graph_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown, WID_GRAPH_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Brown),
+		NWidget(WWT_DEFSIZEBOX, Colours::Brown),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND), SetMinimalSize(568, 128),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(495, 0), SetFill(1, 1), SetResize(1, 1),
+			NWidget(NWID_VERTICAL),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+				NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_GRAPH_ENABLE_CARGOES), SetStringTip(STR_GRAPH_POPULATION_SHOW_ALL, STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP), SetFill(1, 0),
+				NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_GRAPH_DISABLE_CARGOES), SetStringTip(STR_GRAPH_POPULATION_HIDE_ALL, STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP), SetFill(1, 0),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 4),
+				NWidget(NWID_HORIZONTAL),
+					NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_MATRIX), SetFill(1, 0), SetResize(0, 2), SetMatrixDataTip(1, 0, STR_GRAPH_POPULATION_TOGGLE_TOOLTIP), SetScrollbar(WID_GRAPH_MATRIX_SCROLLBAR),
+					NWidget(NWID_VSCROLLBAR, Colours::Brown, WID_GRAPH_MATRIX_SCROLLBAR),
+				EndContainer(),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 4),
+				NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_SCALE_MATRIX), SetFill(1, 0), SetResize(0, 0), SetMatrixDataTip(1, 0, STR_GRAPH_SELECT_SCALE),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+			EndContainer(),
+			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
+			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
+		EndContainer(),
+	EndContainer(),
+};
+
+/** Window definition for the population graph window. */
+static WindowDesc _population_graph_desc(
+	WindowPosition::Automatic, "graph_population", 0, 0,
+	WindowClass::PopulationGraph, WindowClass::None,
+	{},
+	_nested_population_graph_widgets
+);
+
+/**
+ * Show the population graph.
+ * @param town Town to show alone, or #TownID::Invalid() to show what was chosen before.
+ */
+void ShowPopulationGraph(TownID town)
+{
+	if (town != TownID::Invalid()) {
+		PopulationGraphWindow::chosen = true;
+		PopulationGraphWindow::show_total = false;
+		PopulationGraphWindow::shown_towns = {town};
+	}
+	if (Window *w = BringWindowToFrontById(WindowClass::PopulationGraph, 0); w != nullptr) {
+		w->InvalidateData();
+		return;
+	}
+	new PopulationGraphWindow(_population_graph_desc, 0);
 }
 
 /** Window for station cargo graphs. */

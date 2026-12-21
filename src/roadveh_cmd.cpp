@@ -45,6 +45,8 @@
 
 #include "road_toll.h"
 
+#include "underground_economy.h"
+
 #include "safeguards.h"
 
 static const uint16_t _roadveh_images[] = {
@@ -490,6 +492,7 @@ inline int RoadVehicle::GetCurrentMaxSpeed() const
 		}
 	}
 
+	max_speed = LimitSpeedForVentilation(this, this->tile, max_speed);
 	return std::min(max_speed, this->current_order.GetMaxSpeed() * 2);
 }
 
@@ -906,7 +909,7 @@ static Trackdir RoadFindPathToDest(RoadVehicle *v, TileIndex tile, DiagDirection
 	} else if (IsTileType(tile, TileType::Station) && IsBayRoadStopTile(tile)) {
 		/* Standard road stop (drive-through stops are treated as normal road) */
 
-		if (!IsTileOwner(tile, v->owner) || GetBayRoadStopDir(tile) == enterdir || v->HasArticulatedPart()) {
+		if (!CanCompanyUseStation(Station::GetByTile(tile), v->owner) || GetBayRoadStopDir(tile) == enterdir || v->HasArticulatedPart()) {
 			/* different station owner or wrong orientation or the vehicle has articulated parts */
 			ts.trackdirs.Reset();
 		} else {
@@ -1349,6 +1352,7 @@ again:
 			v->state = (uint8_t)dir;
 			v->frame = start_frame;
 			if (v->IsFrontEngine() && old_tile != tile && IsTileType(tile, TileType::Road)) ChargeRoadToll(v, tile);
+			if (v->IsFrontEngine() && old_tile != tile) CountRoadTraffic(tile);
 			RoadTramType rtt = GetRoadTramType(v->roadtype);
 			if (GetRoadType(old_tile, rtt) != GetRoadType(tile, rtt)) {
 				if (v->IsFrontEngine()) {
@@ -1471,7 +1475,7 @@ again:
 			/* In case an RV is stopped in a road stop, why not try to load? */
 			if (v->cur_speed == 0 && IsInsideMM(v->state, RVSB_IN_DT_ROAD_STOP, RVSB_IN_DT_ROAD_STOP_END) &&
 					v->current_order.ShouldStopAtStation(v, GetStationIndex(v->tile)) &&
-					v->owner == GetTileOwner(v->tile) && !v->current_order.IsType(OT_LEAVESTATION) &&
+					CanCompanyUseStation(Station::GetByTile(v->tile), v->owner) && !v->current_order.IsType(OT_LEAVESTATION) &&
 					GetRoadStopType(v->tile) == (v->IsBus() ? RoadStopType::Bus : RoadStopType::Truck)) {
 				Station *st = Station::GetByTile(v->tile);
 				v->last_station_visited = st->index;
@@ -1506,7 +1510,7 @@ again:
 			_road_stop_stop_frame[v->state - RVSB_IN_ROAD_STOP + (to_underlying(_settings_game.vehicle.road_side) << RVS_DRIVE_SIDE)] == v->frame) ||
 			(IsInsideMM(v->state, RVSB_IN_DT_ROAD_STOP, RVSB_IN_DT_ROAD_STOP_END) &&
 			v->current_order.ShouldStopAtStation(v, GetStationIndex(v->tile)) &&
-			v->owner == GetTileOwner(v->tile) &&
+			CanCompanyUseStation(Station::GetByTile(v->tile), v->owner) &&
 			GetRoadStopType(v->tile) == (v->IsBus() ? RoadStopType::Bus : RoadStopType::Truck) &&
 			v->frame == RVC_DRIVE_THROUGH_STOP_FRAME))) {
 

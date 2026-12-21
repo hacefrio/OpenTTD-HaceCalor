@@ -33,6 +33,7 @@
 #include "3rdparty/monocypher/monocypher.h"
 
 #include "road_toll.h"
+#include "underground_economy.h"
 
 #include "safeguards.h"
 
@@ -109,6 +110,11 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 
 	_newgrf_profilers.clear();
 	_toll_booths.clear();
+	_road_traffic.clear();
+	_world_population_history = {};
+	_world_population_valid = 0;
+	_vent_shafts.clear();
+	InvalidateVentCoverage();
 
 	if (reset_date) {
 		TimerGameCalendar::Date new_date = TimerGameCalendar::ConvertYMDToDate(_settings_game.game_creation.starting_year, 0, 1);

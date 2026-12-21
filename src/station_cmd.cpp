@@ -134,7 +134,12 @@ CommandCost GetStationAround(TileArea ta, StationID closest_station, CompanyID c
 	for (TileIndex tile_cur : ta) {
 		if (IsTileType(tile_cur, TileType::Station)) {
 			StationID t = GetStationIndex(tile_cur);
-			if (!T::IsValidID(t) || T::Get(t)->owner != company || !filter(T::Get(t))) continue;
+			if (!T::IsValidID(t) || !filter(T::Get(t))) continue;
+			if (T::Get(t)->owner != company) {
+				/* Common stations of other companies may be extended too. */
+				const Station *common = Station::GetIfValid(t);
+				if (common == nullptr || !common->shared) continue;
+			}
 			if (closest_station == StationID::Invalid()) {
 				closest_station = t;
 			} else if (closest_station != t) {
@@ -719,7 +724,7 @@ static CommandCost BuildStationPart(Station **st, DoCommandFlags flags, bool reu
 	if (*st == nullptr && reuse) *st = GetClosestDeletedStation(area.tile);
 
 	if (*st != nullptr) {
-		if ((*st)->owner != _current_company) {
+		if ((*st)->owner != _current_company && !(*st)->shared) {
 			return CommandCost(CMD_ERROR);
 		}
 
@@ -4519,6 +4524,30 @@ static bool IsUniqueStationName(const std::string &name)
 	}
 
 	return true;
+}
+
+/**
+ * Make a station common to every company, or private again.
+ * In a common station every company may load and unload road vehicles, ships and aircraft,
+ * and build more parts. Trains still need tracks of their own company.
+ * @param flags Operation to perform.
+ * @param station_id The station.
+ * @param shared True to make it common, false to make it private.
+ * @return The cost or an error.
+ */
+CommandCost CmdSetStationShared(DoCommandFlags flags, StationID station_id, bool shared)
+{
+	Station *st = Station::GetIfValid(station_id);
+	if (st == nullptr || st->owner == OWNER_NONE) return CMD_ERROR;
+	CommandCost ret = CheckOwnership(st->owner);
+	if (ret.Failed()) return ret;
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		st->shared = shared;
+		SetWindowDirty(WindowClass::StationView, st->index);
+		InvalidateWindowClassesData(WindowClass::StationList);
+	}
+	return CommandCost();
 }
 
 /**

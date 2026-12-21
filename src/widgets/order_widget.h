@@ -38,6 +38,7 @@ enum OrderWidgets : WidgetID {
 	WID_O_SEL_BOTTOM_MIDDLE,         ///< #NWID_SELECTION widget for the middle part of the bottom row of the 'your train' order window.
 	WID_O_SHARED_ORDER_LIST,         ///< Open list of shared vehicles.
 	WID_O_RETURN_TRIP,               ///< Add the orders again in reverse, for the way back.
+	WID_O_REVERSE,                   ///< Turn the orders around, for the same line in the other direction.
 };
 
 #endif /* WIDGETS_ORDER_WIDGET_H */

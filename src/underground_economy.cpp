@@ -28,6 +28,20 @@
 #include "tile_map.h"
 #include "town.h"
 #include "window_func.h"
+#include "engine_base.h"
+#include "station_func.h"
+#include "linkgraph/linkgraph.h"
+#include "timer/timer.h"
+#include "timer/timer_game_economy.h"
+#include "roadveh.h"
+#include "road_func.h"
+#include "object_map.h"
+#include "object_cmd.h"
+#include "landscape_cmd.h"
+#include "viewport_func.h"
+#include "transparency.h"
+#include "tile_cmd.h"
+#include "table/sprites.h"
 #include "widgets/station_widget.h"
 #include "table/strings.h"
 
@@ -264,11 +278,12 @@ static int StationDistanceFromAbove(const Station *a, const Station *b)
 }
 
 /**
- * The best station on another level for a walkway from this station.
+ * The best station for a walkway from this station.
  * @param st The station.
- * @return A station of the same company on another level, close by and without a walkway yet; or nullptr.
+ * @param same_level_too Also stations on the same level; else only stations on other levels.
+ * @return A station of the same company, close by and without a walkway yet; or nullptr.
  */
-const Station *FindTransferCandidate(const Station *st)
+const Station *FindTransferCandidate(const Station *st, bool same_level_too)
 {
 	if (st->spread.IsEmpty()) return nullptr;
 	const uint layer = GetTileLayer(st->spread.tile);
@@ -279,10 +294,11 @@ const Station *FindTransferCandidate(const Station *st)
 		if (other == st || other->owner != st->owner || other->spread.IsEmpty()) continue;
 		if (other->transfer_station != StationID::Invalid()) continue;
 		const uint other_layer = GetTileLayer(other->spread.tile);
-		if (other_layer == layer) continue;
+		if (other_layer == layer && !same_level_too) continue;
 		const int distance = StationDistanceFromAbove(st, other);
 		if (distance > TRANSFER_MAX_DISTANCE) continue;
-		const int layers = std::abs(static_cast<int>(other_layer) - static_cast<int>(layer));
+		/* Between two equally close stations, one on another level is the better pick. */
+		const int layers = other_layer == layer ? INT_MAX - 1 : std::abs(static_cast<int>(other_layer) - static_cast<int>(layer));
 		if (distance < best_distance || (distance == best_distance && layers < best_layers)) {
 			best = other;
 			best_distance = distance;
@@ -314,7 +330,7 @@ static void JoinTransferStations(Station *a, Station *b)
 void AutoJoinTransferStation(Station *st)
 {
 	if (st->transfer_station != StationID::Invalid() || st->transfer_refused) return;
-	const Station *other = FindTransferCandidate(st);
+	const Station *other = FindTransferCandidate(st, false);
 	if (other == nullptr || other->transfer_refused) return;
 	JoinTransferStations(st, Station::Get(other->index));
 }
@@ -383,8 +399,202 @@ CommandCost CmdSetStationTransfer(DoCommandFlags flags, StationID station_id, bo
 	}
 
 	if (st->transfer_station != StationID::Invalid()) return CommandCost(STR_ERROR_TRANSFER_WALKWAY_ALREADY);
-	const Station *other = FindTransferCandidate(st);
+	const Station *other = FindTransferCandidate(st, true);
 	if (other == nullptr) return CommandCost(STR_ERROR_NO_STATION_FOR_WALKWAY);
 	if (flags.Test(DoCommandFlag::Execute)) JoinTransferStations(st, Station::Get(other->index));
 	return CommandCost();
 }
+
+/* ---- Ventilation ---- */
+
+std::set<TileIndex> _vent_shafts; ///< Surface tiles with a ventilation shaft.
+static std::vector<uint16_t> _vent_coverage; ///< For each surface tile, how many shafts give fresh air below it.
+static bool _vent_coverage_valid = false; ///< Whether #_vent_coverage matches #_vent_shafts.
+
+/** The shafts changed: work out the fresh air again when it is needed. */
+void InvalidateVentCoverage()
+{
+	_vent_coverage_valid = false;
+}
+
+/** Work out which surface tiles have fresh air below them. */
+static void UpdateVentCoverage()
+{
+	_vent_coverage.assign(Map::Size(), 0);
+	for (TileIndex shaft : _vent_shafts) {
+		const int x = TileX(shaft), y = TileY(shaft);
+		for (int dy = -VENT_RADIUS; dy <= VENT_RADIUS; dy++) {
+			for (int dx = -VENT_RADIUS; dx <= VENT_RADIUS; dx++) {
+				const int px = x + dx, py = y + dy;
+				if (px < 0 || py < 0 || px >= static_cast<int>(Map::SizeX()) || py >= static_cast<int>(Map::SizeY())) continue;
+				_vent_coverage[TileXY(px, py).base()]++;
+			}
+		}
+	}
+	_vent_coverage_valid = true;
+}
+
+/**
+ * Is there a ventilation shaft on this surface tile?
+ * @param tile The tile.
+ * @return True for a shaft.
+ */
+bool IsVentShaft(TileIndex tile)
+{
+	return _vent_shafts.contains(tile);
+}
+
+/**
+ * Does a tile have fresh air? The surface always has; underground a shaft must be close.
+ * @param tile The tile, on any level.
+ * @return True with fresh air.
+ */
+bool IsVentilated(TileIndex tile)
+{
+	if (!IsUndergroundTile(tile)) return true;
+	if (_vent_shafts.empty()) return false;
+	if (!_vent_coverage_valid || _vent_coverage.size() != Map::Size()) UpdateVentCoverage();
+	return _vent_coverage[TileOnLayer(tile, MAP_LAYER_SURFACE).base()] > 0;
+}
+
+/**
+ * Does a vehicle need fresh air: steam and diesel trains, and road vehicles except trams.
+ * @param front The front of the vehicle.
+ * @return True when it slows down without fresh air.
+ */
+bool NeedsVentilation(const Vehicle *front)
+{
+	switch (front->type) {
+		case VehicleType::Train: {
+			const EngineClass ec = RailVehInfo(front->engine_type)->engclass;
+			return ec == EngineClass::Steam || ec == EngineClass::Diesel;
+		}
+		case VehicleType::Road:
+			return GetRoadTramType(RoadVehicle::From(front)->roadtype) == RoadTramType::Road;
+		default:
+			return false;
+	}
+}
+
+/**
+ * Without fresh air, steam and diesel vehicles underground go at half speed.
+ * @param front The front of the vehicle.
+ * @param tile The tile of its front.
+ * @param max_speed The speed limit so far.
+ * @return The speed limit.
+ */
+int LimitSpeedForVentilation(const Vehicle *front, TileIndex tile, int max_speed)
+{
+	if (!IsUndergroundTile(tile) || !NeedsVentilation(front) || IsVentilated(tile)) return max_speed;
+	return std::max(1, max_speed / 2);
+}
+
+/**
+ * Remove a ventilation shaft; the land stays bought.
+ * @param tile Its tile.
+ */
+void RemoveVentShaft(TileIndex tile)
+{
+	if (_vent_shafts.erase(tile) == 0) return;
+	InvalidateVentCoverage();
+	MarkTileDirtyByTile(tile);
+}
+
+/** Cost of a ventilation shaft, on top of buying the land. */
+Money GetVentShaftCost()
+{
+	return GetPrice(Price::ClearRocks, 20, nullptr);
+}
+
+/**
+ * Draw a ventilation shaft: a tall mast on the bought land.
+ * @param ti The tile.
+ */
+void DrawVentShaft(const TileInfo *ti)
+{
+	if (!IsVentShaft(ti->tile) || IsInvisibilitySet(TransparencyOption::Structures)) return;
+	AddSortableSpriteToDraw(SPR_TRANSMITTER, PAL_NONE, *ti, {{7, 7, 0}, {2, 2, 70}, {0, 0, 0}}, IsTransparencySet(TransparencyOption::Structures));
+}
+
+/**
+ * Build a ventilation shaft: buy the land (unless it is already yours) and put a shaft on it.
+ * @param flags Operation to perform.
+ * @param tile Surface tile.
+ * @return The cost or an error.
+ */
+CommandCost CmdBuildVentShaft(DoCommandFlags flags, TileIndex tile)
+{
+	if (!Company::IsValidID(_current_company)) return CMD_ERROR;
+	tile = TileOnLayer(tile, MAP_LAYER_SURFACE);
+	if (IsVentShaft(tile)) return CommandCost(STR_ERROR_VENT_SHAFT_ALREADY);
+
+	CommandCost cost(ExpensesType::Construction, GetVentShaftCost());
+	const bool own_land = IsTileType(tile, TileType::Object) && IsObjectType(tile, OBJECT_OWNED_LAND) && GetTileOwner(tile) == _current_company;
+	if (!own_land) {
+		CommandCost land = Command<Commands::BuildObject>::Do(flags, tile, OBJECT_OWNED_LAND, 0);
+		if (land.Failed()) return land;
+		cost.AddCost(land.GetCost());
+	}
+	if (flags.Test(DoCommandFlag::Execute)) {
+		_vent_shafts.insert(tile);
+		InvalidateVentCoverage();
+		MarkTileDirtyByTile(tile);
+	}
+	return cost;
+}
+
+/* ---- Walkways with automatic cargo distribution ---- */
+
+static constexpr uint WALKWAY_DAILY_CAPACITY = 200; ///< Cargo a walkway can take each way each day, for the link graph.
+
+/**
+ * One day of a walkway with automatic cargo distribution, one way: cargo that the distribution sends to the
+ * other station walks over, and the link graph learns that the walkway exists.
+ * @param from Station the cargo walks from.
+ * @param to Station it walks to.
+ */
+static void WalkwayDay(Station *from, Station *to)
+{
+	const TileIndex from_tile = TileOnLayer(from->xy, MAP_LAYER_SURFACE);
+	const TileIndex to_tile = TileOnLayer(to->xy, MAP_LAYER_SURFACE);
+	for (CargoType cargo : EnumRange(NUM_CARGO)) {
+		if (_settings_game.linkgraph.GetDistributionType(cargo) == DistributionType::Manual) continue;
+		GoodsEntry &src = from->goods[cargo];
+		const GoodsEntry &dst = to->goods[cargo];
+		/* Only cargoes that are handled at one of the stations. */
+		if (src.link_graph == LinkGraphID::Invalid() && dst.link_graph == LinkGraphID::Invalid()) continue;
+
+		uint moved = 0;
+		if (src.HasData()) {
+			VehicleCargoList walk;
+			moved = src.GetData().cargo.LoadOnlyVia(UINT_MAX, &walk, to->index, from_tile);
+			if (moved > 0) {
+				walk.Reassign<VehicleCargoList::MoveToAction::Keep, VehicleCargoList::MoveToAction::Deliver>(moved);
+				walk.Reassign<VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Transfer>(moved);
+				GoodsEntry &target = to->goods[cargo];
+				StationCargoList &list = target.GetOrCreateData().cargo;
+				walk.Unload(moved, &list, cargo, nullptr, to_tile);
+				/* At the other station the cargo looks for its next stop. */
+				list.Reroute(UINT_MAX, &list, StationID::Invalid(), StationID::Invalid(), &target);
+				SetWindowDirty(WindowClass::StationView, from->index);
+				SetWindowDirty(WindowClass::StationView, to->index);
+			}
+		}
+		IncreaseStats(from, cargo, to->index, WALKWAY_DAILY_CAPACITY, moved, Ticks::DAY_TICKS, EdgeUpdateMode::Increase);
+	}
+}
+
+/** Once a day: cargo walks along walkways when cargo distribution is automatic. */
+void WalkwayDailyLoop()
+{
+	for (Station *st : Station::Iterate()) {
+		Station *other = Station::GetIfValid(st->transfer_station);
+		if (other == nullptr || other->transfer_station != st->index) continue;
+		WalkwayDay(st, other);
+	}
+}
+
+static const IntervalTimer<TimerGameEconomy> _economy_walkway_daily({TimerGameEconomy::Trigger::Day, TimerGameEconomy::Priority::Station}, [](auto)
+{
+	WalkwayDailyLoop();
+});

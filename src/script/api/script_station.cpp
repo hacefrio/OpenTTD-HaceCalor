@@ -19,6 +19,12 @@
 
 #include "../../safeguards.h"
 
+/* static */ bool ScriptStation::IsCommonStation(StationID station_id)
+{
+	const Station *st = ::Station::GetIfValid(station_id);
+	return st != nullptr && st->shared;
+}
+
 /* static */ bool ScriptStation::IsValidStation(StationID station_id)
 {
 	EnforceDeityOrCompanyModeValid(false);

@@ -28,6 +28,8 @@
 #include "water_map.h"
 #include "landscape_cmd.h"
 #include "tilearea_type.h"
+#include "station_base.h"
+#include "cargotype.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -197,6 +199,14 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
 	} else {
 		DrawRockSurfaceFootprint(ti);
+		/* Mineral deposits: stones in the rock. */
+		if (Map::IsStored(ti->tile) && IsTileType(ti->tile, TileType::Rock)) {
+			switch (GetRockDeposit(ti->tile)) {
+				case RockDeposit::Coal: DrawGroundSprite(SPR_FLAT_ROCKY_LAND_1 + SlopeToSpriteOffset(ti->tileh), PAL_NONE); break;
+				case RockDeposit::Ore: DrawGroundSprite(SPR_FLAT_ROCKY_LAND_2 + SlopeToSpriteOffset(ti->tileh), PAL_NONE); break;
+				default: break;
+			}
+		}
 	}
 
 	/* While building, mark in red the rock that cannot be used: too close to another tunnel or below a ramp. */
@@ -447,13 +457,85 @@ void DrawUndergroundXray(const TileInfo *ti)
 static void GetTileDesc_Rock(TileIndex tile, TileDesc &td)
 {
 	td.str = IsRockExcavated(tile) ? STR_LAI_ROCK_DESCRIPTION_EXCAVATED : STR_LAI_ROCK_DESCRIPTION_SOLID;
+	if (!IsRockExcavated(tile) && GetRockDeposit(tile) != RockDeposit::None) {
+		td.str = STR_LAI_ROCK_DESCRIPTION_DEPOSIT;
+		const CargoType cargo = GetRockDepositCargo(GetRockDeposit(tile));
+		td.dparam = (IsValidCargoType(cargo) ? CargoSpec::Get(cargo)->name : STR_EMPTY).base();
+	}
 	td.owner[0] = GetTileOwner(tile);
 }
 
-/** @copydoc TileLoopProc */
-static void TileLoop_Rock(TileIndex)
+/**
+ * The cargo a mineral deposit gives.
+ * @param deposit The deposit.
+ * @return The cargo, or #INVALID_CARGO when the climate has no bulk cargo.
+ */
+CargoType GetRockDepositCargo(RockDeposit deposit)
 {
-	/* Nothing grows underground. */
+	CargoType cargo = GetCargoTypeByLabel(deposit == RockDeposit::Ore ? CT_IRON_ORE : CT_COAL);
+	if (IsValidCargoType(cargo)) return cargo;
+	/* Other climates: the first, or the second, bulk cargo. */
+	int wanted = deposit == RockDeposit::Ore ? 1 : 0;
+	CargoType first = INVALID_CARGO;
+	for (const CargoSpec *cs : CargoSpec::Iterate()) {
+		if (!cs->classes.Test(CargoClass::Bulk)) continue;
+		if (first == INVALID_CARGO) first = cs->Index();
+		if (wanted-- == 0) return cs->Index();
+	}
+	return first;
+}
+
+/** @copydoc TileLoopProc */
+static void TileLoop_Rock(TileIndex tile)
+{
+	/* A mineral deposit is mined by stations of the same level whose catchment reaches it. */
+	if (IsRockExcavated(tile)) return;
+	const RockDeposit deposit = GetRockDeposit(tile);
+	if (deposit == RockDeposit::None) return;
+	const CargoType cargo = GetRockDepositCargo(deposit);
+	if (!IsValidCargoType(cargo)) return;
+	const uint layer = GetTileLayer(tile);
+	const TileIndex above = TileOnLayer(tile, MAP_LAYER_SURFACE);
+	StationList stations;
+	for (Station *st : Station::Iterate()) {
+		if (st->spread.IsEmpty() || GetTileLayer(st->xy) != layer) continue;
+		if (st->TileIsInCatchment(above)) stations.insert(st);
+	}
+	if (stations.empty()) return;
+	MoveGoodsToStation(cargo, DEPOSIT_PRODUCTION, Source{Source::Invalid, SourceType::Industry}, stations);
+}
+
+/**
+ * Scatter mineral deposits through the rock of a new map: blobs of coal and ore at random depths.
+ */
+void GenerateUndergroundDeposits()
+{
+	if (Map::LayerCount() <= 1) return;
+	const uint count = std::max<uint>(4, Map::SizeX() * Map::SizeY() / 4096);
+	for (uint i = 0; i < count; i++) {
+		const uint x = 4 + RandomRange(Map::SizeX() - 8);
+		const uint y = 4 + RandomRange(Map::SizeY() - 8);
+		const TileIndex centre = TileXY(x, y);
+		const int ground = GetTileZ(centre);
+		/* At least two levels of rock above, and not below the deepest level. */
+		const int top = std::min(ground - 3, Map::TopLevel());
+		const int bottom = Map::BottomLevel();
+		if (top < bottom) continue;
+		const int level = bottom + static_cast<int>(RandomRange(static_cast<uint32_t>(top - bottom + 1)));
+		const uint layer = GetLevelLayer(level);
+		const RockDeposit deposit = (i % 2 == 0) ? RockDeposit::Coal : RockDeposit::Ore;
+		const int radius = 1 + static_cast<int>(RandomRange(3));
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dy = -radius; dy <= radius; dy++) {
+				if (dx * dx + dy * dy > radius * radius + 1) continue;
+				const TileIndex surface = TileXY(x + dx, y + dy);
+				if (GetTileZ(surface) <= level + 1 || IsTileType(surface, TileType::Water)) continue;
+				const TileIndex t = TileOnLayer(surface, layer);
+				if (!IsTileType(t, TileType::Rock) || IsRockExcavated(t)) continue;
+				SetRockDeposit(t, deposit);
+			}
+		}
+	}
 }
 
 /** TileTypeProcs definitions for TileType::Rock tiles. */

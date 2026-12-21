@@ -515,10 +515,24 @@ STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Mostrar 
 STR_UL_SECTION                                                  :Corte lateral
 STR_UL_DIG                                                      :Excavar zona
 STR_UL_DIG_TOOLTIP                                              :{BLACK}Arrastra para excavar la roca de una zona de este nivel y dejar una caverna lista para construir. Solo excava roca sólida: no toca lo construido. Excavar cuesta más cuanto más profundo, y el triple bajo el agua. Ctrl: zona en diagonal
+STR_UL_VENT                                                     :Pozo de ventilación
+STR_UL_VENT_TOOLTIP                                             :{BLACK}Construye un pozo de ventilación en la superficie (compra el terreno si hace falta). Da aire fresco en todos los niveles de debajo, hasta 6 casillas alrededor. Sin aire fresco, los trenes a vapor y diésel y los buses y camiones van a mitad de velocidad bajo tierra; los trenes eléctricos y los tranvías no lo necesitan
+STR_UL_WORKS                                                    :Lista de obras
+STR_UL_WORKS_TOOLTIP                                            :{BLACK}Abre la lista de tus obras subterráneas: estaciones, rampas, depósitos y pozos de ventilación, con su nivel
+STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
+STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella
+STR_UW_STATION                                                  :{BLACK}Nivel {NUM}: estación {STATION}
+STR_UW_RAMP                                                     :{BLACK}Nivel {NUM}: rampa que baja al nivel {NUM}
+STR_UW_RAMP_SURFACE                                             :{BLACK}Nivel {NUM}: rampa que sube a la superficie
+STR_UW_RAMP_FROM_SURFACE                                        :{BLACK}Superficie: entrada que baja al nivel {NUM}
+STR_UW_DEPOT                                                    :{BLACK}Nivel {NUM}: depósito
+STR_UW_SHAFT                                                    :{BLACK}Superficie: pozo de ventilación
+STR_UW_SUMMARY                                                  :{BLACK}{NUM} estaci{P ón ones}, {NUM} rampa{P "" s}, {NUM} depósito{P "" s}, {NUM} pozo{P "" s}
+STR_UW_EMPTY                                                    :{BLACK}Todavía no tienes obras subterráneas
 STR_UL_XRAY                                                     :Túneles desde arriba
 STR_UL_XRAY_TOOLTIP                                             :{BLACK}En la superficie, dibujar en azul lo construido bajo tierra debajo de cada casilla, a cualquier profundidad
-STR_UL_CURSOR_DIG                                               :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}
-STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{LTBLUE}Bajo el agua: cuesta el triple
+STR_UL_CURSOR_DIG                                               :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{STRING}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{LTBLUE}Bajo el agua: cuesta el triple{}{STRING}
 STR_UL_SECTION_TOOLTIP                                          :{BLACK}Abre una vista de perfil: el terreno y lo que hay bajo tierra a lo largo de una línea por el centro de la vista
 STR_US_CAPTION                                                  :{WHITE}Corte lateral del subsuelo
 STR_US_AXIS_X                                                   :Línea: suroeste - noreste
@@ -536,14 +550,22 @@ STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} h
 STR_TOLL_SIDE_NONE                                              :ningún pueblo (calle sin salida o que no lleva a ninguna parte)
 STR_TOLL_ESTIMATE                                               :{BLACK}Tráfico particular esperado: {NUM} autos al mes, {CURRENCY_LONG} al mes. Si la calle fuera gratis pasarían {NUM} autos
 STR_TOLL_SHARED                                                 :{BLACK}Otros peajes en esta red de calles: {NUM}. Se reparten el tráfico particular
-STR_TOLL_HINT                                                   :{BLACK}Los autos particulares pagan más con el doble de la tarifa normal; con 4 veces la tarifa normal ya no pasa nadie. Los vehículos de otras empresas rodean el peaje si el desvío les sale más barato
+STR_TOLL_HINT                                                   :{BLACK}Los autos particulares pagan más con el doble de la tarifa normal; con 4 veces ya no pasa nadie. Los vehículos de otras empresas rodean el peaje si el desvío les sale más barato. Más de 1,5 veces la tarifa normal molesta al pueblo cercano
 STR_TOLL_NOT_OWNER                                              :{BLACK}Solo la empresa dueña del peaje puede cambiar la tarifa
-STR_TOLL_FEE_DOWN                                               :{BLACK}Bajar tarifa
-STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Baja la tarifa un 10% de la tarifa normal. Ctrl+clic: un 50%
-STR_TOLL_FEE_UP                                                 :{BLACK}Subir tarifa
-STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Sube la tarifa un 10% de la tarifa normal. Ctrl+clic: un 50%
-STR_TOLL_FEE_NORMAL                                             :{BLACK}Tarifa normal
-STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Pone la tarifa normal
+STR_TOLL_KIND_CARS                                              :Autos particulares
+STR_TOLL_KIND_BUSES                                             :Buses de otras empresas
+STR_TOLL_KIND_TRUCKS                                            :Camiones de otras empresas
+STR_TOLL_KIND_FEE                                               :{BLACK}{STRING}: {GOLD}{CURRENCY_LONG}{BLACK} ({NUM}% de lo normal)
+STR_TOLL_KIND_FREE                                              :{BLACK}{STRING}: {GOLD}gratis
+STR_TOLL_OPINION_GOOD                                           :{BLACK}Opinión de {TOWN}: las tarifas le parecen razonables
+STR_TOLL_OPINION_BAD                                            :{RED}Opinión de {TOWN}: las tarifas son demasiado caras; tu valoración en el pueblo baja {NUM} cada mes
+STR_TOLL_OPINION_NONE                                           :{BLACK}Ningún pueblo está lo bastante cerca para opinar sobre este peaje
+STR_TOLL_FEE_DOWN                                               :{BLACK}-
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Baja esta tarifa un 10% de la tarifa base. Ctrl+clic: un 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}+
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Sube esta tarifa un 10% de la tarifa base. Ctrl+clic: un 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}Normal
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Pone la tarifa normal: la base para autos y buses, el doble para camiones
 STR_TOLL_FEE_BEST                                               :{BLACK}La mejor para autos
 STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Pone la tarifa con la que el tráfico particular paga más: el doble de la normal
 STR_TOLL_GOTO                                                   :{BLACK}Ir al peaje
@@ -556,10 +578,14 @@ STR_US_NORTH_WEST                                               :NO
 STR_US_SOUTH_EAST                                               :SE
 STR_US_CENTRE                                                   :centro de la vista
 STR_US_TOOLTIP                                                  :{BLACK}Perfil del terreno y del subsuelo a lo largo de la línea punteada (el centro de la vista). Gris: roca. Gris oscuro: bajo el nivel del mar. Negro: aire. Verde: la superficie. Blanco: vías. Azul oscuro: calles. Naranja: estaciones. Amarillo: rampas. Rojo: trenes y vehículos de carretera. Recuadro amarillo: el nivel que ves.{}Haz clic para ir a esa casilla y ese nivel
-STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}
-STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}
+STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{STRING}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}{}{STRING}
 STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir
 STR_UL_CURSOR_ROCK                                              :roca
+STR_UL_CURSOR_VENT_YES                                          :{GREEN}Con ventilación
+STR_UL_CURSOR_VENT_NO                                           :{ORANGE}Sin ventilación: trenes a vapor y diésel, buses y camiones van a mitad de velocidad
+STR_UL_CURSOR_DEPOSIT_COAL                                      :yacimiento de carbón (una estación de este nivel a su lado lo explota)
+STR_UL_CURSOR_DEPOSIT_ORE                                       :yacimiento de mineral (una estación de este nivel a su lado lo explota)
 STR_UL_CURSOR_EXCAVATED                                         :túnel excavado
 STR_UL_CURSOR_BUILT                                             :construcción
 STR_UL_CURSOR_RAIL                                              :vías
@@ -589,6 +615,7 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :Gráfica de car
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :Gráfica de desempeño
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Gráfica de valor de empresa
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Tarifas de pago de cargas
+STR_GRAPH_MENU_POPULATION                                       :Gráfico de población
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :Tabla de clasificación de empresas
@@ -751,6 +778,14 @@ STR_GRAPH_INDUSTRY_RANGE_WAITING                                :En espera
 STR_GRAPH_INDUSTRY_RANGE_WAITING_TOOLTIP                        :Muestra/Oculta la gráfica de carga en espera en esta industria
 
 STR_GRAPH_TOWN_CARGO_CAPTION                                    :{WHITE}{TOWN} - Historial de Carga
+STR_GRAPH_POPULATION_CAPTION                                    :{WHITE}Evolución de la población - hoy {COMMA} habitantes
+STR_GRAPH_POPULATION_TOTAL                                      :{BLACK}Todo el mapa
+STR_GRAPH_POPULATION_TOWN                                       :{BLACK}{TOWN} ({COMMA})
+STR_GRAPH_POPULATION_SHOW_ALL                                   :{BLACK}Mostrar todos
+STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}Muestra el total del mapa y todos los pueblos de la lista
+STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}Ocultar todos
+STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}Oculta todas las líneas, para luego elegir las que quieras
+STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}Clic para mostrar u ocultar una línea. Los pueblos van ordenados por población. Si muestras el total del mapa junto a pueblos, los pueblos quedan muy abajo: oculta el total para compararlos. Ctrl+clic en un pueblo también te lleva a él
 STR_GRAPH_TOWN_RANGE_PRODUCED                                   :Suministrada
 STR_GRAPH_TOWN_RANGE_PRODUCED_TOOLTIP                           :Muestra/Oculta la gráfica de carga producida por este municipio
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :Transportada
@@ -894,6 +929,7 @@ STR_SMALLMAP_TYPE_ROUTEMAP                                      :Flujos de Carga
 STR_SMALLMAP_TYPE_ROUTES                                        :Rutas
 STR_SMALLMAP_TYPE_VEGETATION                                    :Vegetación
 STR_SMALLMAP_TYPE_OWNERS                                        :Propietarios
+STR_SMALLMAP_TYPE_TRAFFIC                                       :Tráfico
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Muestra las curvas de nivel del terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Muestra los vehículos en el mapa
@@ -902,6 +938,7 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}Muestra 
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}Muestra las rutas de transporte en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Muestra la vegetación en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Muestra los propietarios de terreno en el mapa
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra cuántos vehículos de carretera pasan al mes por cada calle: verde poco, amarillo, naranja, rojo muchísimo
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Clica en un tipo de industria para mostrarlo u ocultarlo. Ctrl+Clic alterna entre mostrar todos los tipos, con excepción del elegido, o mostrar solo el elegido
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Clica en una empresa para mostrar u ocultar sus propiedades. Ctrl+Clic alterna entre mostrar todas las empresas, con excepción de la elegida, o mostrar solo la elegida
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Clica en una carga para mostrar u ocultar sus flujos. Ctrl+Clic alterna entre mostrar todas las cargas, con excepción de la elegida, o mostrar solo la elegida
@@ -910,6 +947,11 @@ STR_SMALLMAP_LEGENDA_ROADS                                      :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_RAILROADS                                  :{TINY_FONT}{BLACK}Ferrocarriles
 STR_SMALLMAP_LEGENDA_STATIONS_AIRPORTS_DOCKS                    :{TINY_FONT}{BLACK}Estaciones/Aeropuertos/Muelle
 STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES                       :{TINY_FONT}{BLACK}Edificios/Industrias
+STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLACK}Sin tráfico
+STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9 vehículos/mes
+STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49 vehículos/mes
+STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 vehículos/mes
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200 o más vehículos/mes
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehículos
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trenes
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Vehículos de carretera
@@ -3341,6 +3383,7 @@ STR_LANG_AREA_INFORMATION_ROAD_SPEED_LIMIT                      :{BLACK}Límite 
 STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}Límite de velocidad de tranvía: {LTBLUE}{VELOCITY}
 STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}El municipio puede reemplazarlo: {LTBLUE}Sí
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}El municipio puede reemplazarlo: {LTBLUE}No
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Tráfico: {LTBLUE}{COMMA} vehículo{P "" s} al mes
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Rocas
@@ -3349,6 +3392,8 @@ STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :Terreno desnudo
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :Pastos
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :Campos
 STR_LAI_ROCK_DESCRIPTION_SOLID                                  :Roca sólida (subterráneo)
+STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT                           :Pozo de ventilación del subsuelo
+STR_LAI_ROCK_DESCRIPTION_DEPOSIT                                :Yacimiento de {STRING} (subterráneo): una estación de este nivel que lo alcance lo explota
 STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :Túnel excavado (subterráneo)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :Desierto
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :Rocas cubiertas con nieve
@@ -3910,6 +3955,8 @@ STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP                           :{BLACK}Muestra 
 STR_TOWN_VIEW_RENAME_TOOLTIP                                    :{BLACK}Cambia el nombre del municipio
 STR_TOWN_VIEW_CARGO_GRAPH                                       :Gráfica de Carga
 STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP                               :Muestra la gráfica del historial de carga del municipio
+STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}Población
+STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}Muestra cómo cambió la población de este pueblo con el tiempo
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}Expandir
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}Aumentar la población del municipio
@@ -4108,7 +4155,10 @@ STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Evita qu
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escaleras
 STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transbordo: {STATION}
 STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Sin transbordo
-STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con una estación de otro nivel, justo encima o debajo o a 4 casillas como mucho. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra (con distribución de carga manual). Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana de otro nivel, o quitar el pasillo
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
+STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privada
+STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Común
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
 STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Con escaleras ({NUM} niv.)
 STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}A los pasajeros no les gusta bajar a estaciones profundas: la valoración de pasajeros baja 4 puntos por cada nivel bajo tierra (como mucho 80). Las escaleras mecánicas reducen esa pérdida a la cuarta parte. Cuestan más cuanto más profunda es la estación
@@ -4920,6 +4970,8 @@ STR_ORDERS_SKIP_BUTTON                                          :{BLACK}Saltarse
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}Salta la orden actual y comenienza la siguiente. Ctrl+clic para saltar a la orden seleccionada
 STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}Ida y vuelta
 STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}Agrega las órdenes otra vez en orden inverso, para el viaje de vuelta: 1, 2, 3, 4 queda 1, 2, 3, 4, 3, 2. Después de la última orden el vehículo vuelve a empezar por la primera
+STR_ORDERS_REVERSE_BUTTON                                       :{BLACK}Invertir
+STR_ORDERS_REVERSE_TOOLTIP                                      :{BLACK}Da vuelta las órdenes: 1, 2, 3, 4 queda 4, 3, 2, 1. Copia las órdenes de un vehículo de la línea (sin compartirlas) y pulsa esto para que otro vehículo haga la misma línea en sentido contrario
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}Eliminar
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}Eliminar todo
@@ -5530,9 +5582,12 @@ STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}No se pueden instalar escaleras mecánicas...
 STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}No se puede cambiar el pasillo de transbordo...
+STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}No se puede cambiar si la estación es común...
+STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}No se puede construir el pozo de ventilación...
+STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... ya hay un pozo aquí
 STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... esta estación no tiene pasillo de transbordo
 STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... esta estación ya tiene un pasillo de transbordo
-STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay otra estación tuya en otro nivel a 4 casillas o menos que no tenga ya un pasillo
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay otra estación tuya a 4 casillas o menos que no tenga ya un pasillo
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}No se puede construir un peaje aquí...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}No se puede quitar el peaje...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}No se puede cambiar la tarifa...
@@ -5674,6 +5729,9 @@ STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :No se puede ins
 STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}No se puede agregar el viaje de vuelta...
 STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... hacen falta al menos tres órdenes; con dos el vehículo ya va y vuelve
 STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... no funciona con órdenes condicionales
+STR_ERROR_CAN_T_REVERSE_ORDERS                                  :{WHITE}No se pueden invertir las órdenes...
+STR_ERROR_REVERSE_ORDERS_SHARED                                 :{WHITE}... las órdenes están compartidas con otros vehículos: cópialas sin compartir primero
+STR_ERROR_REVERSE_ORDERS_TOO_FEW                                :{WHITE}... hacen falta al menos dos órdenes
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :No se puede eliminar esta orden...
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :No se puede modificar esta orden...
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :No se puede mover esta orden...

@@ -17,6 +17,8 @@ static const SaveLoad _toll_booth_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(TollBooth, tile)),
 	SaveLoad::Variable<VarFileType::U8>("owner", SLE_OBJECT_ADDRESS(TollBooth, owner)),
 	SaveLoad::Variable<VarFileType::U8>("fee_level", SLE_OBJECT_ADDRESS(TollBooth, fee_level)),
+	SaveLoad::Variable<VarFileType::U8>("bus_fee_level", SLE_OBJECT_ADDRESS(TollBooth, bus_fee_level), SaveLoadVersion::UndergroundExtras),
+	SaveLoad::Variable<VarFileType::U8>("truck_fee_level", SLE_OBJECT_ADDRESS(TollBooth, truck_fee_level), SaveLoadVersion::UndergroundExtras),
 	SaveLoad::Variable<VarFileType::U32>("vehicles_this_year", SLE_OBJECT_ADDRESS(TollBooth, vehicles_this_year)),
 	SaveLoad::Variable<VarFileType::U32>("vehicles_last_year", SLE_OBJECT_ADDRESS(TollBooth, vehicles_last_year)),
 	SaveLoad::Variable<VarFileType::I64>("vehicle_income_this_year", SLE_OBJECT_ADDRESS(TollBooth, vehicle_income_this_year)),
@@ -50,6 +52,11 @@ struct TOLLChunkHandler : ChunkHandler {
 		while (SlIterateArray() != -1) {
 			TollBooth tb;
 			SlObject(&tb, _toll_booth_desc);
+			if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundExtras)) {
+				/* There was one fee for everybody. */
+				tb.bus_fee_level = tb.fee_level;
+				tb.truck_fee_level = tb.fee_level;
+			}
 			_toll_booths[tb.tile] = tb;
 		}
 	}

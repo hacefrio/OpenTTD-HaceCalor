@@ -32,11 +32,17 @@
 #include "tilehighlight_type.h"
 #include "timer/timer.h"
 #include "timer/timer_window.h"
+#include "station_base.h"
+#include "tunnel_map.h"
+#include "depot_map.h"
+#include "gui.h"
 
 #include "widgets/underground_layers_widget.h"
 
 #include "table/sprites.h"
 #include "table/strings.h"
+
+#include "underground_economy.h"
 
 #include "safeguards.h"
 
@@ -356,6 +362,7 @@ struct UndergroundLayersWindow : Window {
 
 		const bool stored = Map::IsStored(tile);
 		const int rock_above = ground - level - 1;
+		const StringID vent = IsVentilated(tile) ? STR_UL_CURSOR_VENT_YES : STR_UL_CURSOR_VENT_NO;
 		if (stored && !IsTileType(tile, TileType::Rock)) {
 			StringID built;
 			switch (GetTileType(tile)) {
@@ -365,15 +372,16 @@ struct UndergroundLayersWindow : Window {
 				case TileType::TunnelBridge: built = STR_UL_CURSOR_RAMP; break;
 				default: built = STR_UL_CURSOR_BUILT; break;
 			}
-			return GetEncodedString(STR_UL_CURSOR, level, built, rock_above);
+			return GetEncodedString(STR_UL_CURSOR, level, built, rock_above, vent);
 		}
 
 		const bool excavated = stored && IsRockExcavated(tile);
-		const StringID kind = excavated ? STR_UL_CURSOR_EXCAVATED : STR_UL_CURSOR_ROCK;
+		StringID kind = excavated ? STR_UL_CURSOR_EXCAVATED : STR_UL_CURSOR_ROCK;
+		if (stored && !excavated && GetRockDeposit(tile) != RockDeposit::None) kind = GetRockDeposit(tile) == RockDeposit::Coal ? STR_UL_CURSOR_DEPOSIT_COAL : STR_UL_CURSOR_DEPOSIT_ORE;
 		const CommandCost space = CheckUndergroundSpace(tile);
-		if (space.Failed()) return GetEncodedString(STR_UL_CURSOR_BLOCKED, level, kind, rock_above, space.GetErrorMessage());
-		if (excavated) return GetEncodedString(STR_UL_CURSOR, level, kind, rock_above);
-		return GetEncodedString(IsUnderWater(tile) ? STR_UL_CURSOR_DIG_WATER : STR_UL_CURSOR_DIG, level, kind, rock_above, GetExcavationCost(tile));
+		if (space.Failed()) return GetEncodedString(STR_UL_CURSOR_BLOCKED, level, kind, rock_above, space.GetErrorMessage(), vent);
+		if (excavated) return GetEncodedString(STR_UL_CURSOR, level, kind, rock_above, vent);
+		return GetEncodedString(IsUnderWater(tile) ? STR_UL_CURSOR_DIG_WATER : STR_UL_CURSOR_DIG, level, kind, rock_above, GetExcavationCost(tile), vent);
 	}
 
 	/** Show what is under the cursor while looking underground. */
@@ -533,6 +541,10 @@ struct UndergroundLayersWindow : Window {
 				HandlePlacePushButton(this, WID_UL_RAMP, SPR_CURSOR_TUNNEL_RAIL, HT_SPECIAL);
 				break;
 
+			case WID_UL_VENT:
+				HandlePlacePushButton(this, WID_UL_VENT, SPR_CURSOR_TRANSMITTER, HT_RECT);
+				break;
+
 			case WID_UL_DIG:
 				HandlePlacePushButton(this, WID_UL_DIG, ANIMCURSOR_DEMOLISH, HT_RECT);
 				break;
@@ -554,6 +566,10 @@ struct UndergroundLayersWindow : Window {
 
 			case WID_UL_SECTION:
 				ShowUndergroundSectionWindow();
+				break;
+
+			case WID_UL_WORKS:
+				ShowUndergroundWorksWindow();
 				break;
 		}
 	}
@@ -633,6 +649,10 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		if (this->IsWidgetLowered(WID_UL_VENT)) {
+			Command<Commands::BuildVentShaft>::Post(STR_ERROR_CAN_T_BUILD_VENT_SHAFT, TileOnLayer(tile, MAP_LAYER_SURFACE));
+			return;
+		}
 		if (this->IsWidgetLowered(WID_UL_DIG)) {
 			VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_DEMOLISH_AREA);
 			return;
@@ -666,7 +686,7 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (this->IsWidgetLowered(WID_UL_DIG)) return;
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT)) return;
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
@@ -752,6 +772,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_DIG), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DIG, STR_UL_DIG_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_XRAY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_XRAY, STR_UL_XRAY_TOOLTIP),
 		EndContainer(),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_VENT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_VENT, STR_UL_VENT_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_WORKS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_WORKS, STR_UL_WORKS_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),
 	EndContainer(),
@@ -769,4 +793,156 @@ static WindowDesc _underground_layers_desc(
 void ShowUndergroundLayersWindow()
 {
 	AllocateWindowDescFront<UndergroundLayersWindow>(_underground_layers_desc, 0);
+}
+
+/** List of the underground works of the local company: stations, ramps, depots and ventilation shafts. */
+struct UndergroundWorksWindow : Window {
+	/** One line of the list. */
+	struct Work {
+		TileIndex tile; ///< Where it is.
+		int level; ///< Its height level; for ramps the upper end; INT_MAX for the surface.
+		std::string text; ///< What to show.
+	};
+	std::vector<Work> works; ///< The list, highest level first.
+	uint stations = 0, ramps = 0, depots = 0, shafts = 0; ///< Totals.
+	Scrollbar *vscroll = nullptr;
+
+	UndergroundWorksWindow(WindowDesc &desc, WindowNumber number) : Window(desc)
+	{
+		this->CreateNestedTree();
+		this->vscroll = this->GetScrollbar(WID_UW_SCROLLBAR);
+		this->FinishInitNested(number);
+		this->Rebuild();
+	}
+
+	/** Look for the works again. */
+	void Rebuild()
+	{
+		this->works.clear();
+		this->stations = this->ramps = this->depots = this->shafts = 0;
+		const CompanyID me = _local_company;
+		for (const Station *st : Station::Iterate()) {
+			if (st->owner != me || !IsUndergroundTile(st->xy)) continue;
+			const int level = GetLayerLevel(GetTileLayer(st->xy));
+			this->works.push_back({st->xy, level, GetString(STR_UW_STATION, level, st->index)});
+			this->stations++;
+		}
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsUndergroundTile(t)) continue;
+			const TileType type = GetTileType(t);
+			if (type == TileType::TunnelBridge && IsLayerTunnelTile(t) && GetTileOwner(t) == me && !IsLayerTunnelLowerEnd(t)) {
+				const int level = GetLayerLevel(GetTileLayer(t));
+				const uint other = GetLayerTunnelOtherLayer(t);
+				const StringID str = other == MAP_LAYER_SURFACE ? STR_UW_RAMP_SURFACE : STR_UW_RAMP;
+				this->works.push_back({t, level, GetString(str, level, other == MAP_LAYER_SURFACE ? 0 : GetLayerLevel(other))});
+				this->ramps++;
+			} else if ((type == TileType::Railway && IsRailDepot(t)) || (type == TileType::Road && IsRoadDepot(t))) {
+				if (GetTileOwner(t) != me) continue;
+				const int level = GetLayerLevel(GetTileLayer(t));
+				this->works.push_back({t, level, GetString(STR_UW_DEPOT, level)});
+				this->depots++;
+			}
+		}
+		/* Ramps from the surface: their upper end is on the surface. */
+		for (TileIndex t : Map::Iterate()) {
+			if (!IsTileType(t, TileType::TunnelBridge) || !IsLayerTunnelTile(t) || GetTileOwner(t) != me) continue;
+			const uint other = GetLayerTunnelOtherLayer(t);
+			this->works.push_back({t, INT_MAX - 1, GetString(STR_UW_RAMP_FROM_SURFACE, GetLayerLevel(other))});
+			this->ramps++;
+		}
+		for (TileIndex t : _vent_shafts) {
+			if (GetTileOwner(t) != me) continue;
+			this->works.push_back({t, INT_MAX, GetString(STR_UW_SHAFT)});
+			this->shafts++;
+		}
+		std::stable_sort(this->works.begin(), this->works.end(), [](const Work &a, const Work &b) { return a.level > b.level; });
+		this->vscroll->SetCount(this->works.size());
+		this->SetDirty();
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget == WID_UW_SUMMARY) return GetString(STR_UW_SUMMARY, this->stations, this->ramps, this->depots, this->shafts);
+		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, Dimension &resize) override
+	{
+		if (widget != WID_UW_LIST) return;
+		resize.height = GetCharacterHeight(FontSize::Normal) + ScaleGUITrad(2);
+		size.height = 12 * resize.height;
+		size.width = std::max<uint>(size.width, ScaleGUITrad(360));
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget != WID_UW_LIST) return;
+		Rect ir = r.Shrink(WidgetDimensions::scaled.framerect);
+		const int row = GetCharacterHeight(FontSize::Normal) + ScaleGUITrad(2);
+		if (this->works.empty()) {
+			DrawString(ir, STR_UW_EMPTY, TextColour::Black);
+			return;
+		}
+		auto [first, last] = this->vscroll->GetVisibleRangeIterators(this->works);
+		for (auto it = first; it != last; ++it) {
+			DrawString(ir.left, ir.right, ir.top, it->text, TextColour::Black);
+			ir.top += row;
+		}
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		if (widget != WID_UW_LIST) return;
+		auto it = this->vscroll->GetScrolledItemFromWidget(this->works, pt.y, this, WID_UW_LIST, WidgetDimensions::scaled.framerect.top);
+		if (it == this->works.end()) return;
+		const TileIndex tile = it->tile;
+		if (GetTileLayer(tile) != _view_layer) SetViewLayer(GetTileLayer(tile));
+		if (IsCtrlPressed()) {
+			ShowExtraViewportWindow(tile);
+		} else {
+			ScrollMainWindowToTile(tile);
+		}
+	}
+
+	void OnResize() override
+	{
+		this->vscroll->SetCapacityFromWidget(this, WID_UW_LIST, WidgetDimensions::scaled.framerect.Vertical());
+	}
+
+	/** The works change while playing: look again now and then. */
+	const IntervalTimer<TimerWindow> refresh_interval = {std::chrono::seconds(3), [this](auto) {
+		this->Rebuild();
+	}};
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_underground_works_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown, WID_UW_CAPTION), SetStringTip(STR_UW_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Brown),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Brown, WID_UW_LIST), SetFill(1, 1), SetResize(1, 1), SetScrollbar(WID_UW_SCROLLBAR), SetToolTip(STR_UW_LIST_TOOLTIP), EndContainer(),
+		NWidget(NWID_VSCROLLBAR, Colours::Brown, WID_UW_SCROLLBAR),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Brown),
+			NWidget(WWT_TEXT, Colours::Invalid, WID_UW_SUMMARY), SetFill(1, 0), SetResize(1, 0), SetPadding(2),
+		EndContainer(),
+		NWidget(WWT_RESIZEBOX, Colours::Brown),
+	EndContainer(),
+};
+
+static WindowDesc _underground_works_desc(
+	WindowPosition::Automatic, "underground_works", 0, 0,
+	WindowClass::UndergroundWorks, WindowClass::None,
+	{},
+	_nested_underground_works_widgets
+);
+
+/** Show the list of the underground works of the local company. */
+void ShowUndergroundWorksWindow()
+{
+	AllocateWindowDescFront<UndergroundWorksWindow>(_underground_works_desc, 0);
 }

@@ -26,9 +26,19 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_RAIL, ///< Open the rail construction toolbar.
 	WID_UL_SECTION, ///< Open the side cut.
 	WID_UL_DIG, ///< Dig out the rock of an area.
+	WID_UL_VENT, ///< Build a ventilation shaft.
+	WID_UL_WORKS, ///< Open the list of underground works.
 	WID_UL_XRAY, ///< Toggle showing the underground from the surface.
 	WID_UL_HELP, ///< Explanation for the shown level.
 	WID_UL_INDICATOR, ///< Text of the underground indicator, a separate small window.
+};
+
+/** Widgets of the #UndergroundWorksWindow class. */
+enum UndergroundWorksWidgets : WidgetID {
+	WID_UW_CAPTION, ///< Caption.
+	WID_UW_LIST, ///< The list.
+	WID_UW_SCROLLBAR, ///< Scrollbar of the list.
+	WID_UW_SUMMARY, ///< Totals.
 };
 
 #endif /* WIDGETS_UNDERGROUND_LAYERS_WIDGET_H */

@@ -2258,6 +2258,7 @@ static void GetTileDesc_Road(TileIndex tile, TileDesc &td)
 
 	RoadType road_rt = GetRoadTypeRoad(tile);
 	RoadType tram_rt = GetRoadTypeTram(tile);
+	td.road_traffic = GetRoadTraffic(tile);
 	if (road_rt != INVALID_ROADTYPE) {
 		const RoadTypeInfo *rti = GetRoadTypeInfo(road_rt);
 		td.roadtype = rti->strings.name;

@@ -251,6 +251,11 @@ public:
 			this->landinfo_data.push_back(GetString(STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT, PackVelocity(td.tram_speed, VehicleType::Road)));
 		}
 
+		/* Road traffic */
+		if (td.road_traffic.has_value()) {
+			this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC, td.road_traffic.value()));
+		}
+
 		/* Tile protection status */
 		if (td.town_can_upgrade.has_value()) {
 			this->landinfo_data.push_back(GetString(td.town_can_upgrade.value() ? STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE : STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE));

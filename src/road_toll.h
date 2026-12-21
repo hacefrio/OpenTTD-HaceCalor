@@ -10,6 +10,8 @@
 #ifndef ROAD_TOLL_H
 #define ROAD_TOLL_H
 
+#include <unordered_map>
+
 #include "economy_type.h"
 #include "company_type.h"
 #include "tile_type.h"
@@ -23,13 +25,44 @@ struct TileInfo;
 
 static constexpr uint8_t TOLL_DEFAULT_LEVEL = 10; ///< Fee level of a new booth: the normal fee.
 static constexpr uint8_t TOLL_MAX_LEVEL = 100; ///< Highest fee level: ten times the normal fee.
+/** Who pays which fee at a toll booth. */
+enum class TollFeeKind : uint8_t {
+	Cars = 0, ///< Simulated private cars.
+	Buses = 1, ///< Buses of other companies (road vehicles carrying passengers).
+	Trucks = 2, ///< Trucks of other companies (all other road vehicles).
+	End,
+	All = End, ///< Command only: set the fee for everybody.
+};
+/** The normal fee level of each kind: trucks pay twice as much. */
+static constexpr uint8_t TOLL_NORMAL_LEVEL[] = {10, 10, 20};
 static constexpr uint8_t TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL = 40; ///< From this fee level on, no private car pays the toll.
 
 /** A toll booth on a straight piece of company road. */
 struct TollBooth {
 	TileIndex tile = INVALID_TILE; ///< Where the booth is.
 	Owner owner = INVALID_OWNER; ///< Company that gets the money.
-	uint8_t fee_level = TOLL_DEFAULT_LEVEL; ///< Fee in tenths of the normal fee; 0 is free.
+	uint8_t fee_level = TOLL_DEFAULT_LEVEL; ///< Fee of private cars in tenths of the unit fee; 0 is free.
+	uint8_t bus_fee_level = TOLL_NORMAL_LEVEL[1]; ///< Fee of buses of other companies.
+	uint8_t truck_fee_level = TOLL_NORMAL_LEVEL[2]; ///< Fee of trucks of other companies.
+
+	/** The fee level of one kind. */
+	uint8_t GetLevel(TollFeeKind kind) const
+	{
+		switch (kind) {
+			case TollFeeKind::Buses: return this->bus_fee_level;
+			case TollFeeKind::Trucks: return this->truck_fee_level;
+			default: return this->fee_level;
+		}
+	}
+	/** Set the fee level of one kind. */
+	void SetLevel(TollFeeKind kind, uint8_t level)
+	{
+		switch (kind) {
+			case TollFeeKind::Buses: this->bus_fee_level = level; break;
+			case TollFeeKind::Trucks: this->truck_fee_level = level; break;
+			default: this->fee_level = level; break;
+		}
+	}
 
 	uint32_t vehicles_this_year = 0; ///< Vehicles of other companies that paid this year.
 	uint32_t vehicles_last_year = 0; ///< Vehicles of other companies that paid last year.
@@ -65,11 +98,26 @@ TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level);
 uint32_t GetPrivateCars(uint32_t population_a, uint32_t population_b, uint8_t fee_level, uint other_booths);
 
 void ChargeRoadToll(RoadVehicle *v, TileIndex tile);
-int GetTollPathPenalty(TileIndex tile, Owner owner);
+TollFeeKind GetTollFeeKind(const RoadVehicle *v);
+int GetTollPathPenalty(TileIndex tile, const RoadVehicle *v);
+int GetTollTownRatingChange(const TollBooth &tb);
+struct Town *GetTollTown(TileIndex tile);
 void RemoveTollBooth(TileIndex tile);
 void ChangeTollBoothOwner(TileIndex tile, Owner old_owner, Owner new_owner);
 void TollMonthlyLoop();
 void DrawTollBooth(const TileInfo *ti);
 void ShowTollBoothWindow(TileIndex tile);
+
+/** Road vehicles counted on one tile. */
+struct RoadTraffic {
+	uint32_t this_month = 0; ///< Vehicles so far this month.
+	uint32_t last_month = 0; ///< Vehicles in the last full month.
+};
+using RoadTrafficMap = std::unordered_map<TileIndex, RoadTraffic>;
+extern RoadTrafficMap _road_traffic;
+
+void CountRoadTraffic(TileIndex tile, uint32_t amount = 1);
+uint32_t GetRoadTraffic(TileIndex tile);
+void RoadTrafficMonthlyLoop();
 
 #endif /* ROAD_TOLL_H */

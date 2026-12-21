@@ -16,6 +16,7 @@
 #include "station_type.h"
 #include "town_type.h"
 #include "newgrf_roadstop.h"
+#include "road_toll.h"
 
 CommandCost CmdBuildLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RoadType rt, Axis axis, DisallowedRoadDirections drd, bool start_half, bool end_half, bool is_ai);
 std::tuple<CommandCost, Money> CmdRemoveLongRoad(DoCommandFlags flags, TileIndex end_tile, TileIndex start_tile, RoadType rt, Axis axis, bool start_half, bool end_half);
@@ -24,7 +25,7 @@ CommandCost CmdBuildRoadDepot(DoCommandFlags flags, TileIndex tile, RoadType rt,
 CommandCost CmdConvertRoad(DoCommandFlags flags, TileIndex tile, TileIndex area_start, RoadType to_type, bool diagonal);
 CommandCost CmdBuildTollBooth(DoCommandFlags flags, TileIndex tile);
 CommandCost CmdRemoveTollBooth(DoCommandFlags flags, TileIndex tile);
-CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, uint8_t fee_level);
+CommandCost CmdSetTollFee(DoCommandFlags flags, TileIndex tile, TollFeeKind kind, uint8_t fee_level);
 
 DEF_CMD_TRAIT(Commands::BuildRoadLong, CmdBuildLongRoad, CommandFlags({CommandFlag::Auto, CommandFlag::NoWater, CommandFlag::Deity}), CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RemoveRoadLong, CmdRemoveLongRoad, CommandFlags({CommandFlag::Auto, CommandFlag::NoTest}), CommandType::LandscapeConstruction) // towns may disallow removing road bits (as they are connected) in test, but in exec they're removed and thus removing is allowed.
