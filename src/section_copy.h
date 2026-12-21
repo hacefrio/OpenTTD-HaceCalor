@@ -64,6 +64,7 @@ struct SectionPasteResult {
 extern SectionClipboard _section_clipboard;
 
 SectionClipboard CopySection(TileIndex corner1, TileIndex corner2);
+void RotateSection(SectionClipboard &clip);
 SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex north);
 SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once = false);
 

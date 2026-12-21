@@ -580,6 +580,16 @@ struct UndergroundLayersWindow : Window {
 				}
 				break;
 
+			case WID_UL_ROTATE:
+				if (_section_clipboard.Empty()) break;
+				RotateSection(_section_clipboard);
+				if (this->IsWidgetLowered(WID_UL_PASTE)) {
+					SetTileSelectSize(_section_clipboard.width, _section_clipboard.height);
+				} else {
+					ShowErrorMessage(GetEncodedString(STR_UL_ROTATE_DONE, _section_clipboard.width, _section_clipboard.height), {}, WarningLevel::Info);
+				}
+				break;
+
 			case WID_UL_XRAY:
 				_underground_xray = !_underground_xray;
 				this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
@@ -749,8 +759,9 @@ struct UndergroundLayersWindow : Window {
 		ShowErrorMessage(GetEncodedString(STR_UL_COPY_DONE, clip.pieces.size(), clip.width, clip.height), {}, WarningLevel::Info);
 		_section_clipboard = std::move(clip);
 		ResetObjectToPlace();
-		this->SetWidgetDisabledState(WID_UL_PASTE, false);
+		this->SetWidgetsDisabledState(false, WID_UL_PASTE, WID_UL_ROTATE);
 		this->SetWidgetDirty(WID_UL_PASTE);
+		this->SetWidgetDirty(WID_UL_ROTATE);
 	}
 
 	/** Build the copied section with its north corner at a tile of the shown level; with Shift only show the cost. */
@@ -808,7 +819,7 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
-		this->SetWidgetDisabledState(WID_UL_PASTE, _section_clipboard.Empty());
+		this->SetWidgetsDisabledState(_section_clipboard.Empty(), WID_UL_PASTE, WID_UL_ROTATE);
 		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_DIG)) ResetObjectToPlace();
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
@@ -868,6 +879,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_COPY, STR_UL_COPY_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PASTE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PASTE, STR_UL_PASTE_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_ROTATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_ROTATE, STR_UL_ROTATE_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),

@@ -529,6 +529,9 @@ STR_UL_PASTE_TOOLTIP                                            :{BLACK}Build th
 STR_UL_COPY_DONE                                                :{WHITE}Copied {COMMA} piece{P "" s} of an area of {COMMA}x{COMMA} tiles: now use Paste
 STR_UL_COPY_NOTHING                                             :{WHITE}Nothing to copy here: no rails, signals, depots, roads or ramps
 STR_UL_PASTE_ESTIMATE                                           :{WHITE}Estimated cost: {CURRENCY_LONG}. {COMMA} piece{P "" s} can be built, {COMMA} cannot
+STR_UL_ROTATE                                                   :Turn
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Turn the copied area a quarter, to paste it in another direction. Rails, signals, depots, roads and ramps turn with it. Can be used while pasting
+STR_UL_ROTATE_DONE                                              :{WHITE}The copied area is turned: now {COMMA}x{COMMA} tiles
 STR_UL_PASTE_DONE                                               :{WHITE}Pasted {COMMA} piece{P "" s}; {COMMA} could not be built: something is in the way, or it does not fit
 STR_UW_CAPTION                                                  :{WHITE}Underground works
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Click: go to it (changes the level). Ctrl+Click: open a new view on it

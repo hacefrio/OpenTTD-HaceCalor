@@ -131,6 +131,67 @@ SectionClipboard CopySection(TileIndex corner1, TileIndex corner2)
 	return clip;
 }
 
+/** A tile edge after turning the section a quarter: north-east becomes north-west, and so on. */
+static DiagDirection RotateDiagDir(DiagDirection d)
+{
+	if (d == DiagDirection::Invalid) return d;
+	return static_cast<DiagDirection>((to_underlying(d) + 3) % 4);
+}
+
+/** A track after turning the section a quarter: each end goes to the turned edge. */
+static Track RotateTrack(Track track)
+{
+	switch (track) {
+		case Track::X: return Track::Y;
+		case Track::Y: return Track::X;
+		case Track::Upper: return Track::Left;
+		case Track::Left: return Track::Lower;
+		case Track::Lower: return Track::Right;
+		case Track::Right: return Track::Upper;
+		default: return track;
+	}
+}
+
+/** Road pieces after turning the section a quarter. */
+static RoadBits RotateRoadBits(RoadBits bits)
+{
+	RoadBits result{};
+	for (uint i = 0; i < 4; i++) {
+		if (bits.Test(static_cast<RoadBit>(i))) result.Set(static_cast<RoadBit>((i + 1) % 4));
+	}
+	return result;
+}
+
+/**
+ * Turn a copied section a quarter, so it can be pasted turned.
+ * Each turn sends north-east to north-west; four turns give the section back as it was.
+ * @param clip The section to turn.
+ */
+void RotateSection(SectionClipboard &clip)
+{
+	const uint16_t old_height = clip.height;
+	for (SectionPiece &p : clip.pieces) {
+		const uint16_t dx = p.dx;
+		p.dx = static_cast<uint16_t>(old_height - 1 - p.dy);
+		p.dy = dx;
+		p.direction = RotateDiagDir(p.direction);
+		p.road_bits = RotateRoadBits(p.road_bits);
+		if (p.track == Track::Invalid) continue;
+		const Track turned = RotateTrack(p.track);
+		if (p.kind == SectionPieceKind::Signal) {
+			/* Each signal faces one way along its track: turn that way too. */
+			uint8_t signals = 0;
+			for (Trackdir td : {TrackToTrackdir(p.track), ReverseTrackdir(TrackToTrackdir(p.track))}) {
+				if ((p.signals & SignalAlongTrackdir(td)) == 0) continue;
+				signals |= SignalAlongTrackdir(TrackExitdirToTrackdir(turned, RotateDiagDir(TrackdirToExitdir(td))));
+			}
+			p.signals = signals;
+		}
+		p.track = turned;
+	}
+	std::swap(clip.width, clip.height);
+}
+
 /**
  * Where a piece goes when the section is pasted with its north corner at \a north.
  * @return The tile, or INVALID_TILE when it would be outside the map.

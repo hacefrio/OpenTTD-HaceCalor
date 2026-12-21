@@ -2355,6 +2355,35 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(again.failed >= 8, fmt::format("pasting on itself again builds nearly nothing: {} of {} refused", again.failed, clip.pieces.size()));
 		const SectionPasteResult edge = EstimatePasteSection(clip, TileOnLayer(TileXY(Map::MaxX() - 3, 5), layer));
 		expect(edge.failed > 0, fmt::format("pasting over the edge of the map leaves pieces out: {} refused", edge.failed));
+
+		/* Turning: four turns give the same section back; one turn pasted beside the first copy. */
+		SectionClipboard turned = clip;
+		for (int i = 0; i < 4; i++) RotateSection(turned);
+		bool same = turned.width == clip.width && turned.height == clip.height && turned.pieces.size() == clip.pieces.size();
+		for (size_t i = 0; same && i < clip.pieces.size(); i++) {
+			const SectionPiece &a = clip.pieces[i];
+			const SectionPiece &b = turned.pieces[i];
+			same = a.dx == b.dx && a.dy == b.dy && a.track == b.track && a.direction == b.direction && a.road_bits == b.road_bits && a.signals == b.signals;
+		}
+		expect(same, "four turns give the copied section back as it was");
+		turned = clip;
+		RotateSection(turned);
+		expect(turned.width == 5 && turned.height == 7, fmt::format("one turn makes the area 5x7 tiles: {}x{}", turned.width, turned.height));
+		const TileIndex north2 = TileOnLayer(at(0, 2) + TileDiffXY(10, 0), layer);
+		const SectionPasteResult turned_estimate = EstimatePasteSection(turned, north2);
+		log(fmt::format("INFO estimate turned: {} pieces can be built, {} cannot", turned_estimate.built, turned_estimate.failed));
+		const SectionPasteResult turned_pasted = PasteSection(turned, north2, true);
+		UpdateSignalsInBuffer();
+		expect(turned_pasted.built == turned.pieces.size() && turned_pasted.failed == 0, fmt::format("pasted turned: {} built, {} failed", turned_pasted.built, turned_pasted.failed));
+		auto rot = [&](int x, int y) { return TileOnLayer(TileAddXY(TileOnLayer(north2, MAP_LAYER_SURFACE), x, y), layer); };
+		/* (dx, dy) of the copy goes to (4 - dy, dx) after one turn; the copy starts at row 2 of the land. */
+		expect(IsPlainRailTile(rot(4, 4)) && HasTrack(rot(4, 4), Track::Y), "the turned rail runs along Y");
+		expect(IsPlainRailTile(rot(4, 2)) && HasSignalOnTrack(rot(4, 2), Track::Y) && GetSignalType(rot(4, 2), Track::Y) == SignalType::Path
+				&& HasSignalOnTrackdir(rot(4, 2), Trackdir::Y_NW) == HasSignalOnTrackdir(at(2, 2), Trackdir::X_NE)
+				&& HasSignalOnTrackdir(rot(4, 2), Trackdir::Y_SE) == HasSignalOnTrackdir(at(2, 2), Trackdir::X_SW), "the turned signal faces the turned way");
+		expect(IsRailDepotTile(rot(4, 6)) && GetRailDepotDirection(rot(4, 6)) == DiagDirection::NW, "the turned depot faces north-west");
+		expect(IsNormalRoadTile(rot(2, 1)) && GetRoadBits(rot(2, 1), RoadTramType::Road) == ROAD_Y, "the turned road runs along Y");
+		expect(IsLayerTunnelTile(rot(0, 3)) && !IsLayerTunnelLowerEnd(rot(0, 3)) && GetTunnelBridgeDirection(rot(0, 3)) == DiagDirection::SE, "the turned ramp goes down south-east");
 		cur_company.Restore();
 
 		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;

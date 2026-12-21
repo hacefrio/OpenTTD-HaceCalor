@@ -530,6 +530,9 @@ STR_UL_PASTE_TOOLTIP                                            :{BLACK}Construy
 STR_UL_COPY_DONE                                                :{WHITE}Piezas copiadas: {COMMA}, de un área de {COMMA}x{COMMA} casillas. Ahora usa Pegar
 STR_UL_COPY_NOTHING                                             :{WHITE}Aquí no hay nada que copiar: ni vías, señales, depósitos, caminos ni rampas
 STR_UL_PASTE_ESTIMATE                                           :{WHITE}Costo estimado: {CURRENCY_LONG}. Piezas que se pueden construir: {COMMA}; que no: {COMMA}
+STR_UL_ROTATE                                                   :Girar
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Gira un cuarto de vuelta el área copiada, para pegarla en otra dirección. Las vías, señales, depósitos, caminos y rampas giran con ella. Se puede usar mientras pegas
+STR_UL_ROTATE_DONE                                              :{WHITE}Área copiada girada: ahora mide {COMMA}x{COMMA} casillas
 STR_UL_PASTE_DONE                                               :{WHITE}Piezas pegadas: {COMMA}; {COMMA} no se pudieron construir: hay algo en el camino o no cabe
 STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella

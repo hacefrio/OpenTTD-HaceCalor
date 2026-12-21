@@ -35,6 +35,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_AUTO_VIADUCT, ///< Build a whole viaduct from one surface tile to another.
 	WID_UL_COPY, ///< Copy the rail, roads and ramps of an area of the shown level.
 	WID_UL_PASTE, ///< Build the copied area again, here or on another level.
+	WID_UL_ROTATE, ///< Turn the copied area a quarter before pasting it.
 };
 
 /** Widgets of the #UndergroundWorksWindow class. */
