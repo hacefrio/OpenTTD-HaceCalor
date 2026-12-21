@@ -574,8 +574,8 @@ static void WalkwayDay(Station *from, Station *to)
 				GoodsEntry &target = to->goods[cargo];
 				StationCargoList &list = target.GetOrCreateData().cargo;
 				walk.Unload(moved, &list, cargo, nullptr, to_tile);
-				/* At the other station the cargo looks for its next stop. */
-				list.Reroute(UINT_MAX, &list, StationID::Invalid(), StationID::Invalid(), &target);
+				/* At the other station the cargo may take any vehicle; the distribution reroutes it when the flows change.
+				 * (Rerouting it here asserts when the station has no flow yet for the source of the cargo.) */
 				SetWindowDirty(WindowClass::StationView, from->index);
 				SetWindowDirty(WindowClass::StationView, to->index);
 			}

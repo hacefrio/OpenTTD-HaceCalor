@@ -16,6 +16,7 @@
 #include "company_type.h"
 #include "tile_type.h"
 #include "town_type.h"
+#include "misc/history_type.hpp"
 
 #include <map>
 #include <set>
@@ -36,6 +37,12 @@ enum class TollFeeKind : uint8_t {
 /** The normal fee level of each kind: trucks pay twice as much. */
 static constexpr uint8_t TOLL_NORMAL_LEVEL[] = {10, 10, 20};
 static constexpr uint8_t TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL = 40; ///< From this fee level on, no private car pays the toll.
+
+/** One month of traffic at a toll booth. */
+struct TollHistory {
+	uint32_t traffic = 0; ///< Road vehicles and private cars that passed.
+	uint32_t paid = 0; ///< Of them, those that paid.
+};
 
 /** A toll booth on a straight piece of company road. */
 struct TollBooth {
@@ -72,6 +79,12 @@ struct TollBooth {
 	uint32_t cars_last_year = 0; ///< Simulated private cars that paid last year.
 	Money car_income_this_year = 0; ///< Money paid by private cars this year.
 	Money car_income_last_year = 0; ///< Money paid by private cars last year.
+
+	uint32_t paid_this_month = 0; ///< Vehicles and cars that paid so far this month.
+	HistoryData<TollHistory> history{}; ///< Traffic of each month, for the graph.
+	ValidHistoryMask history_valid = 0; ///< Mask of valid history records.
+	std::array<uint32_t, HISTORY_RECORDS> saved_traffic{}; ///< Only while saving and loading: #history traffic.
+	std::array<uint32_t, HISTORY_RECORDS> saved_paid{}; ///< Only while saving and loading: #history paid.
 };
 
 /** What a booth sees of the road network around it. */
@@ -116,7 +129,13 @@ struct RoadTraffic {
 using RoadTrafficMap = std::unordered_map<TileIndex, RoadTraffic>;
 extern RoadTrafficMap _road_traffic;
 
+static constexpr uint32_t ROAD_JAM_TRAFFIC = 200; ///< From this many vehicles a month on a road tile, road vehicles slow down to three quarters.
+static constexpr uint32_t ROAD_HEAVY_JAM_TRAFFIC = 400; ///< From this many vehicles a month, road vehicles drive at half speed.
+
 void CountRoadTraffic(TileIndex tile, uint32_t amount = 1);
+int LimitSpeedForTraffic(TileIndex tile, int max_speed);
+void SimulatePrivateTraffic();
+void ShowTollGraph(TileIndex tile);
 uint32_t GetRoadTraffic(TileIndex tile);
 void RoadTrafficMonthlyLoop();
 

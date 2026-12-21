@@ -43,6 +43,7 @@
 #include "settings_cmd.h"
 #include "signs_cmd.h"
 #include "station_cmd.h"
+#include "rail_sharing.h"
 #include "story_cmd.h"
 #include "subsidy_cmd.h"
 #include "terraform_cmd.h"

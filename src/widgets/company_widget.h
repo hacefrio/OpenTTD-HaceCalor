@@ -124,6 +124,10 @@ enum CompanyInfrastructureWidgets : WidgetID {
 	WID_CI_CAPTION, ///< Caption of window.
 	WID_CI_LIST, ///< Infrastructure list.
 	WID_CI_SCROLLBAR, ///< Infrastructure list scrollbar.
+	WID_CI_OPEN_TRACKS, ///< Toggle: tracks open to other companies.
+	WID_CI_FEE_DOWN, ///< Lower the track fee.
+	WID_CI_FEE_UP, ///< Raise the track fee.
+	WID_CI_TRACK_INFO, ///< Track fee and income.
 };
 
 /** Widgets of the #BuyCompanyWindow class. */

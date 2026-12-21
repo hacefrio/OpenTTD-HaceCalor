@@ -388,6 +388,13 @@ private:
 	TimerGameTick::Ticks total_duration{}; ///< NOSAVE: Total (timetabled or not) duration of the order list.
 
 public:
+	bool spread = false; ///< The vehicles of this line wait at the first station to keep an even distance.
+	bool auto_add = false; ///< A vehicle is added each month when much cargo waits at a station of the line.
+	uint64_t last_departure = 0; ///< Tick a vehicle last left the first station of the line.
+	uint32_t delivered_this_month = 0; ///< Cargo the vehicles of the line delivered or transferred this month.
+	uint32_t delivered_last_month = 0; ///< Cargo the vehicles of the line delivered or transferred last month.
+	uint16_t auto_added = 0; ///< Vehicles added by #auto_add.
+
 	/**
 	 * Default constructor producing an invalid order list.
 	 * @param index index of the list within the order list pool

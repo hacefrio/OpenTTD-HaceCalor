@@ -11,6 +11,7 @@
 #include <ranges>
 #include "misc/history_func.hpp"
 #include "graph_gui.h"
+#include "road_toll.h"
 #include "window_gui.h"
 #include "company_base.h"
 #include "company_gui.h"
@@ -2377,6 +2378,130 @@ static constexpr std::initializer_list<NWidgetPart> _nested_population_graph_wid
 		EndContainer(),
 	EndContainer(),
 };
+
+/** Traffic graph of one toll booth: vehicles that passed and vehicles that paid, a month. */
+struct TollGraphWindow : BaseGraphWindow {
+	static constexpr GraphRange RANGE_LABELS[] = {
+		{STR_GRAPH_TOLL_RANGE_TRAFFIC, STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP},
+		{STR_GRAPH_TOLL_RANGE_PAID, STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP},
+	};
+
+	TollGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseGraphWindow(desc, STR_JUST_COMMA)
+	{
+		this->num_on_x_axis = GRAPH_NUM_MONTHS;
+		this->num_vert_lines = GRAPH_NUM_MONTHS;
+		this->month_increment = 1;
+		this->x_values_increment = ECONOMY_MONTH_MINUTES;
+		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
+		this->ranges = RANGE_LABELS;
+
+		this->CreateNestedTree();
+		this->FinishInitNested(window_number);
+		this->UpdateStatistics(true);
+	}
+
+	void OnInit() override
+	{
+		this->scales = TimerGameEconomy::UsingWallclockUnits() ? MONTHLY_SCALE_WALLCLOCK : MONTHLY_SCALE_CALENDAR;
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget == WID_GRAPH_CAPTION) {
+			const TollBooth *tb = GetTollBooth(TileIndex{static_cast<uint32_t>(this->window_number)});
+			if (tb == nullptr) return GetString(STR_GRAPH_TOLL_CAPTION_GONE);
+			return GetString(STR_GRAPH_TOLL_CAPTION, TileX(tb->tile), TileY(tb->tile));
+		}
+		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	void UpdateStatistics(bool initialize) override
+	{
+		int mo = (TimerGameEconomy::month / this->month_increment - this->num_vert_lines) * this->month_increment;
+		auto yr = TimerGameEconomy::year;
+		while (mo < 0) {
+			yr--;
+			mo += 12;
+		}
+		if (!initialize && this->num_on_x_axis == this->num_vert_lines && this->year == yr && this->month == mo) return;
+		this->year = yr;
+		this->month = mo;
+
+		this->data.clear();
+		const TollBooth *tb = GetTollBooth(TileIndex{static_cast<uint32_t>(this->window_number)});
+		if (tb != nullptr) {
+			this->data.reserve(2); // Both references below must stay valid.
+			DataSet &traffic = this->data.emplace_back();
+			traffic.colour = PC_ORANGE;
+			traffic.exclude_bit = 0;
+			traffic.range_bit = 0;
+			traffic.dash = 0;
+			DataSet &paid = this->data.emplace_back();
+			paid.colour = PC_GREEN;
+			paid.exclude_bit = 0;
+			paid.range_bit = 1;
+			paid.dash = 2;
+			FillFromHistory<GRAPH_NUM_MONTHS>(tb->history, tb->history_valid, *this->scales[this->selected_scale].history_range,
+				Filler{{traffic}, &TollHistory::traffic},
+				Filler{{paid}, &TollHistory::paid});
+		}
+		this->SetDirty();
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		if (GetTollBooth(TileIndex{static_cast<uint32_t>(this->window_number)}) == nullptr) {
+			this->Close();
+			return;
+		}
+		this->UpdateStatistics(true);
+	}
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_toll_graph_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown, WID_GRAPH_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Brown),
+		NWidget(WWT_DEFSIZEBOX, Colours::Brown),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND), SetMinimalSize(568, 128),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(495, 0), SetFill(1, 1), SetResize(1, 1),
+			NWidget(NWID_VERTICAL),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+				NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_RANGE_MATRIX), SetFill(1, 0), SetResize(0, 0), SetMatrixDataTip(1, 0),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 4),
+				NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_SCALE_MATRIX), SetFill(1, 0), SetResize(0, 0), SetMatrixDataTip(1, 0, STR_GRAPH_SELECT_SCALE),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+			EndContainer(),
+			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
+			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
+		EndContainer(),
+	EndContainer(),
+};
+
+static WindowDesc _toll_graph_desc(
+	WindowPosition::Automatic, "graph_toll", 0, 0,
+	WindowClass::TollGraph, WindowClass::None,
+	{},
+	_nested_toll_graph_widgets
+);
+
+/**
+ * Show the traffic graph of a toll booth.
+ * @param tile Tile of the booth.
+ */
+void ShowTollGraph(TileIndex tile)
+{
+	if (GetTollBooth(tile) == nullptr) return;
+	AllocateWindowDescFront<TollGraphWindow>(_toll_graph_desc, tile.base());
+}
 
 /** Window definition for the population graph window. */
 static WindowDesc _population_graph_desc(

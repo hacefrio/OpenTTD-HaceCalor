@@ -549,6 +549,11 @@ struct UndergroundLayersWindow : Window {
 				HandlePlacePushButton(this, WID_UL_DIG, ANIMCURSOR_DEMOLISH, HT_RECT);
 				break;
 
+			case WID_UL_AUTO_TUNNEL:
+				if (_view_layer != MAP_LAYER_SURFACE) SetViewLayer(MAP_LAYER_SURFACE);
+				HandlePlacePushButton(this, WID_UL_AUTO_TUNNEL, SPR_CURSOR_TUNNEL_RAIL, HT_RECT);
+				break;
+
 			case WID_UL_XRAY:
 				_underground_xray = !_underground_xray;
 				this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
@@ -657,6 +662,10 @@ struct UndergroundLayersWindow : Window {
 			VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_DEMOLISH_AREA);
 			return;
 		}
+		if (this->IsWidgetLowered(WID_UL_AUTO_TUNNEL)) {
+			VpStartPlaceSizing(tile, VPM_X_OR_Y, DDSP_PLACE_RAIL);
+			return;
+		}
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			PostRamp(way, tile, DiagDirection::Invalid);
@@ -680,13 +689,19 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlaceMouseUp([[maybe_unused]] ViewportPlaceMethod select_method, ViewportDragDropSelectionProcess select_proc, Point pt, TileIndex start_tile, TileIndex end_tile) override
 	{
-		if (pt.x == -1 || select_proc != DDSP_DEMOLISH_AREA) return;
+		if (pt.x == -1) return;
+		if (select_proc == DDSP_PLACE_RAIL && this->IsWidgetLowered(WID_UL_AUTO_TUNNEL)) {
+			/* Two levels below the lower end, or four with Ctrl. */
+			Command<Commands::BuildAutoTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, TileOnLayer(start_tile, MAP_LAYER_SURFACE), TileOnLayer(end_tile, MAP_LAYER_SURFACE), _last_built_railtype, IsCtrlPressed() ? 4 : 2);
+			return;
+		}
+		if (select_proc != DDSP_DEMOLISH_AREA) return;
 		Command<Commands::DigUnderground>::Post(STR_ERROR_UNDERGROUND_CAN_T_DIG, end_tile, start_tile, IsCtrlPressed());
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT)) return;
+		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL)) return;
 		const RampWay way = DetectRampWay(tile);
 		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
 			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
@@ -776,6 +791,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_VENT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_VENT, STR_UL_VENT_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_WORKS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_WORKS, STR_UL_WORKS_TOOLTIP),
 		EndContainer(),
+		NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_TUNNEL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_TUNNEL, STR_UL_AUTO_TUNNEL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),
 	EndContainer(),

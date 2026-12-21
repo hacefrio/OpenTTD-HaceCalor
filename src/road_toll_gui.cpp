@@ -160,6 +160,10 @@ struct TollBoothWindow : Window {
 		switch (widget) {
 			case WID_TB_FEE_BEST: this->SetFee(TollFeeKind::Cars, TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2); break;
 
+			case WID_TB_GRAPH:
+				ShowTollGraph(this->Tile());
+				break;
+
 			case WID_TB_GOTO: {
 				const TileIndex tile = this->Tile();
 				if (GetTileLayer(tile) != _view_layer) SetViewLayer(GetTileLayer(tile));
@@ -210,28 +214,35 @@ static constexpr std::initializer_list<NWidgetPart> _nested_toll_booth_widgets =
 		NWidget(WWT_STICKYBOX, Colours::Grey),
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Grey, WID_TB_INFO), SetFill(1, 1), EndContainer(),
+	NWidget(WWT_PANEL, Colours::Grey),
+	NWidget(NWID_VERTICAL), SetPIP(0, 1, 0), SetPadding(2),
 	NWidget(NWID_HORIZONTAL),
-		NWidget(WWT_TEXT, Colours::Grey, WID_TB_FEE_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_TEXT, Colours::Invalid, WID_TB_FEE_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
-		NWidget(WWT_TEXT, Colours::Grey, WID_TB_BUS_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_TEXT, Colours::Invalid, WID_TB_BUS_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_BUS_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
-		NWidget(WWT_TEXT, Colours::Grey, WID_TB_TRUCK_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
+		NWidget(WWT_TEXT, Colours::Invalid, WID_TB_TRUCK_LABEL), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(200, 12),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_TOLL_FEE_DOWN_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_NORMAL), SetMinimalSize(60, 12), SetStringTip(STR_TOLL_FEE_NORMAL, STR_TOLL_FEE_NORMAL_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_TRUCK_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_TOLL_FEE_UP_TOOLTIP),
 	EndContainer(),
+	EndContainer(),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
 	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_FEE_BEST), SetFill(1, 0), SetStringTip(STR_TOLL_FEE_BEST, STR_TOLL_FEE_BEST_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_GRAPH), SetFill(1, 0), SetStringTip(STR_TOLL_GRAPH, STR_TOLL_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_GOTO), SetFill(1, 0), SetStringTip(STR_TOLL_GOTO, STR_TOLL_GOTO_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_TB_REMOVE), SetFill(1, 0), SetStringTip(STR_TOLL_REMOVE, STR_TOLL_REMOVE_TOOLTIP),
+	EndContainer(),
 		NWidget(WWT_RESIZEBOX, Colours::Grey),
 	EndContainer(),
 };

@@ -569,6 +569,10 @@ static const SaveLoad _company_desc[] = {
 	SaveLoad::Variable<VarFileType::U8>("num_valid_stat_ent", SLE_OBJECT_ADDRESS(CompanyProperties, num_valid_stat_ent), SaveLoadVersion::MinVersion, SaveLoadVersion::SaveloadListLength),
 
 	SaveLoad::Variable<VarFileType::U8>("months_of_bankruptcy", SLE_OBJECT_ADDRESS(CompanyProperties, months_of_bankruptcy)),
+	SaveLoad::Variable<VarFileType::Bool>("open_tracks", SLE_OBJECT_ADDRESS(CompanyProperties, open_tracks), SaveLoadVersion::TrafficLines),
+	SaveLoad::Variable<VarFileType::U8>("track_fee_level", SLE_OBJECT_ADDRESS(CompanyProperties, track_fee_level), SaveLoadVersion::TrafficLines),
+	SaveLoad::Variable<VarFileType::I64>("track_fees_this_year", SLE_OBJECT_ADDRESS(CompanyProperties, track_fees_this_year), SaveLoadVersion::TrafficLines),
+	SaveLoad::Variable<VarFileType::I64>("track_fees_last_year", SLE_OBJECT_ADDRESS(CompanyProperties, track_fees_last_year), SaveLoadVersion::TrafficLines),
 	SaveLoad::Variable<VarFileType::U8>("bankrupt_asked", SLE_OBJECT_ADDRESS(CompanyProperties, bankrupt_asked), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
 	SaveLoad::Variable<VarFileType::U16>("bankrupt_asked", SLE_OBJECT_ADDRESS(CompanyProperties, bankrupt_asked), SaveLoadVersion::MoreCompanies),
 	SaveLoad::Variable<VarFileType::I16>("bankrupt_timeout", SLE_OBJECT_ADDRESS(CompanyProperties, bankrupt_timeout)),

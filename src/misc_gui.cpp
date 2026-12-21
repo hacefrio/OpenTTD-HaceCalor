@@ -31,6 +31,7 @@
 #include "viewport_func.h"
 #include "landscape_cmd.h"
 #include "station_cmd.h"
+#include "road_toll.h"
 #include "waypoint_cmd.h"
 #include "rev.h"
 #include "timer/timer.h"
@@ -253,7 +254,12 @@ public:
 
 		/* Road traffic */
 		if (td.road_traffic.has_value()) {
-			this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC, td.road_traffic.value()));
+			uint traffic = td.road_traffic.value();
+			if (traffic >= ROAD_JAM_TRAFFIC) {
+				this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM, traffic, traffic >= ROAD_HEAVY_JAM_TRAFFIC ? 50 : 75));
+			} else {
+				this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC, traffic));
+			}
 		}
 
 		/* Tile protection status */

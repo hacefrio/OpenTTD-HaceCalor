@@ -14,6 +14,7 @@
 #include "bridge.h"
 #include "viewport_func.h"
 #include "command_func.h"
+#include "rail_cmd.h"
 #include "town.h"
 #include "train.h"
 #include "ship.h"
@@ -981,6 +982,108 @@ CommandCost CmdBuildLayerRoadTunnel(DoCommandFlags flags, TileIndex start_tile, 
 	return DoBuildLayerTunnel(flags, start_tile, TransportType::Road, INVALID_RAILTYPE, roadtype, direction);
 }
 
+/**
+ * The plan of an automatic tunnel: the ramps down at the start, the rail at the bottom and the ramps up at the end.
+ */
+struct AutoTunnelPlan {
+	std::vector<std::pair<TileIndex, DiagDirection>> ramps; ///< Upper end of each ramp, and its direction.
+	TileIndex rail_from = INVALID_TILE; ///< First tile of the rail at the bottom, or INVALID_TILE when the ramps meet.
+	TileIndex rail_to = INVALID_TILE; ///< Last tile of the rail at the bottom.
+	int bottom = 0; ///< Height level of the bottom.
+};
+
+/**
+ * Plan an automatic tunnel between two flat surface tiles on one line.
+ * @param start_tile Surface tile of the entrance.
+ * @param end_tile Surface tile of the exit.
+ * @param depth Levels the bottom lies below the lower of both ends.
+ * @param[out] plan The ramps and the rail.
+ * @return An error, or success.
+ */
+static CommandCost PlanAutoTunnel(TileIndex start_tile, TileIndex end_tile, uint8_t depth, AutoTunnelPlan &plan)
+{
+	if (!IsValidTile(start_tile) || !IsInnerTile(start_tile) || !IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CMD_ERROR;
+	if (GetTileLayer(start_tile) != MAP_LAYER_SURFACE || GetTileLayer(end_tile) != MAP_LAYER_SURFACE) return CommandCost(STR_ERROR_AUTO_TUNNEL_FROM_SURFACE);
+	if (depth < 1 || depth > 8) return CMD_ERROR;
+	const DiagDirection dir = DiagdirBetweenTiles(start_tile, end_tile);
+	if (!IsValidDiagDirection(dir)) return CommandCost(STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT);
+	auto [start_tileh, start_z] = GetTileSlopeZ(start_tile);
+	auto [end_tileh, end_z] = GetTileSlopeZ(end_tile);
+	if (start_tileh != SLOPE_FLAT || end_tileh != SLOPE_FLAT) return CommandCost(STR_ERROR_AUTO_TUNNEL_NOT_FLAT);
+
+	plan.bottom = std::min(start_z, end_z) - depth;
+	if (!IsValidUndergroundLevel(plan.bottom)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
+	const int down = start_z - plan.bottom; ///< Ramps at the start.
+	const int up = end_z - plan.bottom; ///< Ramps at the end.
+	const int length = DistanceManhattan(start_tile, end_tile) + 1; ///< Tiles from the start to the end.
+	const int middle = length - 2 * down - 2 * up; ///< Tiles of rail at the bottom.
+	if (middle < 0) return CommandCost(STR_ERROR_AUTO_TUNNEL_TOO_SHORT);
+
+	const TileIndexDiff step = TileOffsByDiagDir(dir);
+	for (int k = 0; k < down; k++) {
+		const TileIndex t = TileAdd(start_tile, step * 2 * k);
+		plan.ramps.emplace_back(k == 0 ? t : TileOnLayer(t, GetLevelLayer(start_z - k)), dir);
+	}
+	for (int k = 0; k < up; k++) {
+		const TileIndex t = TileAdd(end_tile, -step * 2 * k);
+		plan.ramps.emplace_back(k == 0 ? t : TileOnLayer(t, GetLevelLayer(end_z - k)), ReverseDiagDir(dir));
+	}
+	if (middle > 0) {
+		const uint bottom_layer = GetLevelLayer(plan.bottom);
+		plan.rail_from = TileOnLayer(TileAdd(start_tile, step * 2 * down), bottom_layer);
+		plan.rail_to = TileOnLayer(TileAdd(start_tile, step * (2 * down + middle - 1)), bottom_layer);
+	}
+	return CommandCost();
+}
+
+/**
+ * Build a whole rail tunnel between two flat surface tiles on one line: ramps down at the start,
+ * straight rail at the bottom, and ramps up at the end. Nothing is built unless all of it can be.
+ * @param flags type of operation
+ * @param start_tile Surface tile of the entrance.
+ * @param end_tile Surface tile of the exit.
+ * @param railtype Rail type of the tunnel.
+ * @param depth Levels the bottom lies below the lower of both ends.
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdBuildAutoTunnel(DoCommandFlags flags, TileIndex start_tile, TileIndex end_tile, RailType railtype, uint8_t depth)
+{
+	if (!ValParamRailType(railtype)) return CMD_ERROR;
+	AutoTunnelPlan plan;
+	CommandCost ret = PlanAutoTunnel(start_tile, end_tile, depth, plan);
+	if (ret.Failed()) return ret;
+
+	/* First all of it as a test, then for real. */
+	const bool execute = flags.Test(DoCommandFlag::Execute);
+	DoCommandFlags test_flags = flags;
+	test_flags.Reset(DoCommandFlag::Execute);
+	for (int pass = execute ? 0 : 1; pass < 2; pass++) {
+		const DoCommandFlags f = pass == 0 ? test_flags : flags;
+		CommandCost cost(ExpensesType::Construction);
+		for (const auto &[tile, dir] : plan.ramps) {
+			ret = DoBuildLayerTunnel(f, tile, TransportType::Rail, railtype, INVALID_ROADTYPE, dir);
+			if (ret.Failed()) {
+				_build_tunnel_endtile = tile;
+				return ret;
+			}
+			cost.AddCost(ret.GetCost());
+		}
+		if (plan.rail_from != INVALID_TILE) {
+			const Track track = DiagDirToDiagTrack(DiagdirBetweenTiles(start_tile, end_tile));
+			ret = Command<Commands::BuildRailLong>::Do(f, plan.rail_to, plan.rail_from, railtype, track, false, true);
+			if (ret.Failed()) {
+				_build_tunnel_endtile = plan.rail_from;
+				return ret;
+			}
+			cost.AddCost(ret.GetCost());
+		}
+		if (pass == 1) {
+			_build_tunnel_endtile = plan.rail_from != INVALID_TILE ? plan.rail_from : end_tile;
+			return cost;
+		}
+	}
+	NOT_REACHED();
+}
 
 /**
  * Are we allowed to remove the tunnel or bridge at \a tile?

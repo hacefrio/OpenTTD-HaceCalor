@@ -392,6 +392,9 @@ enum class Commands : uint8_t {
 	ReverseOrders, ///< turn the orders of a vehicle around, for the same line in the other direction
 	SetStationTransfer, ///< join or part two stations on different levels with a walkway
 	SetStationShared, ///< make a station common to every company, or private again
+	SetLineOptions, ///< spread the vehicles of a line evenly, or add vehicles to it automatically
+	BuildAutoTunnel, ///< build a whole rail tunnel from one surface tile to another: ramps down, rail, ramps up
+	SetOpenTracks, ///< open the tracks of a company to trains of other companies, or close them, and set the fee
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

@@ -211,6 +211,12 @@ SaveLoadTable GetOrderListDescription()
 		SaveLoad::Variable<VarFileType::U16>("first", SLE_OBJECT_ADDRESS(OrderList, old_order_index), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCargoPackets),
 		SaveLoad::Variable<VarFileType::U32>("first", SLE_OBJECT_ADDRESS(OrderList, old_order_index), SaveLoadVersion::MoreCargoPackets, SaveLoadVersion::OrdersOwnedByOrderlist),
 		SaveLoad::StructList<SlOrders<OrderList>>("orders", SaveLoadVersion::OrdersOwnedByOrderlist),
+		SaveLoad::Variable<VarFileType::Bool>("spread", SLE_OBJECT_ADDRESS(OrderList, spread), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::Bool>("auto_add", SLE_OBJECT_ADDRESS(OrderList, auto_add), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::U64>("last_departure", SLE_OBJECT_ADDRESS(OrderList, last_departure), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::U32>("delivered_this_month", SLE_OBJECT_ADDRESS(OrderList, delivered_this_month), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::U32>("delivered_last_month", SLE_OBJECT_ADDRESS(OrderList, delivered_last_month), SaveLoadVersion::TrafficLines),
+		SaveLoad::Variable<VarFileType::U16>("auto_added", SLE_OBJECT_ADDRESS(OrderList, auto_added), SaveLoadVersion::TrafficLines),
 	};
 
 	return _orderlist_desc;

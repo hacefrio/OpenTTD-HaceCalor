@@ -45,6 +45,9 @@
 #include "core/string_consumer.hpp"
 
 #include "widgets/company_widget.h"
+#include "rail_sharing.h"
+#include "company_gui.h"
+#include "command_func.h"
 
 #include "table/strings.h"
 
@@ -55,7 +58,6 @@
 
 /** Company GUI constants. */
 static void DoSelectCompanyManagerFace(Window *parent);
-static void ShowCompanyInfrastructure(CompanyID company);
 
 /** List of revenues. */
 static const std::initializer_list<ExpensesType> _expenses_list_revenue = {
@@ -1561,6 +1563,16 @@ static constexpr std::initializer_list<NWidgetPart> _nested_company_infrastructu
 			NWidget(WWT_RESIZEBOX, Colours::Grey),
 		EndContainer(),
 	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Grey),
+		NWidget(NWID_VERTICAL), SetPIP(0, 1, 0), SetPadding(2),
+			NWidget(NWID_HORIZONTAL),
+				NWidget(WWT_TEXTBTN, Colours::Grey, WID_CI_OPEN_TRACKS), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(160, 12), SetToolTip(STR_CI_OPEN_TRACKS_TOOLTIP),
+				NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_CI_FEE_DOWN), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_DOWN, STR_CI_TRACK_FEE_TOOLTIP),
+				NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_CI_FEE_UP), SetMinimalSize(20, 12), SetStringTip(STR_TOLL_FEE_UP, STR_CI_TRACK_FEE_TOOLTIP),
+			EndContainer(),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_CI_TRACK_INFO), SetFill(1, 0), SetResize(1, 0),
+		EndContainer(),
+	EndContainer(),
 };
 
 /**
@@ -1591,11 +1603,43 @@ struct CompanyInfrastructureWindow : Window
 	{
 		this->InitNested(window_number);
 		this->owner = this->window_number;
+		this->UpdateTrackButtons();
 	}
 
 	void OnInit() override
 	{
 		this->UpdateInfrastructureList();
+	}
+
+	/** Enable the open tracks buttons only for the own company. */
+	void UpdateTrackButtons()
+	{
+		const Company *c = Company::GetIfValid(this->window_number);
+		const bool mine = c != nullptr && this->window_number == _local_company;
+		this->SetWidgetDisabledState(WID_CI_OPEN_TRACKS, !mine);
+		this->SetWidgetDisabledState(WID_CI_FEE_DOWN, !mine || c->track_fee_level == 0);
+		this->SetWidgetDisabledState(WID_CI_FEE_UP, !mine || c->track_fee_level >= TRACK_FEE_MAX_LEVEL);
+		this->SetWidgetLoweredState(WID_CI_OPEN_TRACKS, c != nullptr && c->open_tracks);
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		const Company *c = Company::GetIfValid(this->window_number);
+		if (c == nullptr || this->window_number != _local_company) return;
+		const int step = IsCtrlPressed() ? 10 : 1;
+		switch (widget) {
+			case WID_CI_OPEN_TRACKS:
+				Command<Commands::SetOpenTracks>::Post(STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS, !c->open_tracks, c->track_fee_level);
+				break;
+			case WID_CI_FEE_DOWN:
+			case WID_CI_FEE_UP: {
+				int level = c->track_fee_level + (widget == WID_CI_FEE_UP ? step : -step);
+				level = std::clamp(level, 0, static_cast<int>(TRACK_FEE_MAX_LEVEL));
+				if (level == c->track_fee_level) break;
+				Command<Commands::SetOpenTracks>::Post(STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS, c->open_tracks, static_cast<uint8_t>(level));
+				break;
+			}
+		}
 	}
 
 	void UpdateInfrastructureList()
@@ -1697,6 +1741,11 @@ struct CompanyInfrastructureWindow : Window
 			case WID_CI_CAPTION:
 				return GetString(STR_COMPANY_INFRASTRUCTURE_VIEW_CAPTION, this->window_number);
 
+			case WID_CI_OPEN_TRACKS: {
+				const Company *c = Company::GetIfValid(this->window_number);
+				return GetString(c != nullptr && c->open_tracks ? STR_CI_OPEN_TRACKS_ON : STR_CI_OPEN_TRACKS_OFF);
+			}
+
 			default:
 				return this->Window::GetWidgetString(widget, stringid);
 		}
@@ -1716,6 +1765,11 @@ struct CompanyInfrastructureWindow : Window
 
 	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
 	{
+		if (widget == WID_CI_TRACK_INFO) {
+			size.height = std::max<uint>(size.height, 2 * GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal);
+			size.width = std::max<uint>(size.width, GetStringBoundingBox(GetString(STR_CI_TRACK_INCOME, (Money)100000000, (Money)100000000)).width);
+			return;
+		}
 		if (widget != WID_CI_LIST) return;
 
 		uint max_count = 1000; // Some random number to reserve minimum space.
@@ -1766,6 +1820,14 @@ struct CompanyInfrastructureWindow : Window
 
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
+		if (widget == WID_CI_TRACK_INFO) {
+			const Company *c = Company::GetIfValid(this->window_number);
+			if (c == nullptr) return;
+			DrawString(r.left, r.right, r.top, GetString(STR_CI_TRACK_FEE, GetTrackFee(c->track_fee_level), c->track_fee_level * 10));
+			DrawString(r.left, r.right, r.top + GetCharacterHeight(FontSize::Normal) + WidgetDimensions::scaled.vsep_normal,
+					GetString(STR_CI_TRACK_INCOME, c->track_fees_this_year, c->track_fees_last_year));
+			return;
+		}
 		if (widget != WID_CI_LIST) return;
 
 		bool rtl = _current_text_dir == TD_RTL; // We allocate space from end-to-start so the label fills.
@@ -1810,7 +1872,12 @@ struct CompanyInfrastructureWindow : Window
 
 	const IntervalTimer<TimerWindow> redraw_interval = {std::chrono::seconds(1), [this](auto) {
 		this->UpdateInfrastructureList();
+		this->UpdateTrackButtons();
 		this->SetWidgetDirty(WID_CI_LIST);
+		this->SetWidgetDirty(WID_CI_TRACK_INFO);
+		this->SetWidgetDirty(WID_CI_OPEN_TRACKS);
+		this->SetWidgetDirty(WID_CI_FEE_DOWN);
+		this->SetWidgetDirty(WID_CI_FEE_UP);
 	}};
 
 	void OnResize() override
@@ -1828,6 +1895,7 @@ struct CompanyInfrastructureWindow : Window
 		if (!gui_scope) return;
 
 		this->ReInit();
+		this->UpdateTrackButtons();
 	}
 };
 
@@ -1843,7 +1911,7 @@ static WindowDesc _company_infrastructure_desc(
  * Open the infrastructure window of a company.
  * @param company Company to show infrastructure of.
  */
-static void ShowCompanyInfrastructure(CompanyID company)
+void ShowCompanyInfrastructure(CompanyID company)
 {
 	if (!Company::IsValidID(company)) return;
 	AllocateWindowDescFront<CompanyInfrastructureWindow>(_company_infrastructure_desc, company);

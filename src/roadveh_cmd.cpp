@@ -493,6 +493,7 @@ inline int RoadVehicle::GetCurrentMaxSpeed() const
 	}
 
 	max_speed = LimitSpeedForVentilation(this, this->tile, max_speed);
+	max_speed = LimitSpeedForTraffic(this->tile, max_speed);
 	return std::min(max_speed, this->current_order.GetMaxSpeed() * 2);
 }
 

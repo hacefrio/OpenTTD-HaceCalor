@@ -29,6 +29,7 @@ enum TollBoothWidgets : WidgetID {
 	WID_TB_FEE_BEST, ///< Set the fee private traffic pays most with.
 	WID_TB_GOTO, ///< Centre the view on the booth.
 	WID_TB_REMOVE, ///< Remove the booth.
+	WID_TB_GRAPH, ///< Open the traffic graph.
 };
 
 #endif /* WIDGETS_ROAD_TOLL_WIDGET_H */

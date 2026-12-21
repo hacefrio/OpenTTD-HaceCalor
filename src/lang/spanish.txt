@@ -519,6 +519,8 @@ STR_UL_VENT                                                     :Pozo de ventila
 STR_UL_VENT_TOOLTIP                                             :{BLACK}Construye un pozo de ventilación en la superficie (compra el terreno si hace falta). Da aire fresco en todos los niveles de debajo, hasta 6 casillas alrededor. Sin aire fresco, los trenes a vapor y diésel y los buses y camiones van a mitad de velocidad bajo tierra; los trenes eléctricos y los tranvías no lo necesitan
 STR_UL_WORKS                                                    :Lista de obras
 STR_UL_WORKS_TOOLTIP                                            :{BLACK}Abre la lista de tus obras subterráneas: estaciones, rampas, depósitos y pozos de ventilación, con su nivel
+STR_UL_AUTO_TUNNEL                                              :Túnel automático
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos
 STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella
 STR_UW_STATION                                                  :{BLACK}Nivel {NUM}: estación {STATION}
@@ -545,7 +547,7 @@ STR_TOLL_FEE                                                    :{BLACK}Tarifa: 
 STR_TOLL_FEE_FREE                                               :{BLACK}Tarifa: {GOLD}gratis{BLACK}, nadie paga
 STR_TOLL_VEHICLES                                               :{BLACK}Vehículos de otras empresas: {NUM} este año ({CURRENCY_LONG}), {NUM} el año pasado ({CURRENCY_LONG})
 STR_TOLL_CARS                                                   :{BLACK}Tráfico particular: {NUM} autos este año ({CURRENCY_LONG}), {NUM} el año pasado ({CURRENCY_LONG})
-STR_TOLL_SIDE                                                   :{BLACK}Lado {NUM}: {RAW_STRING}
+STR_TOLL_SIDE                                                   :{BLACK}Lado {NUM}: {STRING}
 STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} habitantes en total a este lado)
 STR_TOLL_SIDE_NONE                                              :ningún pueblo (calle sin salida o que no lleva a ninguna parte)
 STR_TOLL_ESTIMATE                                               :{BLACK}Tráfico particular esperado: {NUM} autos al mes, {CURRENCY_LONG} al mes. Si la calle fuera gratis pasarían {NUM} autos
@@ -570,6 +572,8 @@ STR_TOLL_FEE_BEST                                               :{BLACK}La mejor
 STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Pone la tarifa con la que el tráfico particular paga más: el doble de la normal
 STR_TOLL_GOTO                                                   :{BLACK}Ir al peaje
 STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centra la vista en el peaje. Ctrl+clic: abre una vista nueva sobre él
+STR_TOLL_GRAPH                                                  :Gráfico
+STR_TOLL_GRAPH_TOOLTIP                                          :{BLACK}Muestra un gráfico del tráfico de este peaje, mes a mes
 STR_TOLL_REMOVE                                                 :{BLACK}Quitar peaje
 STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}Quita el peaje; la calle se queda
 STR_US_SOUTH_WEST                                               :SO
@@ -616,6 +620,32 @@ STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :Gráfica de des
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Gráfica de valor de empresa
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Tarifas de pago de cargas
 STR_GRAPH_MENU_POPULATION                                       :Gráfico de población
+STR_GRAPH_MENU_LINES                                            :Líneas
+STR_LINES_CAPTION                                               :{WHITE}Líneas de {COMPANY} ({COMMA})
+STR_LINES_NONE                                                  :{BLACK}Todavía no hay líneas: dale órdenes a un vehículo y compártelas con otros para formar una línea
+STR_LINES_NO_STATION                                            :sin estación
+STR_LINES_ONE_STATION                                           :{STATION}
+STR_LINES_ROUTE                                                 :{STATION} - {STATION} ({COMMA} paradas)
+STR_LINES_FLAG_SPREAD                                           : [reparte]
+STR_LINES_FLAG_AUTO_ADD                                         : [agrega]
+STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veh. | {COMMA} carga el mes pasado | {CURRENCY_LONG} el año pasado{STRING}
+STR_LINES_LIST_TOOLTIP                                          :{BLACK}Tus líneas: vehículos que comparten órdenes. Clic para elegir una, doble clic para ver sus vehículos
+STR_LINES_INFO_NONE                                             :{BLACK}Elige una línea de la lista
+STR_LINES_INFO_PROFIT                                           :{BLACK}Ganancia este año: {CURRENCY_LONG}, año pasado: {CURRENCY_LONG}. Carga transportada el mes pasado: {COMMA}
+STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}Un solo vehículo: no hay nada que repartir. Cópialo con órdenes compartidas para agrandar la línea
+STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Aún no se sabe la distancia entre vehículos: un vehículo tiene que recorrer la línea completa una vez
+STR_LINES_INFO_SPREAD                                           :{BLACK}Un vehículo cada {COMMA} día{P "" s} con {COMMA} vehículos
+STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}Agregar solos: activado ({COMMA} agregados). Una vez al mes, si esperan {2:COMMA} cargas en una estación y la línea gana dinero, hasta {1:COMMA} vehículos
+STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}Agregar solos: desactivado ({COMMA} agregados hasta ahora)
+STR_LINES_SPREAD                                                :Repartir
+STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}Mantiene los vehículos de la línea a distancias parejas: en la primera estación un vehículo espera (y carga más) hasta que el anterior va lo bastante adelante
+STR_LINES_AUTO_ADD                                              :Agregar solos
+STR_LINES_AUTO_ADD_TOOLTIP                                      :{BLACK}Una vez al mes compra otro vehículo con las mismas órdenes, si espera mucha carga en una estación de la línea y esta gana dinero
+STR_LINES_VEHICLES                                              :Vehículos
+STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}Muestra los vehículos de la línea
+STR_LINES_ORDERS                                                :Órdenes
+STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Muestra las órdenes de la línea
+STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}No se puede cambiar la línea...
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :Tabla de clasificación de empresas
@@ -786,6 +816,12 @@ STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}Muestra 
 STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}Ocultar todos
 STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}Oculta todas las líneas, para luego elegir las que quieras
 STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}Clic para mostrar u ocultar una línea. Los pueblos van ordenados por población. Si muestras el total del mapa junto a pueblos, los pueblos quedan muy abajo: oculta el total para compararlos. Ctrl+clic en un pueblo también te lleva a él
+STR_GRAPH_TOLL_CAPTION                                          :{WHITE}Tráfico del peaje ({NUM}, {NUM})
+STR_GRAPH_TOLL_CAPTION_GONE                                     :{WHITE}Tráfico del peaje
+STR_GRAPH_TOLL_RANGE_TRAFFIC                                    :Tráfico
+STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP                            :{BLACK}Vehículos y autos particulares que pasaron por la calle del peaje en el mes
+STR_GRAPH_TOLL_RANGE_PAID                                       :Pagaron
+STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP                               :{BLACK}Vehículos de otras empresas y autos particulares que pagaron el peaje en el mes
 STR_GRAPH_TOWN_RANGE_PRODUCED                                   :Suministrada
 STR_GRAPH_TOWN_RANGE_PRODUCED_TOOLTIP                           :Muestra/Oculta la gráfica de carga producida por este municipio
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :Transportada
@@ -938,7 +974,7 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}Muestra 
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}Muestra las rutas de transporte en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Muestra la vegetación en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Muestra los propietarios de terreno en el mapa
-STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra cuántos vehículos de carretera pasan al mes por cada calle: verde poco, amarillo, naranja, rojo muchísimo
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra cuántos vehículos de carretera y autos particulares pasan al mes por cada calle. Desde 200 al mes hay atasco y los vehículos van más lentos
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Clica en un tipo de industria para mostrarlo u ocultarlo. Ctrl+Clic alterna entre mostrar todos los tipos, con excepción del elegido, o mostrar solo el elegido
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Clica en una empresa para mostrar u ocultar sus propiedades. Ctrl+Clic alterna entre mostrar todas las empresas, con excepción de la elegida, o mostrar solo la elegida
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Clica en una carga para mostrar u ocultar sus flujos. Ctrl+Clic alterna entre mostrar todas las cargas, con excepción de la elegida, o mostrar solo la elegida
@@ -951,7 +987,8 @@ STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9 vehículos/mes
 STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49 vehículos/mes
 STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 vehículos/mes
-STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200 o más vehículos/mes
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399: atasco, 3/4 de velocidad
+STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400 o más: atasco fuerte, mitad
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehículos
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trenes
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Vehículos de carretera
@@ -1116,9 +1153,9 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}¡Subvención otorgada a {STRING}!{}{}¡El transporte de {STRING} desde {STRING} a {STRING} se pagará a tarifa cuádruple durante {UNITS_YEARS_OR_MINUTES}!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 meses de desesperación a los conductores!
-STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}¡Filtración de agua en un túnel de {RAW_STRING}!{}{}El agua entró en el túnel bajo {TOWN}. La reparación costó {CURRENCY_LONG}. Los túneles a 4 o más niveles bajo el agua no tienen filtraciones.
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}¡Filtración de agua en un túnel de {STRING}!{}{}El agua entró en el túnel bajo {TOWN}. La reparación costó {CURRENCY_LONG}. Los túneles a 4 o más niveles bajo el agua no tienen filtraciones.
 STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}¡{TOWN} pide un metro!{}{}Los vecinos quieren una estación subterránea de pasajeros. La primera empresa que la construya cerca del pueblo y la atienda recibirá una bonificación.
-STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}¡{RAW_STRING} inauguró el metro de {TOWN}!{}{}El pueblo paga una bonificación de {CURRENCY_LONG} y mejora mucho su opinión de la empresa.
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}¡{STRING} inauguró el metro de {TOWN}!{}{}El pueblo paga una bonificación de {CURRENCY_LONG} y mejora mucho su opinión de la empresa.
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 minutos de desesperación a los conductores!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}¡Monopolio de transportes!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}¡Las autoridades locales de {TOWN} firman un contrato de exclusividad de derechos de transporte con {STRING} durante 12 meses!
@@ -3384,6 +3421,7 @@ STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}Límite 
 STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}El municipio puede reemplazarlo: {LTBLUE}Sí
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}El municipio puede reemplazarlo: {LTBLUE}No
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Tráfico: {LTBLUE}{COMMA} vehículo{P "" s} al mes
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Tráfico: {RED}{COMMA} vehículos al mes - atasco, vehículos al {NUM}% de velocidad
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Rocas
@@ -4281,6 +4319,13 @@ STR_COMPANY_INFRASTRUCTURE_VIEW_STATIONS                        :{WHITE}Casillas
 STR_COMPANY_INFRASTRUCTURE_VIEW_AIRPORTS                        :{WHITE}Aeropuertos
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_YEAR                      :{WHITE}{CURRENCY_LONG}/año
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_PERIOD                    :{WHITE}{CURRENCY_LONG}/periodo
+STR_CI_OPEN_TRACKS_ON                                           :{BLACK}Vías: abiertas a otras empresas
+STR_CI_OPEN_TRACKS_OFF                                          :{BLACK}Vías: privadas
+STR_CI_OPEN_TRACKS_TOOLTIP                                      :{BLACK}Con las vías abiertas, los trenes de otras empresas pueden usar tus vías y te pagan una tarifa por cada casilla. Las señales ven los trenes de ambas empresas. Sus trenes nunca entran a tus depósitos
+STR_CI_TRACK_FEE_TOOLTIP                                        :{BLACK}Cambia la tarifa por casilla que pagan los trenes de otras empresas. Con Ctrl cambia de a 10
+STR_CI_TRACK_FEE                                                :{BLACK}Tarifa por casilla: {GOLD}{CURRENCY_LONG}{BLACK} ({COMMA}% de lo normal)
+STR_CI_TRACK_INCOME                                             :{BLACK}Tarifas de vías: {GREEN}{CURRENCY_LONG}{BLACK} este año, {GREEN}{CURRENCY_LONG}{BLACK} el año pasado
+STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS                              :{WHITE}No se pueden cambiar las vías abiertas
 
 # Industry directory
 STR_INDUSTRY_DIRECTORY_CAPTION                                  :{WHITE}Industrias ({COMMA} of {COMMA})
@@ -5601,6 +5646,10 @@ STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... la e
 STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... la estación ya tiene escaleras mecánicas
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no queda roca sin excavar en esta zona
 STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}No se puede excavar aquí...
+STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... los dos extremos tienen que estar en la superficie
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... el túnel tiene que ir en línea recta
+STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... los dos extremos tienen que ser terreno plano
+STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... demasiado corto: cada nivel que baja y sube ocupa dos casillas
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra

@@ -38,6 +38,7 @@
 #include "station_base.h"
 #include "station_func.h"
 #include "train.h"
+#include "rail_sharing.h"
 #include "train_cmd.h"
 #include "tunnelbridge_map.h"
 #include "misc_cmd.h"
@@ -3133,7 +3134,7 @@ static void TrainEnterStation(Train *consist, StationID station)
  */
 static inline bool CheckCompatibleRail(const Train *v, TileIndex tile, bool check_railtype)
 {
-	return IsTileOwner(tile, v->owner) &&
+	return (IsTileOwner(tile, v->owner) || (!IsRailDepotTile(tile) && RailOwnersShare(GetTileOwner(tile), v->owner))) &&
 			(!check_railtype || !v->IsFrontEngine() || v->compatible_railtypes.Test(GetRailType(tile)));
 }
 
@@ -3563,6 +3564,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 					if (v->GetMovingNext() == nullptr) ClearPathReservation(v, v->tile, v->GetVehicleTrackdir());
 
 					v->tile = gp.new_tile;
+					if (v->IsFrontEngine()) ChargeTrackFee(v, gp.new_tile);
 
 					if (GetTileRailType(gp.new_tile) != GetTileRailType(gp.old_tile)) {
 						first->ConsistChanged(CCF_TRACK);

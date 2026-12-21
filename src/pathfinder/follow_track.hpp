@@ -10,6 +10,7 @@
 #ifndef  FOLLOW_TRACK_HPP
 #define  FOLLOW_TRACK_HPP
 
+#include "../rail_sharing.h"
 #include "../bridge.h"
 #include "../pbs.h"
 #include "../roadveh.h"
@@ -340,8 +341,8 @@ protected:
 			}
 		}
 
-		/* rail transport is possible only on tiles with the same owner as vehicle */
-		if (IsRailTT() && GetTileOwner(this->new_tile) != this->veh_owner) {
+		/* rail transport is possible only on tiles with the same owner as vehicle, or on open tracks */
+		if (IsRailTT() && GetTileOwner(this->new_tile) != this->veh_owner && (IsDepotTypeTile(this->new_tile, TT()) || !RailOwnersShare(GetTileOwner(this->new_tile), this->veh_owner))) {
 			/* different owner */
 			this->err = ErrorCode::NoWay;
 			return false;

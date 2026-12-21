@@ -575,6 +575,11 @@ add_files(
     tunnelbridge_cmd.cpp
     tunnelbridge_cmd.h
     tunnelbridge_map.h
+    lines.cpp
+    rail_sharing.cpp
+    rail_sharing.h
+    lines.h
+    lines_gui.cpp
     road_toll.cpp
     road_toll.h
     road_toll_gui.cpp

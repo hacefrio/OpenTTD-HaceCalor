@@ -65,6 +65,8 @@
 #include "table/pricebase.h"
 
 #include "road_toll.h"
+#include "lines.h"
+#include "rail_sharing.h"
 #include "underground_economy.h"
 
 #include "safeguards.h"
@@ -660,6 +662,8 @@ static void CompaniesGenStatistics()
 	/* Upkeep of the underground, water leaks and towns asking for a metro. */
 	UndergroundMonthlyLoop();
 	TollMonthlyLoop();
+	LinesMonthlyLoop();
+	RailSharingMonthlyLoop();
 
 	/* Only run the economic statistics and update company stats every 3rd economy month (1st of quarter). */
 	if (!HasBit(1 << 0 | 1 << 3 | 1 << 6 | 1 << 9, TimerGameEconomy::month)) return;
@@ -1214,6 +1218,7 @@ void CargoPayment::PayFinalDelivery(CargoType cargo, const CargoPacket *cp, uint
 	/* Handle end of route payment */
 	Money profit = DeliverGoods(count, cargo, this->current_station, cp->GetDistance(current_tile), cp->GetPeriodsInTransit(), Company::Get(this->front->owner), cp->GetSource());
 	this->route_profit += profit;
+	LineCargoMoved(this->front, count);
 
 	/* The vehicle's profit is whatever route profit there is minus feeder shares. */
 	this->visual_profit += profit - cp->GetFeederShare(count);
@@ -1240,6 +1245,7 @@ Money CargoPayment::PayTransfer(CargoType cargo, const CargoPacket *cp, uint cou
 	profit = profit * _settings_game.economy.feeder_payment_share / 100;
 
 	this->visual_transfer += profit; // accumulate transfer profits for whole vehicle
+	LineCargoMoved(this->front, count);
 	return profit; // account for the (virtual) profit already made for the cargo packet
 }
 

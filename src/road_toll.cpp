@@ -34,6 +34,7 @@
 #include "viewport_func.h"
 #include "window_func.h"
 #include "timer/timer_game_economy.h"
+#include "misc/history_func.hpp"
 
 #include "table/sprites.h"
 #include "table/strings.h"
@@ -274,6 +275,7 @@ void ChargeRoadToll(RoadVehicle *v, TileIndex tile)
 	Money fee = GetTollFee(level);
 	PayToll(v->owner, tb->owner, fee);
 	tb->vehicles_this_year++;
+	tb->paid_this_month++;
 	tb->vehicle_income_this_year += fee;
 
 	if (tb->owner == _local_company) {
@@ -358,6 +360,123 @@ uint32_t GetRoadTraffic(TileIndex tile)
 	return std::max(it->second.last_month, it->second.this_month);
 }
 
+/**
+ * Slow road vehicles down on busy roads.
+ * @param tile The tile the vehicle is on.
+ * @param max_speed The speed it could drive.
+ * @return The speed it may drive.
+ */
+int LimitSpeedForTraffic(TileIndex tile, int max_speed)
+{
+	if (_road_traffic.empty()) return max_speed;
+	const uint32_t traffic = GetRoadTraffic(tile);
+	if (traffic >= ROAD_HEAVY_JAM_TRAFFIC) return std::max(1, max_speed / 2);
+	if (traffic >= ROAD_JAM_TRAFFIC) return std::max(1, max_speed * 3 / 4);
+	return max_speed;
+}
+
+/**
+ * Call a function for every road tile a car can drive to from a road tile.
+ * @param t The road tile.
+ * @param f The function.
+ */
+template <typename F>
+static void ForEachRoadNeighbour(TileIndex t, F &&f)
+{
+	if (IsTileType(t, TileType::TunnelBridge) && GetTunnelBridgeTransportType(t) == TransportType::Road) f(GetOtherTunnelBridgeEnd(t));
+	const RoadBits exits = GetAnyRoadBits(t, RoadTramType::Road);
+	if (exits.None()) return;
+	for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+		if (!exits.Any(DiagDirToRoadBits(d))) continue;
+		const TileIndex n = TileAddByDiagDir(t, d);
+		if (!Map::IsStored(n)) continue;
+		if (!GetAnyRoadBits(n, RoadTramType::Road).Any(DiagDirToRoadBits(ReverseDiagDir(d)))) continue;
+		f(n);
+	}
+}
+
+/** Whether a car can drive on a tile. */
+static bool IsCarRoad(TileIndex t)
+{
+	return Map::IsStored(t) && GetAnyRoadBits(t, RoadTramType::Road).Any();
+}
+
+/**
+ * Once a month: simulated private cars drive inside each town and between neighbouring towns,
+ * along the roads, and are counted on the road tiles they use.
+ */
+void SimulatePrivateTraffic()
+{
+	static constexpr uint MAX_TOWN_TILES = 2000; ///< Road tiles looked at inside one town.
+	static constexpr uint MAX_TRIP_TILES = 6000; ///< Road tiles looked at for a trip between two towns.
+	static constexpr uint NEIGHBOURS = 2; ///< Trips from each town to this many of the closest towns.
+	static constexpr uint MAX_TRIP_DISTANCE = 96; ///< Towns further apart than this are not neighbours.
+
+	/* Inside each town: many cars in the centre, fewer towards the edge. */
+	for (const Town *t : Town::Iterate()) {
+		const uint32_t pop = t->cache.population;
+		if (pop == 0 || !IsCarRoad(t->xy)) continue;
+		const uint radius = 4 + IntSqrt(pop) / 4;
+		std::unordered_map<TileIndex, uint> dist;
+		std::vector<TileIndex> queue{t->xy};
+		dist[t->xy] = 0;
+		for (size_t i = 0; i < queue.size() && dist.size() < MAX_TOWN_TILES; i++) {
+			const TileIndex cur = queue[i];
+			const uint d = dist[cur];
+			const uint32_t cars = pop / (16 + 4 * d);
+			if (cars > 0) CountRoadTraffic(cur, cars);
+			if (d >= radius) continue;
+			ForEachRoadNeighbour(cur, [&](TileIndex n) {
+				if (dist.contains(n)) return;
+				dist[n] = d + 1;
+				queue.push_back(n);
+			});
+		}
+	}
+
+	/* Between towns: each town to its closest neighbours, along the shortest road. */
+	std::set<std::pair<TownID, TownID>> pairs;
+	for (const Town *a : Town::Iterate()) {
+		std::vector<std::pair<uint, TownID>> close;
+		for (const Town *b : Town::Iterate()) {
+			if (a == b) continue;
+			const uint d = DistanceManhattan(a->xy, b->xy);
+			if (d <= MAX_TRIP_DISTANCE) close.emplace_back(d, b->index);
+		}
+		std::ranges::sort(close);
+		for (size_t i = 0; i < close.size() && i < NEIGHBOURS; i++) pairs.emplace(std::min(a->index, close[i].second), std::max(a->index, close[i].second));
+	}
+	for (const auto &[ia, ib] : pairs) {
+		const Town *a = Town::Get(ia);
+		const Town *b = Town::Get(ib);
+		if (!IsCarRoad(a->xy) || !IsCarRoad(b->xy)) continue;
+		const uint32_t cars = GetPrivateCars(a->cache.population, b->cache.population, 0, 0);
+		if (cars == 0) continue;
+		const uint direct = DistanceManhattan(a->xy, b->xy);
+		const uint limit = direct + direct / 2 + 10;
+		std::unordered_map<TileIndex, TileIndex> parent;
+		std::vector<TileIndex> queue{a->xy};
+		parent[a->xy] = INVALID_TILE;
+		bool found = false;
+		for (size_t i = 0; i < queue.size() && parent.size() < MAX_TRIP_TILES && !found; i++) {
+			ForEachRoadNeighbour(queue[i], [&](TileIndex n) {
+				if (found || parent.contains(n)) return;
+				const TileIndex surface = TileOnLayer(n, MAP_LAYER_SURFACE);
+				if (DistanceManhattan(surface, a->xy) + DistanceManhattan(surface, b->xy) > limit) return;
+				parent[n] = queue[i];
+				if (n == b->xy) {
+					found = true;
+					return;
+				}
+				queue.push_back(n);
+			});
+		}
+		if (!found) continue;
+		/* Leave out both town centres, they already have their own traffic. */
+		for (TileIndex t = parent[b->xy]; t != INVALID_TILE && t != a->xy; t = parent[t]) CountRoadTraffic(t, cars);
+	}
+}
+
 /** Once a month: a new month of traffic starts; tiles without traffic are forgotten. */
 void RoadTrafficMonthlyLoop()
 {
@@ -372,12 +491,26 @@ void RoadTrafficMonthlyLoop()
 	}
 }
 
+/**
+ * Average the traffic history of a quarter or a year.
+ * @param history History to be summed.
+ * @return Summary data.
+ */
+template <>
+TollHistory SumHistory(std::span<const TollHistory> history)
+{
+	uint64_t traffic = 0, paid = 0;
+	for (const TollHistory &h : history) {
+		traffic += h.traffic;
+		paid += h.paid;
+	}
+	const auto count = std::size(history);
+	return {ClampTo<uint32_t>(traffic / count), ClampTo<uint32_t>(paid / count)};
+}
+
 /** Once a month: private cars pay, and the statistics of a new year start. */
 void TollMonthlyLoop()
 {
-	RoadTrafficMonthlyLoop();
-	if (_toll_booths.empty()) return;
-
 	const bool new_year = TimerGameEconomy::month == 0;
 	std::vector<TileIndex> broken;
 	for (auto &[tile, tb] : _toll_booths) {
@@ -406,17 +539,32 @@ void TollMonthlyLoop()
 			}
 		}
 
-		if (tb.fee_level == 0) continue;
-		TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
-		if (traffic.cars == 0) continue;
-		Money income = GetTollFee(tb.fee_level) * traffic.cars;
-		PayToll(INVALID_OWNER, tb.owner, income);
-		tb.cars_this_year += traffic.cars;
-		tb.car_income_this_year += income;
-		CountRoadTraffic(tile, traffic.cars);
+		if (tb.fee_level != 0) {
+			TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
+			if (traffic.cars != 0) {
+				Money income = GetTollFee(tb.fee_level) * traffic.cars;
+				PayToll(INVALID_OWNER, tb.owner, income);
+				tb.cars_this_year += traffic.cars;
+				tb.car_income_this_year += income;
+				tb.paid_this_month += traffic.cars;
+				CountRoadTraffic(tile, traffic.cars);
+			}
+		}
+
+		/* The month that ended, for the traffic graph of the booth. */
+		auto it = _road_traffic.find(tile);
+		tb.history.front() = TollHistory{it != _road_traffic.end() ? it->second.this_month : 0, tb.paid_this_month};
+		tb.paid_this_month = 0;
+		UpdateValidHistory(tb.history_valid, HISTORY_YEAR, TimerGameEconomy::month);
+		RotateHistory(tb.history, tb.history_valid, HISTORY_YEAR, TimerGameEconomy::month);
 	}
 	for (TileIndex tile : broken) RemoveTollBooth(tile);
 	InvalidateWindowClassesData(WindowClass::TollBooth);
+	InvalidateWindowClassesData(WindowClass::TollGraph);
+
+	/* A new month of traffic, starting with the private cars. */
+	RoadTrafficMonthlyLoop();
+	SimulatePrivateTraffic();
 }
 
 /**

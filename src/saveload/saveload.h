@@ -431,6 +431,7 @@ enum class SaveLoadVersion : uint16_t {
 	RoadTolls, ///< Saveload version: 374, underground fork\n Toll booths on company roads.
 	StationTransfers, ///< Saveload version: 375, underground fork\n Stations on different levels joined by a walkway.
 	UndergroundExtras, ///< Saveload version: 376, underground fork\n Toll fees per kind of vehicle, ventilation shafts, mineral deposits, population history.
+	TrafficLines, ///< Saveload version: 377, underground fork\n Toll traffic history, line settings, open tracks.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

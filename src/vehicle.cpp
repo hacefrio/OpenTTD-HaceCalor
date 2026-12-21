@@ -27,6 +27,7 @@
 #include "strings_func.h"
 #include "zoom_func.h"
 #include "vehicle_func.h"
+#include "lines.h"
 #include "vehicle_gui.h"
 #include "autoreplace_func.h"
 #include "autoreplace_gui.h"
@@ -2462,8 +2463,12 @@ void Vehicle::HandleLoading(bool mode)
 			/* Not the first call for this tick, or still loading */
 			if (mode || !this->vehicle_flags.Test(VehicleFlag::LoadingFinished) || this->current_order_time < wait_time) return;
 
+			/* A line spreading its vehicles: keep the distance to the vehicle before. */
+			if (LineHoldsVehicle(this)) return;
+
 			this->PlayLeaveStationSound();
 
+			LineVehicleDeparted(this);
 			this->LeaveStation();
 
 			/* Only advance to next order if we just loaded at the current one */

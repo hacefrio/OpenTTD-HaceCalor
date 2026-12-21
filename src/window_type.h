@@ -610,6 +610,18 @@ enum class WindowClass : uint16_t {
 	PopulationGraph,
 
 	/**
+	 * Traffic graph of a toll booth; %Window numbers:
+	 *   - #TileIndex = #GraphWidgets
+	 */
+	TollGraph,
+
+	/**
+	 * List of the lines of the company; %Window numbers:
+	 *   - #CompanyID = #LinesWidgets
+	 */
+	Lines,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */

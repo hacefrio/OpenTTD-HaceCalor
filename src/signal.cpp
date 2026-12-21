@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "debug.h"
 #include "station_map.h"
+#include "rail_sharing.h"
 #include "tunnelbridge_map.h"
 #include "vehicle_func.h"
 #include "viewport_func.h"
@@ -284,7 +285,7 @@ static SigFlags ExploreSegment(Owner owner)
 
 		switch (GetTileType(tile)) {
 			case TileType::Railway: {
-				if (GetTileOwner(tile) != owner) continue; // do not propagate signals on others' tiles (remove for tracksharing)
+				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue; // do not propagate signals on others' tiles (remove for tracksharing)
 
 				if (IsRailDepot(tile)) {
 					if (enterdir == DiagDirection::Invalid) { // from 'inside' - train just entered or left the depot
@@ -362,7 +363,7 @@ static SigFlags ExploreSegment(Owner owner)
 
 			case TileType::Station:
 				if (!HasStationRail(tile)) continue;
-				if (GetTileOwner(tile) != owner) continue;
+				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
 				if (DiagDirToAxis(enterdir) != GetRailStationAxis(tile)) continue; // different axis
 				if (IsStationTileBlocked(tile)) continue; // 'eye-candy' station tile
 
@@ -372,7 +373,7 @@ static SigFlags ExploreSegment(Owner owner)
 
 			case TileType::Road:
 				if (!IsLevelCrossing(tile)) continue;
-				if (GetTileOwner(tile) != owner) continue;
+				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
 				if (DiagDirToAxis(enterdir) == GetCrossingRoadAxis(tile)) continue; // different axis
 
 				if (!flags.Test(SigFlag::Train) && HasVehicleOnTile(tile, IsTrainAndNotInDepot)) flags.Set(SigFlag::Train);
@@ -380,7 +381,7 @@ static SigFlags ExploreSegment(Owner owner)
 				break;
 
 			case TileType::TunnelBridge: {
-				if (GetTileOwner(tile) != owner) continue;
+				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
 				if (GetTunnelBridgeTransportType(tile) != TransportType::Rail) continue;
 				DiagDirection dir = GetTunnelBridgeDirection(tile);
 

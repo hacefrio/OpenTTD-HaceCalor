@@ -102,6 +102,10 @@ struct CompanyProperties {
 
 	uint8_t months_empty = 0; ///< NOSAVE: Number of months this company has not had a client in multiplayer.
 	uint8_t months_of_bankruptcy = 0; ///< Number of months that the company is unable to pay its debts
+	bool open_tracks = false; ///< Trains of other companies may use the tracks of this company, paying a fee for each tile.
+	uint8_t track_fee_level = 10; ///< Fee for each tile of track, in tenths of the normal fee.
+	Money track_fees_this_year = 0; ///< Fees other companies paid this year for using the tracks.
+	Money track_fees_last_year = 0; ///< Fees other companies paid last year for using the tracks.
 	CompanyMask bankrupt_asked{}; ///< which companies were asked about buying it?
 	int16_t bankrupt_timeout = 0; ///< If bigger than \c 0, amount of time to wait for an answer on an offer to buy this company.
 	Money bankrupt_value = 0;

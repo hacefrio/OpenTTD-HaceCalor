@@ -27,6 +27,10 @@ static const SaveLoad _toll_booth_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("cars_last_year", SLE_OBJECT_ADDRESS(TollBooth, cars_last_year)),
 	SaveLoad::Variable<VarFileType::I64>("car_income_this_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_this_year)),
 	SaveLoad::Variable<VarFileType::I64>("car_income_last_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_last_year)),
+	SaveLoad::Variable<VarFileType::U32>("paid_this_month", SLE_OBJECT_ADDRESS(TollBooth, paid_this_month), SaveLoadVersion::TrafficLines),
+	SaveLoad::Variable<VarFileType::U64>("history_valid", SLE_OBJECT_ADDRESS(TollBooth, history_valid), SaveLoadVersion::TrafficLines),
+	SaveLoad::Array<VarFileType::U32, HISTORY_RECORDS>("history_traffic", SLE_OBJECT_ADDRESS(TollBooth, saved_traffic), SaveLoadVersion::TrafficLines),
+	SaveLoad::Array<VarFileType::U32, HISTORY_RECORDS>("history_paid", SLE_OBJECT_ADDRESS(TollBooth, saved_paid), SaveLoadVersion::TrafficLines),
 };
 
 /** Toll booths on company roads. */
@@ -39,6 +43,10 @@ struct TOLLChunkHandler : ChunkHandler {
 
 		int index = 0;
 		for (auto &[tile, tb] : _toll_booths) {
+			for (uint i = 0; i < HISTORY_RECORDS; i++) {
+				tb.saved_traffic[i] = tb.history[i].traffic;
+				tb.saved_paid[i] = tb.history[i].paid;
+			}
 			SlSetArrayIndex(index++);
 			SlObject(&tb, _toll_booth_desc);
 		}
@@ -57,6 +65,7 @@ struct TOLLChunkHandler : ChunkHandler {
 				tb.bus_fee_level = tb.fee_level;
 				tb.truck_fee_level = tb.fee_level;
 			}
+			for (uint i = 0; i < HISTORY_RECORDS; i++) tb.history[i] = TollHistory{tb.saved_traffic[i], tb.saved_paid[i]};
 			_toll_booths[tb.tile] = tb;
 		}
 	}

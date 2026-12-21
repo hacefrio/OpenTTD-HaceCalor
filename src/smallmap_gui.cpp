@@ -141,7 +141,8 @@ static const LegendAndColour _legend_traffic[] = {
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM, .colour = PC_YELLOW},
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH, .colour = PC_ORANGE, .col_break = true},
 	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH, .colour = PC_RED},
-	{.legend = STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES, .colour = PC_DARK_GREY},
+	{.legend = STR_SMALLMAP_LEGENDA_TRAFFIC_JAM, .colour = PC_VERY_DARK_RED},
+	{.legend = STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES, .colour = PC_DARK_GREY, .col_break = true},
 	{.end = true},
 };
 
@@ -476,8 +477,9 @@ static PixelColour GetTrafficColour(uint32_t vehicles)
 	if (vehicles == 0) return PC_GREY;
 	if (vehicles < 10) return PC_GREEN;
 	if (vehicles < 50) return PC_YELLOW;
-	if (vehicles < 200) return PC_ORANGE;
-	return PC_RED;
+	if (vehicles < ROAD_JAM_TRAFFIC) return PC_ORANGE;
+	if (vehicles < ROAD_HEAVY_JAM_TRAFFIC) return PC_RED;
+	return PC_VERY_DARK_RED;
 }
 
 /**

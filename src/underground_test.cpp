@@ -82,7 +82,11 @@
 #include "widgets/underground_layers_widget.h"
 #include "newgrf_roadstop.h"
 #include "road_toll.h"
+#include "lines.h"
 #include "road_map.h"
+#include "gui.h"
+#include "rail_sharing.h"
+#include "company_gui.h"
 #include <chrono>
 
 #include "safeguards.h"
@@ -268,6 +272,10 @@ struct UndergroundTestState {
 	TileIndex demolish_ramp = INVALID_TILE; ///< Ramp of the demolish test.
 	CompanyID demolish_company = CompanyID::Invalid(); ///< Company of the demolish test.
 	bool demolish_ok = true; ///< Have all demolish checks passed so far?
+	CompanyID share_owner = CompanyID::Invalid(); ///< Owner of the tracks the train borrows, in the shared tracks test.
+	uint share_open_at = 0; ///< Tick at which the owner opens its tracks.
+	bool share_entered_closed = false; ///< Did the train drive onto the tracks while they were closed?
+	Money share_payer_money = 0; ///< Money of the train's company when the tracks opened.
 
 	/**
 	 * Write a line to the console and the result file.
@@ -316,6 +324,20 @@ static void WatchUndergroundTest()
 			driving_in_open = rv->state != RVSB_WORMHOLE && !rv->IsInDepot();
 		}
 		if (t->tile == test.must_reach) test.reached = true;
+		if (test.share_owner != CompanyID::Invalid()) {
+			/* Shared tracks: closed at first, so the train must stay off them; then the owner opens them. */
+			if (test.tick < test.share_open_at && t->type == VehicleType::Train && Train::From(t)->track != Track::Depot && GetTileOwner(t->tile) == test.share_owner) {
+				test.share_entered_closed = true;
+			}
+			if (test.tick == test.share_open_at) {
+				Backup<CompanyID> owner_company(_current_company, test.share_owner);
+				const bool opened = Command<Commands::SetOpenTracks>::Do(DoCommandFlag::Execute, true, 20).Succeeded();
+				owner_company.Restore();
+				test.share_payer_money = Company::Get(t->owner)->money;
+				test.Log(fmt::format("{} tick {}: the owner opens its tracks with twice the normal fee ({} per tile); the train waits at {}x{}", opened ? "OK  " : "FAIL", test.tick, GetTrackFee(20), TileX(t->tile), TileLayerY(t->tile)));
+				if (!opened) test.share_entered_closed = true;
+			}
+		}
 		if (!t->vehstatus.Test(VehState::Hidden) && driving_in_open) {
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer != (int)MAP_LAYER_SURFACE) test.seen_underground = true;
@@ -370,6 +392,17 @@ static void WatchUndergroundTest()
 	if (test.must_reach != INVALID_TILE) {
 		test.Log(fmt::format("{} train drove over the far end at {}x{}", test.reached ? "OK  " : "FAIL", TileX(test.must_reach), TileLayerY(test.must_reach)));
 		pass = pass && test.reached;
+	}
+	if (test.share_owner != CompanyID::Invalid()) {
+		test.Log(fmt::format("{} while the tracks were closed the other company's train stayed off them", !test.share_entered_closed ? "OK  " : "FAIL"));
+		pass = pass && !test.share_entered_closed;
+		const Company *owner = Company::GetIfValid(test.share_owner);
+		const Vehicle *t = Vehicle::GetIfValid(test.vehicle);
+		const Money fees = owner != nullptr ? owner->track_fees_this_year + owner->track_fees_last_year : 0;
+		const bool paid = fees > 0 && fees % GetTrackFee(20) == 0;
+		test.Log(fmt::format("{} the owner earned {} in track fees ({} tiles)", paid ? "OK  " : "FAIL", fees, GetTrackFee(20) > 0 ? fees / GetTrackFee(20) : 0));
+		pass = pass && paid;
+		if (t != nullptr) test.Log(fmt::format("INFO the train's company had {} when the tracks opened and {} now", test.share_payer_money, Company::Get(t->owner)->money));
 	}
 	if (test.min_layers > 0) {
 		bool layers_ok = test.layers_seen.size() >= test.min_layers;
@@ -530,6 +563,68 @@ static void WatchTollTest()
 				fmt::format("the population graph recorded last month: {} inhabitants on the map, {} adding up the towns", world, towns_last_month));
 		}
 		expect(tb->vehicle_income_this_year == test.expected_income, fmt::format("the booth got exactly the fees paid ({} of {})", tb->vehicle_income_this_year, test.expected_income));
+		/* Lines: the bus of company B and a copy with shared orders. */
+		if (Vehicle *bus = Vehicle::GetIfValid(test.bus); bus != nullptr && bus->orders != nullptr) {
+			Backup<CompanyID> cur_company(_current_company, bus->owner);
+			Company::Get(bus->owner)->money = std::max<Money>(Company::Get(bus->owner)->money, 1000000);
+			const ClosestDepot depot = bus->FindClosestDepot();
+			auto [clone_cost, copy] = depot.found ? Command<Commands::CloneVehicle>::Do(DoCommandFlag::Execute, depot.location, bus->index, true) : std::tuple<CommandCost, VehicleID>{CMD_ERROR, VehicleID::Invalid()};
+			expect(clone_cost.Succeeded() && bus->orders->GetNumVehicles() == 2, fmt::format("a copy of the bus shares its orders: a line of {} vehicles", bus->orders->GetNumVehicles()));
+			if (copy != VehicleID::Invalid()) Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, copy, false);
+			const int first = GetLineFirstStationOrder(bus->orders);
+			const TimerGameTick::Ticks interval = GetLineInterval(bus->orders);
+			int64_t round_trip = 0;
+			for (VehicleOrderID i = 0; i < bus->orders->GetNumOrders(); i++) {
+				round_trip += bus->orders->GetOrderAt(i)->GetTravelTime();
+				if (i != first) round_trip += bus->orders->GetOrderAt(i)->GetWaitTime();
+			}
+			expect(first == 0 && interval > 0 && interval == round_trip / 2, fmt::format("spread line: a round trip of {} ticks, a vehicle every {} ticks", round_trip, interval));
+			expect(Command<Commands::SetLineOptions>::Do(DoCommandFlag::Execute, bus->index, true, true).Succeeded() && bus->orders->spread && bus->orders->auto_add, "the company switches on spreading and adding vehicles");
+			cur_company.Restore();
+			{
+				Backup<CompanyID> other(_current_company, bus->owner == CompanyID{0} ? CompanyID{1} : CompanyID{0});
+				expect(Command<Commands::SetLineOptions>::Do({}, bus->index, false, false).Failed(), "another company can't change the line");
+				other.Restore();
+			}
+
+			/* Holding at the first station: only right after another vehicle of the line left it. */
+			const uint64_t saved_departure = bus->orders->last_departure;
+			const Order saved_order = bus->current_order;
+			const VehicleOrderID saved_index = bus->cur_real_order_index;
+			bus->cur_real_order_index = first;
+			bus->current_order.MakeLoading(false);
+			bus->current_order.SetDestination(bus->orders->GetOrderAt(first)->GetDestination());
+			bus->orders->last_departure = TimerGameTick::counter;
+			const bool held = LineHoldsVehicle(bus);
+			bus->orders->last_departure = TimerGameTick::counter > static_cast<uint64_t>(interval) ? TimerGameTick::counter - interval : 1;
+			const bool released = !LineHoldsVehicle(bus);
+			bus->orders->spread = false;
+			bus->orders->last_departure = TimerGameTick::counter;
+			const bool off = !LineHoldsVehicle(bus);
+			bus->orders->spread = true;
+			bus->current_order = saved_order;
+			bus->cur_real_order_index = saved_index;
+			bus->orders->last_departure = saved_departure;
+			expect(held && released && off, fmt::format("a vehicle waits at the first station right after the one before left ({}), not once the interval passed ({}), and not without spreading ({})", held, released, off));
+
+			/* Adding a vehicle: much cargo waiting and the line earning money. */
+			const uint before = bus->orders->GetNumVehicles();
+			for (Vehicle *u = bus; u != nullptr; u = u->NextShared()) u->profit_this_year = std::max<Money>(u->profit_this_year, 1000);
+			const Order *o1 = bus->orders->GetOrderAt(first);
+			Station *st1 = Station::Get(o1->GetDestination().ToStationID());
+			const CargoType carried = bus->cargo_type;
+			const uint cap = bus->cargo_cap;
+			expect(!LineNeedsVehicle(bus->orders) || (st1->goods[carried].HasData() && st1->goods[carried].GetData().cargo.AvailableCount() > 2 * cap), "no new vehicle while little cargo waits");
+			if (CargoPacket::CanAllocateItem()) st1->goods[carried].GetOrCreateData().cargo.Append(CargoPacket::Create(st1->index, static_cast<uint16_t>(3 * cap + 5), Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+			expect(LineNeedsVehicle(bus->orders), fmt::format("{} waiting for vehicles of {}: the line needs one more", st1->goods[carried].GetData().cargo.AvailableCount(), cap));
+			LinesMonthlyLoop();
+			const uint after = bus->orders->GetNumVehicles();
+			bool all_running = true;
+			for (const Vehicle *u = bus->orders->GetFirstSharedVehicle(); u != nullptr; u = u->NextShared()) all_running &= !u->vehstatus.Test(VehState::Stopped);
+			expect(after == before + 1 && bus->orders->auto_added == 1 && all_running, fmt::format("the month adds a vehicle with the same orders: {} to {}, all running {}", before, after, all_running));
+			st1->goods[carried].GetOrCreateData().cargo.Truncate();
+			test.Log(fmt::format("INFO line options kept for the saved game: spread {}, adds {}, {} vehicles", bus->orders->spread, bus->orders->auto_add, after));
+		}
 		const Vehicle *v = Vehicle::GetIfValid(test.bus);
 		expect(v != nullptr && !v->vehstatus.Test(VehState::Crashed), "the bus is still running");
 		test.Log(fmt::format("{} screenshot of the toll booth", MakeTileScreenshot(test.booth, 640, 400, "ug_toll") ? "OK  " : "FAIL"));
@@ -740,7 +835,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1378,6 +1473,34 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(tb != nullptr && tb->cars_this_year == cars && tb->car_income_this_year == income, fmt::format("a month of private traffic: {} cars paid {}", tb != nullptr ? tb->cars_this_year : 0, tb != nullptr ? tb->car_income_this_year : Money(0)));
 		expect(comp_a->money - money_before == income, fmt::format("the company got {} from private traffic", comp_a->money - money_before));
 		expect(GetRoadTraffic(at(7, 4)) >= cars, fmt::format("the traffic map counts the cars at the booth: {} a month", GetRoadTraffic(at(7, 4))));
+		expect(tb != nullptr && HasBit(tb->history_valid, LAST_MONTH) && tb->history[LAST_MONTH].paid == cars && tb->history[LAST_MONTH].traffic >= cars,
+			fmt::format("the traffic graph of the booth recorded the month: {} vehicles, {} paid", tb != nullptr ? tb->history[LAST_MONTH].traffic : 0, tb != nullptr ? tb->history[LAST_MONTH].paid : 0));
+		{
+			/* Private cars inside the towns, on every road and not only at booths. */
+			const bool centre_road = GetAnyRoadBits(t1->xy, RoadTramType::Road).Any();
+			expect(!centre_road || GetRoadTraffic(t1->xy) > 0, fmt::format("private cars drive in the centre of the biggest town: {} a month", GetRoadTraffic(t1->xy)));
+			uint town_tiles = 0;
+			for (const auto &[t, rt] : _road_traffic) {
+				if (rt.this_month > 0 && IsTileType(t, TileType::Road) && GetRoadOwner(t, RoadTramType::Road) == OWNER_TOWN) town_tiles++;
+			}
+			expect(town_tiles >= 10, fmt::format("private cars on {} town road tiles", town_tiles));
+			log(fmt::format("INFO between the towns: {} cars a month on the company road at the start", GetRoadTraffic(at(4, 4))));
+		}
+		{
+			/* Jams: lots of traffic slows road vehicles down. */
+			const TileIndex jam = at(9, 4);
+			const RoadTraffic saved = _road_traffic.contains(jam) ? _road_traffic[jam] : RoadTraffic{};
+			_road_traffic[jam] = RoadTraffic{};
+			_road_traffic[jam].this_month = 50;
+			const int free = LimitSpeedForTraffic(jam, 100);
+			_road_traffic[jam].this_month = ROAD_JAM_TRAFFIC;
+			const int jammed = LimitSpeedForTraffic(jam, 100);
+			_road_traffic[jam].this_month = ROAD_HEAVY_JAM_TRAFFIC;
+			const int heavy = LimitSpeedForTraffic(jam, 100);
+			_road_traffic[jam] = saved;
+			if (saved.this_month == 0 && saved.last_month == 0) _road_traffic.erase(jam);
+			expect(free == 100 && jammed == 75 && heavy == 50, fmt::format("jams: 50 vehicles a month full speed ({}), {} at 3/4 ({}), {} at half ({})", free, ROAD_JAM_TRAFFIC, jammed, ROAD_HEAVY_JAM_TRAFFIC, heavy));
+		}
 		{
 			uint32_t busiest = 0;
 			for (const auto &[t, rt] : _road_traffic) busiest = std::max({busiest, rt.this_month, rt.last_month});
@@ -1921,6 +2044,181 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_stress = std::move(new_stress);
 		_stress_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchStressTest(); });
 		_stress->Log(fmt::format("INFO watching {} vehicles for {} ticks", _stress->vehicles.size(), ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "autotunnel") {
+		/* The automatic tunnel: a straight line of flat land, a depot at both ends, and a train from one to the other. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		Company::Get(company)->money = std::max<Money>(Company::Get(company)->money, 10000000);
+		const RailType rt = RAILTYPE_RAIL;
+		static constexpr int LENGTH = 24; ///< Tiles from the west depot to the east depot.
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			const int z = GetTileZ(tile);
+			if (z < 4) continue;
+			bool good = true;
+			for (int x = 0; x < LENGTH && good; x++) {
+				const TileIndex t = TileAddXY(tile, x, 0);
+				auto [tileh, tz] = GetTileSlopeZ(t);
+				good = tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no straight line of flat land");
+			cur_company.Restore();
+			return true;
+		}
+		auto at = [&](int x) { return TileAddXY(origin, x, 0); };
+		const TileIndex a = at(1), b = at(LENGTH - 2);
+		log(fmt::format("INFO automatic tunnel from {}x{} to {}x{} at height {}", TileX(a), TileY(a), TileX(b), TileY(b), GetTileZ(a)));
+		bool ok = true;
+		CommandCost bent = Command<Commands::BuildAutoTunnel>::Do({}, a, TileAddXY(a, 6, 3), rt, 2);
+		log(fmt::format("{} not in a straight line: {}", bent.Failed() ? "OK  " : "FAIL", bent.Failed() ? GetString(bent.GetErrorMessage()) : ""));
+		ok &= bent.Failed();
+		CommandCost short_one = Command<Commands::BuildAutoTunnel>::Do({}, a, at(6), rt, 2);
+		log(fmt::format("{} six tiles are too short for two levels down and up: {}", short_one.Failed() ? "OK  " : "FAIL", short_one.Failed() ? GetString(short_one.GetErrorMessage()) : ""));
+		ok &= short_one.Failed();
+		CommandCost estimate = Command<Commands::BuildAutoTunnel>::Do({}, a, b, rt, 2);
+		ok &= check("the whole tunnel can be built", estimate);
+		CommandCost built = Command<Commands::BuildAutoTunnel>::Do(DoCommandFlag::Execute, a, b, rt, 2);
+		ok &= check("build the automatic tunnel", built);
+		log(fmt::format("{} it costs what the test said ({} and {})", built.GetCost() == estimate.GetCost() ? "OK  " : "FAIL", estimate.GetCost(), built.GetCost()));
+		ok &= built.GetCost() == estimate.GetCost();
+		const int z = GetTileZ(a);
+		const uint bottom = GetLevelLayer(z - 2);
+		const bool shape = IsTileType(a, TileType::TunnelBridge) && IsTileType(b, TileType::TunnelBridge)
+			&& IsTileType(TileOnLayer(at(4), bottom), TileType::TunnelBridge) && IsTileType(TileOnLayer(at(5), bottom), TileType::Railway)
+			&& IsTileType(TileOnLayer(at(LENGTH / 2), bottom), TileType::Railway) && IsTileType(TileOnLayer(at(LENGTH - 5), bottom), TileType::TunnelBridge);
+		log(fmt::format("{} entrances at both ends, two ramps down to level {}, rail at the bottom and two ramps up", shape ? "OK  " : "FAIL", z - 2));
+		ok &= shape;
+		CommandCost again = Command<Commands::BuildAutoTunnel>::Do({}, a, b, rt, 2);
+		log(fmt::format("{} the same tunnel can't be built twice", again.Failed() ? "OK  " : "FAIL"));
+		ok &= again.Failed();
+		ok &= check("depot at the west end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW));
+		ok &= check("depot at the east end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(LENGTH - 1), rt, DiagDirection::NE));
+		UpdateSignalsInBuffer();
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build train", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		log(fmt::format("{} screenshot of the tunnel", MakeTileScreenshot(TileOnLayer(at(LENGTH / 2), bottom), 640, 400, "ug_autotunnel") ? "OK  " : "FAIL"));
+		if (!ok) log("FAIL some checks of the automatic tunnel failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = false;
+		_test->need_layer_changes = true;
+		_test->must_reach = at(LENGTH - 1);
+		_test->save_when_done = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "sharedtracks") {
+		/* Shared tracks: one company builds an automatic tunnel, another one puts a depot at both ends and runs a train through it. */
+		CompanyID owner_id = _local_company;
+		if (!Company::IsValidID(owner_id)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			owner_id = c->index;
+		}
+		Company *guest = DoStartupNewCompany(false);
+		if (guest == nullptr) {
+			log("FAIL no second company");
+			return true;
+		}
+		const CompanyID guest_id = guest->index;
+		Company::Get(owner_id)->money = std::max<Money>(Company::Get(owner_id)->money, 10000000);
+		guest->money = std::max<Money>(guest->money, 10000000);
+		const RailType rt = RAILTYPE_RAIL;
+		static constexpr int LENGTH = 24;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			const int z = GetTileZ(tile);
+			if (z < 4) continue;
+			bool good = true;
+			for (int x = 0; x < LENGTH && good; x++) {
+				const TileIndex t = TileAddXY(tile, x, 0);
+				auto [tileh, tz] = GetTileSlopeZ(t);
+				good = tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no straight line of flat land");
+			return true;
+		}
+		auto at = [&](int x) { return TileAddXY(origin, x, 0); };
+		bool ok = true;
+		{
+			Backup<CompanyID> cur_company(_current_company, owner_id);
+			ok &= check("the owner builds an automatic tunnel", Command<Commands::BuildAutoTunnel>::Do(DoCommandFlag::Execute, at(1), at(LENGTH - 2), rt, 2));
+			ok &= check("the tracks start private", CommandCost(Company::Get(owner_id)->open_tracks ? CMD_ERROR : CommandCost()));
+			CommandCost too_high = Command<Commands::SetOpenTracks>::Do({}, true, TRACK_FEE_MAX_LEVEL + 1);
+			log(fmt::format("{} a fee above the highest level is refused", too_high.Failed() ? "OK  " : "FAIL"));
+			ok &= too_high.Failed();
+			UpdateSignalsInBuffer();
+			cur_company.Restore();
+		}
+		VehicleID vehicle = VehicleID::Invalid();
+		{
+			Backup<CompanyID> cur_company(_current_company, guest_id);
+			ok &= check("the other company builds a depot at the west end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW));
+			ok &= check("the other company builds a depot at the east end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(LENGTH - 1), rt, DiagDirection::NE));
+			UpdateSignalsInBuffer();
+			auto [build_cost, v, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), FindTrainEngine(guest_id, rt), true, INVALID_CARGO, ClientID::Invalid);
+			if (!check("the other company builds a train", build_cost)) {
+				cur_company.Restore();
+				return true;
+			}
+			vehicle = v;
+			check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+			UpdateSignalsInBuffer();
+			cur_company.Restore();
+		}
+		/* Fee charging by hand: the guest pays, the owner earns. */
+		{
+			const Money fee = GetTrackFee(10);
+			log(fmt::format("{} the normal fee per tile is {}", fee > 0 ? "OK  " : "FAIL", fee));
+			ok &= fee > 0;
+		}
+		if (!ok) log("FAIL some checks of the shared tracks failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = false;
+		_test->need_layer_changes = true;
+		_test->must_reach = at(LENGTH - 1);
+		_test->save_when_done = true;
+		_test->share_owner = owner_id;
+		_test->share_open_at = 400;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the other company's train for {} ticks", ticks));
 		return true;
 	}
 
@@ -2528,6 +2826,19 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			}
 			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
 				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
+			for (const OrderList *ol : OrderList::Iterate()) {
+				if (ol->spread || ol->auto_add) log(fmt::format("INFO after loading: line of {} vehicles, spread {}, adds {}, {} added, {} cargo last month", ol->GetNumVehicles(), ol->spread, ol->auto_add, ol->auto_added, ol->delivered_last_month));
+			}
+			for (const Company *c : Company::Iterate()) {
+				if (c->open_tracks || c->track_fees_this_year > 0) log(fmt::format("INFO after loading: company {} open tracks {}, fee level {}, track fees {} this year", c->index, c->open_tracks, c->track_fee_level, c->track_fees_this_year));
+			}
+			for (const auto &[tile, booth] : _toll_booths) {
+				log(fmt::format("INFO after loading: toll booth traffic graph, last month {} vehicles and {} paid (valid {})",
+					booth.history[LAST_MONTH].traffic, booth.history[LAST_MONTH].paid, HasBit(booth.history_valid, LAST_MONTH)));
+				std::string months;
+				for (uint i = 0; i < 6; i++) months += fmt::format(" [{}:{}/{}{}]", i, booth.history[i].traffic, booth.history[i].paid, HasBit(booth.history_valid, i) ? "" : " invalid");
+				log(fmt::format("INFO toll booth {}x{} history:{}", TileX(tile), TileY(tile), months));
+			}
 		}
 		for (const Station *st : Station::Iterate()) {
 			if (st->escalators) log(fmt::format("INFO escalators after loading in station {}", st->index));
@@ -2699,6 +3010,35 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		if (w != nullptr) w->OnClick({}, WID_SM_TRAFFIC, 1);
 	} else if (v.action == "population") {
 		ShowPopulationGraph();
+	} else if (v.action == "allwindows") {
+		/* Open every window of the mod once, so a broken window shows up as a crash in the test. */
+		for (const Company *c : Company::Iterate()) ShowLinesWindow(c->index);
+		for (const Company *c : Company::Iterate()) ShowCompanyInfrastructure(c->index);
+		ShowUndergroundLayersWindow();
+		ShowUndergroundWorksWindow();
+		ShowUndergroundSectionWindow();
+		ShowPopulationGraph();
+		for (const auto &[tile, booth] : _toll_booths) {
+			ShowTollBoothWindow(tile);
+			ShowTollGraph(tile);
+			break;
+		}
+		for (const Station *st : Station::Iterate()) {
+			if (st->shared || st->transfer_station != StationID::Invalid()) ShowStationViewWindow(st->index);
+		}
+		for (const Vehicle *veh : Vehicle::Iterate()) {
+			if (veh->IsPrimaryVehicle() && veh->GetNumOrders() > 0) {
+				ShowOrdersWindow(veh);
+				break;
+			}
+		}
+	} else if (v.action == "tollgraph") {
+		for (const auto &[tile, booth] : _toll_booths) {
+			if (booth.history[LAST_MONTH].traffic == 0) continue;
+			ShowTollBoothWindow(tile);
+			ShowTollGraph(tile);
+			break;
+		}
 	} else if (v.action == "section") {
 		ShowUndergroundSectionWindow();
 	} else if (v.action == "dig") {

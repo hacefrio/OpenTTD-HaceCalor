@@ -20,6 +20,7 @@ CommandCost CmdBuildBridge(DoCommandFlags flags, TileIndex tile_end, TileIndex t
 CommandCost CmdBuildTunnel(DoCommandFlags flags, TileIndex start_tile, TransportType transport_type, RailType railtype, RoadType roadtype);
 CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction);
 CommandCost CmdBuildLayerRoadTunnel(DoCommandFlags flags, TileIndex start_tile, RoadType roadtype, DiagDirection direction);
+CommandCost CmdBuildAutoTunnel(DoCommandFlags flags, TileIndex start_tile, TileIndex end_tile, RailType railtype, uint8_t depth);
 DiagDirection FindLayerTunnelDirection(TileIndex tile, TransportType transport = TransportType::Rail, RoadTramType rtt = RoadTramType::Road);
 CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport = TransportType::Rail, RoadTramType rtt = RoadTramType::Road);
 
@@ -27,6 +28,7 @@ DEF_CMD_TRAIT(Commands::BuildBridge, CmdBuildBridge, CommandFlags({CommandFlag::
 DEF_CMD_TRAIT(Commands::BuildTunnel, CmdBuildTunnel, CommandFlags({CommandFlag::Deity, CommandFlag::Auto}),                       CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildLayerTunnel, CmdBuildLayerTunnel, CommandFlags({CommandFlag::Auto}),                                CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildLayerRoadTunnel, CmdBuildLayerRoadTunnel, CommandFlags({CommandFlag::Auto}),                                CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::BuildAutoTunnel, CmdBuildAutoTunnel, CommandFlags({CommandFlag::Auto}), CommandType::LandscapeConstruction)
 
 void CcBuildBridge(Commands, const CommandCost &result, TileIndex end_tile, TileIndex tile_start, TransportType transport_type, BridgeType, RailType, RoadType);
 

@@ -43,6 +43,7 @@
 #include "tilehighlight_func.h"
 #include "smallmap_gui.h"
 #include "graph_gui.h"
+#include "lines.h"
 #include "textbuf_gui.h"
 #include "linkgraph/linkgraph_gui.h"
 #include "linkgraph/linkgraphschedule.h"
@@ -678,6 +679,7 @@ static const int GRMN_PERFORMANCE_HISTORY_GRAPH = -4; ///< Show performance hist
 static const int GRMN_COMPANY_VALUE_GRAPH = -5;       ///< Show company value graph
 static const int GRMN_CARGO_PAYMENT_RATES = -6;       ///< Show cargo payment rates graph
 static const int GRMN_POPULATION_GRAPH = -10;         ///< Show population graph
+static const int GRMN_LINES = -11;                    ///< Show the lines of the company
 static const int LTMN_PERFORMANCE_LEAGUE = -7;        ///< Show default league table
 static const int LTMN_PERFORMANCE_RATING = -8;        ///< Show detailed performance rating
 static const int LTMN_HIGHSCORE          = -9;        ///< Show highscrore table
@@ -708,6 +710,7 @@ static CallBackFunction ToolbarGraphsClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_COMPANY_VALUE_GRAPH, GRMN_COMPANY_VALUE_GRAPH));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CARGO_PAYMENT_RATES, GRMN_CARGO_PAYMENT_RATES));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_POPULATION, GRMN_POPULATION_GRAPH));
+	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, GRMN_LINES));
 
 	if (_toolbar_mode != ToolbarMode::Normal) AddDropDownLeagueTableOptions(list);
 
@@ -742,6 +745,7 @@ static CallBackFunction MenuClickGraphsOrLeague(int index)
 		case GRMN_COMPANY_VALUE_GRAPH: ShowCompanyValueGraph(); break;
 		case GRMN_CARGO_PAYMENT_RATES: ShowCargoPaymentRates(); break;
 		case GRMN_POPULATION_GRAPH: ShowPopulationGraph(); break;
+		case GRMN_LINES: ShowLinesWindow(_local_company); break;
 		case LTMN_PERFORMANCE_LEAGUE: ShowPerformanceLeagueTable(); break;
 		case LTMN_PERFORMANCE_RATING: ShowPerformanceRatingDetail(); break;
 		case LTMN_HIGHSCORE: ShowHighscoreTable(); break;
