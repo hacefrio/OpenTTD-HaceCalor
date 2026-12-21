@@ -21,6 +21,13 @@ Para tener sonido (y el eco de los trenes en los túneles), descarga OpenSFX
 desde el juego: menú principal > "Contenido en línea" > busca "OpenSFX".
 
 
+Tutorial
+--------
+Si es tu primera vez, pulsa el botón verde "Tutorial" de la ventana "Subsuelo:
+nivel de corte", o el menú de ayuda (?) > "Tutorial del subsuelo". Son 12 pasos
+dentro de tu propia partida. "Muéstrame" marca el botón que hay que usar.
+
+
 Cómo se juega bajo tierra
 -------------------------
 Al empezar una partida aparece a la izquierda la ventana "Subsuelo: nivel de
@@ -74,9 +81,11 @@ Todo esto está en la ventana "Subsuelo: nivel de corte":
 - Deshacer (o Ctrl+Z): quita lo último que construiste y devuelve el 75 % de
   lo pagado. Un pegado completo se deshace de una vez. Guarda las últimas 30
   acciones. No funciona en multijugador, y se olvida al cerrar la partida.
-- Plan: mientras está activo, las vías y caminos que dibujas quedan en azul y
-  no cuestan nada. "Construir" construye todo el plan (Mayús+clic muestra el
-  costo) y "Borrar" lo descarta.
+- Plan: mientras está activo, lo que construyes queda en azul y no cuesta
+  nada: vías, caminos, estaciones, paradas, depósitos, señales, puentes,
+  túneles y rampas. Poner lo mismo otra vez lo quita, y la herramienta de
+  demoler borra del plan. "Construir" construye todo el plan (Mayús+clic
+  muestra el costo) y "Borrar" lo descarta.
 - Renovar vías: arrastra un área para dejar como nuevas las vías gastadas.
 
 
@@ -148,9 +157,19 @@ Menú de gráficos > "Contratos y eventos":
 
 Los eventos, el desgaste y las alertas se pueden apagar en esa misma ventana.
 
+Menú de gráficos > "Mantenimiento de vías": cada mes renueva solas las vías
+más gastadas, desde el desgaste que elijas y sin pasar del dinero máximo que
+fijes. Los trenes frenan desde 50 % de desgaste; con 45 % no llegan a frenar.
+
+Menú de gráficos > "Alertas": lista de los problemas actuales. Clic para ir al
+lugar, doble clic para abrir la ventana donde se arregla. "Ignorar" oculta uno.
+
 
 Estadísticas y mapas
 --------------------
+- Mapa del metro (menú de gráficos): plano de tus líneas en colores, con sus
+  estaciones. Clic en una estación para ir a ella; clic en una línea para
+  destacarla. "Esquema" lo ordena como un plano de metro.
 - Gráficos: población, ganancia por línea y tráfico de cada peaje.
 - Estadísticas: comparar empresas, ingresos y gastos, panel del subsuelo,
   línea de tiempo con hitos y exportar a Excel (CSV, en

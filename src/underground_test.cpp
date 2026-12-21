@@ -89,6 +89,11 @@
 #include "gameplay.h"
 #include "gameplay_cmd.h"
 #include "build_plan.h"
+#include "metro_map.h"
+#include "underground_tutorial.h"
+#include "construction_hooks.h"
+#include "depot_map.h"
+#include "town.h"
 #include "undo.h"
 #include "industry.h"
 #include "timetable_cmd.h"
@@ -2636,6 +2641,56 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const PlanBuildResult plan_built = BuildThePlan(company, true);
 		expect(plan_built.built == 6 && IsPlainRailTile(at(10, 10)) && GetBuildPlanPieces(company) == 0, "the plan is built and empty");
 
+		/* 3b. The plan with everything else: station, depot, signal, road with a bus stop, bridge and ramp. */
+		if (Station *near_station = Station::GetIfValid(GetStationIndex(at(1, 1))); near_station != nullptr && near_station->town != nullptr) near_station->town->ratings[company] = RATING_MAXIMUM;
+		SetBuildPlanMode(true);
+		const Money before_objects = Company::Get(company)->money;
+		const uint undo_objects = GetUndoCount();
+		auto plan_station = [&](TileIndex tile, uint8_t length) {
+			Command<Commands::BuildRailStation>::Post(tile, rt, Axis::X, 1, length, STAT_CLASS_DFLT, 0, StationID::Invalid(), false);
+		};
+		auto plan_signal = [&]() {
+			Command<Commands::BuildSignal>::Post(at(6, 8), Track::X, SignalType::Block, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, 0, 0);
+		};
+		Command<Commands::BuildRailLong>::Post(at(9, 8), at(4, 8), rt, Track::X, false, false);
+		plan_station(at(10, 8), 3);
+		expect(_build_plan_objects.size() == 1 && GetPlanMarks(at(11, 8)) != nullptr, "a station goes into the plan");
+		plan_station(at(10, 8), 3);
+		expect(_build_plan_objects.empty() && GetPlanMarks(at(11, 8)) == nullptr, "planning the same station again takes it away");
+		plan_station(at(11, 8), 2);
+		plan_station(at(10, 8), 3);
+		expect(_build_plan_objects.size() == 1, "another station on the same tiles replaces the first");
+		Command<Commands::BuildRailDepot>::Post(at(13, 8), rt, DiagDirection::NE);
+		plan_signal();
+		expect(_build_plan_objects.size() == 3, fmt::format("station, depot and signal on planned rail: {}", _build_plan_objects.size()));
+		plan_signal();
+		plan_signal();
+		expect(_build_plan_objects.size() == 3, "a signal turns twice");
+		plan_signal();
+		expect(_build_plan_objects.size() == 2, "and then goes away");
+		plan_signal();
+		Command<Commands::BuildRoadLong>::Post(at(9, 12), at(5, 12), ROADTYPE_ROAD, Axis::X, DisallowedRoadDirections{}, false, true, false);
+		Command<Commands::BuildRoadStop>::Post(at(7, 12), 1, 1, RoadStopType::Bus, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false);
+		Command<Commands::BuildBridge>::Post(at(6, 7), at(2, 7), TransportType::Rail, 0, rt, INVALID_ROADTYPE);
+		Command<Commands::BuildRailLong>::Post(at(6, 13), at(4, 13), rt, Track::X, false, false);
+		Command<Commands::BuildLayerTunnel>::Post(at(7, 13), rt, DiagDirection::Invalid);
+		expect(_build_plan_objects.size() == 6, fmt::format("bus stop, bridge and a ramp after planned rail: {}", _build_plan_objects.size()));
+		expect(Company::Get(company)->money == before_objects && GetUndoCount() == undo_objects && !IsRailStationTile(at(10, 8)) && !IsLayerTunnelTile(at(7, 13)), "nothing is built and nothing is paid");
+		/* Demolishing in the plan mode takes pieces out of the plan, but not what is built. */
+		Command<Commands::ClearArea>::Post(at(3, 7), at(1, 7), false);
+		expect(_build_plan_objects.size() == 5 && GetPlanMarks(at(4, 7)) == nullptr, "the demolish tool takes the bridge out of the plan");
+		Command<Commands::BuildBridge>::Post(at(6, 7), at(2, 7), TransportType::Rail, 0, rt, INVALID_ROADTYPE);
+		SetBuildPlanMode(false);
+		const PlanBuildResult objects_estimate = EstimateBuildPlan(company);
+		log(fmt::format("INFO plan with everything: {} can be built, {} cannot, cost {}", objects_estimate.built, objects_estimate.failed, objects_estimate.cost));
+		const PlanBuildResult objects_built = BuildThePlan(company, true);
+		for (const PlanObject &o : _build_plan_objects) log(fmt::format("INFO still planned: kind {}", to_underlying(o.kind)));
+		expect(objects_built.failed == 0 && _build_plan_objects.empty() && GetBuildPlanPieces(company) == 0, fmt::format("all of the plan is built: {} built, {} failed", objects_built.built, objects_built.failed));
+		expect(IsRailStationTile(at(10, 8)) && IsRailStationTile(at(12, 8)) && IsRailDepotTile(at(13, 8)), "the planned station and depot are there");
+		expect(IsPlainRailTile(at(6, 8)) && HasSignals(at(6, 8)) && HasSignalOnTrack(at(6, 8), Track::X), "the planned signal is there");
+		expect(IsDriveThroughStopTile(at(7, 12)) && IsBridgeTile(at(2, 7)) && GetOtherBridgeEnd(at(2, 7)) == at(6, 7), "the planned bus stop and bridge are there");
+		expect(IsLayerTunnelTile(at(7, 13)) && GetTunnelBridgeDirection(at(7, 13)) == DiagDirection::SW, "the planned ramp goes down from the planned rail");
+
 		/* 4. Track wear. */
 		_track_wear.erase(at(10, 10));
 		for (int i = 0; i < 3; i++) NoteTrackPass(at(10, 10));
@@ -2648,6 +2703,33 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		ok &= check("renew the rail", renew);
 		expect(GetTrackWearSpeedPercent(at(10, 10)) == 100 && renew.GetCost() > 0, "renewed rail: full speed again");
 		expect(Command<Commands::RenewTrack>::Do({}, at(14, 10), at(9, 10)).Failed(), "nothing to renew a second time");
+
+		/* 4b. Automatic renewal: the most worn first, within the budget. */
+		extern void TrackWearMonthlyLoop();
+		const std::map<TileIndex, uint16_t> old_wear = _track_wear;
+		_track_wear.clear();
+		for (int x = 9; x <= 14; x++) _track_wear[at(x, 10)] = static_cast<uint16_t>(TRACK_WEAR_VERY_WORN + x);
+		_track_wear[at(0, 11)] = TRACK_WEAR_VERY_WORN / 5;
+		const TrackWearSummary wear = GetTrackWearSummary(company, 45);
+		expect(wear.tiles == 7 && wear.due == 6 && wear.very_worn == 6 && wear.worst == at(14, 10) && wear.due_cost > 0, fmt::format("7 tiles with wear, 6 to renew for {}", wear.due_cost));
+		TrackWearMonthlyLoop();
+		expect(_track_wear.size() == 7, "nothing is renewed while it is off");
+		const Money third = wear.due_cost / 3 + 2;
+		ok &= check("turn on the automatic renewal", Command<Commands::SetTrackRenewal>::Do(DoCommandFlag::Execute, true, static_cast<uint8_t>(45), third));
+		const Money before_renewal = Company::Get(company)->money;
+		TrackWearMonthlyLoop();
+		const TrackRenewal renewal = GetTrackRenewal(company);
+		expect(renewal.renewed_last_month >= 1 && renewal.renewed_last_month < 6 && renewal.spent_last_month <= third && before_renewal - Company::Get(company)->money == renewal.spent_last_month,
+				fmt::format("a budget of {} renews {} tiles for {}", third, renewal.renewed_last_month, renewal.spent_last_month));
+		expect(!_track_wear.contains(at(14, 10)) && _track_wear.contains(at(9, 10)), "the most worn goes first");
+		expect(Command<Commands::SetTrackRenewal>::Do({}, true, static_cast<uint8_t>(5), third).Failed(), "renewing from 5% is not allowed");
+		const std::vector<Problem> problems = CollectProblems(company);
+		for (const Problem &p : problems) log(fmt::format("INFO alert: {}", p.text));
+		expect(std::ranges::any_of(problems, [](const Problem &p) { return p.kind == ProblemKind::TrackWorn && p.tile != INVALID_TILE; }), "the worn rail is in the list of alerts");
+		ok &= check("renew all worn rail", Command<Commands::RenewAllTrack>::Do(DoCommandFlag::Execute, static_cast<uint8_t>(45)));
+		expect(_track_wear.size() == 1 && Command<Commands::RenewAllTrack>::Do({}, static_cast<uint8_t>(45)).Failed(), "all worn rail is renewed, the rest stays");
+		expect(std::ranges::none_of(CollectProblems(company), [](const Problem &p) { return p.kind == ProblemKind::TrackWorn; }), "and the alert goes away");
+		_track_wear = old_wear;
 
 		/* 5. Contracts. */
 		const Station *st = IsTileType(at(1, 1), TileType::Station) ? Station::GetByTile(at(1, 1)) : nullptr;
@@ -2734,6 +2816,32 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		} else {
 			ok = false;
 		}
+
+		/* 9. The metro map: the line of the trains between two stations. */
+		for (bool schematic : {true, false}) {
+			const MetroMap metro = BuildMetroMap(company, {}, schematic);
+			expect(metro.lines.size() == 1 && metro.stops.size() == 2 && metro.lines[0].edges.size() == 1 && metro.lines[0].vehicles == 2,
+					fmt::format("metro map: {} line, {} stations, {} vehicles", metro.lines.size(), metro.stops.size(), metro.lines.empty() ? 0 : metro.lines[0].vehicles));
+			expect(metro.stops.size() == 2 && (metro.stops[0].x != metro.stops[1].x || metro.stops[0].y != metro.stops[1].y), "the stations are on different places of the map");
+		}
+		expect(BuildMetroMap(company, {false, true, false}, true).lines.empty(), "without trains the metro map is empty");
+
+		/* 10. The tutorial sees what the player builds. */
+		ResetTutorial();
+		expect(!IsTutorialStepDone(TutorialStep::SurfaceRail) && !IsTutorialStepDone(TutorialStep::Entrance), "the tutorial starts with nothing done");
+		Command<Commands::BuildRailLong>::Post(at(3, 9), at(3, 9), rt, Track::X, false, false);
+		expect(IsTutorialStepDone(TutorialStep::SurfaceRail) && !IsTutorialStepDone(TutorialStep::UndergroundRail), "the tutorial sees the rail");
+		const TileIndex below = GetOtherTunnelBridgeEnd(at(7, 13));
+		Command<Commands::BuildRailLong>::Post(TileAddByDiagDir(below, DiagDirection::SW), TileAddByDiagDir(below, DiagDirection::SW), rt, Track::X, false, false);
+		expect(IsTutorialStepDone(TutorialStep::UndergroundRail), "and the rail underground");
+		ResetTutorial();
+
+		/* Something planned, for the test of loading. */
+		SetBuildPlanMode(true);
+		plan_station(at(9, 11), 3);
+		Command<Commands::BuildRailDepot>::Post(at(12, 11), rt, DiagDirection::NE);
+		SetBuildPlanMode(false);
+		expect(_build_plan_objects.size() == 2, "a station and a depot stay planned in the saved game");
 		cur_company.Restore();
 
 		const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
@@ -3476,6 +3584,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 					_contracts.size(), _game_events.size(), _track_wear.size(), _jam_last_month.size(), _line_vehicles_to_sell.size(), _build_plan.size(), targets,
 					_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts));
 			}
+			log(fmt::format("INFO after loading: {} planned constructions, {} companies with automatic renewal", _build_plan_objects.size(), _track_renewal.size()));
+			for (const PlanObject &o : _build_plan_objects) log(fmt::format("INFO after loading: planned kind {} of company {}", to_underlying(o.kind), o.company));
+			if (!_build_plan_objects.empty()) {
+				const PlanBuildResult estimate = EstimateBuildPlan(_build_plan_objects.front().company);
+				log(fmt::format("INFO after loading: {} pieces of the plan can be built, {} cannot", estimate.built, estimate.failed));
+			}
 			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
 				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
 			for (const OrderList *ol : OrderList::Iterate()) {
@@ -3685,6 +3799,13 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowPopulationGraph();
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
+	} else if (v.action == "metro") {
+		ShowMetroMapWindow(_local_company);
+	} else if (v.action == "alerts") {
+		ShowAlertsWindow();
+		ShowTrackMaintenanceWindow();
+	} else if (v.action == "tutorial") {
+		ShowUndergroundTutorialWindow();
 	} else if (v.action == "jams") {
 		ShowSmallMap();
 		Window *w = FindWindowById(WindowClass::SmallMap, 0);
@@ -3698,6 +3819,12 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			const TileIndex r = TileAddXY(centre, 3, i);
 			if (r != INVALID_TILE) AddPlanRoad(_local_company, r, ROAD_Y, ROADTYPE_ROAD);
 		}
+		SetBuildPlanMode(true);
+		Command<Commands::BuildRailStation>::Post(TileAddXY(centre, 5, 2), RAILTYPE_RAIL, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false);
+		Command<Commands::BuildRailDepot>::Post(TileAddXY(centre, 8, 2), RAILTYPE_RAIL, DiagDirection::NE);
+		Command<Commands::BuildSignal>::Post(TileAddXY(centre, 0, 2), Track::X, SignalType::Block, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, 0, 0);
+		Command<Commands::BuildRoadStop>::Post(TileAddXY(centre, 3, -1), 1, 1, RoadStopType::Bus, true, DiagDirection::NW, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, StationID::Invalid(), false);
+		Command<Commands::BuildBridge>::Post(TileAddXY(centre, 0, -1), TileAddXY(centre, -4, -1), TransportType::Rail, 0, RAILTYPE_RAIL, INVALID_ROADTYPE);
 		ShowUndergroundLayersWindow();
 		MarkWholeScreenDirty();
 	} else if (v.action == "allwindows") {
@@ -3718,6 +3845,10 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowUndergroundWorksWindow();
 		ShowUndergroundSectionWindow();
 		ShowPopulationGraph();
+		for (const Company *c : Company::Iterate()) ShowMetroMapWindow(c->index);
+		ShowAlertsWindow();
+		ShowTrackMaintenanceWindow();
+		ShowUndergroundTutorialWindow();
 		ShowContractsWindow();
 		ShowStatisticsWindow();
 		if (Window *st = FindWindowById(WindowClass::Statistics, 0); st != nullptr) {

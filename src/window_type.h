@@ -664,6 +664,30 @@ enum class WindowClass : uint16_t {
 	Contracts,
 
 	/**
+	 * Metro map of a company; %Window numbers:
+	 *   - #CompanyID = #MetroMapWidgets
+	 */
+	MetroMap,
+
+	/**
+	 * Current problems of the company; %Window numbers:
+	 *   - 0 = #AlertsWidgets
+	 */
+	Alerts,
+
+	/**
+	 * Wear of the rail and its automatic renewal; %Window numbers:
+	 *   - 0 = #TrackMaintenanceWidgets
+	 */
+	TrackMaintenance,
+
+	/**
+	 * Tutorial of building underground; %Window numbers:
+	 *   - 0 = #UndergroundTutorialWidgets
+	 */
+	UndergroundTutorial,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */

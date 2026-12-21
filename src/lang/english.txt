@@ -547,8 +547,8 @@ STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}The temp
 STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}The template could not be read
 STR_UL_TEMPLATE_LOADED                                          :{WHITE}Template "{RAW_STRING}": {COMMA} piece{P "" s}, {COMMA}x{COMMA} tiles. Use Paste to build it
 STR_UL_PLAN_MODE                                                :Plan
-STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Plan mode: rail and roads you build with the usual tools are drawn in blue as a plan, for free. Build it all later with "Build plan"
-STR_UL_PLAN_MODE_ON                                             :{WHITE}Plan mode on: rail and roads are drawn in blue and cost nothing. Click "Plan" again to build normally
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Plan mode: what you build with the usual tools (rail, roads, stations, depots, signals, bridges, tunnels, ramps) is drawn in blue as a plan, for free. The demolish tool erases from the plan. Build it all later with "Build plan"
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Plan mode on: what you build is drawn in blue and cost nothing. Click "Plan" again to build normally
 STR_UL_PLAN_BUILD                                               :Build
 STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Build the whole plan. What cannot be built stays in the plan. Shift+Click shows the cost only
 STR_UL_PLAN_CLEAR                                               :Erase
@@ -559,6 +559,8 @@ STR_UL_UNDO                                                     :Undo
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Undo the last construction (Ctrl+Z): it is removed and three quarters of what it cost come back. Rail, roads, signals, depots, stations, bridges and ramps
 STR_UL_RENEW                                                    :Renew rail
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renew the worn rail of an area: drag over it. Trains go slower on worn rail
+STR_UL_TUTORIAL                                                 :{BLACK}Tutorial: learn step by step
+STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}Learn to build underground, one step at a time, in this same game
 STR_UL_PASTE_DONE                                               :{WHITE}Pasted {COMMA} piece{P "" s}; {COMMA} could not be built: something is in the way, or it does not fit
 STR_UW_CAPTION                                                  :{WHITE}Underground works
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Click: go to it (changes the level). Ctrl+Click: open a new view on it
@@ -698,6 +700,9 @@ STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Days bet
 STR_GRAPH_MENU_REPORT                                           :Annual report
 STR_GRAPH_MENU_STATISTICS                                       :Statistics...
 STR_GRAPH_MENU_CONTRACTS                                        :Contracts and events...
+STR_GRAPH_MENU_METRO_MAP                                        :Metro map...
+STR_GRAPH_MENU_ALERTS                                           :Alerts...
+STR_GRAPH_MENU_TRACK_MAINTENANCE                                :Track maintenance...
 STR_STATS_CAPTION                                               :{WHITE}Statistics
 STR_STATS_LINES                                                 :Profit of each line
 STR_STATS_LINES_TOOLTIP                                         :{BLACK}Graph of the profit of each line of your company, month by month, with how full its vehicles are
@@ -742,6 +747,84 @@ STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Rail wea
 STR_CONTRACTS_OPTION_ALERTS                                     :Smart alerts
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}News about vehicles that have not moved for weeks, full stations, lines losing money, worn rail and contracts running out of time
 STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
+STR_METRO_CAPTION                                               :{WHITE}Metro map of {COMPANY}
+STR_METRO_EMPTY                                                 :{BLACK}No lines to show yet. A line is a vehicle with orders to two or more stations
+STR_METRO_STOP                                                  :{STATION}
+STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
+STR_METRO_LINE                                                  :{COMMA}x {RAW_STRING}
+STR_METRO_MAP_TOOLTIP                                           :{BLACK}Click a station to go there; double-click opens its window. The number after a name is its level when it is not on the ground. A dot inside: two stations joined by a walkway
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}Lines, with their number of vehicles. Click one to make it stand out
+STR_METRO_SCHEMATIC                                             :{BLACK}Diagram
+STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}On: tidy and evenly spaced, as on a metro map. Off: the real positions
+STR_METRO_NAMES                                                 :{BLACK}Names
+STR_METRO_NAMES_TOOLTIP                                         :{BLACK}Show the station names; those that do not fit are left out
+STR_METRO_TRAINS                                                :{BLACK}Trains
+STR_METRO_TRAINS_TOOLTIP                                        :{BLACK}Show the train lines
+STR_METRO_ROAD                                                  :{BLACK}Buses and trams
+STR_METRO_ROAD_TOOLTIP                                          :{BLACK}Show the lines of buses, lorries and trams
+STR_METRO_OTHER                                                 :{BLACK}Ships, planes
+STR_METRO_OTHER_TOOLTIP                                         :{BLACK}Show the lines of ships and aircraft
+STR_ALERTS_CAPTION                                              :{WHITE}Alerts ({COMMA})
+STR_ALERTS_NONE                                                 :{BLACK}Everything is fine: no problems now
+STR_ALERTS_LIST_TOOLTIP                                         :{BLACK}Current problems, the worst first. Click to go there, double-click to open the window to solve it. They leave the list when they are solved
+STR_ALERTS_GOTO                                                 :{BLACK}Go there
+STR_ALERTS_GOTO_TOOLTIP                                         :{BLACK}Go to the place of the problem
+STR_ALERTS_OPEN                                                 :{BLACK}Open
+STR_ALERTS_OPEN_TOOLTIP                                         :{BLACK}Open the window of the vehicle, station, line, contract or rail
+STR_ALERTS_IGNORE                                               :{BLACK}Ignore
+STR_ALERTS_IGNORE_TOOLTIP                                       :{BLACK}Hide this problem until you press "See all" or load a game
+STR_ALERTS_SHOW_ALL                                             :{BLACK}See all ({COMMA} hidden)
+STR_ALERTS_SHOW_ALL_TOOLTIP                                     :{BLACK}Show the ignored problems again
+STR_ALERTS_CRASHED                                              :{VEHICLE}: crashed
+STR_ALERTS_STOPPED                                              :{VEHICLE}: not moving for {COMMA} days
+STR_ALERTS_LOST                                                 :{VEHICLE}: lost, does not find the way
+STR_ALERTS_NO_ORDERS                                            :{VEHICLE}: has fewer than two orders
+STR_ALERTS_OLD                                                  :{COMMA} old vehicle{P "" s} to replace; the oldest: {VEHICLE}
+STR_ALERTS_CONTRACT                                             :Contract: {RAW_STRING} - {COMMA}/{COMMA}, {COMMA} day{P "" s} left
+STR_ALERTS_STATION_FULL                                         :{STATION}: {COMMA} units of cargo waiting, more vehicles needed
+STR_ALERTS_LINE_LOSING                                          :Line of {VEHICLE}: lost {CURRENCY_LONG} in 3 months ({COMMA} vehicle{P "" s})
+STR_ALERTS_TRACK_WORN                                           :{COMMA} tile{P "" s} of worn rail: trains go slower
+STR_TRACKM_CAPTION                                              :{WHITE}Track maintenance
+STR_TRACKM_OFF                                                  :{BLACK}Track wear is off. Turn it on in Graphs > Contracts and events
+STR_TRACKM_WEAR                                                 :{BLACK}Rail with wear: {COMMA} tile{P "" s}. Slow (3/4 or less): {COMMA}. At half speed: {COMMA}
+STR_TRACKM_DUE                                                  :{BLACK}{COMMA} tile{P "" s} at {COMMA}% or more; renewing costs {CURRENCY_LONG}
+STR_TRACKM_LAST_MONTH                                           :{BLACK}Last month: {COMMA} tile{P "" s} renewed for {CURRENCY_LONG}
+STR_TRACKM_NOT_AUTOMATIC                                        :{BLACK}Rail is not renewed by itself
+STR_TRACKM_AUTO                                                 :{BLACK}Renew automatically
+STR_TRACKM_AUTO_TOOLTIP                                         :{BLACK}Each month renews the most worn rail first, up to the money you set. Trains slow down from 50% wear, so with 45% they never do
+STR_TRACKM_PERCENT                                              :{BLACK}From {COMMA}% wear
+STR_TRACKM_PERCENT_ITEM                                         :{COMMA}%
+STR_TRACKM_PERCENT_TOOLTIP                                      :{BLACK}How worn rail has to be to renew it
+STR_TRACKM_BUDGET                                               :{BLACK}At most {CURRENCY_LONG} a month
+STR_TRACKM_BUDGET_TOOLTIP                                       :{BLACK}Most money to spend each month
+STR_TRACKM_BUDGET_QUERY                                         :{WHITE}Most money to spend each month
+STR_TRACKM_RENEW_ALL                                            :{BLACK}Renew all now
+STR_TRACKM_RENEW_ALL_TOOLTIP                                    :{BLACK}Renews at once all rail with that wear, without the monthly limit. Shift+click only shows the cost
+STR_TRACKM_WORST                                                :{BLACK}Go to the most worn
+STR_TRACKM_WORST_TOOLTIP                                        :{BLACK}Go to the most worn rail
+STR_TUTORIAL_CAPTION                                            :{WHITE}Underground tutorial - step {COMMA} of {COMMA}
+STR_TUTORIAL_PREVIOUS                                           :{BLACK}Back
+STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}Previous step
+STR_TUTORIAL_SHOW                                               :{BLACK}Show me
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}Marks the button to use in the levels window
+STR_TUTORIAL_NEXT                                               :{BLACK}Next
+STR_TUTORIAL_SKIP                                               :{BLACK}Skip step
+STR_TUTORIAL_CLOSE                                              :{BLACK}Close
+STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}Next step
+STR_TUTORIAL_DONE                                               :{GREEN}Done! Press "Next"
+STR_TUTORIAL_PENDING                                            :{ORANGE}Waiting for you to do it...
+STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}Welcome to the underground!{}{}The ground has levels, one for each height. Level 0 is the sea; a mountain has levels 1, 2, 3... inside, and below the sea come -1, -2, -3...{}{}You always look at one level: the surface, or a cut at that height. You build with the usual tools, on the level you are looking at.{}{}Do it here, in your own game. Building costs money as always.
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}Look underground.{}{}Press "Down 1 level" in the levels window, or Ctrl+U.{}{}Grey is rock you can dig. Black is air: at that height there is no ground. Brown is below towns and rail.
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}Come back up.{}{}Press "Surface". You can also click the depth bar on the left of the levels window, or turn the mouse wheel over it.
+STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}Build rail to the entrance.{}{}On flat land of the surface, build a straight rail of 4 or 5 tiles. The entrance goes right after its end, so leave 3 free tiles ahead.{}{}"Build rail on this level" opens the rail tools.
+STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}Build the entrance.{}{}Press "Entrance to the underground" and click the tile right after the end of your rail. The ramp goes down one level, and the view goes there with it.{}{}Into a hill it is easier: click its slope and the tunnel goes straight in, without rail before.
+STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}Continue below.{}{}Now you see the level where the ramp comes out. Build rail from there: straight, with curves, as you like. The rock is dug by itself; it costs more the deeper you are.{}{}Red tiles cannot be used; the box beside the mouse tells why.
+STR_TUTORIAL_STEP_STATION                                       :{BLACK}Build a station down there.{}{}With the same rail tools, pick the station and put it on your underground rail. Best below a town: it serves the houses above, as on the surface.{}{}Very deep stations get fewer passengers; escalators, in the station window, help.
+STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Come out, or go deeper.{}{}Press "Ramp: up" and click the tile right after the end of your underground rail, to come out somewhere else. Or press "Ramp" to go down one more level.{}{}Between two tunnels, one above the other, there must be one level of rock.
+STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}See it from the side.{}{}Press "Side cut": it shows the ground from the side with your tunnels at their depth. It helps when you get lost between levels.
+STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Good to know:{}{}- Steam and diesel trains, buses and lorries go at half speed underground without a ventilation shaft within 6 tiles. Electric ones do not need it.{}- Under water leave one level of rock; digging costs three times as much.{}- "Automatic tunnel" builds entrances, ramps and rail with one drag.
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Build without fear:{}{}- Ctrl+Z undoes the last thing you built and gives back 75% of the money.{}- "Plan" draws everything in blue, for free: rail, stations, signals, ramps... "Build" builds it later.{}- "Copy" and "Paste" repeat a section, on any level.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}That is all!{}{}Now build a depot, buy a train and give it orders to your stations; underground works like on the surface.{}{}You can see your network in Graphs > Metro map, and what needs your attention in Graphs > Alerts.{}{}Open this tutorial again whenever you like, from the levels window or the help menu.
 STR_CONTRACT_TOWN                                               :Deliver {CARGO_LONG} at stations of {TOWN}
 STR_CONTRACT_INDUSTRY                                           :Deliver {CARGO_LONG} to {INDUSTRY}
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Can't accept the contract...
@@ -888,6 +971,7 @@ STR_NEWS_MENU_DELETE_ALL_MESSAGES                               :Delete all mess
 # About menu
 STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :Land area information
 STR_ABOUT_MENU_HELP                                             :Help & manuals
+STR_ABOUT_MENU_UNDERGROUND_TUTORIAL                             :Underground tutorial
 STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE                           :Toggle screensaver mode
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :Toggle console
 STR_ABOUT_MENU_AI_DEBUG                                         :AI/Game script debug

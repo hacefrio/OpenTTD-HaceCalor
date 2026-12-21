@@ -774,6 +774,98 @@ struct PLANChunkHandler : ChunkHandler {
 	}
 };
 
+/** A planned construction, for saving. */
+struct PlanObjectSave {
+	uint8_t company = 0; ///< Whose plan.
+	uint8_t kind = 0; ///< What it is.
+	std::string args; ///< The arguments of its command, in hexadecimal.
+};
+
+static const SaveLoad _plan_object_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(PlanObjectSave, company)),
+	SaveLoad::Variable<VarFileType::U8>("kind", SLE_OBJECT_ADDRESS(PlanObjectSave, kind)),
+	SaveLoad::String("args", SLE_OBJECT_ADDRESS(PlanObjectSave, args)),
+};
+
+/** The planned constructions other than rail and roads. */
+struct PLNOChunkHandler : ChunkHandler {
+	PLNOChunkHandler() : ChunkHandler("PLNO", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_plan_object_desc);
+		int index = 0;
+		for (const PlanObject &o : _build_plan_objects) {
+			PlanObjectSave s{o.company.base(), to_underlying(o.kind), {}};
+			for (uint8_t b : o.args) s.args += fmt::format("{:02x}", b);
+			SlSetArrayIndex(index++);
+			SlObject(&s, _plan_object_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_plan_object_desc);
+		_build_plan_objects.clear();
+		while (SlIterateArray() != -1) {
+			PlanObjectSave s;
+			SlObject(&s, _plan_object_desc);
+			if (s.kind >= to_underlying(PlanObjectKind::End)) continue;
+			PlanObject o{CompanyID(s.company), static_cast<PlanObjectKind>(s.kind), {}};
+			auto digit = [](char c) -> uint8_t { return c >= 'a' ? c - 'a' + 10 : c - '0'; };
+			for (size_t i = 0; i + 1 < s.args.size(); i += 2) o.args.push_back(static_cast<uint8_t>(digit(s.args[i]) << 4 | digit(s.args[i + 1])));
+			_build_plan_objects.push_back(std::move(o));
+		}
+		PlanObjectsChanged();
+	}
+};
+
+/** The automatic track renewal of a company, for saving. */
+struct TrackRenewalSave {
+	uint8_t company = 0; ///< The company.
+	bool enabled = false; ///< Whether it is on.
+	uint8_t percent = 0; ///< Wear to renew at.
+	int64_t budget = 0; ///< Most money a month.
+	int64_t spent_last_month = 0; ///< Spent last month.
+	uint32_t renewed_last_month = 0; ///< Tiles renewed last month.
+};
+
+static const SaveLoad _track_renewal_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(TrackRenewalSave, company)),
+	SaveLoad::Variable<VarFileType::Bool>("enabled", SLE_OBJECT_ADDRESS(TrackRenewalSave, enabled)),
+	SaveLoad::Variable<VarFileType::U8>("percent", SLE_OBJECT_ADDRESS(TrackRenewalSave, percent)),
+	SaveLoad::Variable<VarFileType::I64>("budget", SLE_OBJECT_ADDRESS(TrackRenewalSave, budget)),
+	SaveLoad::Variable<VarFileType::I64>("spent_last_month", SLE_OBJECT_ADDRESS(TrackRenewalSave, spent_last_month)),
+	SaveLoad::Variable<VarFileType::U32>("renewed_last_month", SLE_OBJECT_ADDRESS(TrackRenewalSave, renewed_last_month)),
+};
+
+/** The automatic track renewal of the companies. */
+struct TRNWChunkHandler : ChunkHandler {
+	TRNWChunkHandler() : ChunkHandler("TRNW", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_track_renewal_desc);
+		int index = 0;
+		for (const auto &[company, r] : _track_renewal) {
+			TrackRenewalSave s{company.base(), r.enabled, r.percent, r.budget.base(), r.spent_last_month.base(), r.renewed_last_month};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _track_renewal_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_track_renewal_desc);
+		_track_renewal.clear();
+		while (SlIterateArray() != -1) {
+			TrackRenewalSave s;
+			SlObject(&s, _track_renewal_desc);
+			_track_renewal[CompanyID(s.company)] = {s.enabled, s.percent, s.budget, s.spent_last_month, s.renewed_last_month};
+		}
+	}
+};
+
 static const VENTChunkHandler VENT;
 static const TRAFChunkHandler TRAF;
 static const POPHChunkHandler POPH;
@@ -792,6 +884,8 @@ static const TWEAChunkHandler TWEA;
 static const JAMSChunkHandler JAMS;
 static const LSELChunkHandler LSEL;
 static const PLANChunkHandler PLAN;
+static const PLNOChunkHandler PLNO;
+static const TRNWChunkHandler TRNW;
 static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VENT,
 	TRAF,
@@ -811,6 +905,8 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	JAMS,
 	LSEL,
 	PLAN,
+	PLNO,
+	TRNW,
 };
 
 extern const ChunkHandlerTable _underground_chunk_handlers(underground_chunk_handlers);

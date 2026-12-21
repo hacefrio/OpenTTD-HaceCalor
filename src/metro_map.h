@@ -1,0 +1,55 @@
+/*
+ * This file is part of OpenTTD.
+ * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
+ * OpenTTD is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
+ */
+
+/** @file metro_map.h The metro map: the lines of a company as a diagram. */
+
+#ifndef METRO_MAP_H
+#define METRO_MAP_H
+
+#include "company_type.h"
+#include "station_type.h"
+#include "vehicle_type.h"
+#include <string>
+#include <vector>
+
+/** Which lines the metro map shows. */
+struct MetroMapFilter {
+	bool trains = true; ///< Train lines.
+	bool road = true; ///< Bus, lorry and tram lines.
+	bool other = false; ///< Ship and aircraft lines.
+};
+
+/** A station on the metro map; stations joined by a walkway are one. */
+struct MetroStop {
+	StationID station = StationID::Invalid(); ///< The station.
+	StationID joined = StationID::Invalid(); ///< Station joined to it by a walkway.
+	int x = 0; ///< Position from left to right.
+	int y = 0; ///< Position from top to bottom.
+	uint lines = 0; ///< Lines that stop here.
+};
+
+/** A line on the metro map. */
+struct MetroLine {
+	VehicleID first = VehicleID::Invalid(); ///< First vehicle of the line.
+	VehicleType type = VehicleType::Train; ///< Kind of its vehicles.
+	uint vehicles = 0; ///< Number of vehicles.
+	std::vector<std::pair<uint, uint>> edges; ///< Pairs of stops joined by the line, the lower index first.
+	std::string name; ///< Where it goes.
+};
+
+/** The whole map. */
+struct MetroMap {
+	std::vector<MetroStop> stops; ///< The stations.
+	std::vector<MetroLine> lines; ///< The lines.
+	int width = 0; ///< Highest x of the stops.
+	int height = 0; ///< Highest y of the stops.
+};
+
+MetroMap BuildMetroMap(CompanyID company, const MetroMapFilter &filter, bool schematic);
+void ShowMetroMapWindow(CompanyID company);
+
+#endif /* METRO_MAP_H */

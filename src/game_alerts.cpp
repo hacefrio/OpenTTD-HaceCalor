@@ -25,6 +25,10 @@
 #include "command_func.h"
 #include "vehicle_cmd.h"
 #include "misc/history_func.hpp"
+#include "map_func.h"
+#include "town.h"
+#include "industry.h"
+#include "train.h"
 #include "timer/timer.h"
 #include "timer/timer_game_economy.h"
 #include "table/strings.h"
@@ -110,6 +114,100 @@ static const IntervalTimer<TimerGameEconomy> _alerts_daily({TimerGameEconomy::Tr
 	}
 });
 
+/**
+ * What a line earned in the last three months.
+ * @param ol The line.
+ * @param[out] profit The profit.
+ * @return False when the line does not have three months yet.
+ */
+static bool GetLineRecentProfit(const OrderList *ol, Money &profit)
+{
+	profit = 0;
+	const LineStats *stats = GetLineStats(ol->index);
+	if (stats == nullptr) return false;
+	for (uint age = 0; age < 3; age++) {
+		if (!IsValidHistory(stats->valid, HISTORY_MONTH, age)) return false;
+		profit += stats->history[HISTORY_MONTH.first + age].profit;
+	}
+	return true;
+}
+
+/** Is a contract running out of time? */
+static bool IsContractUrgent(const Contract &c)
+{
+	return c.goal != 0 && c.deadline - TimerGameEconomy::date <= 60 && c.progress * 4 < c.goal * 3;
+}
+
+/**
+ * Everything that is wrong at a company now; unlike the news it stays in the list until it is solved.
+ * @param company The company.
+ * @return The problems, the worst first.
+ */
+std::vector<Problem> CollectProblems(CompanyID company)
+{
+	std::vector<Problem> list;
+	auto add_vehicle = [&](ProblemKind kind, const Vehicle *v, std::string &&text) {
+		list.push_back({kind, v->index.base(), v->index, StationID::Invalid(), v->tile, std::move(text)});
+	};
+
+	uint old = 0;
+	const Vehicle *oldest = nullptr;
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		if (v->owner != company || !v->IsPrimaryVehicle()) continue;
+		if (v->vehstatus.Test(VehState::Crashed)) {
+			add_vehicle(ProblemKind::Crashed, v, GetString(STR_ALERTS_CRASHED, v->index));
+			continue;
+		}
+		auto stopped = _stopped_days.find(v->index);
+		if (stopped != _stopped_days.end() && stopped->second >= ALERT_STOPPED_DAYS) {
+			add_vehicle(ProblemKind::Stopped, v, GetString(STR_ALERTS_STOPPED, v->index, stopped->second));
+		} else if (v->vehicle_flags.Test(VehicleFlag::PathfinderLost)) {
+			add_vehicle(ProblemKind::Lost, v, GetString(STR_ALERTS_LOST, v->index));
+		}
+		if (v->GetNumOrders() < 2 && !v->vehstatus.Test(VehState::Stopped)) {
+			add_vehicle(ProblemKind::NoOrders, v, GetString(STR_ALERTS_NO_ORDERS, v->index));
+		}
+		if (v->max_age > 0 && v->age >= v->max_age) {
+			old++;
+			if (oldest == nullptr || v->age - v->max_age > oldest->age - oldest->max_age) oldest = v;
+		}
+	}
+	if (oldest != nullptr) list.push_back({ProblemKind::OldVehicles, 0, oldest->index, StationID::Invalid(), oldest->tile, GetString(STR_ALERTS_OLD, old, oldest->index)});
+
+	for (const Contract &c : _contracts) {
+		if (c.company != company || !IsContractUrgent(c)) continue;
+		TileIndex tile = INVALID_TILE;
+		if (const Town *t = Town::GetIfValid(c.town); t != nullptr) tile = t->xy;
+		if (const Industry *i = Industry::GetIfValid(c.industry); c.kind == ContractKind::IndustrySupply && i != nullptr) tile = i->location.tile;
+		const int days = std::max(0, (c.deadline - TimerGameEconomy::date).base());
+		list.push_back({ProblemKind::Contract, c.id, VehicleID::Invalid(), StationID::Invalid(), tile, GetString(STR_ALERTS_CONTRACT, GetContractText(c), c.progress, c.goal, days)});
+	}
+
+	for (const Station *st : Station::Iterate()) {
+		if (st->owner != company) continue;
+		const uint waiting = GetStationWaitingCargo(st->index);
+		if (waiting < ALERT_STATION_WAITING) continue;
+		list.push_back({ProblemKind::StationFull, st->index.base(), VehicleID::Invalid(), st->index, st->xy, GetString(STR_ALERTS_STATION_FULL, st->index, waiting)});
+	}
+
+	for (const OrderList *ol : OrderList::Iterate()) {
+		const Vehicle *first = ol->GetFirstSharedVehicle();
+		if (first == nullptr || first->owner != company) continue;
+		Money profit;
+		if (!GetLineRecentProfit(ol, profit) || profit >= 0) continue;
+		list.push_back({ProblemKind::LineLosing, ol->index.base(), first->index, StationID::Invalid(), first->tile, GetString(STR_ALERTS_LINE_LOSING, first->index, -profit, ol->GetNumVehicles())});
+	}
+
+	if (_gameplay_options.track_wear) {
+		TileIndex worst = INVALID_TILE;
+		const uint worn = CountWornTracks(company, &worst);
+		if (worn > 0) list.push_back({ProblemKind::TrackWorn, 0, VehicleID::Invalid(), StationID::Invalid(), worst, GetString(STR_ALERTS_TRACK_WORN, worn)});
+	}
+
+	std::ranges::stable_sort(list, {}, &Problem::kind);
+	return list;
+}
+
 /** Was something announced less than a number of days ago? */
 static bool AlertedRecently(TimerGameEconomy::Date when, int days)
 {
@@ -141,18 +239,8 @@ void AlertsMonthlyLoop()
 	for (const OrderList *ol : OrderList::Iterate()) {
 		const Vehicle *first = ol->GetFirstSharedVehicle();
 		if (first == nullptr || first->owner != company) continue;
-		const LineStats *stats = GetLineStats(ol->index);
-		if (stats == nullptr) continue;
-		Money profit = 0;
-		bool known = true;
-		for (uint age = 0; age < 3; age++) {
-			if (!IsValidHistory(stats->valid, HISTORY_MONTH, age)) {
-				known = false;
-				break;
-			}
-			profit += stats->history[HISTORY_MONTH.first + age].profit;
-		}
-		if (!known || profit >= 0) continue;
+		Money profit;
+		if (!GetLineRecentProfit(ol, profit) || profit >= 0) continue;
 		auto it = _line_alerted.find(ol->index);
 		if (it != _line_alerted.end() && AlertedRecently(it->second, 365)) continue;
 		_line_alerted[ol->index] = today;
@@ -170,8 +258,7 @@ void AlertsMonthlyLoop()
 
 	/* Contracts running out of time. */
 	for (Contract &c : _contracts) {
-		if (c.company != company || c.warned || c.goal == 0) continue;
-		if (c.deadline - today > 60 || c.progress * 4 >= c.goal * 3) continue;
+		if (c.company != company || c.warned || !IsContractUrgent(c)) continue;
 		c.warned = true;
 		AddNewsItem(GetEncodedString(STR_NEWS_CONTRACT_HURRY, GetContractText(c), c.progress, c.goal, c.deadline),
 				NewsType::Advice, NewsStyle::Small, {NewsFlag::InColour}, c.town == TownID::Invalid() ? NewsReference{} : NewsReference{c.town});

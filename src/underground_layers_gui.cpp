@@ -49,6 +49,8 @@
 #include "build_plan.h"
 #include "company_base.h"
 #include "undo.h"
+#include "construction_hooks.h"
+#include "underground_tutorial.h"
 #include "gameplay_cmd.h"
 #include "textbuf_gui.h"
 #include "dropdown_func.h"
@@ -681,6 +683,10 @@ struct UndergroundLayersWindow : Window {
 			case WID_UL_WORKS:
 				ShowUndergroundWorksWindow();
 				break;
+
+			case WID_UL_TUTORIAL:
+				ShowUndergroundTutorialWindow();
+				break;
 		}
 	}
 
@@ -737,7 +743,23 @@ struct UndergroundLayersWindow : Window {
 			if (way.roadtype == INVALID_ROADTYPE) way.roadtype = rtt == RoadTramType::Road ? _last_built_roadtype : _last_built_tramtype;
 			return way;
 		}
+		/* In the plan mode the ramp can continue road that is only planned. */
+		if (_build_plan_mode && !IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, false))) {
+			RoadType planned = INVALID_ROADTYPE;
+			if (IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, true, &planned)) && planned != INVALID_ROADTYPE) {
+				way.transport = TransportType::Road;
+				way.roadtype = planned;
+				way.rtt = GetRoadTramType(planned);
+			}
+		}
 		return way;
+	}
+
+	/** Find the upper end of a ramp up; in the plan mode planned rail and road can lead to it too. */
+	static CommandCost FindRampUp(TileIndex tile, TileIndex &start, DiagDirection &direction, const RampWay &way)
+	{
+		const DiagDirection planned = _build_plan_mode ? FindPlannedRampDirection(_local_company, tile, way.transport == TransportType::Road) : DiagDirection::Invalid;
+		return FindLayerRampUp(tile, start, direction, way.transport, way.rtt, planned);
 	}
 
 	/** Test building a ramp from its upper end. */
@@ -783,7 +805,7 @@ struct UndergroundLayersWindow : Window {
 		/* A ramp up is built from its upper end, one level up. */
 		TileIndex start;
 		DiagDirection direction;
-		CommandCost found = FindLayerRampUp(tile, start, direction, way.transport, way.rtt);
+		CommandCost found = FindRampUp(tile, start, direction, way);
 		if (found.Failed()) {
 			ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE), TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, found);
 			return;
@@ -887,7 +909,7 @@ struct UndergroundLayersWindow : Window {
 		/* Mark the clicked tile and the tile where the ramp comes out one level up. */
 		TileIndex start;
 		DiagDirection direction;
-		CommandCost cost = FindLayerRampUp(tile, start, direction, way.transport, way.rtt);
+		CommandCost cost = FindRampUp(tile, start, direction, way);
 		if (cost.Succeeded()) cost = TestRamp(way, start, direction);
 		const TileIndex shown_top = start == INVALID_TILE ? tile : TileOnLayer(start, GetTileLayer(tile));
 		VpSetPresizeRange(tile, cost.Succeeded() ? shown_top : tile);
@@ -996,6 +1018,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RENEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RENEW, STR_UL_RENEW_TOOLTIP),
 		EndContainer(),
+		NWidget(WWT_PUSHTXTBTN, Colours::Green, WID_UL_TUTORIAL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TUTORIAL, STR_UL_TUTORIAL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),
 	EndContainer(),

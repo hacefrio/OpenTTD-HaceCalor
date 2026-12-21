@@ -17,6 +17,8 @@ CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count);
 CommandCost CmdRenewTrack(DoCommandFlags flags, TileIndex tile, TileIndex start_tile);
 CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id);
 CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, bool value);
+CommandCost CmdRenewAllTrack(DoCommandFlags flags, uint8_t percent);
+CommandCost CmdSetTrackRenewal(DoCommandFlags flags, bool enabled, uint8_t percent, Money budget);
 CommandCost CmdSetLineTargetInterval(DoCommandFlags flags, VehicleID veh, uint16_t days);
 
 DEF_CMD_TRAIT(Commands::UndoBuild, CmdUndoBuild, CommandFlag::NoTest, CommandType::LandscapeConstruction)
@@ -24,5 +26,7 @@ DEF_CMD_TRAIT(Commands::RenewTrack, CmdRenewTrack, {}, CommandType::LandscapeCon
 DEF_CMD_TRAIT(Commands::AcceptContract, CmdAcceptContract, {}, CommandType::OtherManagement)
 DEF_CMD_TRAIT(Commands::SetGameplayOptions, CmdSetGameplayOptions, {}, CommandType::ServerSetting)
 DEF_CMD_TRAIT(Commands::SetLineTargetInterval, CmdSetLineTargetInterval, {}, CommandType::RouteManagement)
+DEF_CMD_TRAIT(Commands::RenewAllTrack, CmdRenewAllTrack, {}, CommandType::LandscapeConstruction)
+DEF_CMD_TRAIT(Commands::SetTrackRenewal, CmdSetTrackRenewal, {}, CommandType::OtherManagement)
 
 #endif /* GAMEPLAY_CMD_H */

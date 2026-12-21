@@ -49,6 +49,8 @@
 #include "picker_gui.h"
 
 #include "station_map.h"
+#include "build_plan.h"
+#include "construction_hooks.h"
 #include "tunnelbridge_map.h"
 
 #include "widgets/rail_widget.h"
@@ -242,6 +244,8 @@ static void PlaceRail_Station(TileIndex tile)
 static void GenericPlaceSignals(TileIndex tile)
 {
 	TrackBits trackbits = TrackdirBitsToTrackBits(GetTileTrackStatus(tile, TransportType::Rail, RoadTramType::Invalid).trackdirs);
+	/* In the plan mode signals can stand on rail that is only planned. */
+	if (_build_plan_mode) trackbits.Set(GetPlannedTracks(_local_company, tile));
 
 	if (trackbits.Any(TRACK_BIT_VERT)) { // N-S direction
 		trackbits = (_tile_fract_coords.x <= _tile_fract_coords.y) ? Track::Right : Track::Left;

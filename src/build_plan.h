@@ -16,7 +16,10 @@
 #include "track_type.h"
 #include "company_type.h"
 #include "economy_type.h"
+#include "direction_type.h"
+#include "command_type.h"
 #include <map>
+#include <vector>
 
 /** What is planned on one tile. */
 struct PlanTile {
@@ -27,6 +30,45 @@ struct PlanTile {
 	RoadType roadtype = INVALID_ROADTYPE; ///< Road type of the planned pieces.
 };
 
+/**
+ * Kinds of planned constructions other than rail and roads.
+ * They are built in this order, after the rail and roads; the numbers are in savegames.
+ */
+enum class PlanObjectKind : uint8_t {
+	Bridge = 0, ///< A rail or road bridge.
+	Tunnel = 1, ///< A normal tunnel through a hill.
+	RailRamp = 2, ///< A rail ramp to another level.
+	RoadRamp = 3, ///< A road or tram ramp to another level.
+	AutoTunnel = 4, ///< An automatic tunnel.
+	AutoViaduct = 5, ///< An automatic viaduct.
+	RailStation = 6, ///< A rail station.
+	RoadStop = 7, ///< Bus or lorry stops.
+	RailDepot = 8, ///< A rail depot.
+	RoadDepot = 9, ///< A road depot.
+	Signal = 10, ///< A signal on one tile.
+	SignalLong = 11, ///< Signals along a dragged line.
+	End, ///< End marker.
+};
+
+/** A planned construction: the command that builds it. */
+struct PlanObject {
+	CompanyID company = CompanyID::Invalid(); ///< Whose plan it is.
+	PlanObjectKind kind = PlanObjectKind::End; ///< What it is.
+	CommandDataBuffer args; ///< Arguments of the command that builds it.
+
+	bool operator==(const PlanObject &) const = default;
+};
+
+/** How a planned construction shows on one tile. */
+struct PlanMark {
+	CompanyID company = CompanyID::Invalid(); ///< Whose plan it is.
+	PlanObjectKind kind = PlanObjectKind::End; ///< What it is.
+	TrackBits tracks{}; ///< Which way it runs.
+	bool solid = false; ///< It stands on this tile; not so for the middle of a bridge or tunnel.
+	bool road = false; ///< For roads and not for rail.
+	bool lorry = false; ///< A lorry stop and not a bus stop.
+};
+
 /** What building the plan does or would do. */
 struct PlanBuildResult {
 	uint built = 0; ///< Pieces built (or that can be built).
@@ -35,6 +77,7 @@ struct PlanBuildResult {
 };
 
 extern std::map<TileIndex, PlanTile> _build_plan;
+extern std::vector<PlanObject> _build_plan_objects;
 
 const PlanTile *GetPlanTile(TileIndex tile);
 uint GetBuildPlanPieces(CompanyID company);
@@ -45,5 +88,11 @@ void ForgetBuildPlan(CompanyID company);
 void ClearBuildPlan();
 void AddPlanRail(CompanyID company, TileIndex tile, Track track, RailType railtype);
 void AddPlanRoad(CompanyID company, TileIndex tile, RoadBits bits, RoadType roadtype);
+const std::vector<PlanMark> *GetPlanMarks(TileIndex tile);
+bool HasBuildPlan();
+TrackBits GetPlannedTracks(CompanyID company, TileIndex tile);
+DiagDirection FindPlannedRampDirection(CompanyID company, TileIndex tile, bool road, RoadType *roadtype = nullptr);
+uint ErasePlanArea(CompanyID company, TileIndex a, TileIndex b);
+void PlanObjectsChanged();
 
 #endif /* BUILD_PLAN_H */

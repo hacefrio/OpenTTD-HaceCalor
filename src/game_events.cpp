@@ -383,6 +383,7 @@ void ClearGameplay()
 	_contracts.clear();
 	_next_contract_id = 1;
 	_track_wear.clear();
+	_track_renewal.clear();
 	_jam_this_month.clear();
 	_jam_last_month.clear();
 	_line_vehicles_to_sell.clear();

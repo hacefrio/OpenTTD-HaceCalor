@@ -835,7 +835,7 @@ DiagDirection FindLayerTunnelDirection(TileIndex tile, TransportType transport, 
 	return found;
 }
 
-CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport, RoadTramType rtt)
+CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport, RoadTramType rtt, DiagDirection planned)
 {
 	start = INVALID_TILE;
 	direction = DiagDirection::Invalid;
@@ -850,7 +850,8 @@ CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirectio
 	} else {
 		level = GetLayerLevel(GetTileLayer(lower_tile)) + 1;
 	}
-	const DiagDirection dir = FindLayerTunnelDirection(lower_tile, transport, rtt);
+	DiagDirection dir = FindLayerTunnelDirection(lower_tile, transport, rtt);
+	if (!IsValidDiagDirection(dir)) dir = planned; // In the plan mode, rail or road that is only planned.
 	if (!IsValidDiagDirection(dir)) return CommandCost(transport == TransportType::Road ? STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD : STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
 	if (!IsValidUndergroundLevel(level)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
 

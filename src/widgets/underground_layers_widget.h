@@ -44,6 +44,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_PLAN_CLEAR, ///< Throw away the plan.
 	WID_UL_UNDO, ///< Undo the last construction.
 	WID_UL_RENEW, ///< Renew the worn rail of an area.
+	WID_UL_TUTORIAL, ///< Show the tutorial.
 };
 
 /** Widgets of the #UndergroundWorksWindow class. */

@@ -15,6 +15,8 @@
 #include "map_func.h"
 #include "rail_map.h"
 #include "company_func.h"
+#include "company_base.h"
+#include "window_func.h"
 #include "economy_func.h"
 #include "viewport_func.h"
 #include "table/strings.h"
@@ -24,6 +26,7 @@
 #include "safeguards.h"
 
 std::map<TileIndex, uint16_t> _track_wear; ///< Trains passed each worn tile since its rail was built or renewed.
+std::map<CompanyID, TrackRenewal> _track_renewal; ///< Automatic renewal of each company that changed it.
 
 /**
  * A train entered a tile: the rail wears a bit.
@@ -85,10 +88,139 @@ uint CountWornTracks(CompanyID company, TileIndex *worst)
 	return count;
 }
 
-/** Once a month: forget the wear of tiles without rail. */
+/**
+ * What renewing the rail of a tile costs: half the price of new rail when very worn, up to all of it.
+ * @param tile The tile, with plain rail.
+ * @param wear Trains passed.
+ * @return The cost.
+ */
+static Money GetTrackRenewCost(TileIndex tile, uint16_t wear)
+{
+	return _price[Price::BuildRail] * GetTrackBits(tile).Count() * std::min<uint>(wear, TRACK_WEAR_VERY_WORN * 2) / (TRACK_WEAR_VERY_WORN * 2);
+}
+
+/** The rail of a company worn at least a percentage, the most worn first. */
+static std::vector<std::pair<TileIndex, uint16_t>> FindTrackToRenew(CompanyID company, uint8_t percent)
+{
+	std::vector<std::pair<TileIndex, uint16_t>> found;
+	for (const auto &[tile, wear] : _track_wear) {
+		if (wear * 100u / TRACK_WEAR_VERY_WORN < percent || !IsPlainRailTile(tile) || GetTileOwner(tile) != company) continue;
+		found.emplace_back(tile, wear);
+	}
+	/* By tile for equal wear, so every client of a network game agrees. */
+	std::ranges::sort(found, [](const auto &a, const auto &b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+	return found;
+}
+
+/** The rail of a tile is new again. */
+static void RenewTile(TileIndex tile)
+{
+	_track_wear.erase(tile);
+	MarkTileDirtyByTile(tile);
+}
+
+/**
+ * The settings of the automatic renewal of a company.
+ * @param company The company.
+ * @return The settings; the defaults, turned off, when it never changed them.
+ */
+TrackRenewal GetTrackRenewal(CompanyID company)
+{
+	auto it = _track_renewal.find(company);
+	return it == _track_renewal.end() ? TrackRenewal{} : it->second;
+}
+
+/**
+ * Add up the wear of the rail of a company.
+ * @param company The company.
+ * @param percent Rail this worn is due to be renewed.
+ * @return The totals.
+ */
+TrackWearSummary GetTrackWearSummary(CompanyID company, uint8_t percent)
+{
+	TrackWearSummary s;
+	uint16_t most = 0;
+	for (const auto &[tile, wear] : _track_wear) {
+		if (wear == 0 || !IsPlainRailTile(tile) || GetTileOwner(tile) != company) continue;
+		s.tiles++;
+		if (wear >= TRACK_WEAR_WORN) s.worn++;
+		if (wear >= TRACK_WEAR_VERY_WORN) s.very_worn++;
+		if (wear * 100u / TRACK_WEAR_VERY_WORN >= percent) {
+			s.due++;
+			s.due_cost += GetTrackRenewCost(tile, wear);
+		}
+		if (wear > most) {
+			most = wear;
+			s.worst = tile;
+		}
+	}
+	return s;
+}
+
+/** Once a month: forget the wear of tiles without rail, and renew the rail of companies that want so. */
 void TrackWearMonthlyLoop()
 {
 	std::erase_if(_track_wear, [](const auto &entry) { return !IsPlainRailTile(entry.first); });
+	std::erase_if(_track_renewal, [](const auto &entry) { return !Company::IsValidID(entry.first); });
+
+	for (auto &[company, renewal] : _track_renewal) {
+		renewal.spent_last_month = 0;
+		renewal.renewed_last_month = 0;
+		if (!renewal.enabled || !_gameplay_options.track_wear) continue;
+		/* Within the budget, and never with money the company does not have. */
+		const Money limit = std::min<Money>(renewal.budget, Company::Get(company)->money);
+		for (const auto &[tile, wear] : FindTrackToRenew(company, renewal.percent)) {
+			const Money cost = GetTrackRenewCost(tile, wear);
+			if (renewal.spent_last_month + cost > limit) break;
+			renewal.spent_last_month += cost;
+			renewal.renewed_last_month++;
+			RenewTile(tile);
+		}
+		if (renewal.spent_last_month > 0) SubtractMoneyFromCompany(company, CommandCost(ExpensesType::Construction, renewal.spent_last_month));
+	}
+	InvalidateWindowClassesData(WindowClass::TrackMaintenance);
+}
+
+/**
+ * Renew all rail of the company that is worn enough.
+ * @param flags Operation to perform.
+ * @param percent Renew rail worn at least this much.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdRenewAllTrack(DoCommandFlags flags, uint8_t percent)
+{
+	if (percent < TRACK_RENEWAL_MIN_PERCENT || percent > TRACK_RENEWAL_MAX_PERCENT) return CMD_ERROR;
+	const auto due = FindTrackToRenew(_current_company, percent);
+	if (due.empty()) return CommandCost(STR_ERROR_NOTHING_TO_RENEW);
+	CommandCost cost(ExpensesType::Construction);
+	for (const auto &[tile, wear] : due) cost.AddCost(GetTrackRenewCost(tile, wear));
+	if (flags.Test(DoCommandFlag::Execute)) {
+		for (const auto &[tile, wear] : due) RenewTile(tile);
+		InvalidateWindowClassesData(WindowClass::TrackMaintenance);
+	}
+	return cost;
+}
+
+/**
+ * Change the automatic renewal of worn rail of the company.
+ * @param flags Operation to perform.
+ * @param enabled Renew each month or not.
+ * @param percent Renew rail worn at least this much.
+ * @param budget Most money to spend in a month.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdSetTrackRenewal(DoCommandFlags flags, bool enabled, uint8_t percent, Money budget)
+{
+	if (!Company::IsValidID(_current_company)) return CMD_ERROR;
+	if (percent < TRACK_RENEWAL_MIN_PERCENT || percent > TRACK_RENEWAL_MAX_PERCENT || budget < 0) return CMD_ERROR;
+	if (flags.Test(DoCommandFlag::Execute)) {
+		TrackRenewal &r = _track_renewal[_current_company];
+		r.enabled = enabled;
+		r.percent = percent;
+		r.budget = budget;
+		InvalidateWindowClassesData(WindowClass::TrackMaintenance);
+	}
+	return CommandCost();
 }
 
 /**
@@ -116,18 +248,14 @@ CommandCost CmdRenewTrack(DoCommandFlags flags, TileIndex tile, TileIndex start_
 		if (TileY(s) > y1) break;
 		if (TileX(s) < x0 || TileX(s) > x1 || TileY(s) < y0) continue;
 		if (it->second == 0 || !IsPlainRailTile(t) || GetTileOwner(t) != _current_company) continue;
-		/* Half the price of new rail, more for very worn rail. */
-		const uint tracks = GetTrackBits(t).Count();
-		cost.AddCost(_price[Price::BuildRail] * tracks * std::min<uint>(it->second, TRACK_WEAR_VERY_WORN * 2) / (TRACK_WEAR_VERY_WORN * 2));
+		cost.AddCost(GetTrackRenewCost(t, it->second));
 		renewed.push_back(t);
 	}
 	if (renewed.empty()) return CommandCost(STR_ERROR_NOTHING_TO_RENEW);
 
 	if (flags.Test(DoCommandFlag::Execute)) {
-		for (TileIndex t : renewed) {
-			_track_wear.erase(t);
-			MarkTileDirtyByTile(t);
-		}
+		for (TileIndex t : renewed) RenewTile(t);
+		InvalidateWindowClassesData(WindowClass::TrackMaintenance);
 	}
 	return cost;
 }

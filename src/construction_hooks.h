@@ -43,7 +43,8 @@ constexpr bool IsUndoableCommand(Commands cmd)
 /**
  * Can this command be drawn in the plan instead of being built?
  * @param cmd The command.
- * @return True for building rail and roads.
+ * @return True for building rail, roads, stations, stops, depots, signals, bridges, tunnels and ramps.
+ *         Demolishing an area is there too: it takes pieces out of the plan.
  */
 constexpr bool IsPlannableCommand(Commands cmd)
 {
@@ -52,6 +53,19 @@ constexpr bool IsPlannableCommand(Commands cmd)
 		case Commands::BuildRail:
 		case Commands::BuildRoadLong:
 		case Commands::BuildRoad:
+		case Commands::BuildRailStation:
+		case Commands::BuildRoadStop:
+		case Commands::BuildRailDepot:
+		case Commands::BuildRoadDepot:
+		case Commands::BuildSignal:
+		case Commands::BuildSignalLong:
+		case Commands::BuildBridge:
+		case Commands::BuildTunnel:
+		case Commands::BuildLayerTunnel:
+		case Commands::BuildLayerRoadTunnel:
+		case Commands::BuildAutoTunnel:
+		case Commands::BuildAutoViaduct:
+		case Commands::ClearArea:
 			return true;
 		default:
 			return false;

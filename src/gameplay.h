@@ -21,6 +21,7 @@
 #include "economy_type.h"
 #include "timer/timer_game_economy.h"
 #include <map>
+#include <string>
 #include <vector>
 
 /** What the gameplay features of a game do; changed with a command. */
@@ -113,6 +114,33 @@ uint GetTrackWearSpeedPercent(TileIndex tile);
 uint GetTrackWearPercent(TileIndex tile);
 uint CountWornTracks(CompanyID company, TileIndex *worst = nullptr);
 
+/** Automatic renewal of the worn rail of a company. */
+struct TrackRenewal {
+	bool enabled = false; ///< Whether rail is renewed by itself each month.
+	uint8_t percent = 45; ///< Renew rail this worn; see #GetTrackWearPercent. Trains slow down from 50.
+	Money budget = 50000; ///< Most money spent in a month.
+	Money spent_last_month = 0; ///< Money spent the last time.
+	uint32_t renewed_last_month = 0; ///< Tiles renewed the last time.
+};
+
+/** The wear of all rail of a company. */
+struct TrackWearSummary {
+	uint tiles = 0; ///< Tiles with any wear.
+	uint due = 0; ///< Tiles worn enough to be renewed.
+	uint worn = 0; ///< Tiles where trains slow down.
+	uint very_worn = 0; ///< Tiles where trains go at half speed.
+	Money due_cost = 0; ///< Cost to renew the tiles that are due.
+	TileIndex worst = INVALID_TILE; ///< The most worn tile.
+};
+
+static constexpr uint8_t TRACK_RENEWAL_MIN_PERCENT = 10; ///< Rail less worn than this is not renewed by itself.
+static constexpr uint8_t TRACK_RENEWAL_MAX_PERCENT = 100; ///< Rail this worn is always renewed.
+
+extern std::map<CompanyID, TrackRenewal> _track_renewal;
+
+TrackRenewal GetTrackRenewal(CompanyID company);
+TrackWearSummary GetTrackWearSummary(CompanyID company, uint8_t percent);
+
 /* Alerts and jams. */
 
 extern std::map<TileIndex, uint16_t> _jam_this_month;
@@ -120,6 +148,35 @@ extern std::map<TileIndex, uint16_t> _jam_last_month;
 extern std::vector<VehicleID> _line_vehicles_to_sell;
 
 uint GetJamDays(TileIndex tile);
+
+/** Kinds of problems in the list of alerts, the worst first. */
+enum class ProblemKind : uint8_t {
+	Crashed, ///< A crashed vehicle on the map.
+	Stopped, ///< A vehicle that has not moved for a while.
+	Lost, ///< A vehicle that does not find its way.
+	Contract, ///< A contract running out of time.
+	StationFull, ///< A station where cargo piles up.
+	LineLosing, ///< A line losing money.
+	TrackWorn, ///< Worn rail where trains go slower.
+	NoOrders, ///< A vehicle without useful orders.
+	OldVehicles, ///< Vehicles past their age.
+	End, ///< End marker.
+};
+
+/** One current problem of a company. */
+struct Problem {
+	ProblemKind kind = ProblemKind::End; ///< What is wrong.
+	uint32_t subject = 0; ///< The vehicle, station, line or contract, to recognise it later.
+	VehicleID vehicle = VehicleID::Invalid(); ///< Vehicle to show, if any.
+	StationID station = StationID::Invalid(); ///< Station to show, if any.
+	TileIndex tile = INVALID_TILE; ///< Where it is.
+	std::string text; ///< What to tell the player.
+};
+
+std::vector<Problem> CollectProblems(CompanyID company);
+void ClearIgnoredProblems();
+void ShowAlertsWindow();
+void ShowTrackMaintenanceWindow();
 
 /* Everything. */
 

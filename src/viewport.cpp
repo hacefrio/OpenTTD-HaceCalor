@@ -1009,18 +1009,51 @@ static void DrawAutorailSelection(const TileInfo *ti, HighLightStyle highlight_s
 }
 
 /**
- * Draw the plan on a tile: planned rail and roads as blue ghost arrows of the autorail tool.
+ * Draw the plan on a tile: planned rail and roads as blue ghost arrows of the autorail tool, and the rest with an icon.
  * @param ti The tile.
  */
 static void DrawBuildPlanTile(const TileInfo *ti)
 {
+	const Slope mark_slope = RemoveHalftileSlope(ti->tileh);
+	if (const std::vector<PlanMark> *marks = GetPlanMarks(ti->tile); marks != nullptr) {
+		for (const PlanMark &m : *marks) {
+			const PaletteID mark_pal = m.company == _local_company ? PALETTE_SEL_TILE_BLUE : PALETTE_TO_TRANSPARENT;
+			const bool signal = m.kind == PlanObjectKind::Signal || m.kind == PlanObjectKind::SignalLong;
+			if (!signal) {
+				if (m.solid) DrawTileSelectionRect(ti, mark_pal);
+				for (Track track : m.tracks) {
+					const int offset = _autorail_slope_sprite_offsets[mark_slope][to_underlying(track)];
+					DrawSelectionSprite(SPR_AUTORAIL_BASE + std::abs(offset), mark_pal, ti, 7, FoundationPart::Normal);
+				}
+			}
+			if (!m.solid) continue;
+			SpriteID icon = SPR_IMG_RAIL_STATION;
+			switch (m.kind) {
+				case PlanObjectKind::Bridge: icon = SPR_IMG_BRIDGE; break;
+				case PlanObjectKind::AutoViaduct: icon = SPR_IMG_BRIDGE; break;
+				case PlanObjectKind::Tunnel:
+				case PlanObjectKind::RailRamp:
+				case PlanObjectKind::RoadRamp:
+				case PlanObjectKind::AutoTunnel: icon = m.road ? SPR_IMG_ROAD_TUNNEL : SPR_IMG_TUNNEL_RAIL; break;
+				case PlanObjectKind::RoadStop: icon = m.lorry ? SPR_IMG_TRUCK_BAY : SPR_IMG_BUS_STATION; break;
+				case PlanObjectKind::RailDepot: icon = SPR_IMG_DEPOT_RAIL; break;
+				case PlanObjectKind::RoadDepot: icon = SPR_IMG_ROAD_DEPOT; break;
+				case PlanObjectKind::Signal:
+				case PlanObjectKind::SignalLong: icon = SPR_IMG_SIGNAL_ELECTRIC_NORM; break;
+				default: break;
+			}
+			/* In the middle of the tile; the sprite is placed from the north corner. */
+			DrawSelectionSprite(icon, PAL_NONE, ti, 7, FoundationPart::Normal, -10 * static_cast<int>(ZOOM_BASE), 6 * static_cast<int>(ZOOM_BASE));
+		}
+	}
+
 	const PlanTile *plan = GetPlanTile(ti->tile);
 	if (plan == nullptr) return;
 	TrackBits tracks = plan->tracks;
 	/* Roads are shown with the straight shapes. */
 	if (plan->road.Any(ROAD_X)) tracks.Set(Track::X);
 	if (plan->road.Any(ROAD_Y)) tracks.Set(Track::Y);
-	const Slope slope = RemoveHalftileSlope(ti->tileh);
+	const Slope slope = mark_slope;
 	const PaletteID pal = plan->company == _local_company ? PALETTE_SEL_TILE_BLUE : PALETTE_TO_TRANSPARENT;
 	for (Track track : tracks) {
 		const int offset = _autorail_slope_sprite_offsets[slope][to_underlying(track)];
@@ -1398,7 +1431,7 @@ static void ViewportAddLandscape()
 				} else {
 					DrawUntouchedRock(&_cur_ti);
 				}
-				if (_cur_ti.tile != INVALID_TILE && !_build_plan.empty()) DrawBuildPlanTile(&_cur_ti);
+				if (_cur_ti.tile != INVALID_TILE && HasBuildPlan()) DrawBuildPlanTile(&_cur_ti);
 				if (_cur_ti.tile != INVALID_TILE) DrawTileSelection(&_cur_ti);
 			}
 		}

@@ -28,6 +28,8 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 
 Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que en el OpenTTD normal. Hay una guía corta en [docs/underground/LEEME.txt](docs/underground/LEEME.txt).
 
+**¿Primera vez?** Pulsa el botón verde **"Tutorial"** de la ventana del subsuelo (también está en el menú de ayuda). Son 12 pasos dentro de tu propia partida: detecta lo que vas haciendo y "Muéstrame" marca el botón que hay que usar.
+
 ## El subsuelo
 
 Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde donde se maneja todo.
@@ -80,8 +82,10 @@ Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde 
 - **Deshacer (Ctrl+Z):** quita lo último que construiste y devuelve el 75 % de lo pagado.
   - Un pegado completo se deshace de una vez.
   - Guarda las últimas 30 acciones; no funciona en multijugador.
-- **Modo plan:** las vías y caminos que dibujas quedan en azul y no cuestan nada. Después "Construir" lo levanta todo (Mayús = ver el costo) y "Borrar" lo descarta.
-- **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas.
+- **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir" lo levanta todo (Mayús = ver el costo) y "Borrar" lo descarta.
+  - sirve para vías, caminos, estaciones, paradas, depósitos, señales, puentes, túneles y rampas;
+  - poner lo mismo otra vez lo quita, y la herramienta de demoler borra del plan.
+- **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas. También se puede hacer [solo, cada mes](#contratos-eventos-y-desgaste).
 
 ## Estaciones y pasajeros
 
@@ -130,6 +134,8 @@ Ventana **"Contratos y eventos"**, en el menú de gráficos:
   - huelgas: la industria deja de producir;
   - bonanzas: la industria produce el doble.
 - **Desgaste de vías:** con muchas pasadas de trenes, la vía hace que vayan a 3/4 de velocidad y después a la mitad. Se arregla con "Renovar vías".
+- **Mantenimiento de vías** (menú de gráficos): renueva solas las vías más gastadas cada mes, desde el desgaste que elijas y sin pasar del dinero máximo que fijes.
+- **Panel de alertas** (menú de gráficos): lista de los problemas actuales, con clic para ir a cada uno: vehículos accidentados, detenidos, perdidos, viejos o sin órdenes, estaciones llenas, líneas con pérdidas, vías gastadas y contratos por vencer.
 - **Avisos inteligentes:**
   - vehículo detenido 20 días;
   - estación con mucha carga esperando;
@@ -141,6 +147,11 @@ Los eventos, el desgaste y los avisos se pueden apagar en esa misma ventana.
 
 ## Estadísticas y mapas
 
+![Mapa del metro](docs/underground/img/metro.png)
+
+- **Mapa del metro:** plano de tus líneas en colores, con sus estaciones, generado solo.
+  - "Esquema" lo ordena como un plano de metro; apagado, muestra las posiciones reales;
+  - clic en una estación para ir a ella, clic en una línea para destacarla.
 - **Gráficos:**
   - población (del mapa y de cada pueblo);
   - ganancia por línea;
@@ -175,7 +186,7 @@ cmake --build build --config RelWithDebInfo --target openttd
 
 El juego trae una prueba automática que se lanza desde la consola con `underground_test <escenario>`. Cada escenario construye y revisa una parte del mod:
 - `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`: subsuelo, rampas y túneles;
-- `copypaste`, `features`: construcción, plan, deshacer, contratos y frecuencia;
+- `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa del metro y tutorial;
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado.
 

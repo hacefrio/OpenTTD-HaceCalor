@@ -38,6 +38,7 @@
 #include "passenger_map.h"
 
 #include "gameplay.h"
+#include "underground_tutorial.h"
 #include "undo.h"
 #include "build_plan.h"
 
@@ -120,6 +121,8 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	_passenger_traffic.clear();
 	ClearGameStats();
 	ClearGameplay();
+	ClearIgnoredProblems();
+	ResetTutorial();
 	ClearUndo();
 	ClearBuildPlan();
 	_world_population_history = {};

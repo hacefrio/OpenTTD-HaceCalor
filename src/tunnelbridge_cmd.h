@@ -22,7 +22,7 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
 CommandCost CmdBuildLayerRoadTunnel(DoCommandFlags flags, TileIndex start_tile, RoadType roadtype, DiagDirection direction);
 CommandCost CmdBuildAutoTunnel(DoCommandFlags flags, TileIndex start_tile, TileIndex end_tile, RailType railtype, uint8_t depth);
 DiagDirection FindLayerTunnelDirection(TileIndex tile, TransportType transport = TransportType::Rail, RoadTramType rtt = RoadTramType::Road);
-CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport = TransportType::Rail, RoadTramType rtt = RoadTramType::Road);
+CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirection &direction, TransportType transport = TransportType::Rail, RoadTramType rtt = RoadTramType::Road, DiagDirection planned = DiagDirection::Invalid);
 
 DEF_CMD_TRAIT(Commands::BuildBridge, CmdBuildBridge, CommandFlags({CommandFlag::Deity, CommandFlag::Auto, CommandFlag::NoWater}), CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildTunnel, CmdBuildTunnel, CommandFlags({CommandFlag::Deity, CommandFlag::Auto}),                       CommandType::LandscapeConstruction)

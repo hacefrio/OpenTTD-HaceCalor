@@ -203,6 +203,12 @@ add_files(
     gameplay.h
     gameplay_cmd.h
     gameplay_gui.cpp
+    alerts_gui.cpp
+    metro_map.cpp
+    metro_map.h
+    metro_map_gui.cpp
+    underground_tutorial.h
+    underground_tutorial_gui.cpp
     track_wear.cpp
     build_plan.cpp
     build_plan.h

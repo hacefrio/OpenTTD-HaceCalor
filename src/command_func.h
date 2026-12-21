@@ -332,7 +332,7 @@ protected:
 		auto [err, estimate_only, only_sending] = InternalPostBefore(Tcmd, GetCommandFlags<Tcmd>(), tile, err_message, network_command);
 		if (err) return false;
 
-		/* In the plan mode, rail and roads of the player are drawn in the plan instead of being built. */
+		/* In the plan mode, what the player builds is drawn in the plan instead of being built. */
 		if constexpr (IsPlannableCommand(Tcmd)) {
 			if (_build_plan_mode && my_cmd && !network_command && !estimate_only && PlanTakeCommand(Tcmd, EndianBufferWriter<CommandDataBuffer>::FromValue(args))) return true;
 		}

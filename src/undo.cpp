@@ -33,6 +33,7 @@
 #include "landscape_cmd.h"
 #include "network/network.h"
 #include "window_func.h"
+#include "underground_tutorial.h"
 #include "misc/endian_buffer.hpp"
 #include "table/strings.h"
 
@@ -284,13 +285,15 @@ static void DiffTile(const UndoTileState &b, const UndoTileState &a, CompanyID c
 
 /**
  * After a command of the player that builds: remember what it built.
+ * @param cmd The command.
  * @param result The result of the command.
  */
-void UndoAfterCommand(Commands, const CommandCost &result)
+void UndoAfterCommand(Commands cmd, const CommandCost &result)
 {
 	std::vector<UndoTileState> before = std::move(_undo_before);
 	_undo_before.clear();
 	if (before.empty() || result.Failed()) return;
+	NoteTutorialBuild(cmd, before.front().tile);
 
 	std::vector<UndoAction> actions;
 	for (const UndoTileState &b : before) DiffTile(b, CaptureTile(b.tile), _local_company, actions);

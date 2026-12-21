@@ -78,6 +78,8 @@
 #include "dropdown_common_type.h"
 
 #include "gameplay.h"
+#include "metro_map.h"
+#include "underground_tutorial.h"
 
 #include "safeguards.h"
 
@@ -686,6 +688,9 @@ static const int GRMN_LINES = -11;                    ///< Show the lines of the
 static const int GRMN_REPORT = -12;                   ///< Show the annual report of the company
 static const int GRMN_STATISTICS = -13;               ///< Show the statistics of the game
 static const int GRMN_CONTRACTS = -14;                ///< Show the contracts and events
+static const int GRMN_METRO_MAP = -15;                ///< Show the metro map of the company
+static const int GRMN_ALERTS = -16;                   ///< Show the current problems of the company
+static const int GRMN_TRACK_MAINTENANCE = -17;        ///< Show the wear and renewal of the rail
 static const int LTMN_PERFORMANCE_LEAGUE = -7;        ///< Show default league table
 static const int LTMN_PERFORMANCE_RATING = -8;        ///< Show detailed performance rating
 static const int LTMN_HIGHSCORE          = -9;        ///< Show highscrore table
@@ -720,6 +725,11 @@ static CallBackFunction ToolbarGraphsClick(Window *w)
 	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_REPORT, GRMN_REPORT));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_STATISTICS, GRMN_STATISTICS));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, GRMN_CONTRACTS));
+	if (Company::IsValidID(_local_company)) {
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_METRO_MAP, GRMN_METRO_MAP));
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_ALERTS, GRMN_ALERTS));
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_TRACK_MAINTENANCE, GRMN_TRACK_MAINTENANCE));
+	}
 
 	if (_toolbar_mode != ToolbarMode::Normal) AddDropDownLeagueTableOptions(list);
 
@@ -758,6 +768,9 @@ static CallBackFunction MenuClickGraphsOrLeague(int index)
 		case GRMN_REPORT: ShowAnnualReport(_local_company); break;
 		case GRMN_STATISTICS: ShowStatisticsWindow(); break;
 		case GRMN_CONTRACTS: ShowContractsWindow(); break;
+		case GRMN_METRO_MAP: ShowMetroMapWindow(_local_company); break;
+		case GRMN_ALERTS: ShowAlertsWindow(); break;
+		case GRMN_TRACK_MAINTENANCE: ShowTrackMaintenanceWindow(); break;
 		case LTMN_PERFORMANCE_LEAGUE: ShowPerformanceLeagueTable(); break;
 		case LTMN_PERFORMANCE_RATING: ShowPerformanceRatingDetail(); break;
 		case LTMN_HIGHSCORE: ShowHighscoreTable(); break;
@@ -1113,14 +1126,14 @@ static CallBackFunction ToolbarHelpClick(Window *w)
 {
 	if (_settings_client.gui.newgrf_developer_tools) {
 		PopupMainToolbarMenu(w, _game_mode == GameMode::Editor ? (WidgetID)WID_TE_HELP : (WidgetID)WID_TN_HELP, {STR_ABOUT_MENU_LAND_BLOCK_INFO,
-				STR_ABOUT_MENU_HELP, STR_NULL, STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE,
+				STR_ABOUT_MENU_HELP, STR_ABOUT_MENU_UNDERGROUND_TUTORIAL, STR_NULL, STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE,
 				STR_ABOUT_MENU_TOGGLE_CONSOLE, STR_ABOUT_MENU_AI_DEBUG,
 				STR_ABOUT_MENU_SCREENSHOT, STR_ABOUT_MENU_SHOW_FRAMERATE, STR_ABOUT_MENU_ABOUT_OPENTTD,
 				STR_ABOUT_MENU_SPRITE_ALIGNER, STR_ABOUT_MENU_TOGGLE_BOUNDING_BOXES, STR_ABOUT_MENU_TOGGLE_DIRTY_BLOCKS,
 				STR_ABOUT_MENU_TOGGLE_WIDGET_OUTLINES});
 	} else {
 		PopupMainToolbarMenu(w, _game_mode == GameMode::Editor ? (WidgetID)WID_TE_HELP : (WidgetID)WID_TN_HELP, {STR_ABOUT_MENU_LAND_BLOCK_INFO,
-				STR_ABOUT_MENU_HELP, STR_NULL, STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE, STR_ABOUT_MENU_TOGGLE_CONSOLE, STR_ABOUT_MENU_AI_DEBUG,
+				STR_ABOUT_MENU_HELP, STR_ABOUT_MENU_UNDERGROUND_TUTORIAL, STR_NULL, STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE, STR_ABOUT_MENU_TOGGLE_CONSOLE, STR_ABOUT_MENU_AI_DEBUG,
 				STR_ABOUT_MENU_SCREENSHOT, STR_ABOUT_MENU_SHOW_FRAMERATE, STR_ABOUT_MENU_ABOUT_OPENTTD});
 	}
 	return CallBackFunction::None;
@@ -1205,16 +1218,17 @@ static CallBackFunction MenuClickHelp(int index)
 	switch (index) {
 		case 0: return PlaceLandBlockInfo();
 		case 1: ShowHelpWindow(); break;
-		case 2: ToggleScreensaverMode(); break;
-		case 3: IConsoleSwitch(); break;
-		case 4: ShowScriptDebugWindow(CompanyID::Invalid(), IsCtrlPressed()); break;
-		case 5: ShowScreenshotWindow(); break;
-		case 6: ShowFramerateWindow(); break;
-		case 7: ShowAboutWindow(); break;
-		case 8: ShowSpriteAlignerWindow(); break;
-		case 9: ToggleBoundingBoxes(); break;
-		case 10: ToggleDirtyBlocks(); break;
-		case 11: ToggleWidgetOutlines(); break;
+		case 2: if (_game_mode == GameMode::Normal) ShowUndergroundTutorialWindow(); break;
+		case 3: ToggleScreensaverMode(); break;
+		case 4: IConsoleSwitch(); break;
+		case 5: ShowScriptDebugWindow(CompanyID::Invalid(), IsCtrlPressed()); break;
+		case 6: ShowScreenshotWindow(); break;
+		case 7: ShowFramerateWindow(); break;
+		case 8: ShowAboutWindow(); break;
+		case 9: ShowSpriteAlignerWindow(); break;
+		case 10: ToggleBoundingBoxes(); break;
+		case 11: ToggleDirtyBlocks(); break;
+		case 12: ToggleWidgetOutlines(); break;
 	}
 	return CallBackFunction::None;
 }

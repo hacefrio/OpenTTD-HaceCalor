@@ -6,10 +6,11 @@
  */
 
 /**
- * @file build_plan.cpp The plan: rail and roads drawn as ghosts, for free, and built all at once later.
+ * @file build_plan.cpp The plan: constructions drawn as ghosts, for free, and built all at once later.
  *
- * While the plan mode is on, the rail and road the player builds with the usual tools goes into the plan
- * instead of being built. The plan is drawn as a ghost on the map and built with one button.
+ * While the plan mode is on, what the player builds with the usual tools goes into the plan instead of
+ * being built. The plan is drawn as a ghost on the map and built with one button. Rail and roads are kept
+ * per tile; everything else is kept as the command that builds it.
  */
 
 #include "stdafx.h"
@@ -22,6 +23,13 @@
 #include "rail_cmd.h"
 #include "road_cmd.h"
 #include "road_func.h"
+#include "station_cmd.h"
+#include "tunnelbridge_cmd.h"
+#include "landscape_cmd.h"
+#include "landscape.h"
+#include "slope_func.h"
+#include "track_func.h"
+#include "economy_func.h"
 #include "viewport_func.h"
 #include "window_func.h"
 #include "misc/endian_buffer.hpp"
@@ -30,7 +38,13 @@
 
 #include "safeguards.h"
 
+void CcRailDepot(Commands, const CommandCost &result, TileIndex tile, RailType rt, DiagDirection dir);
+void CcRoadDepot(Commands, const CommandCost &result, TileIndex tile, RoadType rt, DiagDirection dir);
+
 std::map<TileIndex, PlanTile> _build_plan; ///< The planned rail and roads of every company.
+std::vector<PlanObject> _build_plan_objects; ///< The other planned constructions of every company.
+static std::map<TileIndex, std::vector<PlanMark>> _plan_marks; ///< How #_build_plan_objects shows on the map.
+static bool _plan_marks_valid = false; ///< Whether #_plan_marks is up to date.
 bool _build_plan_mode = false; ///< Whether rail and roads of the player go into the plan.
 
 std::vector<std::pair<TileIndex, Track>> GetRailDragPieces(TileIndex tile, TileIndex end_tile, Track track);
@@ -57,6 +71,9 @@ uint GetBuildPlanPieces(CompanyID company)
 	for (const auto &[tile, p] : _build_plan) {
 		if (p.company != company) continue;
 		count += p.tracks.Count() + (p.road.Any() ? 1 : 0);
+	}
+	for (const PlanObject &o : _build_plan_objects) {
+		if (o.company == company) count++;
 	}
 	return count;
 }
@@ -90,8 +107,397 @@ void AddPlanRoad(CompanyID company, TileIndex tile, RoadBits bits, RoadType road
 	MarkTileDirtyByTile(tile);
 }
 
+/** Read the arguments of a command. */
+template <Commands Tcmd>
+static auto PlanArgs(const CommandDataBuffer &data)
+{
+	return EndianBufferReader::ToValue<typename CommandTraits<Tcmd>::Args>(data);
+}
+
+/** The tiles of a planned construction and how it shows on them. */
+using PlanMarkList = std::vector<std::pair<TileIndex, PlanMark>>;
+
+/** Add marks for all tiles of a rectangle. */
+static void MarkRect(PlanMarkList &list, TileIndex tile, uint w, uint h, const PlanMark &mark)
+{
+	if (tile >= Map::TotalSize()) return;
+	for (uint y = 0; y < h; y++) {
+		for (uint x = 0; x < w; x++) {
+			const TileIndex t = TileAddWrap(tile, x, y);
+			if (t != INVALID_TILE) list.emplace_back(t, mark);
+		}
+	}
+}
+
+/** Add marks for a straight line of tiles; only its ends are solid. */
+static void MarkLine(PlanMarkList &list, TileIndex a, TileIndex b, PlanMark mark)
+{
+	if (a >= Map::TotalSize() || b >= Map::TotalSize() || GetTileLayer(a) != GetTileLayer(b)) return;
+	const TileIndex sa = TileOnLayer(a, MAP_LAYER_SURFACE);
+	const TileIndex sb = TileOnLayer(b, MAP_LAYER_SURFACE);
+	if (TileX(sa) != TileX(sb) && TileY(sa) != TileY(sb)) return;
+	const Axis axis = TileY(sa) == TileY(sb) ? Axis::X : Axis::Y;
+	mark.tracks = AxisToTrack(axis);
+	const TileIndex last = std::max(a, b);
+	for (TileIndex t = std::min(a, b); t <= last; t += TileOffsByAxis(axis)) {
+		mark.solid = t == a || t == b;
+		list.emplace_back(t, mark);
+	}
+}
+
 /**
- * In the plan mode: put the rail or road of a command of the player into the plan instead of building it.
+ * Where a ramp between levels comes out; the same rules as the command that builds it.
+ * @param start Its upper end.
+ * @param[in,out] direction Its direction; found here for a tunnel into a hillside.
+ * @return The other end, or INVALID_TILE.
+ */
+static TileIndex PlannedRampEnd(TileIndex start, DiagDirection &direction)
+{
+	int level;
+	const uint layer = GetTileLayer(start);
+	if (layer == MAP_LAYER_SURFACE) {
+		auto [tileh, z] = GetTileSlopeZ(start);
+		if (tileh != SLOPE_FLAT) direction = GetInclinedSlopeDirection(tileh);
+		level = tileh == SLOPE_FLAT ? z - 1 : z;
+	} else {
+		level = GetLayerLevel(layer) - 1;
+	}
+	if (!IsValidDiagDirection(direction) || !IsValidUndergroundLevel(level)) return INVALID_TILE;
+	const TileIndex ground = TileOnLayer(TileAddByDiagDir(start, direction), MAP_LAYER_SURFACE);
+	if (!IsValidTile(ground)) return INVALID_TILE;
+	if (layer != MAP_LAYER_SURFACE && GetTileZ(ground) == level) return ground; // Down from a viaduct to the ground.
+	return TileOnLayer(ground, GetLevelLayer(level));
+}
+
+/** The marks of a planned construction. */
+static PlanMarkList GetObjectMarks(const PlanObject &o)
+{
+	PlanMarkList list;
+	PlanMark mark{o.company, o.kind};
+	mark.solid = true;
+
+	auto ramp = [&](TileIndex start, DiagDirection direction) {
+		if (start >= Map::TotalSize()) return;
+		const TileIndex end = PlannedRampEnd(start, direction);
+		if (IsValidDiagDirection(direction)) mark.tracks = DiagDirToDiagTrack(direction);
+		list.emplace_back(start, mark);
+		if (end != INVALID_TILE) list.emplace_back(end, mark);
+	};
+
+	switch (o.kind) {
+		case PlanObjectKind::Bridge: {
+			auto [end, start, transport, type, railtype, roadtype] = PlanArgs<Commands::BuildBridge>(o.args);
+			mark.road = transport == TransportType::Road;
+			MarkLine(list, start, end, mark);
+			break;
+		}
+		case PlanObjectKind::Tunnel: {
+			auto [start, transport, railtype, roadtype] = PlanArgs<Commands::BuildTunnel>(o.args);
+			if (start >= Map::TotalSize()) break;
+			mark.road = transport == TransportType::Road;
+			const DiagDirection dir = GetInclinedSlopeDirection(GetTileSlope(start));
+			if (IsValidDiagDirection(dir)) mark.tracks = DiagDirToDiagTrack(dir);
+			list.emplace_back(start, mark);
+			break;
+		}
+		case PlanObjectKind::RailRamp: {
+			auto [start, railtype, direction] = PlanArgs<Commands::BuildLayerTunnel>(o.args);
+			ramp(start, direction);
+			break;
+		}
+		case PlanObjectKind::RoadRamp: {
+			auto [start, roadtype, direction] = PlanArgs<Commands::BuildLayerRoadTunnel>(o.args);
+			mark.road = true;
+			ramp(start, direction);
+			break;
+		}
+		case PlanObjectKind::AutoTunnel: {
+			auto [start, end, railtype, depth] = PlanArgs<Commands::BuildAutoTunnel>(o.args);
+			MarkLine(list, start, end, mark);
+			break;
+		}
+		case PlanObjectKind::AutoViaduct: {
+			auto [start, end, railtype, extra] = PlanArgs<Commands::BuildAutoViaduct>(o.args);
+			MarkLine(list, start, end, mark);
+			break;
+		}
+		case PlanObjectKind::RailStation: {
+			auto [tile, rt, axis, numtracks, plat_len, spec_class, spec_index, to_join, adjacent] = PlanArgs<Commands::BuildRailStation>(o.args);
+			if (!IsValidAxis(axis)) break;
+			mark.tracks = AxisToTrack(axis);
+			MarkRect(list, tile, axis == Axis::X ? plat_len : numtracks, axis == Axis::X ? numtracks : plat_len, mark);
+			break;
+		}
+		case PlanObjectKind::RoadStop: {
+			auto [tile, width, length, type, drive_through, ddir, rt, spec_class, spec_index, to_join, adjacent] = PlanArgs<Commands::BuildRoadStop>(o.args);
+			mark.road = true;
+			mark.lorry = type == RoadStopType::Truck;
+			if (IsValidDiagDirection(ddir)) mark.tracks = DiagDirToDiagTrack(ddir);
+			MarkRect(list, tile, width, length, mark);
+			break;
+		}
+		case PlanObjectKind::RailDepot: {
+			auto [tile, rt, dir] = PlanArgs<Commands::BuildRailDepot>(o.args);
+			if (IsValidDiagDirection(dir)) mark.tracks = DiagDirToDiagTrack(dir);
+			MarkRect(list, tile, 1, 1, mark);
+			break;
+		}
+		case PlanObjectKind::RoadDepot: {
+			auto [tile, rt, dir] = PlanArgs<Commands::BuildRoadDepot>(o.args);
+			mark.road = true;
+			if (IsValidDiagDirection(dir)) mark.tracks = DiagDirToDiagTrack(dir);
+			MarkRect(list, tile, 1, 1, mark);
+			break;
+		}
+		case PlanObjectKind::Signal: {
+			auto args = PlanArgs<Commands::BuildSignal>(o.args);
+			if (!IsValidTrack(std::get<1>(args))) break;
+			mark.tracks = std::get<1>(args);
+			MarkRect(list, std::get<0>(args), 1, 1, mark);
+			break;
+		}
+		case PlanObjectKind::SignalLong: {
+			auto [tile, end_tile, track, sigtype, sigvar, mode, autofill, minimise_gaps, density] = PlanArgs<Commands::BuildSignalLong>(o.args);
+			uint i = 0;
+			for (const auto &[t, tr] : GetRailDragPieces(tile, end_tile, track)) {
+				if (i++ % std::max<uint>(1, density) != 0) continue;
+				mark.tracks = tr;
+				list.emplace_back(t, mark);
+			}
+			break;
+		}
+		default: break;
+	}
+	return list;
+}
+
+/** The planned constructions changed: find their marks again when needed. */
+void PlanObjectsChanged()
+{
+	_plan_marks_valid = false;
+}
+
+/** Redraw the tiles of a planned construction. */
+static void MarkObjectDirty(const PlanObject &o)
+{
+	for (const auto &[tile, mark] : GetObjectMarks(o)) MarkTileDirtyByTile(tile);
+}
+
+/**
+ * The planned constructions on a tile, other than rail and roads.
+ * @param tile The tile.
+ * @return How they show, or nullptr when there are none.
+ */
+const std::vector<PlanMark> *GetPlanMarks(TileIndex tile)
+{
+	if (!_plan_marks_valid) {
+		_plan_marks.clear();
+		for (const PlanObject &o : _build_plan_objects) {
+			for (const auto &[t, mark] : GetObjectMarks(o)) _plan_marks[t].push_back(mark);
+		}
+		_plan_marks_valid = true;
+	}
+	auto it = _plan_marks.find(tile);
+	return it == _plan_marks.end() ? nullptr : &it->second;
+}
+
+/** Is anything planned, by any company? */
+bool HasBuildPlan()
+{
+	return !_build_plan.empty() || !_build_plan_objects.empty();
+}
+
+/**
+ * The rail a company planned on a tile.
+ * @param company The company.
+ * @param tile The tile.
+ * @return The tracks.
+ */
+TrackBits GetPlannedTracks(CompanyID company, TileIndex tile)
+{
+	const PlanTile *p = GetPlanTile(tile);
+	return p != nullptr && p->company == company ? p->tracks : TrackBits{};
+}
+
+/**
+ * Find which way a ramp goes that continues planned rail or road.
+ * @param company Whose plan.
+ * @param tile Where the ramp starts.
+ * @param road Look for road and not for rail.
+ * @param[out] roadtype Type of the planned road found.
+ * @return The direction, or DiagDirection::Invalid when there is no single way that leads there.
+ */
+DiagDirection FindPlannedRampDirection(CompanyID company, TileIndex tile, bool road, RoadType *roadtype)
+{
+	DiagDirection found = DiagDirection::Invalid;
+	for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+		const TileIndex neighbour = TileAddByDiagDir(tile, d);
+		if (!IsValidTile(neighbour)) continue;
+		const PlanTile *p = GetPlanTile(neighbour);
+		if (p == nullptr || p->company != company) continue;
+		if (road ? !p->road.Any(DiagDirToRoadBits(ReverseDiagDir(d))) : !p->tracks.Any(DiagdirReachesTracks(d))) continue;
+		if (found != DiagDirection::Invalid) return DiagDirection::Invalid;
+		found = ReverseDiagDir(d);
+		if (roadtype != nullptr) *roadtype = p->roadtype;
+	}
+	return found;
+}
+
+/** Are signals this kind of construction? */
+static bool IsSignalKind(PlanObjectKind kind)
+{
+	return kind == PlanObjectKind::Signal || kind == PlanObjectKind::SignalLong;
+}
+
+/** Do two planned constructions stand on the same tile? */
+static bool PlanObjectsOverlap(const PlanObject &a, const PlanObject &b)
+{
+	if (a.company != b.company || IsSignalKind(a.kind) != IsSignalKind(b.kind)) return false;
+	const PlanMarkList marks_b = GetObjectMarks(b);
+	for (const auto &[ta, ma] : GetObjectMarks(a)) {
+		if (!ma.solid) continue;
+		for (const auto &[tb, mb] : marks_b) {
+			if (ta != tb || !mb.solid) continue;
+			if (!IsSignalKind(a.kind) || ma.tracks == mb.tracks) return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Plan a construction. Planning the same again takes it away, or turns a signal;
+ * planning something else on the same tiles replaces it.
+ * @param o The construction.
+ */
+static void AddPlanObject(PlanObject o)
+{
+	if (o.kind == PlanObjectKind::Signal) {
+		/* Clicking a planned signal again: its other side, and then no signal. */
+		auto args = PlanArgs<Commands::BuildSignal>(o.args);
+		for (auto it = _build_plan_objects.begin(); it != _build_plan_objects.end(); ++it) {
+			if (it->company != o.company || it->kind != o.kind) continue;
+			auto old = PlanArgs<Commands::BuildSignal>(it->args);
+			const uint8_t turns = std::get<10>(old);
+			std::get<10>(old) = std::get<10>(args);
+			if (old != args) continue;
+			MarkObjectDirty(*it);
+			PlanObjectsChanged();
+			const uint8_t sides = IsPbsSignal(std::get<2>(args)) ? 2 : 3;
+			if (turns + 1 >= sides) {
+				_build_plan_objects.erase(it);
+			} else {
+				std::get<10>(old) = turns + 1;
+				it->args = EndianBufferWriter<CommandDataBuffer>::FromValue(old);
+			}
+			return;
+		}
+	}
+
+	bool same = false;
+	std::erase_if(_build_plan_objects, [&](const PlanObject &p) {
+		if (!PlanObjectsOverlap(p, o)) return false;
+		if (p == o) same = true;
+		MarkObjectDirty(p);
+		return true;
+	});
+	PlanObjectsChanged();
+	if (same) return;
+	MarkObjectDirty(o);
+	_build_plan_objects.push_back(std::move(o));
+}
+
+/**
+ * Take the plan of a company out of an area.
+ * @param company The company.
+ * @param a One corner of the area.
+ * @param b The other corner, on the same level.
+ * @return How many tiles and constructions left the plan.
+ */
+uint ErasePlanArea(CompanyID company, TileIndex a, TileIndex b)
+{
+	if (a >= Map::TotalSize() || b >= Map::TotalSize() || GetTileLayer(a) != GetTileLayer(b)) return 0;
+	const uint layer = GetTileLayer(a);
+	const TileIndex sa = TileOnLayer(a, MAP_LAYER_SURFACE);
+	const TileIndex sb = TileOnLayer(b, MAP_LAYER_SURFACE);
+	auto inside = [&](TileIndex t) {
+		if (GetTileLayer(t) != layer) return false;
+		const TileIndex s = TileOnLayer(t, MAP_LAYER_SURFACE);
+		return IsInsideMM(TileX(s), std::min(TileX(sa), TileX(sb)), std::max(TileX(sa), TileX(sb)) + 1)
+				&& IsInsideMM(TileY(s), std::min(TileY(sa), TileY(sb)), std::max(TileY(sa), TileY(sb)) + 1);
+	};
+	uint count = 0;
+	for (auto it = _build_plan.begin(); it != _build_plan.end();) {
+		if (it->second.company == company && inside(it->first)) {
+			MarkTileDirtyByTile(it->first);
+			it = _build_plan.erase(it);
+			count++;
+		} else {
+			++it;
+		}
+	}
+	count += static_cast<uint>(std::erase_if(_build_plan_objects, [&](const PlanObject &o) {
+		if (o.company != company) return false;
+		const PlanMarkList marks = GetObjectMarks(o);
+		if (std::ranges::none_of(marks, [&](const auto &m) { return m.second.solid && inside(m.first); })) return false;
+		MarkObjectDirty(o);
+		return true;
+	}));
+	if (count > 0) {
+		PlanObjectsChanged();
+		InvalidateWindowClassesData(WindowClass::UndergroundLayers);
+	}
+	return count;
+}
+
+/** The kind of construction a command builds, or PlanObjectKind::End for the others. */
+static PlanObjectKind GetPlanObjectKind(Commands cmd)
+{
+	switch (cmd) {
+		case Commands::BuildBridge: return PlanObjectKind::Bridge;
+		case Commands::BuildTunnel: return PlanObjectKind::Tunnel;
+		case Commands::BuildLayerTunnel: return PlanObjectKind::RailRamp;
+		case Commands::BuildLayerRoadTunnel: return PlanObjectKind::RoadRamp;
+		case Commands::BuildAutoTunnel: return PlanObjectKind::AutoTunnel;
+		case Commands::BuildAutoViaduct: return PlanObjectKind::AutoViaduct;
+		case Commands::BuildRailStation: return PlanObjectKind::RailStation;
+		case Commands::BuildRoadStop: return PlanObjectKind::RoadStop;
+		case Commands::BuildRailDepot: return PlanObjectKind::RailDepot;
+		case Commands::BuildRoadDepot: return PlanObjectKind::RoadDepot;
+		case Commands::BuildSignal: return PlanObjectKind::Signal;
+		case Commands::BuildSignalLong: return PlanObjectKind::SignalLong;
+		default: return PlanObjectKind::End;
+	}
+}
+
+/**
+ * Give a ramp the direction of the rail or road leading to it, built or planned, so it is known before that is built.
+ * @param company Whose plan.
+ * @param o The ramp.
+ * @return False when nothing leads to it: then the normal command tells the player what is missing.
+ */
+static bool ResolveRampDirection(CompanyID company, PlanObject &o)
+{
+	auto resolve = [&](auto args, bool road) {
+		const TileIndex start = std::get<0>(args);
+		DiagDirection &direction = std::get<2>(args);
+		if (start >= Map::TotalSize()) return false;
+		if (direction != DiagDirection::Invalid) return true;
+		if (GetTileLayer(start) == MAP_LAYER_SURFACE && GetTileSlope(start) != SLOPE_FLAT) return IsValidDiagDirection(GetInclinedSlopeDirection(GetTileSlope(start)));
+		RoadTramType rtt = RoadTramType::Road;
+		if constexpr (std::is_same_v<std::tuple_element_t<1, decltype(args)>, RoadType>) rtt = GetRoadTramType(std::get<1>(args));
+		direction = FindLayerTunnelDirection(start, road ? TransportType::Road : TransportType::Rail, rtt);
+		if (!IsValidDiagDirection(direction)) direction = FindPlannedRampDirection(company, start, road);
+		if (!IsValidDiagDirection(direction)) return false;
+		o.args = EndianBufferWriter<CommandDataBuffer>::FromValue(args);
+		return true;
+	};
+	if (o.kind == PlanObjectKind::RailRamp) return resolve(PlanArgs<Commands::BuildLayerTunnel>(o.args), false);
+	if (o.kind == PlanObjectKind::RoadRamp) return resolve(PlanArgs<Commands::BuildLayerRoadTunnel>(o.args), true);
+	return true;
+}
+
+/**
+ * In the plan mode: put what a command of the player builds into the plan instead of building it.
  * @param cmd The command.
  * @param data Its arguments.
  * @return True when the command went into the plan and must not be built.
@@ -127,7 +533,19 @@ bool PlanTakeCommand(Commands cmd, const CommandDataBuffer &data)
 			AddPlanRoad(company, tile, pieces, rt);
 			break;
 		}
-		default: return false;
+		case Commands::ClearArea: {
+			/* The demolish tool takes pieces out of the plan; where nothing is planned it demolishes as always. */
+			auto [tile, start_tile, diagonal] = PlanArgs<Commands::ClearArea>(data);
+			return ErasePlanArea(company, tile, start_tile) > 0;
+		}
+		default: {
+			PlanObject o{company, GetPlanObjectKind(cmd), data};
+			if (o.kind == PlanObjectKind::End || !ResolveRampDirection(company, o)) return false;
+			if (o.kind == PlanObjectKind::Signal && std::get<5>(PlanArgs<Commands::BuildSignal>(data))) return false; // Converting signals.
+			if (GetObjectMarks(o).empty()) return false;
+			AddPlanObject(std::move(o));
+			break;
+		}
 	}
 	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 	return true;
@@ -150,6 +568,66 @@ static CommandCost RunPlan(PlanMode mode, TileIndex tile, Targs... args)
 		case PlanMode::Post: return Command<Tcmd>::Post(tile, args...) ? CommandCost() : CMD_ERROR;
 	}
 	return CMD_ERROR;
+}
+
+/** Test, build or send the command of a planned construction. */
+template <Commands Tcmd>
+static CommandCost RunPlanArgs(PlanMode mode, const CommandDataBuffer &data)
+{
+	const DoCommandFlags flags = CommandFlagsToDCFlags(GetCommandFlags<Tcmd>());
+	return std::apply([&](auto... args) -> CommandCost {
+		switch (mode) {
+			case PlanMode::Test: return Command<Tcmd>::Do(flags, args...);
+			case PlanMode::Execute: return Command<Tcmd>::Do(DoCommandFlags{flags}.Set(DoCommandFlag::Execute), args...);
+			case PlanMode::Post:
+				/* The depots connect themselves to the rail or road in front of them. */
+				if constexpr (Tcmd == Commands::BuildRailDepot) {
+					return Command<Tcmd>::Post(CcRailDepot, args...) ? CommandCost() : CMD_ERROR;
+				} else if constexpr (Tcmd == Commands::BuildRoadDepot) {
+					return Command<Tcmd>::Post(CcRoadDepot, args...) ? CommandCost() : CMD_ERROR;
+				} else {
+					return Command<Tcmd>::Post(args...) ? CommandCost() : CMD_ERROR;
+				}
+		}
+		return CMD_ERROR;
+	}, PlanArgs<Tcmd>(data));
+}
+
+/** Test, build or send a planned construction. */
+static CommandCost RunPlanObject(PlanMode mode, const PlanObject &o)
+{
+	switch (o.kind) {
+		case PlanObjectKind::Bridge: return RunPlanArgs<Commands::BuildBridge>(mode, o.args);
+		case PlanObjectKind::Tunnel: return RunPlanArgs<Commands::BuildTunnel>(mode, o.args);
+		case PlanObjectKind::RailRamp: return RunPlanArgs<Commands::BuildLayerTunnel>(mode, o.args);
+		case PlanObjectKind::RoadRamp: return RunPlanArgs<Commands::BuildLayerRoadTunnel>(mode, o.args);
+		case PlanObjectKind::AutoTunnel: return RunPlanArgs<Commands::BuildAutoTunnel>(mode, o.args);
+		case PlanObjectKind::AutoViaduct: return RunPlanArgs<Commands::BuildAutoViaduct>(mode, o.args);
+		case PlanObjectKind::RailStation: return RunPlanArgs<Commands::BuildRailStation>(mode, o.args);
+		case PlanObjectKind::RoadStop: return RunPlanArgs<Commands::BuildRoadStop>(mode, o.args);
+		case PlanObjectKind::RailDepot: return RunPlanArgs<Commands::BuildRailDepot>(mode, o.args);
+		case PlanObjectKind::RoadDepot: return RunPlanArgs<Commands::BuildRoadDepot>(mode, o.args);
+		case PlanObjectKind::Signal: return RunPlanArgs<Commands::BuildSignal>(mode, o.args);
+		case PlanObjectKind::SignalLong: return RunPlanArgs<Commands::BuildSignalLong>(mode, o.args);
+		default: return CMD_ERROR;
+	}
+}
+
+/**
+ * Signals cannot be tested before their planned rail is built: tell what they will cost when the rail is in the plan.
+ * @param o The planned signals.
+ * @param[out] cost Their cost.
+ * @return True when all the rail for them is planned.
+ */
+static bool EstimatePlannedSignals(const PlanObject &o, Money &cost)
+{
+	if (!IsSignalKind(o.kind)) return false;
+	cost = 0;
+	for (const auto &[tile, mark] : GetObjectMarks(o)) {
+		if ((GetPlannedTracks(o.company, tile) & mark.tracks) != mark.tracks) return false;
+		cost += _price[Price::BuildSignals];
+	}
+	return cost > 0;
 }
 
 /**
@@ -197,6 +675,31 @@ static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode)
 		if (p.tracks.None() && p.road.None()) _build_plan.erase(it);
 		MarkTileDirtyByTile(tile);
 	}
+
+	/* Everything else after the rail and roads it needs, in the order of the kinds. */
+	std::vector<PlanObject> objects;
+	for (const PlanObject &o : _build_plan_objects) {
+		if (o.company == company) objects.push_back(o);
+	}
+	std::ranges::stable_sort(objects, {}, &PlanObject::kind);
+	for (const PlanObject &o : objects) {
+		const CommandCost ret = RunPlanObject(mode, o);
+		Money signal_cost = 0;
+		if (ret.Succeeded()) {
+			result.built++;
+			result.cost += ret.GetCost();
+			if (mode != PlanMode::Test) {
+				MarkObjectDirty(o);
+				std::erase(_build_plan_objects, o);
+			}
+		} else if (mode == PlanMode::Test && EstimatePlannedSignals(o, signal_cost)) {
+			result.built++;
+			result.cost += signal_cost;
+		} else {
+			result.failed++;
+		}
+	}
+	PlanObjectsChanged();
 	_build_plan_mode = plan_mode;
 	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 	return result;
@@ -237,6 +740,12 @@ void ForgetBuildPlan(CompanyID company)
 			++it;
 		}
 	}
+	std::erase_if(_build_plan_objects, [&](const PlanObject &o) {
+		if (o.company != company) return false;
+		MarkObjectDirty(o);
+		return true;
+	});
+	PlanObjectsChanged();
 	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 }
 
@@ -244,5 +753,7 @@ void ForgetBuildPlan(CompanyID company)
 void ClearBuildPlan()
 {
 	_build_plan.clear();
+	_build_plan_objects.clear();
+	PlanObjectsChanged();
 	_build_plan_mode = false;
 }
