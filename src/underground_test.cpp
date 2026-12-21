@@ -92,6 +92,9 @@
 #include "elevated.h"
 #include "terraform_cmd.h"
 #include "company_gui.h"
+#include "game_stats.h"
+#include "fileio_type.h"
+#include "widgets/game_stats_widget.h"
 #include <chrono>
 
 #include "safeguards.h"
@@ -481,6 +484,31 @@ static void WatchUndergroundTest()
 		for (const auto &[t, pt] : _passenger_traffic) busiest = std::max({busiest, pt.this_month, pt.last_month});
 		test.Log(fmt::format("INFO passenger map: {} places with passengers, the busiest has {} a month", _passenger_traffic.size(), busiest));
 	}
+	{
+		/* Statistics: how full the lines run, what each cargo and station earned. */
+		for (const auto &[ol, ls] : _line_stats) {
+			test.Log(fmt::format("INFO statistics of line {}: last month profit {}, {}% full; this month {} load samples, {}% full so far",
+				ol, ls.history[HISTORY_MONTH.first].profit, ls.history[HISTORY_MONTH.first].load, ls.load_samples, ls.load_samples == 0 ? 0 : ls.load_sum / ls.load_samples));
+		}
+		Money cargo_income = 0;
+		for (const auto &[c, ci] : _cargo_income) {
+			for (const Money &m : ci.this_year) cargo_income += m;
+			for (const Money &m : ci.last_year) cargo_income += m;
+		}
+		Money station_income = 0;
+		for (const auto &[st, si] : _station_income) station_income += si.this_month + si.last_month;
+		test.Log(fmt::format("INFO statistics: cargo income {}, station income {} at {} stations, {} milestones", cargo_income, station_income, _station_income.size(), _milestones.size()));
+		for (const Milestone &m : _milestones) test.Log(fmt::format("INFO milestone: {} on {}", GetMilestoneText(m), GetString(STR_JUST_DATE_LONG, m.date)));
+		for (const Town *t : Town::Iterate()) {
+			auto it = _town_milestones.find(t->index);
+			test.Log(fmt::format("INFO town {} has {} inhabitants, milestone level {}, today {}", t->index, t->cache.population, it == _town_milestones.end() ? -1 : it->second, GetString(STR_JUST_DATE_LONG, TimerGameCalendar::date)));
+			break;
+		}
+		/* The stations keep only the last two months, the cargoes the whole year. */
+		const bool same = station_income <= cargo_income && (cargo_income == 0 || station_income > 0);
+		test.Log(fmt::format("{} the income of the stations of the last two months is part of the income of the cargoes", same ? "OK  " : "FAIL"));
+		pass = pass && same;
+	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
 		bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
@@ -592,6 +620,46 @@ static void WatchTollTest()
 				expect(wanted <= d.generated, "the destinations of a town share out no more passengers than the town has");
 				expect(std::ranges::is_sorted(d.towns, std::greater<>{}, &TownDestination::wanted), "the most wanted destination comes first");
 			}
+
+			/* Statistics: the profit of each line this month is what its vehicles earned since the last month. */
+			std::map<OrderListID, Money> expected;
+			for (const Vehicle *v : Vehicle::Iterate()) {
+				if (!v->IsPrimaryVehicle() || v->orders == nullptr) continue;
+				auto it = _vehicle_profit_marks.find(v->index);
+				const bool known = it != _vehicle_profit_marks.end() && v->economy_age.base() >= it->second.age;
+				expected[v->orders->index] += v->profit_this_year - (known ? it->second.profit : Money{0});
+			}
+			const bool january = TimerGameEconomy::month == 0;
+			GameStatsMonthlyLoop();
+			bool profits_right = true;
+			uint lines_with_stats = 0;
+			for (const auto &[ol, profit] : expected) {
+				const LineStats *ls = GetLineStats(ol);
+				if (ls == nullptr) continue;
+				lines_with_stats++;
+				if (ls->history[HISTORY_MONTH.first].profit != (profit >> 8)) profits_right = false;
+				test.Log(fmt::format("INFO line {}: profit this month {}, {}% full", ol, ls->history[HISTORY_MONTH.first].profit, ls->history[HISTORY_MONTH.first].load));
+			}
+			expect(lines_with_stats == expected.size() && lines_with_stats > 0, fmt::format("every line has statistics: {} of {}", lines_with_stats, expected.size()));
+			expect(profits_right || january, "the profit of each line this month is what its vehicles earned since last month");
+			expect(!_milestones.empty() && _milestones.front().kind == MilestoneKind::Start, fmt::format("the timeline starts: {} milestones", _milestones.size()));
+			for (const Milestone &m : _milestones) test.Log(fmt::format("INFO milestone: {}", GetMilestoneText(m)));
+			Money cargo_income = 0;
+			for (const auto &[c, ci] : _cargo_income) {
+				for (const Money &m : ci.this_year) cargo_income += m;
+			}
+			test.Log(fmt::format("INFO cargo income this year {}, {} stations with income", cargo_income, _station_income.size()));
+			for (const Company *c : Company::Iterate()) {
+				for (const LevelStats &ls : CollectLevelStats(c->index)) {
+					test.Log(fmt::format("INFO company {} level {}: {} rail, {} road, {} station tiles, {} ramps, {} depots, {} vehicles, upkeep {}", c->index, ls.level, ls.rail, ls.road, ls.station, ls.ramps, ls.depots, ls.vehicles, ls.upkeep));
+				}
+			}
+			const std::string dir = ExportStatistics();
+			bool files = !dir.empty();
+			for (const char *name : {"poblacion.csv", "empresas.csv", "lineas.csv", "estaciones.csv", "ingresos_por_carga.csv", "hitos.csv"}) {
+				files &= FileHandle::Open(dir + name, "rb").has_value();
+			}
+			expect(files, fmt::format("the statistics are written to CSV files in {}", dir));
 		}
 		if (const Station *common = Station::GetIfValid(test.common_station); common != nullptr) {
 			const bool visited = common->had_vehicle_of_type.Test(StationVehicleType::Bus) || common->had_vehicle_of_type.Test(StationVehicleType::Truck);
@@ -3116,6 +3184,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				log(fmt::format("INFO after loading: {} common stations", common_stations));
 			}
 			log(fmt::format("INFO after loading: {} places with passengers on the passenger map", _passenger_traffic.size()));
+			log(fmt::format("INFO after loading: statistics of {} lines, {} vehicle marks, {} milestones, {} companies with cargo income, {} stations with income",
+				_line_stats.size(), _vehicle_profit_marks.size(), _milestones.size(), _cargo_income.size(), _station_income.size()));
+			log(fmt::format("INFO after loading: milestones known of {} companies and {} towns (of {} towns)", _company_milestones.size(), _town_milestones.size(), Town::GetNumItems()));
 			log(fmt::format("INFO after loading: {} road tiles with traffic, population history {} on the map last month (valid {})",
 				_road_traffic.size(), _world_population_history[LAST_MONTH].population, HasBit(_world_population_valid, LAST_MONTH)));
 			for (const OrderList *ol : OrderList::Iterate()) {
@@ -3306,6 +3377,21 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		if (w != nullptr) w->OnClick({}, WID_SM_PASSENGERS, 1);
 	} else if (v.action == "report") {
 		ShowAnnualReport(_local_company);
+	} else if (v.action == "stats" || v.action == "statsincome" || v.action == "statsunder" || v.action == "milestones" || v.action == "linegraph" || v.action == "profitmap" || v.action == "saturation") {
+		if (v.action == "profitmap" || v.action == "saturation") {
+			ShowSmallMap();
+			Window *w = FindWindowById(WindowClass::SmallMap, 0);
+			if (w != nullptr) w->OnClick({}, v.action == "profitmap" ? WID_SM_PROFIT : WID_SM_SATURATION, 1);
+		} else {
+			ShowStatisticsWindow();
+			Window *w = FindWindowById(WindowClass::Statistics, 0);
+			WidgetID button = WID_GS_COMPANIES;
+			if (v.action == "statsincome") button = WID_GS_INCOME;
+			if (v.action == "statsunder") button = WID_GS_UNDERGROUND;
+			if (v.action == "milestones") button = WID_GS_MILESTONES;
+			if (v.action == "linegraph") button = WID_GS_LINES;
+			if (w != nullptr) w->OnClick({}, button, 1);
+		}
 	} else if (v.action == "population") {
 		ShowPopulationGraph();
 	} else if (v.action == "allwindows") {
@@ -3326,6 +3412,15 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowUndergroundWorksWindow();
 		ShowUndergroundSectionWindow();
 		ShowPopulationGraph();
+		ShowStatisticsWindow();
+		if (Window *st = FindWindowById(WindowClass::Statistics, 0); st != nullptr) {
+			for (WidgetID b : {WID_GS_LINES, WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) st->OnClick({}, b, 1);
+		}
+		{
+			Window *sm = FindWindowById(WindowClass::SmallMap, 0);
+			if (sm != nullptr) sm->OnClick({}, WID_SM_PROFIT, 1);
+			if (sm != nullptr) sm->OnClick({}, WID_SM_SATURATION, 1);
+		}
 		for (const auto &[tile, booth] : _toll_booths) {
 			ShowTollBoothWindow(tile);
 			ShowTollGraph(tile);

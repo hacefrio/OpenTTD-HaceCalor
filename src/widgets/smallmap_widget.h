@@ -28,6 +28,8 @@ enum SmallMapWidgets : WidgetID {
 	WID_SM_OWNERS,         ///< Button to select the owners view.
 	WID_SM_TRAFFIC,        ///< Button to select the road traffic view.
 	WID_SM_PASSENGERS,     ///< Button to select the passenger view.
+	WID_SM_PROFIT,         ///< Button to select the station income view.
+	WID_SM_SATURATION,     ///< Button to select the waiting cargo view.
 	WID_SM_CENTERMAP,      ///< Button to move smallmap center to main window center.
 	WID_SM_TOGGLETOWNNAME, ///< Toggle button to display town names.
 	WID_SM_SELECT_BUTTONS, ///< Selection widget for the buttons present in some smallmap modes.

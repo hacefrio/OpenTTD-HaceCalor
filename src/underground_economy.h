@@ -15,6 +15,7 @@
 #include "tile_type.h"
 #include "cargo_type.h"
 #include "vehicle_type.h"
+#include "company_type.h"
 #include <set>
 
 struct Station;
@@ -36,6 +37,7 @@ int GetStationDepth(const Station *st);
 int GetStationDepthPenalty(const Station *st);
 Money GetEscalatorCost(const Station *st);
 Money GetUndergroundMaintenanceCost(TileIndex tile);
+Owner GetUndergroundOwner(TileIndex tile);
 void UndergroundMonthlyLoop();
 
 static constexpr int TRANSFER_MAX_DISTANCE = 4; ///< Most tiles between two stations that a walkway can join.

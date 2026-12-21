@@ -32,6 +32,7 @@
 #include "news_func.h"
 #include "vehicle_func.h"
 #include "timer/timer_game_economy.h"
+#include "game_stats.h"
 
 #include "widgets/lines_widget.h"
 
@@ -54,8 +55,8 @@ std::vector<LineRow> CollectLines(CompanyID company)
 		row.first = v->index;
 		row.vehicles = ol->GetNumVehicles();
 		for (const Vehicle *u = v; u != nullptr; u = u->NextShared()) {
-			row.profit_last_year += u->profit_last_year;
-			row.profit_this_year += u->profit_this_year;
+			row.profit_last_year += u->GetDisplayProfitLastYear();
+			row.profit_this_year += u->GetDisplayProfitThisYear();
 			if (u->profit_last_year < 0) row.losing++;
 		}
 		row.delivered = ol->delivered_last_month;
@@ -140,7 +141,7 @@ struct LinesWindow : Window {
 		const LineRow *row = this->Selected();
 		const bool mine = row != nullptr && this->Company() == _local_company;
 		this->SetWidgetsDisabledState(!mine, WID_LN_SPREAD, WID_LN_AUTO_ADD);
-		this->SetWidgetsDisabledState(row == nullptr, WID_LN_VEHICLES, WID_LN_ORDERS);
+		this->SetWidgetsDisabledState(row == nullptr, WID_LN_VEHICLES, WID_LN_ORDERS, WID_LN_GRAPH);
 		this->SetWidgetLoweredState(WID_LN_SPREAD, row != nullptr && row->spread);
 		this->SetWidgetLoweredState(WID_LN_AUTO_ADD, row != nullptr && row->auto_add);
 	}
@@ -172,7 +173,7 @@ struct LinesWindow : Window {
 				break;
 
 			case WID_LN_INFO:
-				size.height = GetCharacterHeight(FontSize::Normal) * 3 + WidgetDimensions::scaled.framerect.Vertical();
+				size.height = GetCharacterHeight(FontSize::Normal) * 4 + WidgetDimensions::scaled.framerect.Vertical();
 				break;
 
 			default: break;
@@ -204,7 +205,7 @@ struct LinesWindow : Window {
 				}
 				const Vehicle *v = Vehicle::Get(row->first);
 				const TimerGameTick::Ticks interval = GetLineInterval(v->orders);
-				ir.top = DrawStringMultiLine(ir, GetString(STR_LINES_INFO_PROFIT, row->profit_this_year, row->profit_last_year, row->delivered), TextColour::Black);
+				ir.top = DrawStringMultiLine(ir, GetString(STR_LINES_INFO_PROFIT, row->profit_this_year, row->profit_last_year, row->delivered, GetLineLoadLastMonth(v->orders->index)), TextColour::Black);
 				StringID spread;
 				if (row->vehicles < 2) {
 					spread = STR_LINES_INFO_SPREAD_ONE;
@@ -246,6 +247,10 @@ struct LinesWindow : Window {
 
 			case WID_LN_VEHICLES:
 				if (row != nullptr) ShowVehicleListWindow(Vehicle::Get(row->first));
+				break;
+
+			case WID_LN_GRAPH:
+				if (row != nullptr) ShowLineProfitGraph(Vehicle::Get(row->first)->orders->index);
 				break;
 
 			case WID_LN_ORDERS:
@@ -292,6 +297,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_lines_widgets = {
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_LN_AUTO_ADD), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_AUTO_ADD, STR_LINES_AUTO_ADD_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_VEHICLES), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_VEHICLES, STR_LINES_VEHICLES_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_ORDERS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_ORDERS, STR_LINES_ORDERS_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_GRAPH), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_GRAPH, STR_LINES_GRAPH_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_RESIZEBOX, Colours::Grey),
 	EndContainer(),
@@ -331,7 +337,7 @@ AnnualReport MakeAnnualReport(CompanyID company)
 	for (const Vehicle *v : Vehicle::Iterate()) {
 		if (v->owner != company || !v->IsPrimaryVehicle()) continue;
 		report.vehicles++;
-		report.vehicle_profit += v->profit_last_year;
+		report.vehicle_profit += v->GetDisplayProfitLastYear();
 		if (v->economy_age > VEHICLE_PROFIT_MIN_AGE && v->profit_last_year < 0) report.losing++;
 	}
 

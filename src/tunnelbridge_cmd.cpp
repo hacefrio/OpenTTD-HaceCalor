@@ -45,6 +45,8 @@
 #include "table/strings.h"
 #include "table/bridge_land.h"
 
+#include "game_stats.h"
+
 #include "safeguards.h"
 
 BridgeSpec _bridge[MAX_BRIDGES]; ///< The specification of all bridges.
@@ -1002,7 +1004,9 @@ static CommandCost DoBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile
  */
 CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, RailType railtype, DiagDirection direction)
 {
-	return DoBuildLayerTunnel(flags, start_tile, TransportType::Rail, railtype, INVALID_ROADTYPE, direction);
+	CommandCost cost = DoBuildLayerTunnel(flags, start_tile, TransportType::Rail, railtype, INVALID_ROADTYPE, direction);
+	if (cost.Succeeded() && flags.Test(DoCommandFlag::Execute)) NoteUndergroundEntrance(_current_company);
+	return cost;
 }
 
 /**
@@ -1015,7 +1019,9 @@ CommandCost CmdBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile, Rail
  */
 CommandCost CmdBuildLayerRoadTunnel(DoCommandFlags flags, TileIndex start_tile, RoadType roadtype, DiagDirection direction)
 {
-	return DoBuildLayerTunnel(flags, start_tile, TransportType::Road, INVALID_RAILTYPE, roadtype, direction);
+	CommandCost cost = DoBuildLayerTunnel(flags, start_tile, TransportType::Road, INVALID_RAILTYPE, roadtype, direction);
+	if (cost.Succeeded() && flags.Test(DoCommandFlag::Execute)) NoteUndergroundEntrance(_current_company);
+	return cost;
 }
 
 /**

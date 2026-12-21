@@ -646,7 +646,7 @@ STR_LINES_FLAG_AUTO_ADD                                         : [agrega]
 STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veh. | {COMMA} carga el mes pasado | {CURRENCY_LONG} el año pasado{STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Tus líneas: vehículos que comparten órdenes. Clic para elegir una, doble clic para ver sus vehículos
 STR_LINES_INFO_NONE                                             :{BLACK}Elige una línea de la lista
-STR_LINES_INFO_PROFIT                                           :{BLACK}Ganancia este año: {CURRENCY_LONG}, año pasado: {CURRENCY_LONG}. Carga transportada el mes pasado: {COMMA}
+STR_LINES_INFO_PROFIT                                           :{BLACK}Ganancia este año: {CURRENCY_LONG}, año pasado: {CURRENCY_LONG}. Carga transportada el mes pasado: {COMMA}. Ocupación media: {NUM}%
 STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}Un solo vehículo: no hay nada que repartir. Cópialo con órdenes compartidas para agrandar la línea
 STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Aún no se sabe la distancia entre vehículos: un vehículo tiene que recorrer la línea completa una vez
 STR_LINES_INFO_SPREAD                                           :{BLACK}Un vehículo cada {COMMA} día{P "" s} con {COMMA} vehículos
@@ -660,7 +660,97 @@ STR_LINES_VEHICLES                                              :Vehículos
 STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}Muestra los vehículos de la línea
 STR_LINES_ORDERS                                                :Órdenes
 STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Muestra las órdenes de la línea
+STR_LINES_GRAPH                                                 :Gráfico
+STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Muestra la ganancia de la línea mes a mes
 STR_GRAPH_MENU_REPORT                                           :Informe anual
+STR_GRAPH_MENU_STATISTICS                                       :Estadísticas...
+STR_STATS_CAPTION                                               :{WHITE}Estadísticas
+STR_STATS_LINES                                                 :Ganancia por línea
+STR_STATS_LINES_TOOLTIP                                         :{BLACK}Gráfico de la ganancia de cada línea de tu empresa, mes a mes, y qué tan llenos viajan sus vehículos
+STR_STATS_COMPANIES                                             :Comparar empresas
+STR_STATS_COMPANIES_TOOLTIP                                     :{BLACK}Ranking de las empresas por valor, resultado, carga, pasajeros, vehículos, líneas, vías, caminos, estaciones o puntaje
+STR_STATS_INCOME                                                :Ingresos y gastos
+STR_STATS_INCOME_TOOLTIP                                        :{BLACK}De dónde sale la plata de tu empresa, por tipo de vehículo y por carga, y en qué se gasta
+STR_STATS_UNDERGROUND                                           :Panel del subsuelo
+STR_STATS_UNDERGROUND_TOOLTIP                                   :{BLACK}Lo que tu empresa tiene en cada nivel bajo tierra y en viaductos, y cuánto cuesta mantenerlo
+STR_STATS_MILESTONES                                            :Línea de tiempo
+STR_STATS_MILESTONES_BUTTON_TOOLTIP                             :{BLACK}Hitos de la partida: primeras líneas y túneles, récords, valor de las empresas y pueblos que crecen
+STR_STATS_EXPORT                                                :Exportar a Excel (CSV)
+STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}Guarda población, empresas, líneas, estaciones, ingresos por carga e hitos en archivos CSV que abre Excel
+STR_STATS_INFO                                                  :{BLACK}En el minimapa también están los botones Ganancias (estaciones según lo que ganan) y Estaciones saturadas (carga esperando).
+STR_STATS_EXPORT_DONE                                           :{WHITE}Estadísticas guardadas en la carpeta {STRING}
+STR_STATS_EXPORT_FAILED                                         :{WHITE}No se pudieron guardar las estadísticas
+STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Elige qué se muestra
+STR_STATS_REFRESH                                               :Contar otra vez
+STR_STATS_NO_COMPANY                                            :No tienes empresa
+STR_STATS_NO_COMPANIES                                          :No hay empresas
+STR_STATS_NOTHING_YET                                           :Nada todavía
+STR_STATS_MONEY_PERCENT                                         :{CURRENCY_LONG} ({NUM}%)
+STR_STATS_COMPARE_CAPTION                                       :{WHITE}Comparación de empresas
+STR_STATS_COMPARE_METRIC_VALUE                                  :Valor de la empresa
+STR_STATS_COMPARE_METRIC_RESULT                                 :Resultado de los últimos 12 meses
+STR_STATS_COMPARE_METRIC_CARGO                                  :Carga entregada en los últimos 12 meses
+STR_STATS_COMPARE_METRIC_PASSENGERS                             :Pasajeros entregados en los últimos 12 meses
+STR_STATS_COMPARE_METRIC_VEHICLES                               :Vehículos
+STR_STATS_COMPARE_METRIC_LINES                                  :Líneas
+STR_STATS_COMPARE_METRIC_RAIL                                   :Tramos de vía
+STR_STATS_COMPARE_METRIC_ROAD                                   :Tramos de camino y tranvía
+STR_STATS_COMPARE_METRIC_STATIONS                               :Estaciones
+STR_STATS_COMPARE_METRIC_RATING                                 :Puntaje de desempeño
+STR_STATS_COMPARE_ROW                                           :{NUM}. {COMPANY}
+STR_STATS_COMPARE_ROW_YOU                                       :{NUM}. {COMPANY} (tú)
+STR_STATS_COMPARE_QUARTERS                                      :Se cuentan los últimos cuatro trimestres completos
+STR_STATS_INCOME_CAPTION                                        :{WHITE}Ingresos y gastos de {COMPANY}
+STR_STATS_INCOME_THIS_YEAR                                      :Este año (clic para ver el año pasado)
+STR_STATS_INCOME_LAST_YEAR                                      :Año pasado (clic para ver este año)
+STR_STATS_INCOME_BY_VEHICLE                                     :Ingresos por tipo de vehículo: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_CARGO                                       :Ingresos por carga
+STR_STATS_COSTS                                                 :Gastos: {CURRENCY_LONG}
+STR_STATS_RESULT_PROFIT                                         :Resultado: ganancia de {CURRENCY_LONG}
+STR_STATS_RESULT_LOSS                                           :Resultado: pérdida de {CURRENCY_LONG}
+STR_STATS_EXPENSE_CONSTRUCTION                                  :Construcción
+STR_STATS_EXPENSE_NEW_VEHICLES                                  :Vehículos nuevos
+STR_STATS_EXPENSE_TRAIN_RUN                                     :Funcionamiento de trenes
+STR_STATS_EXPENSE_ROAD_RUN                                      :Funcionamiento de vehículos de carretera
+STR_STATS_EXPENSE_AIRCRAFT_RUN                                  :Funcionamiento de aviones
+STR_STATS_EXPENSE_SHIP_RUN                                      :Funcionamiento de barcos
+STR_STATS_EXPENSE_PROPERTY                                      :Mantención de la infraestructura
+STR_STATS_EXPENSE_TRAIN_REVENUE                                 :Trenes
+STR_STATS_EXPENSE_ROAD_REVENUE                                  :Vehículos de carretera
+STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :Aviones
+STR_STATS_EXPENSE_SHIP_REVENUE                                  :Barcos
+STR_STATS_EXPENSE_LOAN_INTEREST                                 :Intereses del préstamo
+STR_STATS_EXPENSE_OTHER                                         :Otros
+STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}Subsuelo de {COMPANY}
+STR_STATS_UNDERGROUND_TOTAL                                     :Obras en {COMMA} nivel{P "" es}; mantención {CURRENCY_LONG} al mes
+STR_STATS_UNDERGROUND_DETAIL                                    :Vías {COMMA}, caminos {COMMA}, casillas de estación {COMMA}, rampas {COMMA}, depósitos {COMMA}, vehículos ahí ahora {COMMA}
+STR_STATS_UNDERGROUND_NONE                                      :Todavía nada bajo tierra ni en viaductos
+STR_STATS_UNDERGROUND_LEVELS                                    :Cada nivel
+STR_STATS_UNDERGROUND_LEVEL                                     :Nivel {NUM}
+STR_STATS_UNDERGROUND_PIECES                                    :{COMMA} pieza{P "" s}, {CURRENCY_LONG}/mes
+STR_STATS_LINE_GRAPH_CAPTION                                    :{WHITE}Ganancia por línea de {COMPANY}
+STR_STATS_LINE_GRAPH_ROW                                        :{VEHICLE}: {STRING}, {NUM}% de ocupación
+STR_STATS_LINE_GRAPH_NONE                                       :Todavía no hay líneas
+STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP                           :{BLACK}Muestra todas las líneas
+STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP                           :{BLACK}Oculta todas las líneas
+STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP                             :{BLACK}Haz clic en una línea para mostrarla u ocultarla. El porcentaje es qué tan llenos viajaron sus vehículos el mes pasado
+STR_STATS_MILESTONES_CAPTION                                    :{WHITE}Línea de tiempo de la partida
+STR_STATS_MILESTONES_NONE                                       :Todavía no hay hitos: se revisan una vez al mes
+STR_STATS_MILESTONES_MINE                                       :Solo mi empresa y los pueblos
+STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}Oculta los hitos de las otras empresas
+STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}Hitos de la partida, los más nuevos primero. Haz clic en un pueblo para ir ahí
+STR_STATS_MILESTONE_GONE_COMPANY                                :Una empresa que ya no existe
+STR_STATS_MILESTONE_START                                       :Comienza la línea de tiempo
+STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING} compra su primer tren
+STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING} compra su primer vehículo de carretera
+STR_STATS_MILESTONE_FIRST_SHIP                                  :{STRING} compra su primer barco
+STR_STATS_MILESTONE_FIRST_AIRCRAFT                              :{STRING} compra su primer avión
+STR_STATS_MILESTONE_FIRST_LINE                                  :{STRING} arma su primera línea
+STR_STATS_MILESTONE_FIRST_UNDERGROUND                           :{STRING} construye su primera entrada al subsuelo
+STR_STATS_MILESTONE_COMPANY_VALUE                               :{STRING} vale más de {CURRENCY_LONG}
+STR_STATS_MILESTONE_RECORD_PROFIT                               :{STRING} logra un año récord: {CURRENCY_LONG}
+STR_STATS_MILESTONE_TOWN                                        :{TOWN} llega a {COMMA} habitantes
+STR_STATS_MILESTONE_GONE_TOWN                                   :Un pueblo llega a {COMMA} habitantes
 STR_REPORT_CAPTION                                              :{WHITE}Informe anual de {COMPANY} del año {NUM}
 STR_REPORT_RESULT                                               :{BLACK}Resultado del año (ingresos menos todos los costos): {CURRENCY_LONG}
 STR_REPORT_VEHICLES                                             :{BLACK}Vehículos: {COMMA}, ganaron {CURRENCY_LONG}; {COMMA} perdieron dinero
@@ -1002,6 +1092,8 @@ STR_SMALLMAP_TYPE_VEGETATION                                    :Vegetación
 STR_SMALLMAP_TYPE_OWNERS                                        :Propietarios
 STR_SMALLMAP_TYPE_TRAFFIC                                       :Tráfico
 STR_SMALLMAP_TYPE_PASSENGERS                                    :Pasajeros
+STR_SMALLMAP_TYPE_PROFIT                                        :Ganancias
+STR_SMALLMAP_TYPE_SATURATION                                    :Estaciones saturadas
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Muestra las curvas de nivel del terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Muestra los vehículos en el mapa
@@ -1012,6 +1104,8 @@ STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Muestra 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Muestra los propietarios de terreno en el mapa
 STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Muestra cuántos vehículos de carretera y autos particulares pasan al mes por cada calle. Desde 200 al mes hay atasco y los vehículos van más lentos
 STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Muestra cuántos pasajeros al mes viajan en tren, bus o tranvía por cada lugar, en cualquier nivel: también líneas subterráneas y viaductos
+STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}Muestra las estaciones según cuánto ganaron el mes pasado con la carga entregada ahí, de cualquier empresa y en cualquier nivel
+STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}Muestra las estaciones según cuánta carga espera ahí: las rojas necesitan más vehículos
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Clica en un tipo de industria para mostrarlo u ocultarlo. Ctrl+Clic alterna entre mostrar todos los tipos, con excepción del elegido, o mostrar solo el elegido
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Clica en una empresa para mostrar u ocultar sus propiedades. Ctrl+Clic alterna entre mostrar todas las empresas, con excepción de la elegida, o mostrar solo la elegida
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Clica en una carga para mostrar u ocultar sus flujos. Ctrl+Clic alterna entre mostrar todas las cargas, con excepción de la elegida, o mostrar solo la elegida
@@ -1032,6 +1126,18 @@ STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}2.000-7.999 al mes
 STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}8.000-19.999 al mes
 STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}20.000 o más al mes
+STR_SMALLMAP_LEGENDA_PROFIT_NONE                                :{TINY_FONT}{BLACK}Sin ingresos
+STR_SMALLMAP_LEGENDA_PROFIT_LOW                                 :{TINY_FONT}{BLACK}Ganancia baja
+STR_SMALLMAP_LEGENDA_PROFIT_MEDIUM                              :{TINY_FONT}{BLACK}Ganancia media
+STR_SMALLMAP_LEGENDA_PROFIT_HIGH                                :{TINY_FONT}{BLACK}Ganancia alta
+STR_SMALLMAP_LEGENDA_PROFIT_VERY_HIGH                           :{TINY_FONT}{BLACK}Ganancia muy alta
+STR_SMALLMAP_LEGENDA_PROFIT_HUGE                                :{TINY_FONT}{BLACK}Ganancia enorme
+STR_SMALLMAP_LEGENDA_WAITING_NONE                               :{TINY_FONT}{BLACK}Nada esperando
+STR_SMALLMAP_LEGENDA_WAITING_LOW                                :{TINY_FONT}{BLACK}1-99 esperando
+STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLACK}100-299 esperando
+STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999 esperando
+STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1.000-2.999: saturada
+STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3.000 o más: muy saturada
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Vehículos
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Trenes
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Vehículos de carretera

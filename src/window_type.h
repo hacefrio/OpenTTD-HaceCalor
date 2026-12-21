@@ -634,6 +634,30 @@ enum class WindowClass : uint16_t {
 	TownDestinations,
 
 	/**
+	 * Statistics of the game; %Window numbers:
+	 *   - 0 = #GameStatsWidgets
+	 */
+	Statistics,
+
+	/**
+	 * Profit of the lines over time; %Window numbers:
+	 *   - 0 = #GraphWidgets
+	 */
+	LineProfitGraph,
+
+	/**
+	 * Milestones of the game; %Window numbers:
+	 *   - 0 = #MilestonesWidgets
+	 */
+	Milestones,
+
+	/**
+	 * Comparison of the companies, income and costs, and the underground panel; %Window numbers:
+	 *   - 0 = #StatsPanelWidgets
+	 */
+	StatsPanel,
+
+	/**
 	 * Station cargo history graph; %Window numbers:
 	 *   - #StationID = #GraphWidgets
 	 */

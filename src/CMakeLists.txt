@@ -195,6 +195,9 @@ add_files(
     fontcache.h
     framerate_gui.cpp
     framerate_type.h
+    game_stats.cpp
+    game_stats.h
+    game_stats_gui.cpp
     gamelog.cpp
     gamelog.h
     gamelog_internal.h

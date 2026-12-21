@@ -43,6 +43,7 @@
 #include "tilehighlight_func.h"
 #include "smallmap_gui.h"
 #include "graph_gui.h"
+#include "game_stats.h"
 #include "lines.h"
 #include "textbuf_gui.h"
 #include "linkgraph/linkgraph_gui.h"
@@ -681,6 +682,7 @@ static const int GRMN_CARGO_PAYMENT_RATES = -6;       ///< Show cargo payment ra
 static const int GRMN_POPULATION_GRAPH = -10;         ///< Show population graph
 static const int GRMN_LINES = -11;                    ///< Show the lines of the company
 static const int GRMN_REPORT = -12;                   ///< Show the annual report of the company
+static const int GRMN_STATISTICS = -13;               ///< Show the statistics of the game
 static const int LTMN_PERFORMANCE_LEAGUE = -7;        ///< Show default league table
 static const int LTMN_PERFORMANCE_RATING = -8;        ///< Show detailed performance rating
 static const int LTMN_HIGHSCORE          = -9;        ///< Show highscrore table
@@ -713,6 +715,7 @@ static CallBackFunction ToolbarGraphsClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_POPULATION, GRMN_POPULATION_GRAPH));
 	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, GRMN_LINES));
 	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_REPORT, GRMN_REPORT));
+	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_STATISTICS, GRMN_STATISTICS));
 
 	if (_toolbar_mode != ToolbarMode::Normal) AddDropDownLeagueTableOptions(list);
 
@@ -749,6 +752,7 @@ static CallBackFunction MenuClickGraphsOrLeague(int index)
 		case GRMN_POPULATION_GRAPH: ShowPopulationGraph(); break;
 		case GRMN_LINES: ShowLinesWindow(_local_company); break;
 		case GRMN_REPORT: ShowAnnualReport(_local_company); break;
+		case GRMN_STATISTICS: ShowStatisticsWindow(); break;
 		case LTMN_PERFORMANCE_LEAGUE: ShowPerformanceLeagueTable(); break;
 		case LTMN_PERFORMANCE_RATING: ShowPerformanceRatingDetail(); break;
 		case LTMN_HIGHSCORE: ShowHighscoreTable(); break;

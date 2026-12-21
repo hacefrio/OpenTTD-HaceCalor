@@ -149,7 +149,7 @@ struct UndergroundMonth {
  * @param tile The underground tile.
  * @return The owner, or #INVALID_OWNER.
  */
-static Owner GetUndergroundOwner(TileIndex tile)
+Owner GetUndergroundOwner(TileIndex tile)
 {
 	switch (GetTileType(tile)) {
 		case TileType::Railway:

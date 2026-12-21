@@ -13,6 +13,7 @@
 #include "../road_toll.h"
 #include "../town.h"
 #include "../passenger_map.h"
+#include "../game_stats.h"
 
 #include "../safeguards.h"
 
@@ -174,15 +175,332 @@ struct POPHChunkHandler : ChunkHandler {
 	}
 };
 
+/** Statistics of one line, for saving. */
+struct LineStatsSave {
+	uint32_t order_list = 0; ///< The order list of the line.
+	uint64_t valid = 0; ///< Mask of valid records.
+	std::array<int64_t, HISTORY_RECORDS> profit{}; ///< Profit of each record.
+	std::array<uint8_t, HISTORY_RECORDS> load{}; ///< Load of each record.
+	uint64_t load_sum = 0; ///< Load samples this month.
+	uint32_t load_samples = 0; ///< Number of load samples this month.
+};
+
+static const SaveLoad _line_stats_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("order_list", SLE_OBJECT_ADDRESS(LineStatsSave, order_list)),
+	SaveLoad::Variable<VarFileType::U64>("valid", SLE_OBJECT_ADDRESS(LineStatsSave, valid)),
+	SaveLoad::Array<VarFileType::I64, HISTORY_RECORDS>("profit", SLE_OBJECT_ADDRESS(LineStatsSave, profit)),
+	SaveLoad::Array<VarFileType::U8, HISTORY_RECORDS>("load", SLE_OBJECT_ADDRESS(LineStatsSave, load)),
+	SaveLoad::Variable<VarFileType::U64>("load_sum", SLE_OBJECT_ADDRESS(LineStatsSave, load_sum)),
+	SaveLoad::Variable<VarFileType::U32>("load_samples", SLE_OBJECT_ADDRESS(LineStatsSave, load_samples)),
+};
+
+/** Profit and load of each line over time. */
+struct LNSTChunkHandler : ChunkHandler {
+	LNSTChunkHandler() : ChunkHandler("LNST", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_line_stats_desc);
+		int index = 0;
+		for (const auto &[ol, ls] : _line_stats) {
+			LineStatsSave s;
+			s.order_list = ol.base();
+			s.valid = ls.valid;
+			for (uint i = 0; i < HISTORY_RECORDS; i++) {
+				s.profit[i] = ls.history[i].profit.base();
+				s.load[i] = ls.history[i].load;
+			}
+			s.load_sum = ls.load_sum;
+			s.load_samples = ls.load_samples;
+			SlSetArrayIndex(index++);
+			SlObject(&s, _line_stats_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_line_stats_desc);
+		_line_stats.clear();
+		while (SlIterateArray() != -1) {
+			LineStatsSave s;
+			SlObject(&s, _line_stats_desc);
+			LineStats &ls = _line_stats[OrderListID(s.order_list)];
+			ls.valid = s.valid;
+			for (uint i = 0; i < HISTORY_RECORDS; i++) ls.history[i] = LineHistory{s.profit[i], s.load[i]};
+			ls.load_sum = s.load_sum;
+			ls.load_samples = s.load_samples;
+		}
+	}
+};
+
+/** Profit of one vehicle at the end of the last month, for saving. */
+struct VehicleProfitMarkSave {
+	uint32_t vehicle = 0; ///< The vehicle.
+	int64_t profit = 0; ///< Its profit this year then.
+	int32_t age = 0; ///< Its age then.
+};
+
+static const SaveLoad _vehicle_profit_mark_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("vehicle", SLE_OBJECT_ADDRESS(VehicleProfitMarkSave, vehicle)),
+	SaveLoad::Variable<VarFileType::I64>("profit", SLE_OBJECT_ADDRESS(VehicleProfitMarkSave, profit)),
+	SaveLoad::Variable<VarFileType::I32>("age", SLE_OBJECT_ADDRESS(VehicleProfitMarkSave, age)),
+};
+
+/** Profit of each vehicle at the end of the last month, to know the profit of each month. */
+struct VPMKChunkHandler : ChunkHandler {
+	VPMKChunkHandler() : ChunkHandler("VPMK", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_vehicle_profit_mark_desc);
+		int index = 0;
+		for (const auto &[v, mark] : _vehicle_profit_marks) {
+			VehicleProfitMarkSave s{v.base(), mark.profit.base(), mark.age};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _vehicle_profit_mark_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_vehicle_profit_mark_desc);
+		_vehicle_profit_marks.clear();
+		while (SlIterateArray() != -1) {
+			VehicleProfitMarkSave s;
+			SlObject(&s, _vehicle_profit_mark_desc);
+			_vehicle_profit_marks[VehicleID(s.vehicle)] = VehicleProfitMark{s.profit, s.age};
+		}
+	}
+};
+
+/** Income of one company from each cargo, for saving. */
+struct CargoIncomeSave {
+	uint8_t company = 0; ///< The company.
+	std::array<int64_t, NUM_CARGO> this_year{}; ///< This year.
+	std::array<int64_t, NUM_CARGO> last_year{}; ///< Last year.
+};
+
+static const SaveLoad _cargo_income_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(CargoIncomeSave, company)),
+	SaveLoad::Array<VarFileType::I64, NUM_CARGO>("this_year", SLE_OBJECT_ADDRESS(CargoIncomeSave, this_year)),
+	SaveLoad::Array<VarFileType::I64, NUM_CARGO>("last_year", SLE_OBJECT_ADDRESS(CargoIncomeSave, last_year)),
+};
+
+/** Income of each company from each cargo. */
+struct CINCChunkHandler : ChunkHandler {
+	CINCChunkHandler() : ChunkHandler("CINC", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_cargo_income_desc);
+		int index = 0;
+		for (const auto &[c, ci] : _cargo_income) {
+			CargoIncomeSave s;
+			s.company = c.base();
+			for (uint i = 0; i < NUM_CARGO; i++) {
+				s.this_year[i] = ci.this_year[i].base();
+				s.last_year[i] = ci.last_year[i].base();
+			}
+			SlSetArrayIndex(index++);
+			SlObject(&s, _cargo_income_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_cargo_income_desc);
+		_cargo_income.clear();
+		while (SlIterateArray() != -1) {
+			CargoIncomeSave s;
+			SlObject(&s, _cargo_income_desc);
+			CargoIncome &ci = _cargo_income[CompanyID(s.company)];
+			for (uint i = 0; i < NUM_CARGO; i++) {
+				ci.this_year[i] = s.this_year[i];
+				ci.last_year[i] = s.last_year[i];
+			}
+		}
+	}
+};
+
+/** Income of one station, for saving. */
+struct StationIncomeSave {
+	uint16_t station = 0; ///< The station.
+	int64_t this_month = 0; ///< This month.
+	int64_t last_month = 0; ///< Last month.
+};
+
+static const SaveLoad _station_income_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("station", SLE_OBJECT_ADDRESS(StationIncomeSave, station)),
+	SaveLoad::Variable<VarFileType::I64>("this_month", SLE_OBJECT_ADDRESS(StationIncomeSave, this_month)),
+	SaveLoad::Variable<VarFileType::I64>("last_month", SLE_OBJECT_ADDRESS(StationIncomeSave, last_month)),
+};
+
+/** Income of the cargo delivered at each station. */
+struct SINCChunkHandler : ChunkHandler {
+	SINCChunkHandler() : ChunkHandler("SINC", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_station_income_desc);
+		int index = 0;
+		for (const auto &[st, si] : _station_income) {
+			StationIncomeSave s{st.base(), si.this_month.base(), si.last_month.base()};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _station_income_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_station_income_desc);
+		_station_income.clear();
+		while (SlIterateArray() != -1) {
+			StationIncomeSave s;
+			SlObject(&s, _station_income_desc);
+			_station_income[StationID(s.station)] = StationIncome{s.this_month, s.last_month};
+		}
+	}
+};
+
+/** One milestone, for saving. */
+struct MilestoneSave {
+	int32_t date = 0; ///< When.
+	uint8_t kind = 0; ///< What.
+	uint8_t company = 0; ///< The company.
+	uint16_t town = 0; ///< The town.
+	int64_t value = 0; ///< A number that depends on the kind.
+};
+
+static const SaveLoad _milestone_desc[] = {
+	SaveLoad::Variable<VarFileType::I32>("date", SLE_OBJECT_ADDRESS(MilestoneSave, date)),
+	SaveLoad::Variable<VarFileType::U8>("kind", SLE_OBJECT_ADDRESS(MilestoneSave, kind)),
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(MilestoneSave, company)),
+	SaveLoad::Variable<VarFileType::U16>("town", SLE_OBJECT_ADDRESS(MilestoneSave, town)),
+	SaveLoad::Variable<VarFileType::I64>("value", SLE_OBJECT_ADDRESS(MilestoneSave, value)),
+};
+
+/** The milestones of the game. */
+struct MILEChunkHandler : ChunkHandler {
+	MILEChunkHandler() : ChunkHandler("MILE", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_milestone_desc);
+		int index = 0;
+		for (const Milestone &m : _milestones) {
+			MilestoneSave s{m.date.base(), to_underlying(m.kind), m.company.base(), m.town.base(), m.value};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _milestone_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_milestone_desc);
+		_milestones.clear();
+		while (SlIterateArray() != -1) {
+			MilestoneSave s;
+			SlObject(&s, _milestone_desc);
+			if (s.kind >= to_underlying(MilestoneKind::End)) continue;
+			_milestones.push_back({TimerGameCalendar::Date{s.date}, static_cast<MilestoneKind>(s.kind), CompanyID(s.company), TownID(s.town), s.value});
+		}
+	}
+};
+
+/** What one company or town has reached, for saving. */
+struct MilestoneStateSave {
+	uint16_t id = 0; ///< The company or town.
+	uint8_t firsts = 0; ///< Firsts reached; companies only.
+	uint8_t level = 0; ///< Value or population marks reached.
+	bool has_best = false; ///< Whether the best result is known; companies only.
+	int64_t best = 0; ///< Best yearly result; companies only.
+};
+
+static const SaveLoad _milestone_state_desc[] = {
+	SaveLoad::Variable<VarFileType::U16>("id", SLE_OBJECT_ADDRESS(MilestoneStateSave, id)),
+	SaveLoad::Variable<VarFileType::U8>("firsts", SLE_OBJECT_ADDRESS(MilestoneStateSave, firsts)),
+	SaveLoad::Variable<VarFileType::U8>("level", SLE_OBJECT_ADDRESS(MilestoneStateSave, level)),
+	SaveLoad::Variable<VarFileType::Bool>("has_best", SLE_OBJECT_ADDRESS(MilestoneStateSave, has_best)),
+	SaveLoad::Variable<VarFileType::I64>("best", SLE_OBJECT_ADDRESS(MilestoneStateSave, best)),
+};
+
+/** What each company has reached, so each milestone is noted once. */
+struct CMILChunkHandler : ChunkHandler {
+	CMILChunkHandler() : ChunkHandler("CMIL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_milestone_state_desc);
+		int index = 0;
+		for (const auto &[c, cm] : _company_milestones) {
+			MilestoneStateSave s{c.base(), cm.firsts, cm.value_level, cm.has_best, cm.best_result.base()};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _milestone_state_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_milestone_state_desc);
+		_company_milestones.clear();
+		while (SlIterateArray() != -1) {
+			MilestoneStateSave s;
+			SlObject(&s, _milestone_state_desc);
+			_company_milestones[CompanyID(static_cast<uint8_t>(s.id))] = CompanyMilestones{s.firsts, s.level, s.has_best, s.best};
+		}
+	}
+};
+
+/** What population each town has reached, so each milestone is noted once. */
+struct TMILChunkHandler : ChunkHandler {
+	TMILChunkHandler() : ChunkHandler("TMIL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_milestone_state_desc);
+		int index = 0;
+		for (const auto &[t, level] : _town_milestones) {
+			MilestoneStateSave s{t.base(), 0, level, false, 0};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _milestone_state_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_milestone_state_desc);
+		_town_milestones.clear();
+		while (SlIterateArray() != -1) {
+			MilestoneStateSave s;
+			SlObject(&s, _milestone_state_desc);
+			_town_milestones[TownID(s.id)] = s.level;
+		}
+	}
+};
+
 static const VENTChunkHandler VENT;
 static const TRAFChunkHandler TRAF;
 static const POPHChunkHandler POPH;
 static const PAXTChunkHandler PAXT;
+static const LNSTChunkHandler LNST;
+static const VPMKChunkHandler VPMK;
+static const CINCChunkHandler CINC;
+static const SINCChunkHandler SINC;
+static const MILEChunkHandler MILE;
+static const CMILChunkHandler CMIL;
+static const TMILChunkHandler TMIL;
 static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VENT,
 	TRAF,
 	POPH,
 	PAXT,
+	LNST,
+	VPMK,
+	CINC,
+	SINC,
+	MILE,
+	CMIL,
+	TMIL,
 };
 
 extern const ChunkHandlerTable _underground_chunk_handlers(underground_chunk_handlers);

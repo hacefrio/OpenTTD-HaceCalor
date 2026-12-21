@@ -31,6 +31,11 @@
 #include "industry.h"
 #include "town.h"
 #include "viewport_func.h"
+#include "game_stats.h"
+#include "lines.h"
+#include "order_base.h"
+#include "vehicle_base.h"
+#include "company_func.h"
 #include <set>
 
 #include "widgets/graph_widget.h"
@@ -2501,6 +2506,295 @@ void ShowTollGraph(TileIndex tile)
 {
 	if (GetTollBooth(tile) == nullptr) return;
 	AllocateWindowDescFront<TollGraphWindow>(_toll_graph_desc, tile.base());
+}
+
+/** Graph of the profit of each line of the company, month by month. */
+struct LineProfitGraphWindow : BaseGraphWindow {
+	static constexpr uint MAX_ROWS = 64; ///< One bit each.
+	static constexpr uint DEFAULT_SHOWN = 5; ///< Lines shown before the player chooses.
+
+	static inline std::set<OrderListID> shown_lines{}; ///< Lines that are shown.
+	static inline bool chosen = false; ///< Whether the player chose what to show; if not the best lines are shown.
+
+	Scrollbar *vscroll = nullptr; ///< Line list scrollbar.
+	uint line_height = 0; ///< Pixel height of each row.
+	uint legend_width = 0; ///< Width of legend 'blob'.
+	std::vector<LineRow> rows{}; ///< The lines, the best first.
+
+	LineProfitGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseGraphWindow(desc, STR_JUST_CURRENCY_SHORT)
+	{
+		this->num_on_x_axis = GRAPH_NUM_MONTHS;
+		this->num_vert_lines = GRAPH_NUM_MONTHS;
+		this->month_increment = 1;
+		this->x_values_increment = ECONOMY_MONTH_MINUTES;
+		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
+
+		this->CreateNestedTree();
+		this->vscroll = this->GetScrollbar(WID_GRAPH_MATRIX_SCROLLBAR);
+		this->BuildRows();
+		this->FinishInitNested(window_number);
+		this->InvalidateData();
+	}
+
+	static OrderListID LineOf(const LineRow &row)
+	{
+		const Vehicle *v = Vehicle::GetIfValid(row.first);
+		return (v == nullptr || v->orders == nullptr) ? OrderListID::Invalid() : v->orders->index;
+	}
+
+	void BuildRows()
+	{
+		this->rows = Company::IsValidID(_local_company) ? CollectLines(_local_company) : std::vector<LineRow>{};
+		std::ranges::sort(this->rows, [](const LineRow &a, const LineRow &b) {
+			if (a.profit_last_year + a.profit_this_year != b.profit_last_year + b.profit_this_year) return a.profit_last_year + a.profit_this_year > b.profit_last_year + b.profit_this_year;
+			return a.first < b.first;
+		});
+		if (this->rows.size() > MAX_ROWS) this->rows.resize(MAX_ROWS);
+		if (!LineProfitGraphWindow::chosen) {
+			LineProfitGraphWindow::shown_lines.clear();
+			for (size_t i = 0; i < this->rows.size() && i < DEFAULT_SHOWN; i++) LineProfitGraphWindow::shown_lines.insert(LineOf(this->rows[i]));
+		}
+		if (this->vscroll != nullptr) this->vscroll->SetCount(this->rows.size());
+	}
+
+	bool IsRowShown(size_t row) const
+	{
+		return LineProfitGraphWindow::shown_lines.contains(LineOf(this->rows[row]));
+	}
+
+	uint64_t GetExcludedMask() const
+	{
+		uint64_t mask = 0;
+		for (size_t row = 0; row < this->rows.size(); row++) {
+			if (!this->IsRowShown(row)) SetBit(mask, static_cast<uint8_t>(row));
+		}
+		return mask;
+	}
+
+	static PixelColour GetRowColour(size_t row)
+	{
+		return GetColourGradient(static_cast<Colours>(row % 16), Shade::Lighter);
+	}
+
+	void OnInit() override
+	{
+		this->legend_width = GetCharacterHeight(FontSize::Small) * 9 / 6;
+		this->scales = TimerGameEconomy::UsingWallclockUnits() ? MONTHLY_SCALE_WALLCLOCK : MONTHLY_SCALE_CALENDAR;
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget == WID_GRAPH_CAPTION) return GetString(STR_STATS_LINE_GRAPH_CAPTION, _local_company);
+		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	std::string GetRowName(size_t row) const
+	{
+		const LineRow &r = this->rows[row];
+		if (!Vehicle::IsValidID(r.first)) return {};
+		return GetString(STR_STATS_LINE_GRAPH_ROW, r.first, GetLineRouteText(r), GetLineLoadLastMonth(LineOf(r)));
+	}
+
+	std::optional<uint8_t> GetDatasetIndex(int y) override
+	{
+		int row = this->vscroll->GetScrolledRowFromWidget(y, this, WID_GRAPH_MATRIX);
+		if (row < 0 || row >= static_cast<int>(this->rows.size())) return std::nullopt;
+		return static_cast<uint8_t>(row);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_GRAPH_MATRIX) {
+			BaseGraphWindow::UpdateWidgetSize(widget, size, padding, fill, resize);
+			return;
+		}
+
+		size.height = GetCharacterHeight(FontSize::Small) + WidgetDimensions::scaled.framerect.Vertical();
+		Dimension d = GetStringBoundingBox(GetString(STR_STATS_LINE_GRAPH_NONE), FontSize::Small);
+		for (size_t row = 0; row < this->rows.size(); row++) d = maxdim(d, GetStringBoundingBox(this->GetRowName(row), FontSize::Small));
+		d.width = std::min<uint>(d.width, ScaleGUITrad(320));
+		d.width += this->legend_width + WidgetDimensions::scaled.hsep_normal + WidgetDimensions::scaled.framerect.Horizontal();
+		d.height += WidgetDimensions::scaled.framerect.Vertical();
+		size = maxdim(d, size);
+
+		this->line_height = size.height;
+		size.height = this->line_height * 11;
+		resize.width = 0;
+		fill.height = resize.height = this->line_height;
+	}
+
+	void DrawWidget(const Rect &r, WidgetID widget) const override
+	{
+		if (widget != WID_GRAPH_MATRIX) {
+			BaseGraphWindow::DrawWidget(r, widget);
+			return;
+		}
+
+		if (this->rows.empty()) {
+			DrawString(r.Shrink(WidgetDimensions::scaled.framerect), STR_STATS_LINE_GRAPH_NONE, TextColour::Black, AlignmentH::Start, false, FontSize::Small);
+			return;
+		}
+		bool rtl = _current_text_dir == TD_RTL;
+		Rect line = r.WithHeight(this->line_height);
+		auto [first, last] = this->vscroll->GetVisibleRangeIterators(this->rows);
+		for (auto it = first; it != last; ++it) {
+			const size_t row = std::distance(this->rows.begin(), it);
+			if (this->IsRowShown(row)) DrawFrameRect(line, Colours::Brown, FrameFlag::Lowered);
+
+			const Rect text = line.Shrink(WidgetDimensions::scaled.framerect);
+			const Rect blob = text.WithWidth(this->legend_width, rtl);
+			GfxFillRect(blob, PC_BLACK);
+			PixelColour pc = GetRowColour(row);
+			if (this->highlight_data == row) pc = this->highlight_state ? PC_WHITE : PC_BLACK;
+			GfxFillRect(blob.Shrink(WidgetDimensions::scaled.bevel), pc);
+
+			DrawString(text.Indent(this->legend_width + WidgetDimensions::scaled.hsep_normal, rtl), this->GetRowName(row), TextColour::Black, AlignmentH::Start, false, FontSize::Small);
+			line = line.Translate(0, this->line_height);
+		}
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		switch (widget) {
+			case WID_GRAPH_ENABLE_CARGOES:
+				LineProfitGraphWindow::chosen = true;
+				for (const LineRow &r : this->rows) LineProfitGraphWindow::shown_lines.insert(LineOf(r));
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+
+			case WID_GRAPH_DISABLE_CARGOES:
+				LineProfitGraphWindow::chosen = true;
+				LineProfitGraphWindow::shown_lines.clear();
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+
+			case WID_GRAPH_MATRIX: {
+				int row = this->vscroll->GetScrolledRowFromWidget(pt.y, this, WID_GRAPH_MATRIX);
+				if (row < 0 || row >= static_cast<int>(this->rows.size())) return;
+				SndClickBeep();
+				LineProfitGraphWindow::chosen = true;
+				const OrderListID ol = LineOf(this->rows[row]);
+				if (!LineProfitGraphWindow::shown_lines.erase(ol)) LineProfitGraphWindow::shown_lines.insert(ol);
+				/* Ctrl+click on a line: show its vehicles. */
+				if (IsCtrlPressed()) ShowLinesWindow(_local_company);
+				this->excluded_data = this->GetExcludedMask();
+				this->SetDirty();
+				break;
+			}
+
+			default:
+				this->BaseGraphWindow::OnClick(pt, widget, click_count);
+				break;
+		}
+	}
+
+	void OnResize() override
+	{
+		this->vscroll->SetCapacityFromWidget(this, WID_GRAPH_MATRIX);
+	}
+
+	void UpdateStatistics(bool initialize) override
+	{
+		int mo = (TimerGameEconomy::month / this->month_increment - this->num_vert_lines) * this->month_increment;
+		auto yr = TimerGameEconomy::year;
+		while (mo < 0) {
+			yr--;
+			mo += 12;
+		}
+
+		const uint64_t excluded = this->GetExcludedMask();
+		if (!initialize && this->excluded_data == excluded && this->num_on_x_axis == this->num_vert_lines && this->year == yr && this->month == mo) return;
+
+		if (initialize) this->BuildRows();
+		this->excluded_data = this->GetExcludedMask();
+		this->year = yr;
+		this->month = mo;
+
+		this->data.clear();
+		const HistoryRange &hr = *this->scales[this->selected_scale].history_range;
+		for (size_t row = 0; row < this->rows.size(); row++) {
+			DataSet &dataset = this->data.emplace_back();
+			dataset.colour = GetRowColour(row);
+			dataset.exclude_bit = static_cast<uint8_t>(row);
+			dataset.range_bit = 0;
+			dataset.dash = 0;
+			const LineStats *ls = GetLineStats(LineOf(this->rows[row]));
+			if (ls != nullptr) {
+				FillFromHistory<GRAPH_NUM_MONTHS>(ls->history, ls->valid, hr, Filler{{dataset}, &LineHistory::profit});
+			} else {
+				for (uint i = 0; i < GRAPH_NUM_MONTHS; i++) dataset.values[i] = INVALID_DATAPOINT;
+			}
+		}
+
+		this->SetDirty();
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		this->UpdateStatistics(true);
+		this->vscroll->SetCount(this->rows.size());
+		this->SetWidgetDirty(WID_GRAPH_CAPTION);
+	}
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_line_profit_graph_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown, WID_GRAPH_CAPTION),
+		NWidget(WWT_SHADEBOX, Colours::Brown),
+		NWidget(WWT_DEFSIZEBOX, Colours::Brown),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND), SetMinimalSize(568, 128),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(495, 0), SetFill(1, 1), SetResize(1, 1),
+			NWidget(NWID_VERTICAL),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+				NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_GRAPH_ENABLE_CARGOES), SetStringTip(STR_GRAPH_POPULATION_SHOW_ALL, STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP), SetFill(1, 0),
+				NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_GRAPH_DISABLE_CARGOES), SetStringTip(STR_GRAPH_POPULATION_HIDE_ALL, STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP), SetFill(1, 0),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 4),
+				NWidget(NWID_HORIZONTAL),
+					NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_MATRIX), SetFill(1, 0), SetResize(0, 2), SetMatrixDataTip(1, 0, STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP), SetScrollbar(WID_GRAPH_MATRIX_SCROLLBAR),
+					NWidget(NWID_VSCROLLBAR, Colours::Brown, WID_GRAPH_MATRIX_SCROLLBAR),
+				EndContainer(),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 4),
+				NWidget(WWT_MATRIX, Colours::Brown, WID_GRAPH_SCALE_MATRIX), SetFill(1, 0), SetResize(0, 0), SetMatrixDataTip(1, 0, STR_GRAPH_SELECT_SCALE),
+				NWidget(NWID_SPACER), SetMinimalSize(0, 24), SetFill(0, 1),
+			EndContainer(),
+			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
+		EndContainer(),
+		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
+			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
+		EndContainer(),
+	EndContainer(),
+};
+
+static WindowDesc _line_profit_graph_desc(
+	WindowPosition::Automatic, "graph_line_profit", 0, 0,
+	WindowClass::LineProfitGraph, WindowClass::None,
+	{},
+	_nested_line_profit_graph_widgets
+);
+
+/**
+ * Show the graph of the profit of the lines.
+ * @param ol Line to show alone, or #OrderListID::Invalid() to show what was chosen before.
+ */
+void ShowLineProfitGraph(OrderListID ol)
+{
+	if (ol != OrderListID::Invalid()) {
+		LineProfitGraphWindow::chosen = true;
+		LineProfitGraphWindow::shown_lines = {ol};
+	}
+	if (Window *w = BringWindowToFrontById(WindowClass::LineProfitGraph, 0); w != nullptr) {
+		w->InvalidateData();
+		return;
+	}
+	new LineProfitGraphWindow(_line_profit_graph_desc, 0);
 }
 
 /** Window definition for the population graph window. */
