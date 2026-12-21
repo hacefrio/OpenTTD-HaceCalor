@@ -485,7 +485,7 @@ STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGRO
 STR_UL_CAPTION                                                  :{WHITE}Underground: shown level
 STR_UL_LEVEL_SURFACE                                            :{BLACK}Showing: {WHITE}the surface{}{BLACK}Press "Down" to look underground
 STR_UL_LEVEL                                                    :{BLACK}Showing: {WHITE}underground level {NUM}{}{BLACK}(the ground in the middle is at level {NUM})
-STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Showing: {WHITE}level {NUM}{}{BLACK}The ground in the centre is at level {NUM}: this is air (black). Go down to see rock
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Showing: {WHITE}level {NUM}{}{BLACK}The ground in the centre is at level {NUM}: this is air (black). Viaducts on pillars can be built here; go down to see rock
 STR_UL_UP                                                       :Up 1 level
 STR_UL_DOWN                                                     :Down 1 level
 STR_UL_UP_TOOLTIP                                               :{BLACK}Show a higher level. Above the ground the surface is shown again. Shortcut: Ctrl+Shift+U
@@ -496,8 +496,8 @@ STR_UL_SURFACE                                                  :Surface
 STR_UL_RAMP                                                     :Ramp: down to level {NUM}
 STR_UL_RAMP_TOOLTIP                                             :{BLACK}On a hillside: a tunnel straight into the hill. On flat land or underground: a ramp that goes down one level, following your rail, road or tram
 STR_UL_RAMP_UP                                                  :Ramp: up to level {NUM}
-STR_UL_RAMP_UP_SURFACE                                          :Ramp: up
-STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Underground: a ramp that goes up one level, following your rail, road or tram. Click the tile after its end; it comes up on the tile after that. If flat surface land is right above, it comes out on the surface. Several can follow each other, like stairs
+STR_UL_RAMP_UP_SURFACE                                          :Ramp: up to a viaduct
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}A ramp that goes up one level, following your rail, road or tram. Click the tile after its end; it comes up on the tile after that. Underground: if flat surface land is right above, it comes out on the surface. On the surface: it climbs onto a viaduct, one level above the ground, where you keep building on pillars (look at that level with the arrows). Several can follow each other, like stairs
 STR_UL_RAIL                                                     :Build rails on this level
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Open the rail construction toolbar. It builds on the level you are looking at
 STR_UL_BUILT                                                    :{BLACK}Built nearby on levels: {WHITE}{RAW_STRING}
@@ -520,6 +520,8 @@ STR_UL_WORKS                                                    :List of works
 STR_UL_WORKS_TOOLTIP                                            :{BLACK}Open the list of your underground works: stations, ramps, depots and ventilation shafts, with their level
 STR_UL_AUTO_TUNNEL                                              :Automatic tunnel
 STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go down at the start, a straight rail runs 2 levels below the lower end (4 with Ctrl), and ramps come up at the end. Connect rails to both ends
+STR_UL_AUTO_VIADUCT                                             :Automatic viaduct
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go up at the start, a straight rail on pillars passes one level over the highest ground between (two with Ctrl), and ramps come down at the end. Connect rails to both ends
 STR_UW_CAPTION                                                  :{WHITE}Underground works
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Click: go to it (changes the level). Ctrl+Click: open a new view on it
 STR_UW_STATION                                                  :{BLACK}Level {NUM}: station {STATION}
@@ -583,7 +585,9 @@ STR_US_CENTRE                                                   :centre of the v
 STR_US_TOOLTIP                                                  :{BLACK}Profile of the terrain and the underground along the dotted line (the centre of the view). Grey: rock. Dark grey: below sea level. Black: air. Green: the surface. White: rails. Dark blue: roads. Orange: stations. Yellow: ramps. Red: trains and road vehicles. Yellow box: the level you see.{}Click to go to that tile and level
 STR_UL_CURSOR                                                   :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{STRING}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}{RED}Cannot build: {STRING}{}{STRING}
-STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air{}{RED}The ground here is at level {NUM}: nothing can be built
+STR_UL_CURSOR_AIR                                               :{BLACK}Level {NUM}: air, the ground is at level {NUM}{}{RED}No viaduct here: {STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}Level {NUM}: air{}{GREEN}A viaduct can be built here, on pillars {NUM} level{P "" s} high. Pillars: {CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}Level {NUM}: viaduct, on pillars {NUM} level{P "" s} high
 STR_UL_CURSOR_ROCK                                              :rock
 STR_UL_CURSOR_VENT_YES                                          :{GREEN}Ventilated
 STR_UL_CURSOR_VENT_NO                                           :{ORANGE}No ventilation: steam and diesel trains, buses and trucks go at half speed
@@ -5624,6 +5628,11 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :cannot go deepe
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no ground above: at this height it would be outside the earth
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :another tunnel right above or below: leave one height level of rock between them
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :water above: leave at least one level of rock below water
+STR_ERROR_ELEVATED_TOO_LOW                                      :too close to the ground: a viaduct must be at least one level above the highest corner of the land below
+STR_ERROR_ELEVATED_TOO_HIGH                                     :too high above the ground for its pillars (at most the maximum bridge height)
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :its pillars can only stand on open land, trees, water, rails or roads
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :a viaduct is right above: remove it first
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :the foot of the ramp needs open land
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Can't install escalators...
 STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}Can't change the transfer walkway...
 STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}Can't change whether the station is common...
@@ -5646,9 +5655,10 @@ STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... the 
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no solid rock left to dig out here
 STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}Can't dig here...
 STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... both ends must be on the surface
-STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... the tunnel must go in a straight line
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... it must go in a straight line
 STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... both ends must be flat land
 STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... too short: each level down and up takes two tiles
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}Can't build a viaduct here...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :first build a road up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :a ramp going up starts underground

@@ -70,6 +70,8 @@
 #include "table/strings.h"
 #include "table/town_land.h"
 
+#include "elevated.h"
+
 #include "safeguards.h"
 
 /* Initialize the town-pool */
@@ -2594,8 +2596,8 @@ static inline bool CanBuildHouseHere(TileIndex tile, bool noslope)
 	/* at least one RoadTypes allow building the house here? */
 	if (!RoadTypesAllowHouseHere(tile)) return false;
 
-	/* building under a bridge? */
-	if (IsBridgeAbove(tile)) return false;
+	/* building under a bridge or a viaduct? */
+	if (IsBridgeAbove(tile) || IsElevatedAbove(tile)) return false;
 
 	/* can we clear the land? */
 	return Command<Commands::LandscapeClear>::Do({DoCommandFlag::Auto, DoCommandFlag::NoWater}, tile).Succeeded();
@@ -2977,6 +2979,7 @@ CommandCost CmdPlaceHouse(DoCommandFlags flags, TileIndex tile, HouseID house, b
 
 		/* Houses cannot be built under bridges. */
 		if (IsBridgeAbove(subtile)) return CommandCost(STR_ERROR_MUST_DEMOLISH_BRIDGE_FIRST);
+		if (IsElevatedAbove(subtile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 
 		/* Make sure there is no slope? */
 		bool noslope = hs->building_flags.Test(BuildingFlag::NotSloped);

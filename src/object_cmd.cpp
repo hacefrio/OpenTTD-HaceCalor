@@ -46,6 +46,8 @@
 
 #include "underground_economy.h"
 
+#include "elevated.h"
+
 #include "safeguards.h"
 
 ObjectPool _object_pool("Object");
@@ -318,6 +320,7 @@ CommandCost CmdBuildObject(DoCommandFlags flags, TileIndex tile, ObjectType type
 
 	/* Finally do a check for bridges. */
 	for (TileIndex t : ta) {
+		if (IsElevatedAbove(t)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 		if (IsBridgeAbove(t)) {
 			if (!spec->flags.Test(ObjectFlag::AllowUnderBridge)) return CommandCost(STR_ERROR_MUST_DEMOLISH_BRIDGE_FIRST);
 

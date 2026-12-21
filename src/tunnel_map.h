@@ -99,6 +99,8 @@ inline uint GetLayerTunnelOtherLayer(Tile t)
 	return t.m2();
 }
 
+bool IsAirTile(TileIndex tile);
+
 /**
  * Is this the upper end of a ramp that goes down from flat ground (underground, or flat
  * surface land)? Such an entrance is sunk into the floor and vehicles descend into it.
@@ -108,8 +110,10 @@ inline uint GetLayerTunnelOtherLayer(Tile t)
 inline bool IsSunkLayerTunnelEnd(TileIndex t)
 {
 	if (!IsLayerTunnelTile(t) || IsLayerTunnelLowerEnd(t)) return false;
-	/* Underground entrances are on flat rock; on the surface only those on flat land go down. */
-	return IsUndergroundTile(t) || GetTileSlope(t) == SLOPE_FLAT;
+	/* Underground entrances are on flat rock; on the surface only those on flat land go down.
+	 * Ramps up to elevated constructions are not sunk: their upper end is in the air. */
+	if (IsUndergroundTile(t)) return !IsAirTile(t);
+	return GetTileSlope(t) == SLOPE_FLAT;
 }
 
 int GetSunkLayerTunnelDepth(DiagDirection dir);

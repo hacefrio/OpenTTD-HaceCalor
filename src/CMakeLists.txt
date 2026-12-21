@@ -575,6 +575,8 @@ add_files(
     tunnelbridge_cmd.cpp
     tunnelbridge_cmd.h
     tunnelbridge_map.h
+    elevated.cpp
+    elevated.h
     lines.cpp
     rail_sharing.cpp
     rail_sharing.h

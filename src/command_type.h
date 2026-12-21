@@ -394,6 +394,7 @@ enum class Commands : uint8_t {
 	SetStationShared, ///< make a station common to every company, or private again
 	SetLineOptions, ///< spread the vehicles of a line evenly, or add vehicles to it automatically
 	BuildAutoTunnel, ///< build a whole rail tunnel from one surface tile to another: ramps down, rail, ramps up
+	BuildAutoViaduct, ///< build a whole viaduct from one surface tile to another
 	SetOpenTracks, ///< open the tracks of a company to trains of other companies, or close them, and set the fee
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)

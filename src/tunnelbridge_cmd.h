@@ -29,6 +29,8 @@ DEF_CMD_TRAIT(Commands::BuildTunnel, CmdBuildTunnel, CommandFlags({CommandFlag::
 DEF_CMD_TRAIT(Commands::BuildLayerTunnel, CmdBuildLayerTunnel, CommandFlags({CommandFlag::Auto}),                                CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildLayerRoadTunnel, CmdBuildLayerRoadTunnel, CommandFlags({CommandFlag::Auto}),                                CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildAutoTunnel, CmdBuildAutoTunnel, CommandFlags({CommandFlag::Auto}), CommandType::LandscapeConstruction)
+CommandCost CmdBuildAutoViaduct(DoCommandFlags flags, TileIndex start_tile, TileIndex end_tile, RailType railtype, uint8_t extra);
+DEF_CMD_TRAIT(Commands::BuildAutoViaduct, CmdBuildAutoViaduct, CommandFlags({CommandFlag::Auto}), CommandType::LandscapeConstruction)
 
 void CcBuildBridge(Commands, const CommandCost &result, TileIndex end_tile, TileIndex tile_start, TransportType transport_type, BridgeType, RailType, RoadType);
 

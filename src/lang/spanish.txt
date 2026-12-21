@@ -486,7 +486,7 @@ STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO
 STR_UL_CAPTION                                                  :{WHITE}Subsuelo: nivel de corte
 STR_UL_LEVEL_SURFACE                                            :{BLACK}Viendo: {WHITE}la superficie{}{BLACK}Pulsa "Bajar" para ver bajo tierra
 STR_UL_LEVEL                                                    :{BLACK}Viendo: {WHITE}nivel {NUM} bajo tierra{}{BLACK}(el terreno en el centro está en el nivel {NUM})
-STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Baja para ver roca
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Aquí se construyen viaductos sobre pilares; baja para ver roca
 STR_UL_UP                                                       :Subir 1 nivel
 STR_UL_DOWN                                                     :Bajar 1 nivel
 STR_UL_UP_TOOLTIP                                               :{BLACK}Ver un nivel más alto. Por encima del terreno se vuelve a la superficie. Atajo: Ctrl+Mayús+U
@@ -497,8 +497,8 @@ STR_UL_SURFACE                                                  :Superficie
 STR_UL_RAMP                                                     :Rampa: bajar al nivel {NUM}
 STR_UL_RAMP_TOOLTIP                                             :{BLACK}En una ladera: túnel recto hacia dentro del cerro. En terreno plano o bajo tierra: rampa que baja un nivel siguiendo tu vía, calle o tranvía
 STR_UL_RAMP_UP                                                  :Rampa: subir al nivel {NUM}
-STR_UL_RAMP_UP_SURFACE                                          :Rampa: subir
-STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Bajo tierra: rampa que sube un nivel siguiendo tu vía, calle o tranvía. Haz clic en la casilla siguiente al final; sube en la casilla de después. Si arriba está la superficie plana, sale a la superficie. Se pueden poner varias seguidas, como una escalera
+STR_UL_RAMP_UP_SURFACE                                          :Rampa: subir a viaducto
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Rampa que sube un nivel siguiendo tu vía, calle o tranvía. Haz clic en la casilla siguiente al final; sube en la casilla de después. Bajo tierra: si arriba está la superficie plana, sale a la superficie. En la superficie: sube a un viaducto, un nivel sobre el suelo, donde sigues construyendo sobre pilares (mira ese nivel con las flechas). Se pueden poner varias seguidas, como una escalera
 STR_UL_RAIL                                                     :Construir vías en este nivel
 STR_UL_RAIL_TOOLTIP                                             :{BLACK}Abre la barra de construcción de vías. Construye en el nivel que estás viendo
 STR_UL_BUILT                                                    :{BLACK}Obras cerca en los niveles: {WHITE}{STRING}
@@ -521,6 +521,8 @@ STR_UL_WORKS                                                    :Lista de obras
 STR_UL_WORKS_TOOLTIP                                            :{BLACK}Abre la lista de tus obras subterráneas: estaciones, rampas, depósitos y pozos de ventilación, con su nivel
 STR_UL_AUTO_TUNNEL                                              :Túnel automático
 STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos
+STR_UL_AUTO_VIADUCT                                             :Viaducto automático
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: suben rampas al comienzo, una vía recta sobre pilares pasa un nivel por encima del terreno más alto entre medio (dos con Ctrl) y bajan rampas al final. Conecta vías a los dos extremos
 STR_UW_CAPTION                                                  :{WHITE}Obras subterráneas
 STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: ir a esa obra (cambia al nivel). Ctrl+clic: abrir una vista nueva sobre ella
 STR_UW_STATION                                                  :{BLACK}Nivel {NUM}: estación {STATION}
@@ -584,7 +586,9 @@ STR_US_CENTRE                                                   :centro de la vi
 STR_US_TOOLTIP                                                  :{BLACK}Perfil del terreno y del subsuelo a lo largo de la línea punteada (el centro de la vista). Gris: roca. Gris oscuro: bajo el nivel del mar. Negro: aire. Verde: la superficie. Blanco: vías. Azul oscuro: calles. Naranja: estaciones. Amarillo: rampas. Rojo: trenes y vehículos de carretera. Recuadro amarillo: el nivel que ves.{}Haz clic para ir a esa casilla y ese nivel
 STR_UL_CURSOR                                                   :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{STRING}
 STR_UL_CURSOR_BLOCKED                                           :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}{RED}No se puede construir: {STRING}{}{STRING}
-STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire{}{RED}El terreno aquí está en el nivel {NUM}: no se puede construir
+STR_UL_CURSOR_AIR                                               :{BLACK}Nivel {NUM}: aire, el terreno está en el nivel {NUM}{}{RED}Aquí no va un viaducto: {STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}Nivel {NUM}: aire{}{GREEN}Aquí se puede construir un viaducto, sobre pilares de {NUM} nivel{P "" es} de alto. Pilares: {CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}Nivel {NUM}: viaducto, sobre pilares de {NUM} nivel{P "" es} de alto
 STR_UL_CURSOR_ROCK                                              :roca
 STR_UL_CURSOR_VENT_YES                                          :{GREEN}Con ventilación
 STR_UL_CURSOR_VENT_NO                                           :{ORANGE}Sin ventilación: trenes a vapor y diésel, buses y camiones van a mitad de velocidad
@@ -5625,6 +5629,11 @@ STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :no se puede baj
 STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :no hay tierra encima: a esta altura estaría fuera del terreno
 STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :hay otro túnel justo encima o debajo: deja un nivel de roca entre ellos
 STR_ERROR_UNDERGROUND_WATER_ABOVE                               :hay agua encima: bajo el agua deja al menos un nivel de roca
+STR_ERROR_ELEVATED_TOO_LOW                                      :demasiado cerca del suelo: un viaducto debe estar al menos un nivel sobre la esquina más alta del terreno de abajo
+STR_ERROR_ELEVATED_TOO_HIGH                                     :demasiado alto sobre el suelo para sus pilares (como mucho la altura máxima de los puentes)
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :sus pilares solo pueden ir sobre terreno libre, árboles, agua, vías o calles
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :hay un viaducto justo encima: quítalo primero
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :el pie de la rampa necesita terreno libre
 STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}No se pueden instalar escaleras mecánicas...
 STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}No se puede cambiar el pasillo de transbordo...
 STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}No se puede cambiar si la estación es común...
@@ -5647,9 +5656,10 @@ STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... la e
 STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :no queda roca sin excavar en esta zona
 STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}No se puede excavar aquí...
 STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... los dos extremos tienen que estar en la superficie
-STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... el túnel tiene que ir en línea recta
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... tiene que ir en línea recta
 STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... los dos extremos tienen que ser terreno plano
 STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... demasiado corto: cada nivel que baja y sube ocupa dos casillas
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}No se puede construir un viaducto aquí...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra

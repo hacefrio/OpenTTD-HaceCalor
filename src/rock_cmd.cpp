@@ -30,6 +30,7 @@
 #include "tilearea_type.h"
 #include "station_base.h"
 #include "cargotype.h"
+#include "elevated.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -50,7 +51,8 @@ static const uint UNDERWATER_PRICE_FACTOR = 3;
  */
 bool IsUnderWater(TileIndex tile)
 {
-	return IsTileType(TileOnLayer(tile, MAP_LAYER_SURFACE), TileType::Water);
+	/* A viaduct over the water is above it, not below. */
+	return IsTileType(TileOnLayer(tile, MAP_LAYER_SURFACE), TileType::Water) && !IsAirTile(tile);
 }
 
 /**
@@ -191,6 +193,10 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
 		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
+		/* While building: the air where pillars can stand is outlined, the rest marked red. */
+		if (IsUndergroundBuildToolActive()) {
+			DrawGroundSprite(SPR_SELECT_TILE, CheckUndergroundSpace(ti->tile).Failed() ? PALETTE_SEL_TILE_RED : PALETTE_SEL_TILE_BLUE);
+		}
 		DrawNeighbourGhosts(ti);
 		return;
 	}
@@ -358,10 +364,14 @@ CommandCost CheckUndergroundSpace(TileIndex tile)
 	const int level = GetLayerLevel(layer);
 	const TileIndex surface = TileOnLayer(tile, MAP_LAYER_SURFACE);
 
-	/* The surface must be above the whole tile: its lowest corner at least one level up. */
-	if (level >= GetTileZ(surface)) return CommandCost(STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE);
-	/* Below water, a level of rock must be left to keep the water out. */
-	if (IsTileType(surface, TileType::Water) && level >= GetTileZ(surface) - 1) return CommandCost(STR_ERROR_UNDERGROUND_WATER_ABOVE);
+	if (level >= GetTileZ(surface)) {
+		/* In the air: an elevated construction on pillars. */
+		CommandCost elevated = CheckElevatedSpace(tile);
+		if (elevated.Failed()) return elevated;
+	} else {
+		/* Below water, a level of rock must be left to keep the water out. */
+		if (IsTileType(surface, TileType::Water) && level >= GetTileZ(surface) - 1) return CommandCost(STR_ERROR_UNDERGROUND_WATER_ABOVE);
+	}
 
 	if (IsBelowRampEntrance(surface, layer)) return CommandCost(STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY);
 	if (layer > MAP_LAYER_UNDERGROUND) {
@@ -383,7 +393,12 @@ static CommandCost ClearTile_Rock(TileIndex tile, DoCommandFlags flags)
 
 	CommandCost cost(ExpensesType::Construction);
 	/* Untouched rock is not stored; do not store it just to look at it. */
-	if (!Map::IsStored(tile) || !IsRockExcavated(tile)) cost.AddCost(GetExcavationCost(tile));
+	if (IsAirTile(tile)) {
+		/* Nothing to dig in the air: the pillars are paid for instead. */
+		if (!Map::IsStored(tile) || !IsRockExcavated(tile)) cost.AddCost(GetElevatedSupportCost(tile));
+	} else if (!Map::IsStored(tile) || !IsRockExcavated(tile)) {
+		cost.AddCost(GetExcavationCost(tile));
+	}
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		MakeRock(tile, true);
@@ -408,7 +423,7 @@ CommandCost CmdDigUnderground(DoCommandFlags flags, TileIndex tile, TileIndex st
 	CommandCost last_error(STR_ERROR_UNDERGROUND_NOTHING_TO_DIG);
 	bool had_success = false;
 	for (TileIndex t : CreateOrthoDiagonalArea(tile, start_tile, diagonal)) {
-		if (!IsTileType(t, TileType::Rock) || (Map::IsStored(t) && IsRockExcavated(t)) || IsBridgeAbove(t)) continue;
+		if (!IsTileType(t, TileType::Rock) || (Map::IsStored(t) && IsRockExcavated(t)) || IsBridgeAbove(t) || IsAirTile(t)) continue;
 		CommandCost ret = ClearTile_Rock(t, DoCommandFlags{flags}.Reset(DoCommandFlag::Execute));
 		if (ret.Failed()) {
 			last_error = std::move(ret);
@@ -428,7 +443,9 @@ CommandCost CmdDigUnderground(DoCommandFlags flags, TileIndex tile, TileIndex st
 uint8_t GetUndergroundXrayTracks(TileIndex tile)
 {
 	TrackBits tracks{};
+	const int ground = GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE));
 	for (uint16_t layer : Map::StoredLayersBelow(tile)) {
+		if (GetLayerLevel(layer) >= ground) continue; // In the air: drawn as it is, not as x-ray.
 		tracks.Set(GetGhostTracks(TileOnLayer(tile, layer)));
 	}
 	return tracks.base();

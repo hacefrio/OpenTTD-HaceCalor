@@ -15,6 +15,7 @@
 #include "viewport_func.h"
 #include "command_func.h"
 #include "rail_cmd.h"
+#include "elevated.h"
 #include "town.h"
 #include "train.h"
 #include "ship.h"
@@ -836,18 +837,34 @@ CommandCost FindLayerRampUp(TileIndex lower_tile, TileIndex &start, DiagDirectio
 {
 	start = INVALID_TILE;
 	direction = DiagDirection::Invalid;
-	if (!IsValidTile(lower_tile) || !IsUndergroundTile(lower_tile)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND);
+	if (!IsValidTile(lower_tile)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND);
+	const bool from_surface = !IsUndergroundTile(lower_tile);
+	int level;
+	if (from_surface) {
+		/* From flat land up to an elevated construction, one level above the ground. */
+		auto [lower_tileh, lower_z] = GetTileSlopeZ(lower_tile);
+		if (lower_tileh != SLOPE_FLAT) return CommandCost(STR_ERROR_FLAT_LAND_REQUIRED);
+		level = lower_z + 1;
+	} else {
+		level = GetLayerLevel(GetTileLayer(lower_tile)) + 1;
+	}
 	const DiagDirection dir = FindLayerTunnelDirection(lower_tile, transport, rtt);
 	if (!IsValidDiagDirection(dir)) return CommandCost(transport == TransportType::Road ? STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD : STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL);
+	if (!IsValidUndergroundLevel(level)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
 
-	const int level = GetLayerLevel(GetTileLayer(lower_tile)) + 1;
 	const TileIndex surface = TileOnLayer(TileAddByDiagDir(lower_tile, dir), MAP_LAYER_SURFACE);
 	if (!IsValidTile(surface) || !IsInnerTile(surface)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
 	auto [tileh, z] = GetTileSlopeZ(surface);
-	if (level < z) {
+	if (from_surface) {
+		/* The upper end must be in the air; the ground there may be no higher than the start. */
+		if (level <= GetTileMaxZ(surface)) return CommandCost(STR_ERROR_ELEVATED_TOO_LOW);
+		start = TileOnLayer(surface, GetLevelLayer(level));
+	} else if (level < z) {
 		start = TileOnLayer(surface, GetLevelLayer(level));
 	} else if (level == z && tileh == SLOPE_FLAT) {
 		start = surface; // It comes out on flat land.
+	} else if (level > z) {
+		start = TileOnLayer(surface, GetLevelLayer(level)); // It comes out in the air, on pillars.
 	} else {
 		return CommandCost(STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE);
 	}
@@ -902,12 +919,31 @@ static CommandCost DoBuildLayerTunnel(DoCommandFlags flags, TileIndex start_tile
 		end_level = GetLayerLevel(layer) - 1;
 	}
 	if (!IsValidUndergroundLevel(end_level)) return CommandCost(STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER);
-	const uint end_layer = GetLevelLayer(end_level);
+	uint end_layer = GetLevelLayer(end_level);
+
+	/* A ramp down from the air may come down on flat land: there its lower end is on the surface. */
+	if (layer != MAP_LAYER_SURFACE && IsAirTile(start_tile)) {
+		const TileIndex ground = TileOnLayer(TileAddByDiagDir(start_tile, direction), MAP_LAYER_SURFACE);
+		if (IsValidTile(ground)) {
+			auto [ground_tileh, ground_z] = GetTileSlopeZ(ground);
+			if (ground_z == end_level) {
+				if (ground_tileh != SLOPE_FLAT) return CommandCost(STR_ERROR_FLAT_LAND_REQUIRED);
+				end_layer = MAP_LAYER_SURFACE;
+				descends = false;
+			}
+		}
+	}
 
 	TileIndex end_tile = TileOnLayer(TileAddByDiagDir(start_tile, direction), end_layer);
 	if (!IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CommandCost(STR_ERROR_TUNNEL_THROUGH_MAP_BORDER);
 	_build_tunnel_endtile = end_tile; // For the preview and error marking in the GUI.
-	if (!IsTileType(end_tile, TileType::Rock)) return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+	if (end_layer == MAP_LAYER_SURFACE) {
+		/* Only on open land or trees: never knock down what is built there. */
+		if (!IsTileType(end_tile, TileType::Clear) && !IsTileType(end_tile, TileType::Trees)) return CommandCost(STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND);
+		if (IsBridgeAbove(end_tile) || IsElevatedAbove(end_tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
+	} else if (!IsTileType(end_tile, TileType::Rock)) {
+		return CommandCost(STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE);
+	}
 	if (descends) {
 		/* The descent passes the tile below the entrance. */
 		TileIndex below_tile = TileOnLayer(start_tile, end_layer);
@@ -1079,6 +1115,86 @@ CommandCost CmdBuildAutoTunnel(DoCommandFlags flags, TileIndex start_tile, TileI
 		}
 		if (pass == 1) {
 			_build_tunnel_endtile = plan.rail_from != INVALID_TILE ? plan.rail_from : end_tile;
+			return cost;
+		}
+	}
+	NOT_REACHED();
+}
+
+/**
+ * Build a whole rail viaduct between two flat surface tiles on one line: ramps up at the start,
+ * straight rail on pillars high enough to pass over everything between, and ramps down at the end.
+ * Nothing is built unless all of it can be.
+ * @param flags type of operation
+ * @param start_tile Surface tile where it starts.
+ * @param end_tile Surface tile where it ends.
+ * @param railtype Rail type of the viaduct.
+ * @param extra Levels above the lowest height that passes over everything.
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdBuildAutoViaduct(DoCommandFlags flags, TileIndex start_tile, TileIndex end_tile, RailType railtype, uint8_t extra)
+{
+	if (!ValParamRailType(railtype) || extra > 4) return CMD_ERROR;
+	if (!IsValidTile(start_tile) || !IsInnerTile(start_tile) || !IsValidTile(end_tile) || !IsInnerTile(end_tile)) return CMD_ERROR;
+	if (GetTileLayer(start_tile) != MAP_LAYER_SURFACE || GetTileLayer(end_tile) != MAP_LAYER_SURFACE) return CommandCost(STR_ERROR_AUTO_TUNNEL_FROM_SURFACE);
+	const DiagDirection dir = DiagdirBetweenTiles(start_tile, end_tile);
+	if (!IsValidDiagDirection(dir)) return CommandCost(STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT);
+	auto [start_tileh, start_z] = GetTileSlopeZ(start_tile);
+	auto [end_tileh, end_z] = GetTileSlopeZ(end_tile);
+	if (start_tileh != SLOPE_FLAT || end_tileh != SLOPE_FLAT) return CommandCost(STR_ERROR_AUTO_TUNNEL_NOT_FLAT);
+
+	/* High enough to pass one level over the highest ground between both ends. */
+	const TileIndexDiff step = TileOffsByDiagDir(dir);
+	const int length = DistanceManhattan(start_tile, end_tile) + 1;
+	int top = std::max(start_z, end_z) + 1;
+	for (int i = 1; i < length - 1; i++) top = std::max(top, GetTileMaxZ(TileAdd(start_tile, step * i)) + 1);
+	top += extra;
+	if (!IsValidUndergroundLevel(top)) return CommandCost(STR_ERROR_ELEVATED_TOO_HIGH);
+	const int up = top - start_z; ///< Ramps at the start.
+	const int down = top - end_z; ///< Ramps at the end.
+	const int middle = length - 2 * up - 2 * down; ///< Tiles of rail at the top.
+	if (middle < 0) return CommandCost(STR_ERROR_AUTO_TUNNEL_TOO_SHORT);
+
+	/* Each ramp is built from its upper end, which points back down. */
+	std::vector<std::pair<TileIndex, DiagDirection>> ramps;
+	for (int k = 0; k < up; k++) {
+		ramps.emplace_back(TileOnLayer(TileAdd(start_tile, step * (2 * k + 1)), GetLevelLayer(start_z + k + 1)), ReverseDiagDir(dir));
+	}
+	for (int k = 0; k < down; k++) {
+		ramps.emplace_back(TileOnLayer(TileAdd(end_tile, -step * (2 * k + 1)), GetLevelLayer(end_z + k + 1)), dir);
+	}
+	TileIndex rail_from = INVALID_TILE, rail_to = INVALID_TILE;
+	if (middle > 0) {
+		const uint top_layer = GetLevelLayer(top);
+		rail_from = TileOnLayer(TileAdd(start_tile, step * 2 * up), top_layer);
+		rail_to = TileOnLayer(TileAdd(start_tile, step * (2 * up + middle - 1)), top_layer);
+	}
+
+	/* First all of it as a test, then for real. */
+	const bool execute = flags.Test(DoCommandFlag::Execute);
+	DoCommandFlags test_flags = flags;
+	test_flags.Reset(DoCommandFlag::Execute);
+	for (int pass = execute ? 0 : 1; pass < 2; pass++) {
+		const DoCommandFlags f = pass == 0 ? test_flags : flags;
+		CommandCost cost(ExpensesType::Construction);
+		for (const auto &[tile, ramp_dir] : ramps) {
+			CommandCost ret = DoBuildLayerTunnel(f, tile, TransportType::Rail, railtype, INVALID_ROADTYPE, ramp_dir);
+			if (ret.Failed()) {
+				_build_tunnel_endtile = tile;
+				return ret;
+			}
+			cost.AddCost(ret.GetCost());
+		}
+		if (rail_from != INVALID_TILE) {
+			CommandCost ret = Command<Commands::BuildRailLong>::Do(f, rail_to, rail_from, railtype, DiagDirToDiagTrack(dir), false, true);
+			if (ret.Failed()) {
+				_build_tunnel_endtile = rail_from;
+				return ret;
+			}
+			cost.AddCost(ret.GetCost());
+		}
+		if (pass == 1) {
+			_build_tunnel_endtile = rail_from != INVALID_TILE ? rail_from : end_tile;
 			return cost;
 		}
 	}
@@ -1406,6 +1522,20 @@ static void DrawBridgePillars(const PalSpriteID &psid, const TileInfo *ti, Axis 
 }
 
 /**
+ * Draw the pillars under an elevated construction, like those of a concrete bridge.
+ * @param ground The surface tile below it.
+ * @param axis Direction of the rail or road on it.
+ * @param deck_z Height of the construction, in pixels.
+ */
+void DrawElevatedPillars(const TileInfo *ground, Axis axis, int deck_z)
+{
+	static constexpr BridgeType ELEVATED_BRIDGE_TYPE = 1; ///< Pillars of the concrete bridge.
+	std::span<const PalSpriteID> psid = GetBridgeSpriteTable(ELEVATED_BRIDGE_TYPE, BRIDGE_PIECE_MIDDLE_ODD);
+	psid = psid.subspan(GetBridgeMiddleAxisBaseOffset(axis), 3);
+	DrawBridgePillars(psid[2], ground, axis, true, ground->x, ground->y, deck_z - BRIDGE_Z_START);
+}
+
+/**
  * Retrieve the sprites required for catenary on a road/tram bridge.
  * @param rti              RoadTypeInfo for the road or tram type to get catenary for
  * @param head_tile        Bridge head tile with roadtype information
@@ -1573,6 +1703,12 @@ int GetSunkLayerTunnelDepth(DiagDirection dir)
 
 static void DrawTile_TunnelBridge(TileInfo *ti)
 {
+	/* Ramps up to elevated constructions look like rail or road going up, not like a tunnel. */
+	if (IsTunnel(ti->tile) && IsElevatedRampEnd(ti->tile)) {
+		DrawElevatedRamp(ti);
+		return;
+	}
+
 	TransportType transport_type = GetTunnelBridgeTransportType(ti->tile);
 	DiagDirection tunnelbridge_direction = GetTunnelBridgeDirection(ti->tile);
 

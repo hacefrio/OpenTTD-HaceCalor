@@ -92,6 +92,7 @@
 #include "network/network_func.h"
 #include "framerate_type.h"
 #include "viewport_cmd.h"
+#include "elevated.h"
 
 #include <forward_list>
 #include <stack>
@@ -1211,6 +1212,39 @@ static int GetViewportY(Point tile)
  */
 void DrawUntouchedRock(TileInfo *ti);
 
+/**
+ * Draw what is built in the air above the surface tile being drawn: on pillars, at the height of its level.
+ * @param ground_ti The surface tile.
+ */
+static void DrawElevatedAboveTile(const TileInfo &ground_ti)
+{
+	const TileIndex surface = ground_ti.tile;
+	const int ground = GetTileZ(surface);
+	for (uint16_t layer : Map::StoredLayersBelow(surface)) {
+		const int level = GetLayerLevel(layer);
+		if (level < ground) break; // Highest first: the rest is in the rock.
+		const TileIndex t = TileOnLayer(surface, layer);
+		if (!IsElevatedTileUsed(t)) continue;
+
+		TileInfo eti = ground_ti;
+		eti.tile = t;
+		eti.tileh = SLOPE_FLAT;
+		eti.z = level * TILE_HEIGHT;
+		DrawElevatedPillars(&ground_ti, GetElevatedAxis(t), eti.z);
+
+		/* Its ground sprites hang on a box at its height, so they are sorted with the landscape and the vehicles. */
+		_vd.foundation_part = FoundationPart::None;
+		_vd.foundation[FoundationPart::Normal] = -1;
+		_vd.foundation[FoundationPart::Halftile] = -1;
+		_vd.last_foundation_child[FoundationPart::Normal] = LAST_CHILD_NONE;
+		_vd.last_foundation_child[FoundationPart::Halftile] = LAST_CHILD_NONE;
+		AddSortableSpriteToDraw(SPR_EMPTY_BOUNDING_BOX, PAL_NONE, eti.x, eti.y, eti.z - 1, {{}, {TILE_SIZE, TILE_SIZE, 1}, {}});
+		OffsetGroundSprite(0, -1);
+		AutoRestoreBackup cur_ti(_cur_ti, eti);
+		_tile_type_procs[GetTileType(t)]->draw_tile_proc(&eti);
+	}
+}
+
 static void ViewportAddLandscape()
 {
 	assert(_vd.dpi.top <= _vd.dpi.top + _vd.dpi.height);
@@ -1235,7 +1269,8 @@ static void ViewportAddLandscape()
 	int left_column = (upper_left.y - upper_left.x) / (int)TILE_SIZE - 2;
 	int right_column = (upper_right.y - upper_right.x) / (int)TILE_SIZE + 2;
 
-	int potential_bridge_height = ZOOM_BASE * TILE_HEIGHT * _settings_game.construction.max_bridge_height;
+	/* Elevated constructions are at most this high too, plus the level of their pillars' foot. */
+	int potential_bridge_height = ZOOM_BASE * TILE_HEIGHT * (_settings_game.construction.max_bridge_height + 1);
 
 	/* Rows overlap with neighbouring rows by a half tile.
 	 * The first row that could possibly be visible is the row above upper_left (if it is at height 0).
@@ -1305,6 +1340,12 @@ static void ViewportAddLandscape()
 					if (min_visible_height < bridge_height + MAX_TILE_EXTENT_TOP) tile_visible = true;
 				}
 
+				/* Is something built in the air above it visible? */
+				if (stored && _view_layer == MAP_LAYER_SURFACE && _cur_ti.tile != INVALID_TILE && _cur_ti.tile < Map::Size()) {
+					const int rise = GetElevatedPixelRise(_cur_ti.tile);
+					if (rise > 0 && min_visible_height < static_cast<int>(ZOOM_BASE) * rise + MAX_TILE_EXTENT_TOP) tile_visible = true;
+				}
+
 				/* Would a higher bridge on a more southern tile be visible?
 				 * If yes, we need to loop over more rows to possibly find one. */
 				if (min_visible_height < potential_bridge_height + MAX_TILE_EXTENT_TOP) last_row = false;
@@ -1326,6 +1367,11 @@ static void ViewportAddLandscape()
 					_tile_type_procs[tile_type]->draw_tile_proc(&_cur_ti);
 					/* From the surface, show what is built underground below it. */
 					if (_underground_xray && _cur_ti.tile != INVALID_TILE && _cur_ti.tile < Map::Size() && tile_type != TileType::Void) DrawUndergroundXray(&_cur_ti);
+					/* And what is built in the air above it, on pillars. */
+					if (_view_layer == MAP_LAYER_SURFACE && _cur_ti.tile != INVALID_TILE && _cur_ti.tile < Map::Size() && tile_type != TileType::Void) {
+						const TileInfo ground_ti = _cur_ti;
+						DrawElevatedAboveTile(ground_ti);
+					}
 				} else {
 					DrawUntouchedRock(&_cur_ti);
 				}
@@ -1866,6 +1912,7 @@ void ViewportDoDraw(const Viewport &vp, int left, int top, int right, int bottom
 
 	ViewportAddLandscape();
 	ViewportAddVehicles(&_vd.dpi);
+	if (_view_layer == MAP_LAYER_SURFACE) ViewportAddElevatedVehicles(&_vd.dpi);
 
 	ViewportAddKdtreeSigns(&_vd.dpi);
 

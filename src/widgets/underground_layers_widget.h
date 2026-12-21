@@ -32,6 +32,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_HELP, ///< Explanation for the shown level.
 	WID_UL_INDICATOR, ///< Text of the underground indicator, a separate small window.
 	WID_UL_AUTO_TUNNEL, ///< Build a whole tunnel from one surface tile to another.
+	WID_UL_AUTO_VIADUCT, ///< Build a whole viaduct from one surface tile to another.
 };
 
 /** Widgets of the #UndergroundWorksWindow class. */

@@ -40,6 +40,8 @@
 #include "table/railtypes.h"
 #include "table/track_land.h"
 
+#include "elevated.h"
+
 #include "safeguards.h"
 
 /** Helper type for lists/vectors of trains */
@@ -1020,6 +1022,7 @@ CommandCost CmdBuildTrainDepot(DoCommandFlags flags, TileIndex tile, RailType ra
 			int height_diff = GetTileMaxZ(tile) + MINIMAL_DEPOT_BRIDGE_HEIGHT - GetBridgeHeight(GetSouthernBridgeEnd(tile));
 			if (height_diff > 0) return CommandCostWithParam(STR_ERROR_BRIDGE_TOO_LOW_FOR_TRAIN_DEPOT, height_diff * TILE_HEIGHT_STEP);
 		}
+		if (IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 
 		if (!Depot::CanAllocateItem()) return CMD_ERROR;
 	}

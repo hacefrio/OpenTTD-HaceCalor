@@ -84,6 +84,8 @@
 
 #include <bitset>
 
+#include "elevated.h"
+
 #include "safeguards.h"
 
 /**
@@ -825,6 +827,7 @@ CommandCost CheckBuildableTile(TileIndex tile, DiagDirections invalid_dirs, int 
 	if (check_bridge && IsBridgeAbove(tile)) {
 		return CommandCost(STR_ERROR_MUST_DEMOLISH_BRIDGE_FIRST);
 	}
+	if (check_bridge && IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 
 	CommandCost ret = EnsureNoVehicleOnGround(tile);
 	if (ret.Failed()) return ret;
@@ -959,6 +962,7 @@ static std::span<const BridgeableTileInfo> GetStationBridgeableTileInfo(StationT
  */
 CommandCost IsRailStationBridgeAboveOk(TileIndex tile, const StationSpec *spec, StationType type, StationGfx layout)
 {
+	if (IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 	if (!IsBridgeAbove(tile)) return CommandCost();
 
 	TileIndex rampsouth = GetSouthernBridgeEnd(tile);
@@ -976,6 +980,7 @@ CommandCost IsRailStationBridgeAboveOk(TileIndex tile, const StationSpec *spec, 
  */
 CommandCost IsRoadStationBridgeAboveOk(TileIndex tile, const RoadStopSpec *spec, StationType type, StationGfx layout)
 {
+	if (IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 	if (!IsBridgeAbove(tile)) return CommandCost();
 
 	TileIndex rampsouth = GetSouthernBridgeEnd(tile);
@@ -991,6 +996,7 @@ CommandCost IsRoadStationBridgeAboveOk(TileIndex tile, const RoadStopSpec *spec,
  */
 static CommandCost IsDockBridgeAboveOk(TileIndex tile, StationGfx layout)
 {
+	if (IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 	if (!IsBridgeAbove(tile)) return CommandCost();
 
 	TileIndex rampsouth = GetSouthernBridgeEnd(tile);
@@ -1005,6 +1011,7 @@ static CommandCost IsDockBridgeAboveOk(TileIndex tile, StationGfx layout)
  */
 CommandCost IsBuoyBridgeAboveOk(TileIndex tile)
 {
+	if (IsElevatedAbove(tile)) return CommandCost(STR_ERROR_ELEVATED_IN_THE_WAY);
 	if (!IsBridgeAbove(tile)) return CommandCost();
 
 	TileIndex rampsouth = GetSouthernBridgeEnd(tile);

@@ -86,6 +86,8 @@
 #include "road_map.h"
 #include "gui.h"
 #include "rail_sharing.h"
+#include "elevated.h"
+#include "terraform_cmd.h"
 #include "company_gui.h"
 #include <chrono>
 
@@ -276,6 +278,9 @@ struct UndergroundTestState {
 	uint share_open_at = 0; ///< Tick at which the owner opens its tracks.
 	bool share_entered_closed = false; ///< Did the train drive onto the tracks while they were closed?
 	Money share_payer_money = 0; ///< Money of the train's company when the tracks opened.
+	bool viaduct = false; ///< Viaduct test: photograph the train on the viaduct from the surface.
+	bool viaduct_shot = false; ///< Has the train been photographed on the viaduct?
+	int air_ticks = 0; ///< Ticks the train was seen in the air.
 
 	/**
 	 * Write a line to the console and the result file.
@@ -324,6 +329,13 @@ static void WatchUndergroundTest()
 			driving_in_open = rv->state != RVSB_WORMHOLE && !rv->IsInDepot();
 		}
 		if (t->tile == test.must_reach) test.reached = true;
+		if (test.viaduct && IsAirTile(t->tile) && !t->vehstatus.Test(VehState::Hidden)) {
+			test.air_ticks++;
+			if (!test.viaduct_shot && test.air_ticks > 40) {
+				test.viaduct_shot = MakeTileScreenshot(TileOnLayer(t->tile, MAP_LAYER_SURFACE), 800, 500, "ug_viaduct_train");
+				test.Log(fmt::format("{} tick {}: screenshot of the train on the viaduct, seen from the surface", test.viaduct_shot ? "OK  " : "FAIL", test.tick));
+			}
+		}
 		if (test.share_owner != CompanyID::Invalid()) {
 			/* Shared tracks: closed at first, so the train must stay off them; then the owner opens them. */
 			if (test.tick < test.share_open_at && t->type == VehicleType::Train && Train::From(t)->track != Track::Depot && GetTileOwner(t->tile) == test.share_owner) {
@@ -392,6 +404,11 @@ static void WatchUndergroundTest()
 	if (test.must_reach != INVALID_TILE) {
 		test.Log(fmt::format("{} train drove over the far end at {}x{}", test.reached ? "OK  " : "FAIL", TileX(test.must_reach), TileLayerY(test.must_reach)));
 		pass = pass && test.reached;
+	}
+	if (test.viaduct) {
+		const bool flew = test.air_ticks > 0;
+		test.Log(fmt::format("{} the train drove {} ticks on the viaduct, in the air", flew ? "OK  " : "FAIL", test.air_ticks));
+		pass = pass && flew;
 	}
 	if (test.share_owner != CompanyID::Invalid()) {
 		test.Log(fmt::format("{} while the tracks were closed the other company's train stayed off them", !test.share_entered_closed ? "OK  " : "FAIL"));
@@ -835,7 +852,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -2219,6 +2236,127 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->share_open_at = 400;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 		_test->Log(fmt::format("INFO watching the other company's train for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "viaduct") {
+		/* The automatic viaduct: a straight line of flat land with a rail across it, a viaduct over it all, and a train over the viaduct. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		Backup<CompanyID> cur_company(_current_company, company);
+		Company::Get(company)->money = std::max<Money>(Company::Get(company)->money, 10000000);
+		const RailType rt = RAILTYPE_RAIL;
+		static constexpr int LENGTH = 24;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 16) continue;
+			const int z = GetTileZ(tile);
+			if (z < 1) continue;
+			bool good = true;
+			auto flat = [&](int x, int y) {
+				const TileIndex t = TileAddXY(tile, x, y);
+				auto [tileh, tz] = GetTileSlopeZ(t);
+				return tileh == SLOPE_FLAT && tz == z && IsTileType(t, TileType::Clear) && !IsBridgeAbove(t);
+			};
+			for (int x = 0; x < LENGTH && good; x++) good = flat(x, 0);
+			/* Beside the line: the rail across it, the depot and the test tile. */
+			for (int x : {5, 10, 12, 14}) {
+				for (int y = -2; y <= 2 && good; y++) good = flat(x, y);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no straight strip of flat land");
+			cur_company.Restore();
+			return true;
+		}
+		auto at = [&](int x, int y = 0) { return TileAddXY(origin, x, y); };
+		const int z = GetTileZ(origin);
+		const uint air = GetLevelLayer(z + 1);
+		log(fmt::format("INFO viaduct from {}x{} to {}x{} at height {}", TileX(at(1)), TileY(at(1)), TileX(at(LENGTH - 2)), TileY(at(LENGTH - 2)), z));
+		bool ok = true;
+		auto expect_fail = [&](const std::string &what, const CommandCost &cost, StringID error) {
+			const bool good = cost.Failed() && (error == INVALID_STRING_ID || cost.GetErrorMessage() == error);
+			log(fmt::format("{} {}: {}", good ? "OK  " : "FAIL", what, cost.Failed() ? GetString(cost.GetErrorMessage()) : "it was allowed"));
+			ok &= good;
+		};
+
+		/* A rail across the line on the ground: the viaduct passes over it. */
+		ok &= check("rail across the line, on the ground", Command<Commands::BuildRailLong>::Do(DoCommandFlag::Execute, at(10, 2), at(10, -2), rt, Track::Y, false, false));
+		/* A depot beside the line: nothing may stand above it. */
+		ok &= check("depot beside the line", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(14, 2), rt, DiagDirection::NE));
+		UpdateSignalsInBuffer();
+
+		/* The rules for building in the air. */
+		expect_fail("rail on the level of the ground itself is not in the air", Command<Commands::BuildRailLong>::Do({}, TileOnLayer(at(5, 2), GetLevelLayer(z)), TileOnLayer(at(5, 2), GetLevelLayer(z)), rt, Track::X, false, false), INVALID_STRING_ID);
+		expect_fail("rail too high above the ground for pillars", Command<Commands::BuildRailLong>::Do({}, TileOnLayer(at(5, 2), GetLevelLayer(z + 1 + _settings_game.construction.max_bridge_height)), TileOnLayer(at(5, 2), GetLevelLayer(z + 1 + _settings_game.construction.max_bridge_height)), rt, Track::X, false, false), STR_ERROR_ELEVATED_TOO_HIGH);
+		expect_fail("rail in the air above a depot", Command<Commands::BuildRailLong>::Do({}, TileOnLayer(at(14, 2), air), TileOnLayer(at(14, 2), air), rt, Track::X, false, false), STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON);
+		{
+			CommandCost one = Command<Commands::BuildRailLong>::Do({}, TileOnLayer(at(5, 2), air), TileOnLayer(at(5, 2), air), rt, Track::X, false, false);
+			ok &= check("one rail in the air, one level above flat land, can be built", one);
+			log(fmt::format("{} it costs more than a rail on the ground (pillars): {}", one.GetCost() > RailBuildCost(rt) ? "OK  " : "FAIL", one.GetCost()));
+		}
+
+		/* The automatic viaduct. */
+		expect_fail("a viaduct not in a straight line", Command<Commands::BuildAutoViaduct>::Do({}, at(1), at(8, 2), rt, 0), STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT);
+		expect_fail("a viaduct of three tiles is too short", Command<Commands::BuildAutoViaduct>::Do({}, at(1), at(3), rt, 0), STR_ERROR_AUTO_TUNNEL_TOO_SHORT);
+		CommandCost estimate = Command<Commands::BuildAutoViaduct>::Do({}, at(1), at(LENGTH - 2), rt, 0);
+		ok &= check("the whole viaduct can be built", estimate);
+		CommandCost built = Command<Commands::BuildAutoViaduct>::Do(DoCommandFlag::Execute, at(1), at(LENGTH - 2), rt, 0);
+		ok &= check("build the automatic viaduct", built);
+		log(fmt::format("{} it costs what the test said ({} and {})", built.GetCost() == estimate.GetCost() ? "OK  " : "FAIL", estimate.GetCost(), built.GetCost()));
+		ok &= built.GetCost() == estimate.GetCost();
+		const bool shape = IsLayerTunnelTile(at(1)) && IsLayerTunnelLowerEnd(at(1)) && IsLayerTunnelTile(TileOnLayer(at(2), air))
+			&& IsTileType(TileOnLayer(at(3), air), TileType::Railway) && IsTileType(TileOnLayer(at(LENGTH / 2), air), TileType::Railway)
+			&& IsLayerTunnelTile(TileOnLayer(at(LENGTH - 3), air)) && IsLayerTunnelTile(at(LENGTH - 2)) && IsLayerTunnelLowerEnd(at(LENGTH - 2))
+			&& IsElevatedRampEnd(at(1)) && IsElevatedRampEnd(TileOnLayer(at(2), air)) && !IsSunkLayerTunnelEnd(TileOnLayer(at(2), air));
+		log(fmt::format("{} ramp ends on the ground at both ends, rail on pillars one level up in between", shape ? "OK  " : "FAIL"));
+		ok &= shape;
+		const bool above = IsElevatedAbove(at(10)) && !IsElevatedAbove(at(10, 2)) && GetElevatedPixelRise(at(10)) > 0;
+		log(fmt::format("{} the rail across the line is below the viaduct; the viaduct is seen from the surface", above ? "OK  " : "FAIL"));
+		ok &= above;
+
+		/* Nothing may be put under it, nor may the ground rise into it. */
+		expect_fail("a depot under the viaduct", Command<Commands::BuildRailDepot>::Do({}, at(12), rt, DiagDirection::NE), STR_ERROR_ELEVATED_IN_THE_WAY);
+		expect_fail("raising the ground under the viaduct", std::get<0>(Command<Commands::TerraformLand>::Do({}, at(12), SLOPE_N, true)), STR_ERROR_ELEVATED_IN_THE_WAY);
+		CommandCost again = Command<Commands::BuildAutoViaduct>::Do({}, at(1), at(LENGTH - 2), rt, 0);
+		log(fmt::format("{} the same viaduct can't be built twice", again.Failed() ? "OK  " : "FAIL"));
+		ok &= again.Failed();
+
+		/* A train over it. */
+		ok &= check("depot at the west end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW));
+		ok &= check("depot at the east end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(LENGTH - 1), rt, DiagDirection::NE));
+		UpdateSignalsInBuffer();
+		auto [build_cost, vehicle, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		if (!check("build train", build_cost)) {
+			cur_company.Restore();
+			return true;
+		}
+		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		log(fmt::format("{} screenshot of the viaduct from the surface", MakeTileScreenshot(at(LENGTH / 2), 800, 500, "ug_viaduct") ? "OK  " : "FAIL"));
+		log(fmt::format("{} screenshot of the viaduct level", MakeTileScreenshot(TileOnLayer(at(LENGTH / 2), air), 800, 500, "ug_viaduct_level") ? "OK  " : "FAIL"));
+		if (!ok) log("FAIL some checks of the viaduct failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = false;
+		_test->need_layer_changes = true;
+		_test->must_reach = at(LENGTH - 1);
+		_test->save_when_done = true;
+		_test->viaduct = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
 		return true;
 	}
 

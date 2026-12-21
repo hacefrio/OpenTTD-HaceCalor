@@ -45,6 +45,8 @@
 #include "widgets/station_widget.h"
 #include "table/strings.h"
 
+#include "elevated.h"
+
 #include "safeguards.h"
 
 uint _underground_leak_count = 0;
@@ -56,7 +58,7 @@ uint _underground_leak_count = 0;
  */
 int GetUndergroundDepth(TileIndex tile)
 {
-	if (!IsUndergroundTile(tile)) return 0;
+	if (!IsUndergroundTile(tile) || IsAirTile(tile)) return 0; // Viaducts are in the open air.
 	return std::max(1, GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE)) - GetLayerLevel(GetTileLayer(tile)));
 }
 
@@ -451,7 +453,7 @@ bool IsVentShaft(TileIndex tile)
  */
 bool IsVentilated(TileIndex tile)
 {
-	if (!IsUndergroundTile(tile)) return true;
+	if (!IsUndergroundTile(tile) || IsAirTile(tile)) return true; // Viaducts are in the open air.
 	if (_vent_shafts.empty()) return false;
 	if (!_vent_coverage_valid || _vent_coverage.size() != Map::Size()) UpdateVentCoverage();
 	return _vent_coverage[TileOnLayer(tile, MAP_LAYER_SURFACE).base()] > 0;
