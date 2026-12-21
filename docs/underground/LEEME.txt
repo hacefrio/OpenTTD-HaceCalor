@@ -4,7 +4,8 @@ OpenTTD Subterráneo
 Una versión modificada de OpenTTD (https://www.openttd.org) en la que se puede
 construir bajo tierra: vías, curvas, señales, estaciones, depósitos, calles,
 tranvías y puentes, en cualquier nivel de profundidad, también dentro de las
-montañas y bajo el mar.
+montañas y bajo el mar. Además trae peajes, líneas, estadísticas, contratos,
+eventos y herramientas para construir más cómodo.
 
 
 Cómo instalarlo
@@ -28,22 +29,55 @@ corte". Desde ahí:
 - Superficie / Subir 1 / Bajar 1: cambia el nivel que ves. También funcionan
   Ctrl+U (bajar) y Ctrl+Mayús+U (subir), y la barra de profundidad tipo
   ascensor (clic, arrastrar o rueda del ratón).
-- Construir entrada: haz una vía o calle hasta donde quieres bajar y haz clic
-  en la casilla siguiente (en la superficie, en una ladera o en terreno
-  plano). La vista te lleva sola al nivel de abajo.
+- Obras más arriba / Obras más abajo: salta a los niveles donde tienes
+  construcciones.
+- Entrada al subsuelo: haz una vía o calle hasta donde quieres bajar y haz
+  clic en la casilla siguiente (en una ladera o en terreno plano). La vista
+  te lleva sola al nivel de abajo.
 - Rampa: subir / bajar: cambia de nivel bajo tierra, siempre siguiendo la vía
   o calle que llega a la casilla.
 - Excavar zona: arrastra para excavar una caverna de una vez.
+- Túnel automático: arrastra en línea recta por la superficie y construye las
+  entradas, las rampas y la vía de una vez.
+- Viaducto automático: lo mismo, pero en alto, sobre pilares.
+- Pozo de ventilación: sin uno a 6 casillas o menos, los trenes a vapor o
+  diésel y los buses y camiones van a media velocidad bajo tierra.
 - Construir vías en este nivel: abre la barra de vías normal.
 - Corte lateral: muestra el terreno de perfil, con tus túneles a su
   profundidad.
 - Niveles vecinos: muestra en azul lo construido justo arriba y justo abajo.
 - Túneles desde arriba: en la superficie, marca dónde tienes túneles debajo.
+- Lista de obras: tus estaciones, rampas, depósitos y pozos bajo tierra,
+  ordenados por nivel; clic para ir a cada uno.
 
-Colores bajo tierra: gris = roca que se puede excavar; gris liso más oscuro =
-caverna excavada; negro = aire (a esa altura no hay tierra); marrón = debajo
-de pueblos y vías de la superficie; rojo = casilla donde no se puede
-construir.
+Colores bajo tierra:
+- gris: roca que se puede excavar;
+- gris liso más oscuro: caverna excavada;
+- negro: aire (a esa altura no hay tierra);
+- marrón: debajo de pueblos y vías de la superficie;
+- rojo: casilla donde no se puede construir.
+
+En la roca hay minas escondidas de carbón y mineral: una estación del mismo
+nivel que las alcance recibe la carga.
+
+
+Construir más cómodo
+--------------------
+Todo esto está en la ventana "Subsuelo: nivel de corte":
+
+- Copiar / Pegar: copia un área (vías, señales, depósitos, caminos, rampas,
+  estaciones, paradas y puentes) y pégala en el mismo nivel o en otro.
+  Mayús+clic en Pegar muestra el costo.
+- Girar / Espejo: da un cuarto de vuelta o refleja lo copiado antes de pegar.
+- Guardar / Plantillas: guarda lo copiado con un nombre y úsalo después en
+  cualquier partida. Quedan en Documentos\OpenTTD\plantillas.
+- Deshacer (o Ctrl+Z): quita lo último que construiste y devuelve el 75 % de
+  lo pagado. Un pegado completo se deshace de una vez. Guarda las últimas 30
+  acciones. No funciona en multijugador, y se olvida al cerrar la partida.
+- Plan: mientras está activo, las vías y caminos que dibujas quedan en azul y
+  no cuestan nada. "Construir" construye todo el plan (Mayús+clic muestra el
+  costo) y "Borrar" lo descarta.
+- Renovar vías: arrastra un área para dejar como nuevas las vías gastadas.
 
 
 Reglas
@@ -62,6 +96,70 @@ Reglas
   estación subterránea cerca y la atienda recibe una bonificación.
 
 
+Estaciones
+----------
+- Transbordo: une con un pasillo dos estaciones cercanas (de distinto nivel o
+  las dos en la superficie). La carga pasa de una a otra.
+- Privada / Común: en una estación común cualquier empresa o IA puede cargar
+  y descargar.
+- Destinos (en la ventana del pueblo): adónde querrían ir los pasajeros del
+  pueblo y cuántos llevas.
+
+
+Calles y peajes
+---------------
+- Peaje: botón en la barra de carreteras (tecla P), en calles de tu empresa.
+  Tiene tres tarifas: autos, buses y camiones. La competencia rodea los
+  peajes caros, y el pueblo se molesta si la tarifa es muy alta.
+- Cada mes circulan autos particulares simulados dentro de los pueblos y
+  entre pueblos vecinos. Con mucho tráfico hay atascos y los vehículos van
+  más lento.
+
+
+Órdenes y líneas
+----------------
+- Ida y vuelta: agrega las órdenes de vuelta (1,2,3 queda 1,2,3,2).
+- Invertir: pone las órdenes al revés (1,2,3 queda 3,2,1).
+- Ventana de líneas (menú de gráficos):
+  - Repartir: mantiene a los vehículos separados a la misma distancia.
+  - Agregar solos: compra otro vehículo cuando se acumula carga.
+  - Frecuencia: pide "un vehículo cada N días". Cada mes la línea agrega un
+    vehículo o manda uno al depósito para venderlo, hasta cumplirla.
+
+
+Contratos, eventos y desgaste
+-----------------------------
+Menú de gráficos > "Contratos y eventos":
+
+- Contratos: pueblos e industrias ofrecen "lleva N de carga en un año", con
+  premio en dinero y mejor valoración del pueblo. Selecciona uno y pulsa
+  "Aceptar". Si no lo cumples a tiempo, el pueblo se molesta.
+- Eventos aleatorios, con su noticia:
+  - fiesta: el pueblo da el doble de pasajeros y correo (30 días);
+  - turistas: 1,5 veces más pasajeros y correo (90 días);
+  - huelga: la industria deja de producir (30 días);
+  - bonanza: la industria produce el doble (60 días).
+- Desgaste de vías: desde 2.500 pasadas de trenes, la vía los hace ir a 3/4
+  de velocidad; desde 5.000, a la mitad. Se arregla con "Renovar vías". El
+  botón "?" sobre una vía muestra su desgaste.
+- Alertas inteligentes: vehículo detenido 20 días, estación con mucha carga
+  esperando, línea con pérdidas 3 meses, vías muy gastadas y contrato por
+  vencer.
+
+Los eventos, el desgaste y las alertas se pueden apagar en esa misma ventana.
+
+
+Estadísticas y mapas
+--------------------
+- Gráficos: población, ganancia por línea y tráfico de cada peaje.
+- Estadísticas: comparar empresas, ingresos y gastos, panel del subsuelo,
+  línea de tiempo con hitos y exportar a Excel (CSV, en
+  Documentos\OpenTTD\estadisticas).
+- Informe anual, con noticia cada 2 de enero.
+- Minimapa, botones nuevos: tráfico, pasajeros, ganancias, estaciones
+  saturadas y atascos.
+
+
 Inteligencia artificial
 -----------------------
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
@@ -71,7 +169,8 @@ Las IA descargadas desde el juego no usan el subsuelo por su cuenta.
 
 Partidas en red
 ---------------
-Funcionan, pero todos los jugadores deben usar esta misma versión.
+Funcionan, pero todos los jugadores deben usar esta misma versión. Deshacer
+no funciona en red.
 
 
 Licencia
