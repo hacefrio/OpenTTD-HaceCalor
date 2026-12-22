@@ -398,6 +398,7 @@ STR_TOOLBAR_TOOLTIP_DISPLAY_STORY_BOOK                          :{BLACK}Abrir la
 STR_TOOLBAR_TOOLTIP_DISPLAY_GOALS_LIST                          :{BLACK}Abrir lista de objetivos
 STR_TOOLBAR_TOOLTIP_DISPLAY_GRAPHS                              :{BLACK}Abrir gráficas de empresa y de tarifas de pago de cargas
 STR_TOOLBAR_TOOLTIP_DISPLAY_COMPANY_LEAGUE                      :{BLACK}Abrir tabla de clasificación de empresas
+STR_TOOLBAR_TOOLTIP_DISPLAY_NETWORK                             :{BLACK}Mi red: líneas, subsuelo y puentes, contratos, alertas y opciones del mod
 STR_TOOLBAR_TOOLTIP_FUND_CONSTRUCTION_OF_NEW                    :{BLACK}Abrir lista de industrias, cadenas industrial o fundar nueva industria
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_TRAINS              :{BLACK}Abrir la lista de trenes de la empresa. Ctrl+clic para mostrar u ocultar los grupos, lo contrario de lo configurado
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_ROAD_VEHICLES       :{BLACK}Abrir lista de vehículos de carretera de empresa. Ctrl+clic para mostrar u ocultar los grupos, lo contrario de lo configurado
@@ -480,10 +481,13 @@ STR_MAP_MENU_MAP_OF_WORLD                                       :Mapa del mundo
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Punto de vista extra
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de flujos de carga
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
-STR_MAP_MENU_LAYERS_WINDOW                                      :Ventana de capas del subsuelo
+STR_MAP_MENU_LAYERS_WINDOW                                      :Subsuelo y puentes...
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
+STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
+STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
+STR_NETWORK_MENU_OPTIONS                                        :Opciones del mod...
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO, NIVEL {NUM} {SILVER}(el mar está en el nivel 0) - Ctrl+U: bajar, Ctrl+Mayús+U: subir
-STR_UL_CAPTION                                                  :{WHITE}Subsuelo: nivel de corte
+STR_UL_CAPTION                                                  :{WHITE}Subsuelo y puentes
 STR_UL_LEVEL_SURFACE                                            :{BLACK}Viendo: {WHITE}la superficie{}{BLACK}Pulsa "Bajar" para ver bajo tierra
 STR_UL_LEVEL                                                    :{BLACK}Viendo: {WHITE}nivel {NUM} bajo tierra{}{BLACK}(el terreno en el centro está en el nivel {NUM})
 STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Aquí se construyen viaductos sobre pilares; baja para ver roca
@@ -530,7 +534,7 @@ STR_LEVEL_TOOLS_MORE                                            :{BLACK}Más...
 STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}Ver un nivel más alto. Desde la superficie va al primer nivel en el aire, donde se hacen los puentes sobre pilares. Atajo: Ctrl+Mayús+U
 STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}Ver un nivel más profundo. Desde la superficie va bajo tierra. Atajo: Ctrl+U
 STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}El nivel que ves y en el que construyes. Haz clic para volver a la superficie
-STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Abre la ventana de niveles: excavar, copiar y pegar, plan, corte lateral, ventilación y el tutorial
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Abre la ventana "Subsuelo y puentes": excavar, copiar y pegar, plan, corte lateral, ventilación y el tutorial
 STR_UL_COPY                                                     :Copiar
 STR_UL_COPY_TOOLTIP                                             :{BLACK}Arrastra sobre un área del nivel que ves para copiar sus vías, señales, depósitos, estaciones, paradas, caminos, puentes y rampas
 STR_UL_PASTE                                                    :Pegar
@@ -691,8 +695,9 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :Gráfica de car
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :Gráfica de desempeño
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Gráfica de valor de empresa
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Tarifas de pago de cargas
-STR_GRAPH_MENU_POPULATION                                       :Gráfico de población
-STR_GRAPH_MENU_LINES                                            :Líneas
+STR_GRAPH_MENU_POPULATION                                       :Gráfica de población
+STR_GRAPH_MENU_LINE_PROFIT                                      :Gráfica de ganancia por línea
+STR_GRAPH_MENU_LINES                                            :Líneas...
 STR_GRAPH_MENU_LINE_WAITING                                     :Pasajeros esperando por línea...
 STR_LINES_CAPTION                                               :{WHITE}Líneas de {COMPANY} ({COMMA})
 STR_LINES_NONE                                                  :{BLACK}Todavía no hay líneas: dale órdenes a un vehículo y compártelas con otros para formar una línea
@@ -789,19 +794,24 @@ STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Muestra 
 STR_CONTRACTS_OPTION_EVENTS                                     :Eventos aleatorios
 STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Festivales, turistas, huelgas y bonanzas, para toda la partida
 STR_CONTRACTS_OPTION_WEAR                                       :Desgaste de vías
-STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Las vías se gastan con los trenes que pasan: después de 2.500 trenes andan a 3/4 de su velocidad, después de 5.000 a la mitad. Se renuevan en la ventana de niveles
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Las vías se gastan con los trenes que pasan: después de 2.500 trenes andan a 3/4 de su velocidad, después de 5.000 a la mitad. Se renuevan en la ventana "Subsuelo y puentes"
 STR_CONTRACTS_OPTION_ALERTS                                     :Alertas inteligentes
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Noticias de vehículos detenidos por semanas, estaciones saturadas, líneas que pierden plata, vías gastadas y contratos que se acaban
-STR_CONTRACTS_OPTION_TOWN_STOPS                                 :{BLACK}Paraderos
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :Paraderos comunes de los pueblos
 STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Los pueblos construyen paraderos comunes en sus calles, para buses y para camiones de correo y carga, y más a medida que crecen. Cualquier empresa puede usarlos y agregarles más paradas. Al apagarlo quedan los que ya existen
 STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta
+STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opciones del mod
+STR_MOD_OPTIONS_GAME                                            :Para toda la partida y todos los jugadores
+STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
+STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
+STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 STR_METRO_CAPTION                                               :{WHITE}Mapa de líneas de {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}Todavía no hay líneas que mostrar. Una línea es un vehículo con órdenes a dos o más estaciones
 STR_METRO_STOP                                                  :{STATION}
 STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
 STR_METRO_LINE                                                  :{COMMA}x {STRING}
-STR_METRO_MAP_TOOLTIP                                           :{BLACK}Haz clic en una estación para ir a ella; doble clic abre su ventana. El número junto al nombre es su nivel cuando no está en la superficie. Un punto adentro: dos estaciones unidas por un pasillo
-STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}Líneas, con su cantidad de vehículos. Haz clic en una para destacarla
+STR_METRO_STOP_TOOLTIP                                          :{BLACK}{STRING}
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}Líneas, con su cantidad de vehículos. Haz clic en una para destacarla{}{}Clic en una estación del mapa para ir a ella; doble clic abre su ventana. Con la rueda te acercas y con el botón derecho mueves el mapa. El número junto al nombre es su nivel cuando no está en la superficie. Un punto dentro de una estación: dos estaciones unidas por un pasillo
 STR_METRO_SCHEMATIC                                             :{BLACK}Esquema
 STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}Activado: ordenado y espaciado, como un plano de metro. Desactivado: las posiciones reales
 STR_METRO_NAMES                                                 :{BLACK}Nombres
@@ -833,7 +843,7 @@ STR_ALERTS_STATION_FULL                                         :{STATION}: {COM
 STR_ALERTS_LINE_LOSING                                          :Línea de {VEHICLE}: perdió {CURRENCY_LONG} en 3 meses ({COMMA} vehículo{P "" s})
 STR_ALERTS_TRACK_WORN                                           :{COMMA} casilla{P "" s} de vía gastada: los trenes van más lento
 STR_TRACKM_CAPTION                                              :{WHITE}Mantenimiento de vías
-STR_TRACKM_OFF                                                  :{BLACK}El desgaste de vías está apagado. Se enciende en Gráficos > Contratos y eventos
+STR_TRACKM_OFF                                                  :{BLACK}El desgaste de vías está apagado. Se enciende en Mi red > Opciones del mod
 STR_TRACKM_WEAR                                                 :{BLACK}Vías con desgaste: {COMMA} casilla{P "" s}. Lentas (3/4 o menos): {COMMA}. A media velocidad: {COMMA}
 STR_TRACKM_DUE                                                  :{BLACK}{COMMA} casilla{P "" s} con {COMMA} % o más; renovar cuesta {CURRENCY_LONG}
 STR_TRACKM_LAST_MONTH                                           :{BLACK}El mes pasado: {COMMA} casilla{P "" s} renovada{P 0 "" s} por {CURRENCY_LONG}
@@ -854,7 +864,7 @@ STR_TUTORIAL_CAPTION                                            :{WHITE}Tutorial
 STR_TUTORIAL_PREVIOUS                                           :{BLACK}Atrás
 STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}Paso anterior
 STR_TUTORIAL_SHOW                                               :{BLACK}Muéstrame
-STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}Marca en la ventana de niveles el botón que hay que usar
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}Marca en la ventana "Subsuelo y puentes" el botón que hay que usar
 STR_TUTORIAL_NEXT                                               :{BLACK}Siguiente
 STR_TUTORIAL_SKIP                                               :{BLACK}Saltar paso
 STR_TUTORIAL_CLOSE                                              :{BLACK}Terminar
@@ -862,8 +872,8 @@ STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}Paso sig
 STR_TUTORIAL_DONE                                               :{GREEN}¡Hecho! Pulsa "Siguiente"
 STR_TUTORIAL_PENDING                                            :{ORANGE}Esperando a que lo hagas...
 STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}¡Bienvenido al subsuelo!{}{}La tierra tiene niveles, uno por cada altura. El nivel 0 es el mar; una montaña tiene adentro los niveles 1, 2, 3... y bajo el mar vienen -1, -2, -3...{}{}Siempre miras un solo nivel: la superficie, o un corte a esa altura. Se construye con las herramientas de siempre, en el nivel que estás mirando.{}{}Hazlo aquí mismo, en tu partida. Construir cuesta dinero, como siempre.
-STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}Mira bajo tierra.{}{}Pulsa "Bajar 1 nivel" en la ventana de niveles, o Ctrl+U.{}{}Gris es roca que se puede excavar. Negro es aire: a esa altura no hay tierra. Marrón es debajo de pueblos y vías.
-STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}Vuelve arriba.{}{}Pulsa "Superficie". También puedes hacer clic en la barra de profundidad, a la izquierda de la ventana de niveles, o girar la rueda del ratón sobre ella.
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}Mira bajo tierra.{}{}Pulsa "Bajar 1 nivel" en la ventana "Subsuelo y puentes", o Ctrl+U.{}{}Gris es roca que se puede excavar. Negro es aire: a esa altura no hay tierra. Marrón es debajo de pueblos y vías.
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}Vuelve arriba.{}{}Pulsa "Superficie". También puedes hacer clic en la barra de profundidad, a la izquierda de la ventana "Subsuelo y puentes", o girar la rueda del ratón sobre ella.
 STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}Haz la vía que llega a la entrada.{}{}En terreno plano de la superficie, construye una vía recta de 4 o 5 casillas. La entrada va justo después del final, así que deja 3 casillas libres adelante.{}{}"Construir vías en este nivel" abre las herramientas de vías.
 STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}Construye la entrada.{}{}Pulsa "Entrada al subsuelo" y haz clic en la casilla que sigue al final de tu vía. La rampa baja un nivel y la vista baja con ella.{}{}En un cerro es más fácil: haz clic en la ladera y el túnel entra recto, sin vía previa.
 STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}Sigue por abajo.{}{}Ahora ves el nivel donde sale la rampa. Construye vías desde ahí: rectas, con curvas, como quieras. La roca se excava sola; cuesta más mientras más profundo.{}{}Las casillas rojas no se pueden usar; el recuadro junto al ratón dice por qué.
@@ -872,7 +882,7 @@ STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Sal, o b
 STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}Míralo de lado.{}{}Pulsa "Corte lateral": muestra el terreno de perfil, con tus túneles a su profundidad. Ayuda mucho cuando te pierdes entre niveles.
 STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Bueno saberlo:{}{}- Los trenes a vapor y diésel, los buses y los camiones van a media velocidad bajo tierra si no hay un pozo de ventilación a 6 casillas o menos. Los eléctricos no lo necesitan.{}- Bajo el agua deja un nivel de roca; excavar cuesta el triple.{}- "Túnel automático" hace entradas, rampas y vía con un solo arrastre.
 STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Construye sin miedo:{}{}- Ctrl+Z deshace lo último que construiste y devuelve el 75 % del dinero.{}- "Dibujar plan" dibuja todo en azul, gratis: vías, estaciones, señales, rampas... "Construir plan" lo construye después.{}- "Copiar" y "Pegar" repiten una sección, en cualquier nivel.
-STR_TUTORIAL_STEP_FINISH                                        :{BLACK}¡Eso es todo!{}{}Ahora haz un depósito, compra un tren y dale órdenes a tus estaciones; bajo tierra funciona igual que arriba.{}{}Puedes ver tu red en Gráficos > Mapa de líneas, y lo que necesita tu atención en Gráficos > Alertas.{}{}Abre este tutorial cuando quieras, desde la ventana de niveles o el menú de ayuda.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}¡Eso es todo!{}{}Ahora haz un depósito, compra un tren y dale órdenes a tus estaciones; bajo tierra funciona igual que arriba.{}{}Puedes ver tu red en Mi red > Mapa de líneas, y lo que necesita tu atención en Mi red > Alertas.{}{}Abre este tutorial cuando quieras, desde la ventana "Subsuelo y puentes" o el menú de ayuda.
 STR_CONTRACT_TOWN                                               :Llevar {CARGO_LONG} a las estaciones de {TOWN}
 STR_CONTRACT_INDUSTRY                                           :Entregar {CARGO_LONG} a {INDUSTRY}
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}No se puede aceptar el contrato...
@@ -1513,7 +1523,7 @@ STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}El benef
 STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} lleva {COMMA} días sin moverse: revisa las señales y el camino
 STR_NEWS_STATION_FULL                                           :{WHITE}En {0:STATION} esperan {1:COMMA} unidades de carga: faltan vehículos
 STR_NEWS_LINE_LOSING                                            :{WHITE}La línea de {VEHICLE} perdió {CURRENCY_LONG} en tres meses con {COMMA} vehículo{P "" s}
-STR_NEWS_TRACK_WORN                                             :{WHITE}{COMMA} casilla{P "" s} de tus vías {P está están} gastada{P "" s}: ahí los trenes andan más lento. Usa "Renovar vías" en la ventana de niveles
+STR_NEWS_TRACK_WORN                                             :{WHITE}{COMMA} casilla{P "" s} de tus vías {P está están} gastada{P "" s}: ahí los trenes andan más lento. Usa "Renovar vías" en la ventana "Subsuelo y puentes"
 STR_NEWS_CONTRACT_HURRY                                         :{WHITE}Se acaba el plazo: {STRING} - {COMMA}/{COMMA} antes del {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}{VEHICLE} no puede llegar al siguiente destino por que está fuera de alcance
 
@@ -1546,7 +1556,7 @@ STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLAC
 STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}¡Temporada de turistas en {TOWN}!{}{}Durante tres meses el pueblo genera la mitad más de pasajeros y correo
 STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}¡Huelga en {INDUSTRY}!{}{}Los trabajadores paran un mes: no produce nada
 STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}¡Bonanza en {INDUSTRY}!{}{}Durante dos meses produce el doble
-STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}¡Nuevo contrato ofrecido!{}{}{STRING} en un año. Premio: {CURRENCY_LONG}. Acéptalo en Gráficos > Contratos y eventos
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}¡Nuevo contrato ofrecido!{}{}{STRING} en un año. Premio: {CURRENCY_LONG}. Acéptalo en Mi red > Contratos y eventos
 STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}¡{STRING} cumple un contrato!{}{}{STRING}: listo. Se pagó el premio de {CURRENCY_LONG}
 STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING} no cumplió un contrato{}{}{STRING}: no se hizo a tiempo. El pueblo quedó molesto
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 minutos de desesperación a los conductores!

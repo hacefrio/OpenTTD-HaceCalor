@@ -441,9 +441,85 @@ enum class MapMenuEntries : uint8_t {
 	ShowSignList, ///< Open sign list window.
 	ShowTownDirectory, ///< Open window with list of towns.
 	ShowIndustryDirectory, ///< Open window with list of industries.
-	ShowLayersWindow, ///< Open the underground layers window.
-	ShowLayer, ///< Show a map layer; the layer is added to this value.
 };
+
+/* --- Menu of the network of the company --- */
+
+/** Entries of the menu of the network. The numbers follow on those of the map menu, as that shows them too when the toolbar is split. */
+enum class NetworkMenuEntries : uint8_t {
+	ShowLines = 100, ///< Open the lines of the company.
+	ShowLineWaiting, ///< Open what waits for each line.
+	ShowLineMap, ///< Open the map of the lines.
+	ShowLevels, ///< Open the window to build at other levels.
+	ShowWorks, ///< Open the list of underground works.
+	ShowSection, ///< Open the side cut.
+	ShowSurface, ///< Show the surface in the main view.
+	ShowContracts, ///< Open contracts and events.
+	ShowAlerts, ///< Open the current problems.
+	ShowTrackMaintenance, ///< Open the wear and renewal of the rail.
+	ShowOptions, ///< Open the options of the mod.
+};
+
+/**
+ * Add the entries of the menu of the network.
+ * @param list The menu.
+ */
+static void AddNetworkMenuEntries(DropDownList &list)
+{
+	const bool company = Company::IsValidID(_local_company);
+	if (company) {
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, NetworkMenuEntries::ShowLines));
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINE_WAITING, NetworkMenuEntries::ShowLineWaiting));
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_METRO_MAP, NetworkMenuEntries::ShowLineMap));
+		list.push_back(MakeDropDownListDividerItem());
+	}
+	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LAYERS_WINDOW, NetworkMenuEntries::ShowLevels));
+	if (company) list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_WORKS, NetworkMenuEntries::ShowWorks));
+	list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_SECTION, NetworkMenuEntries::ShowSection));
+	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SHOW_SURFACE, NetworkMenuEntries::ShowSurface, _view_layer == MAP_LAYER_SURFACE));
+	list.push_back(MakeDropDownListDividerItem());
+	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, NetworkMenuEntries::ShowContracts));
+	if (company) {
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_ALERTS, NetworkMenuEntries::ShowAlerts));
+		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_TRACK_MAINTENANCE, NetworkMenuEntries::ShowTrackMaintenance));
+	}
+	list.push_back(MakeDropDownListDividerItem());
+	list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_OPTIONS, NetworkMenuEntries::ShowOptions));
+}
+
+static CallBackFunction ToolbarNetworkClick(Window *w)
+{
+	DropDownList list;
+	AddNetworkMenuEntries(list);
+	const int selected = list[0]->result;
+	PopupMainToolbarMenu(w, WID_TN_NETWORK, std::move(list), selected);
+	return CallBackFunction::None;
+}
+
+/**
+ * Handle click on one of the entries in the menu of the network.
+ * @param index Entry being clicked.
+ * @return #CallBackFunction::None
+ */
+static CallBackFunction MenuClickNetwork(int index)
+{
+	switch (NetworkMenuEntries(index)) {
+		case NetworkMenuEntries::ShowLines: if (Company::IsValidID(_local_company)) ShowLinesWindow(_local_company); break;
+		case NetworkMenuEntries::ShowLineWaiting: if (Company::IsValidID(_local_company)) ShowLineWaitingWindow(_local_company); break;
+		case NetworkMenuEntries::ShowLineMap: if (Company::IsValidID(_local_company)) ShowMetroMapWindow(_local_company); break;
+		case NetworkMenuEntries::ShowLevels: ShowUndergroundLayersWindow(); break;
+		case NetworkMenuEntries::ShowWorks: ShowUndergroundWorksWindow(); break;
+		case NetworkMenuEntries::ShowSection: ShowUndergroundSectionWindow(); break;
+		case NetworkMenuEntries::ShowSurface: SetViewLayer(MAP_LAYER_SURFACE); break;
+		case NetworkMenuEntries::ShowContracts: ShowContractsWindow(); break;
+		case NetworkMenuEntries::ShowAlerts: ShowAlertsWindow(); break;
+		case NetworkMenuEntries::ShowTrackMaintenance: ShowTrackMaintenanceWindow(); break;
+		case NetworkMenuEntries::ShowOptions: ShowModOptionsWindow(); break;
+	}
+	return CallBackFunction::None;
+}
+
+/* --- Clicks on the map menu --- */
 
 static CallBackFunction ToolbarMapClick(Window *w)
 {
@@ -452,8 +528,11 @@ static CallBackFunction ToolbarMapClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_EXTRA_VIEWPORT, MapMenuEntries::ShowExtraViewport));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LINGRAPH_LEGEND, MapMenuEntries::ShowLinkGraph));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SIGN_LIST, MapMenuEntries::ShowSignList));
-	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LAYERS_WINDOW, MapMenuEntries::ShowLayersWindow));
-	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SHOW_SURFACE, to_underlying(MapMenuEntries::ShowLayer) + MAP_LAYER_SURFACE, _view_layer == MAP_LAYER_SURFACE));
+	if (w->GetWidget<NWidgetBase>(WID_TN_NETWORK)->current_x == 0) {
+		/* The toolbar is split and has no room for the button of the network. */
+		list.push_back(MakeDropDownListDividerItem());
+		AddNetworkMenuEntries(list);
+	}
 	PopupMainToolbarMenu(w, WID_TN_SMALL_MAP, std::move(list), 0);
 	return CallBackFunction::None;
 }
@@ -478,19 +557,14 @@ static CallBackFunction ToolbarScenMapTownDir(Window *w)
  */
 static CallBackFunction MenuClickMap(int index)
 {
-	if (index >= to_underlying(MapMenuEntries::ShowLayer)) {
-		SetViewLayer(index - to_underlying(MapMenuEntries::ShowLayer));
-		return CallBackFunction::None;
-	}
+	if (index >= to_underlying(NetworkMenuEntries::ShowLines)) return MenuClickNetwork(index);
 	switch (MapMenuEntries(index)) {
 		case MapMenuEntries::ShowSmallMap: ShowSmallMap(); break;
 		case MapMenuEntries::ShowExtraViewport: ShowExtraViewportWindow(); break;
 		case MapMenuEntries::ShowLinkGraph: ShowLinkGraphLegend(); break;
 		case MapMenuEntries::ShowSignList: ShowSignList(); break;
-		case MapMenuEntries::ShowLayersWindow: ShowUndergroundLayersWindow(); break;
 		case MapMenuEntries::ShowTownDirectory: ShowTownDirectory(); break;
 		case MapMenuEntries::ShowIndustryDirectory: ShowIndustryDirectory(); break;
-		case MapMenuEntries::ShowLayer: break; // Handled above.
 	}
 	return CallBackFunction::None;
 }
@@ -684,14 +758,9 @@ static const int GRMN_PERFORMANCE_HISTORY_GRAPH = -4; ///< Show performance hist
 static const int GRMN_COMPANY_VALUE_GRAPH = -5;       ///< Show company value graph
 static const int GRMN_CARGO_PAYMENT_RATES = -6;       ///< Show cargo payment rates graph
 static const int GRMN_POPULATION_GRAPH = -10;         ///< Show population graph
-static const int GRMN_LINES = -11;                    ///< Show the lines of the company
+static const int GRMN_LINE_PROFIT_GRAPH = -11;        ///< Show the profit of the lines of the company
 static const int GRMN_REPORT = -12;                   ///< Show the annual report of the company
 static const int GRMN_STATISTICS = -13;               ///< Show the statistics of the game
-static const int GRMN_CONTRACTS = -14;                ///< Show the contracts and events
-static const int GRMN_METRO_MAP = -15;                ///< Show the metro map of the company
-static const int GRMN_ALERTS = -16;                   ///< Show the current problems of the company
-static const int GRMN_LINE_WAITING = -18;             ///< Show what waits for each line of the company
-static const int GRMN_TRACK_MAINTENANCE = -17;        ///< Show the wear and renewal of the rail
 static const int LTMN_PERFORMANCE_LEAGUE = -7;        ///< Show default league table
 static const int LTMN_PERFORMANCE_RATING = -8;        ///< Show detailed performance rating
 static const int LTMN_HIGHSCORE          = -9;        ///< Show highscrore table
@@ -720,20 +789,19 @@ static CallBackFunction ToolbarGraphsClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH, GRMN_DELIVERED_CARGO_GRAPH));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH, GRMN_PERFORMANCE_HISTORY_GRAPH));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_COMPANY_VALUE_GRAPH, GRMN_COMPANY_VALUE_GRAPH));
+	const bool company = Company::IsValidID(_local_company);
+	if (company) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINE_PROFIT, GRMN_LINE_PROFIT_GRAPH));
+	list.push_back(MakeDropDownListDividerItem());
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CARGO_PAYMENT_RATES, GRMN_CARGO_PAYMENT_RATES));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_POPULATION, GRMN_POPULATION_GRAPH));
-	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, GRMN_LINES));
-	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINE_WAITING, GRMN_LINE_WAITING));
-	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_REPORT, GRMN_REPORT));
+	list.push_back(MakeDropDownListDividerItem());
+	if (company) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_REPORT, GRMN_REPORT));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_STATISTICS, GRMN_STATISTICS));
-	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, GRMN_CONTRACTS));
-	if (Company::IsValidID(_local_company)) {
-		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_METRO_MAP, GRMN_METRO_MAP));
-		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_ALERTS, GRMN_ALERTS));
-		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_TRACK_MAINTENANCE, GRMN_TRACK_MAINTENANCE));
-	}
 
-	if (_toolbar_mode != ToolbarMode::Normal) AddDropDownLeagueTableOptions(list);
+	if (_toolbar_mode != ToolbarMode::Normal) {
+		list.push_back(MakeDropDownListDividerItem());
+		AddDropDownLeagueTableOptions(list);
+	}
 
 	ShowDropDownList(w, std::move(list), GRMN_OPERATING_PROFIT_GRAPH, WID_TN_GRAPHS, 140, GetToolbarDropDownOptions());
 	return CallBackFunction::None;
@@ -766,14 +834,9 @@ static CallBackFunction MenuClickGraphsOrLeague(int index)
 		case GRMN_COMPANY_VALUE_GRAPH: ShowCompanyValueGraph(); break;
 		case GRMN_CARGO_PAYMENT_RATES: ShowCargoPaymentRates(); break;
 		case GRMN_POPULATION_GRAPH: ShowPopulationGraph(); break;
-		case GRMN_LINES: ShowLinesWindow(_local_company); break;
+		case GRMN_LINE_PROFIT_GRAPH: ShowLineProfitGraph(); break;
 		case GRMN_REPORT: ShowAnnualReport(_local_company); break;
 		case GRMN_STATISTICS: ShowStatisticsWindow(); break;
-		case GRMN_CONTRACTS: ShowContractsWindow(); break;
-		case GRMN_LINE_WAITING: ShowLineWaitingWindow(_local_company); break;
-		case GRMN_METRO_MAP: ShowMetroMapWindow(_local_company); break;
-		case GRMN_ALERTS: ShowAlertsWindow(); break;
-		case GRMN_TRACK_MAINTENANCE: ShowTrackMaintenanceWindow(); break;
 		case LTMN_PERFORMANCE_LEAGUE: ShowPerformanceLeagueTable(); break;
 		case LTMN_PERFORMANCE_RATING: ShowPerformanceRatingDetail(); break;
 		case LTMN_HIGHSCORE: ShowHighscoreTable(); break;
@@ -1400,22 +1463,23 @@ static MenuClickedProc * const _menu_clicked_procs[] = {
 	MenuClickGoal,        // 11
 	MenuClickGraphsOrLeague, // 12
 	MenuClickGraphsOrLeague, // 13
-	MenuClickIndustry,    // 14
-	MenuClickShowTrains,  // 15
-	MenuClickShowRoad,    // 16
-	MenuClickShowShips,   // 17
-	MenuClickShowAir,     // 18
-	MenuClickMap,         // 19
-	nullptr,                 // 20
-	MenuClickBuildRail,   // 21
-	MenuClickBuildRoad,   // 22
-	MenuClickBuildTram,   // 23
-	MenuClickBuildWater,  // 24
-	MenuClickBuildAir,    // 25
-	MenuClickForest,      // 26
-	MenuClickMusicWindow, // 27
-	MenuClickNewspaper,   // 28
-	MenuClickHelp,        // 29
+	MenuClickNetwork,        // 14
+	MenuClickIndustry,       // 15
+	MenuClickShowTrains,     // 16
+	MenuClickShowRoad,       // 17
+	MenuClickShowShips,      // 18
+	MenuClickShowAir,        // 19
+	MenuClickMap,            // 20
+	nullptr,                 // 21
+	MenuClickBuildRail,      // 22
+	MenuClickBuildRoad,      // 23
+	MenuClickBuildTram,      // 24
+	MenuClickBuildWater,     // 25
+	MenuClickBuildAir,       // 26
+	MenuClickForest,         // 27
+	MenuClickMusicWindow,    // 28
+	MenuClickNewspaper,      // 29
+	MenuClickHelp,           // 30
 };
 
 /** Full blown container to make it behave exactly as we want :) */
@@ -1851,6 +1915,7 @@ class NWidgetMainToolbarContainer : public NWidgetToolbarContainer {
 			WID_TN_GOAL,
 			WID_TN_GRAPHS,
 			WID_TN_LEAGUE,
+			WID_TN_NETWORK,
 			WID_TN_INDUSTRIES,
 			WID_TN_TRAINS,
 			WID_TN_ROADVEHS,
@@ -2029,6 +2094,7 @@ static ToolbarButtonProc * const _toolbar_button_procs[] = {
 	ToolbarGoalClick,
 	ToolbarGraphsClick,
 	ToolbarLeagueClick,
+	ToolbarNetworkClick,
 	ToolbarIndustryClick,
 	ToolbarTrainClick,
 	ToolbarRoadClick,
@@ -2247,6 +2313,7 @@ static constexpr std::tuple<WidgetID, WidgetType, SpriteID> _toolbar_button_spri
 	{WID_TN_GOAL,         WWT_IMGBTN,     SPR_IMG_GOAL},
 	{WID_TN_GRAPHS,       WWT_IMGBTN,     SPR_IMG_GRAPHS},
 	{WID_TN_LEAGUE,       WWT_IMGBTN,     SPR_IMG_COMPANY_LEAGUE},
+	{WID_TN_NETWORK,      WWT_IMGBTN,     SPR_UG_ICON_NETWORK},
 	{WID_TN_INDUSTRIES,   WWT_IMGBTN,     SPR_IMG_INDUSTRY},
 	{WID_TN_TRAINS,       WWT_IMGBTN,     SPR_IMG_TRAINLIST},
 	{WID_TN_ROADVEHS,     WWT_IMGBTN,     SPR_IMG_TRUCKLIST},

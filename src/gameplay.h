@@ -185,5 +185,6 @@ void ShowTrackMaintenanceWindow();
 void ClearGameplay();
 void GameplayMonthlyLoop();
 void ShowContractsWindow();
+void ShowModOptionsWindow();
 
 #endif /* GAMEPLAY_H */

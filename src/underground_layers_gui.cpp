@@ -1142,6 +1142,7 @@ struct UndergroundLayersWindow : Window {
 
 static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_widgets = {
 	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
 		NWidget(WWT_CAPTION, Colours::Brown), SetStringTip(STR_UL_CAPTION, STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS),
 		NWidget(WWT_STICKYBOX, Colours::Brown),
 	EndContainer(),

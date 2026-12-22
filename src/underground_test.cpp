@@ -35,6 +35,8 @@
 #include "linkgraph/linkgraph.h"
 #include "toolbar_gui.h"
 #include "rail.h"
+#include "widgets/toolbar_widget.h"
+#include "widgets/metro_map_widget.h"
 #include "widgets/rail_widget.h"
 #include "widgets/road_widget.h"
 #include "rail_gui.h"
@@ -4843,6 +4845,21 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowLineWaitingWindow(most);
 	} else if (v.action == "metro") {
 		ShowMetroMapWindow(_local_company);
+	} else if (v.action == "menunet" || v.action == "menugraphs" || v.action == "menumap") {
+		if (Window *w = FindWindowById(WindowClass::MainToolbar, 0); w != nullptr) w->OnClick({}, v.action == "menunet" ? WID_TN_NETWORK : v.action == "menugraphs" ? WID_TN_GRAPHS : WID_TN_SMALL_MAP, 1);
+	} else if (v.action == "menupick") {
+		/* An entry of the network in the map menu, as shown when the toolbar is split. */
+		if (Window *w = FindWindowById(WindowClass::MainToolbar, 0); w != nullptr) w->OnDropdownSelect(WID_TN_SMALL_MAP, 107, 0);
+	} else if (v.action == "metroreal" || v.action == "metrozoom") {
+		ShowMetroMapWindow(_local_company);
+		if (Window *w = FindWindowById(WindowClass::MetroMap, _local_company); w != nullptr) {
+			if (v.action == "metroreal") w->OnClick({}, WID_MM_SCHEMATIC, 1);
+			_cursor.pos = {w->left + 200, w->top + 500};
+			for (int i = 0; v.action == "metrozoom" && i < 3; i++) w->OnMouseWheel(-1, WID_MM_MAP);
+		}
+	} else if (v.action == "modoptions") {
+		ShowContractsWindow();
+		ShowModOptionsWindow();
 	} else if (v.action == "alerts") {
 		ShowAlertsWindow();
 		ShowTrackMaintenanceWindow();

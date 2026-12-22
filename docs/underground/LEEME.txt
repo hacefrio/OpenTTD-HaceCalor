@@ -24,7 +24,7 @@ desde el juego: menú principal > "Contenido en línea" > busca "OpenSFX".
 Tutorial
 --------
 Si es tu primera vez, abre el menú de ayuda (?) > "Tutorial del subsuelo", o el
-botón verde "Tutorial" de la ventana "Subsuelo: nivel de corte". Son 12 pasos
+botón verde "Tutorial" de la ventana "Subsuelo y puentes". Son 12 pasos
 dentro de tu propia partida. "Muéstrame" marca el botón que hay que usar.
 
 
@@ -42,7 +42,7 @@ Las barras normales de vías, carreteras y tranvías tienen botones nuevos abajo
   con sus rampas. Arrastra para uno recto, o haz clic en varios puntos y otra
   vez en el último: el juego une los puntos con curvas. Antes se ve en azul por
   dónde va. Ctrl: más alto o más profundo. Mayús: ver el costo.
-- Más...: abre la ventana "Subsuelo: nivel de corte", con lo demás.
+- Más...: abre la ventana "Subsuelo y puentes", con lo demás.
 
 Para hacer a mano un puente con curvas y distintas alturas:
 1. Haz una vía recta en terreno plano y pulsa "Rampa: subir" en la casilla
@@ -57,10 +57,23 @@ máxima de los puentes (12). Los pilares van sobre terreno libre, árboles, agua
 vías o calles. Entre dos puentes, uno encima del otro, queda un nivel libre.
 
 
+Dónde está cada cosa
+--------------------
+- Botón "Mi red" de la barra principal (el mapa con tres líneas de colores):
+  líneas, pasajeros esperando, mapa de líneas, subsuelo y puentes, lista de
+  obras, corte lateral, contratos, alertas, mantenimiento de vías y opciones
+  del mod.
+- Menú de gráficos: todos los gráficos, el informe anual y las estadísticas.
+- Barras de vías, carreteras y tranvías: rampas, niveles, túnel y viaducto
+  automáticos.
+- Menú de ayuda (?): tutorial del subsuelo.
+Con la ventana del juego muy angosta, "Mi red" aparece en el menú del mapa.
+
+
 Cómo se juega bajo tierra
 -------------------------
-Con "Más..." en la barra de construcción, o en el menú del mapa, se abre la
-ventana "Subsuelo: nivel de corte". Arriba están los niveles. Debajo hay cuatro
+Con "Más..." en la barra de construcción, o en el menú "Mi red", se abre la
+ventana "Subsuelo y puentes". Arriba están los niveles. Debajo hay cuatro
 pestañas: Ver, Construir, Copiar y Plan. Deshacer y el Tutorial se ven siempre.
 
 Para cambiar de nivel:
@@ -191,12 +204,12 @@ Calles y peajes
 ----------------
 - Ida y vuelta: agrega las órdenes de vuelta (1,2,3 queda 1,2,3,2).
 - Invertir: pone las órdenes al revés (1,2,3 queda 3,2,1).
-- Ventana de líneas (menú de gráficos):
+- Ventana de líneas (menú "Mi red"):
   - Repartir: mantiene a los vehículos separados a la misma distancia.
   - Agregar solos: compra otro vehículo cuando se acumula carga.
   - Frecuencia: pide "un vehículo cada N días". Cada mes la línea agrega un
     vehículo o manda uno al depósito para venderlo, hasta cumplirla.
-- Pasajeros esperando por línea (menú de gráficos, o botón "Esperando" en la
+- Pasajeros esperando por línea (menú "Mi red", o botón "Esperando" en la
   ventana de líneas): tus líneas, primero la que tiene más gente esperando, y las
   paradas de cada una con cuántos esperan ahí. Quien puede tomar cualquier
   vehículo cuenta en todas las líneas que pasan por la parada.
@@ -205,7 +218,7 @@ Calles y peajes
 
 Contratos, eventos y desgaste
 -----------------------------
-Menú de gráficos > "Contratos y eventos":
+Mi red > "Contratos y eventos":
 
 - Contratos: pueblos e industrias ofrecen "lleva N de carga en un año", con
   premio en dinero y mejor valoración del pueblo. Selecciona uno y pulsa
@@ -223,21 +236,24 @@ Menú de gráficos > "Contratos y eventos":
   vencer.
 
 Los eventos, el desgaste, las alertas y los paraderos nuevos de los pueblos se
-pueden apagar en esa misma ventana.
+pueden apagar en Mi red > "Opciones del mod".
 
-Menú de gráficos > "Mantenimiento de vías": cada mes renueva solas las vías
+Mi red > "Mantenimiento de vías": cada mes renueva solas las vías
 más gastadas, desde el desgaste que elijas y sin pasar del dinero máximo que
 fijes. Los trenes frenan desde 50 % de desgaste; con 45 % no llegan a frenar.
 
-Menú de gráficos > "Alertas": lista de los problemas actuales. Clic para ir al
+Mi red > "Alertas": lista de los problemas actuales. Clic para ir al
 lugar, doble clic para abrir la ventana donde se arregla. "Ignorar" oculta uno.
 
 
 Estadísticas y mapas
 --------------------
-- Mapa de líneas (menú de gráficos): plano de tus líneas en colores, con sus
+- Mapa de líneas (menú "Mi red"): plano de tus líneas en colores, con sus
   estaciones. Clic en una estación para ir a ella; clic en una línea para
-  destacarla. "Esquema" lo ordena como un plano de metro.
+  destacarla. "Esquema" lo ordena como un plano de metro: las líneas rodean
+  las estaciones donde no paran y van en paralelo si comparten camino. La rueda
+  acerca, el botón derecho mueve el mapa, y al dejar el ratón sobre una estación
+  se ven sus líneas.
 - Gráficos: población, ganancia por línea y tráfico de cada peaje.
 - En todos los gráficos, también los originales:
     Estilo: líneas, líneas suaves, áreas, barras o torta (la torta no aparece

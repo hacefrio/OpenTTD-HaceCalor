@@ -5,7 +5,7 @@
  * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/** @file gameplay_widget.h Types related to the window of contracts and events. */
+/** @file gameplay_widget.h Types related to the windows of contracts and events, and of the options of the mod. */
 
 #ifndef WIDGETS_GAMEPLAY_WIDGET_H
 #define WIDGETS_GAMEPLAY_WIDGET_H
@@ -16,11 +16,16 @@ enum ContractsWidgets : WidgetID {
 	WID_CT_SCROLLBAR, ///< Scrollbar of the list.
 	WID_CT_ACCEPT, ///< Accept the selected contract.
 	WID_CT_GOTO, ///< Scroll to the town or industry of the selected row.
-	WID_CT_EVENTS, ///< Random events on or off.
-	WID_CT_WEAR, ///< Track wear on or off.
-	WID_CT_ALERTS, ///< Smart alerts on or off.
-	WID_CT_TOWN_STOPS, ///< Common stops of towns on or off.
 	WID_CT_INFO, ///< Explanation.
+};
+
+/** Widgets of the #ModOptionsWindow class. */
+enum ModOptionsWidgets : WidgetID {
+	WID_MO_EVENTS, ///< Random events on or off.
+	WID_MO_WEAR, ///< Track wear on or off.
+	WID_MO_ALERTS, ///< Smart alerts on or off.
+	WID_MO_TOWN_STOPS, ///< Common stops of towns on or off.
+	WID_MO_FADE, ///< Fade when changing level on or off.
 };
 
 #endif /* WIDGETS_GAMEPLAY_WIDGET_H */

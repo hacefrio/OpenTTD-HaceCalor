@@ -28,6 +28,21 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 
 Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que en el OpenTTD normal. Hay una guía corta en [docs/underground/LEEME.txt](docs/underground/LEEME.txt).
 
+### Dónde está cada cosa
+
+Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tres líneas de colores):
+
+![Menú Mi red](docs/underground/img/mi-red.png)
+
+| Dónde | Qué hay |
+|---|---|
+| **Mi red** | líneas, pasajeros esperando y mapa de líneas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; opciones del mod |
+| **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
+| **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
+| **Ayuda (?)** | tutorial del subsuelo |
+
+Si la ventana del juego es muy angosta, las opciones de "Mi red" aparecen en el menú del mapa.
+
 **¿Primera vez?** Abre el menú de ayuda (?) > **"Tutorial del subsuelo"** (también está en la ventana del subsuelo). Son 12 pasos dentro de tu propia partida: detecta lo que vas haciendo y "Muéstrame" marca el botón que hay que usar.
 
 ## El subsuelo
@@ -44,7 +59,7 @@ Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pest
 
 ![Viaductos de acero y de ladrillo](docs/underground/img/estilos-viaducto.png)
 
-El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de corte"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
+El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
 
 ![El subsuelo: tierra, roca y piedra oscura, con luz junto a las obras](docs/underground/img/subsuelo.png)
 
@@ -150,11 +165,11 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 
 - Botón **"Ida y vuelta"**: 1, 2, 3 queda 1, 2, 3, 2.
 - Botón **"Invertir"**: pone las órdenes al revés.
-- **Ventana de líneas**, en el menú de gráficos:
+- **Ventana de líneas**, en el menú "Mi red":
   - **Repartir:** mantiene a los vehículos separados a la misma distancia;
   - **Agregar solos:** compra vehículos cuando se acumula carga;
   - **Frecuencia:** "un vehículo cada N días"; cada mes la línea agrega o vende vehículos para cumplirla.
-- **Pasajeros esperando por línea**, en el menú de gráficos o con el botón "Esperando" de la ventana de líneas:
+- **Pasajeros esperando por línea**, en el menú "Mi red" o con el botón "Esperando" de la ventana de líneas:
 
 ![Pasajeros esperando en cada línea](docs/underground/img/esperando.png)
 
@@ -167,7 +182,7 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 
 ![Contratos y eventos](docs/underground/img/contratos.png)
 
-Ventana **"Contratos y eventos"**, en el menú de gráficos:
+Ventana **"Contratos y eventos"**, en el menú "Mi red":
 
 - **Contratos:** pueblos e industrias ofrecen "lleva N de carga en un año", con un premio en dinero y mejor valoración. Si no cumples, el pueblo se molesta. Son distintos de los subsidios.
 - **Eventos aleatorios**, cada uno con su noticia:
@@ -176,8 +191,8 @@ Ventana **"Contratos y eventos"**, en el menú de gráficos:
   - huelgas: la industria deja de producir;
   - bonanzas: la industria produce el doble.
 - **Desgaste de vías:** con muchas pasadas de trenes, la vía hace que vayan a 3/4 de velocidad y después a la mitad. Se arregla con "Renovar vías".
-- **Mantenimiento de vías** (menú de gráficos): renueva solas las vías más gastadas cada mes, desde el desgaste que elijas y sin pasar del dinero máximo que fijes.
-- **Panel de alertas** (menú de gráficos): lista de los problemas actuales, con clic para ir a cada uno: vehículos accidentados, detenidos, perdidos, viejos o sin órdenes, estaciones llenas, líneas con pérdidas, vías gastadas y contratos por vencer.
+- **Mantenimiento de vías** (menú "Mi red"): renueva solas las vías más gastadas cada mes, desde el desgaste que elijas y sin pasar del dinero máximo que fijes.
+- **Panel de alertas** (menú "Mi red"): lista de los problemas actuales, con clic para ir a cada uno: vehículos accidentados, detenidos, perdidos, viejos o sin órdenes, estaciones llenas, líneas con pérdidas, vías gastadas y contratos por vencer.
 - **Avisos inteligentes:**
   - vehículo detenido 20 días;
   - estación con mucha carga esperando;
@@ -185,7 +200,7 @@ Ventana **"Contratos y eventos"**, en el menú de gráficos:
   - vías muy gastadas;
   - contrato por vencer.
 
-Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pueden apagar en esa misma ventana.
+Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pueden apagar en "Mi red" > **"Opciones del mod"**.
 
 ## Estadísticas y mapas
 
@@ -193,6 +208,9 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 - **Mapa de líneas:** plano de todas tus líneas en colores, con sus estaciones, generado solo.
   - "Esquema" lo ordena como un plano de metro; apagado, muestra las posiciones reales;
+  - cada línea rodea las estaciones donde no para, y las que comparten camino van en paralelo;
+  - la rueda acerca y el botón derecho mueve el mapa;
+  - al dejar el ratón sobre una estación se ven sus líneas;
   - clic en una estación para ir a ella, clic en una línea para destacarla.
 ![Gráficos](docs/underground/img/graficos.png)
 

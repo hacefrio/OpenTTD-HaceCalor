@@ -26,6 +26,7 @@ enum ToolbarNormalWidgets : WidgetID {
 	WID_TN_GOAL,          ///< Goal menu.
 	WID_TN_GRAPHS,        ///< Graph menu.
 	WID_TN_LEAGUE,        ///< Company league menu.
+	WID_TN_NETWORK,       ///< Menu of the network of the company: lines, underground, contracts.
 	WID_TN_INDUSTRIES,    ///< Industry menu.
 	WID_TN_VEHICLE_START, ///< Helper for the offset of the vehicle menus.
 	WID_TN_TRAINS        = WID_TN_VEHICLE_START, ///< Train menu.

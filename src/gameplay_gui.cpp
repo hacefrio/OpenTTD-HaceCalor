@@ -5,7 +5,7 @@
  * See the GNU General Public License for more details. You should have received a copy of the GNU General Public License along with OpenTTD. If not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0>.
  */
 
-/** @file gameplay_gui.cpp The window of contracts and events, with the gameplay options. */
+/** @file gameplay_gui.cpp The windows of contracts and events, and of the options of the mod. */
 
 #include "stdafx.h"
 #include "gameplay.h"
@@ -21,6 +21,8 @@
 #include "command_func.h"
 #include "timer/timer.h"
 #include "timer/timer_window.h"
+#include "settings_type.h"
+#include "settings_internal.h"
 #include "widgets/gameplay_widget.h"
 #include "table/strings.h"
 
@@ -37,7 +39,7 @@ struct ContractRow {
 	bool offered = false; ///< A contract that can be accepted.
 };
 
-/** Contracts offered and accepted, events going on, and the gameplay options. */
+/** Contracts offered and accepted, and events going on. */
 struct ContractsWindow : Window {
 	std::vector<ContractRow> rows{}; ///< The rows of the list.
 	Scrollbar *vscroll = nullptr; ///< Scrollbar of the list.
@@ -129,10 +131,6 @@ struct ContractsWindow : Window {
 	{
 		const bool can_accept = this->selected >= 0 && this->rows[this->selected].offered && Company::IsValidID(_local_company);
 		this->SetWidgetDisabledState(WID_CT_ACCEPT, !can_accept);
-		this->SetWidgetLoweredState(WID_CT_EVENTS, _gameplay_options.events);
-		this->SetWidgetLoweredState(WID_CT_WEAR, _gameplay_options.track_wear);
-		this->SetWidgetLoweredState(WID_CT_ALERTS, _gameplay_options.alerts);
-		this->SetWidgetLoweredState(WID_CT_TOWN_STOPS, _gameplay_options.town_stops);
 	}
 
 	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, Dimension &resize) override
@@ -141,7 +139,7 @@ struct ContractsWindow : Window {
 		resize.height = GetCharacterHeight(FontSize::Normal) + ScaleGUITrad(2);
 		fill.height = resize.height;
 		size.height = 14 * resize.height;
-		size.width = std::max<uint>(size.width, ScaleGUITrad(520));
+		size.width = std::max<uint>(size.width, ScaleGUITrad(600));
 	}
 
 	void DrawWidget(const Rect &r, WidgetID widget) const override
@@ -186,22 +184,6 @@ struct ContractsWindow : Window {
 				if (this->selected >= 0 && this->rows[this->selected].tile != INVALID_TILE) ScrollMainWindowToTile(this->rows[this->selected].tile);
 				break;
 
-			case WID_CT_EVENTS:
-				Command<Commands::SetGameplayOptions>::Post(GameplayOption::Events, !_gameplay_options.events);
-				break;
-
-			case WID_CT_WEAR:
-				Command<Commands::SetGameplayOptions>::Post(GameplayOption::TrackWear, !_gameplay_options.track_wear);
-				break;
-
-			case WID_CT_ALERTS:
-				Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts);
-				break;
-
-			case WID_CT_TOWN_STOPS:
-				Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownStops, !_gameplay_options.town_stops);
-				break;
-
 			default: break;
 		}
 	}
@@ -238,14 +220,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_contracts_widgets = 
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_CT_ACCEPT), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_ACCEPT, STR_CONTRACTS_ACCEPT_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_CT_GOTO), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_GOTO, STR_CONTRACTS_GOTO_TOOLTIP),
 	EndContainer(),
-	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_EVENTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_EVENTS, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
-		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_WEAR), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_WEAR, STR_CONTRACTS_OPTION_WEAR_TOOLTIP),
-		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_ALERTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_ALERTS, STR_CONTRACTS_OPTION_ALERTS_TOOLTIP),
-		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_TOWN_STOPS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_TOWN_STOPS, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
-	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
-		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 56), EndContainer(),
+		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 40), EndContainer(),
 		NWidget(WWT_RESIZEBOX, Colours::Brown),
 	EndContainer(),
 };
@@ -257,8 +233,91 @@ static WindowDesc _contracts_desc(
 	_nested_contracts_widgets
 );
 
-/** Show the contracts, the events going on and the gameplay options. */
+/** Show the contracts and the events going on. */
 void ShowContractsWindow()
 {
 	AllocateWindowDescFront<ContractsWindow>(_contracts_desc, 0);
+}
+
+/** The options of the mod: those of the game, for every player, and those of the own screen. */
+struct ModOptionsWindow : Window {
+	ModOptionsWindow(WindowDesc &desc, WindowNumber number) : Window(desc)
+	{
+		this->InitNested(number);
+		this->OnInvalidateData();
+	}
+
+	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
+	{
+		switch (widget) {
+			case WID_MO_EVENTS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::Events, !_gameplay_options.events); break;
+			case WID_MO_WEAR: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TrackWear, !_gameplay_options.track_wear); break;
+			case WID_MO_ALERTS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts); break;
+			case WID_MO_TOWN_STOPS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownStops, !_gameplay_options.town_stops); break;
+			case WID_MO_FADE:
+				SetSettingValue(GetSettingFromName("gui.layer_fade")->AsIntSetting(), _settings_client.gui.layer_fade ? 0 : 1);
+				this->InvalidateData();
+				break;
+			default: break;
+		}
+	}
+
+	void OnInvalidateData([[maybe_unused]] int data = 0, bool gui_scope = true) override
+	{
+		if (!gui_scope) return;
+		this->SetWidgetLoweredState(WID_MO_EVENTS, _gameplay_options.events);
+		this->SetWidgetLoweredState(WID_MO_WEAR, _gameplay_options.track_wear);
+		this->SetWidgetLoweredState(WID_MO_ALERTS, _gameplay_options.alerts);
+		this->SetWidgetLoweredState(WID_MO_TOWN_STOPS, _gameplay_options.town_stops);
+		this->SetWidgetLoweredState(WID_MO_FADE, _settings_client.gui.layer_fade);
+		this->SetDirty();
+	}
+};
+
+static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets = {
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_CLOSEBOX, Colours::Brown),
+		NWidget(WWT_CAPTION, Colours::Brown), SetStringTip(STR_MOD_OPTIONS_CAPTION, STR_TOOLTIP_WINDOW_TITLE_DRAG_THIS),
+		NWidget(WWT_STICKYBOX, Colours::Brown),
+	EndContainer(),
+	NWidget(WWT_PANEL, Colours::Brown),
+		NWidget(NWID_VERTICAL), SetPIP(0, WidgetDimensions::unscaled.vsep_normal, 0), SetPadding(WidgetDimensions::unscaled.sparse),
+			NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Gold), SetStringTip(STR_MOD_OPTIONS_GAME),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_EVENTS, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_EVENTS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_WEAR, STR_CONTRACTS_OPTION_WEAR_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_WEAR), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_WEAR_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_ALERTS, STR_CONTRACTS_OPTION_ALERTS_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_ALERTS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_ALERTS_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_TOWN_STOPS, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_TOWN_STOPS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_SPACER), SetMinimalSize(0, WidgetDimensions::unscaled.vsep_wide),
+			NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Gold), SetStringTip(STR_MOD_OPTIONS_SCREEN),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_FADE, STR_MOD_OPTIONS_FADE_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_FADE), SetAlternateColourTip(Colours::Grey, STR_MOD_OPTIONS_FADE_TOOLTIP),
+			EndContainer(),
+		EndContainer(),
+	EndContainer(),
+};
+
+static WindowDesc _mod_options_desc(
+	WindowPosition::Center, {}, 0, 0,
+	WindowClass::Contracts, WindowClass::None,
+	{},
+	_nested_mod_options_widgets
+);
+
+/** Show the options of the mod. It has the class of the contracts window, so both hear of changed options. */
+void ShowModOptionsWindow()
+{
+	AllocateWindowDescFront<ModOptionsWindow>(_mod_options_desc, 1);
 }

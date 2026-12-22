@@ -13,6 +13,7 @@
 #include "company_type.h"
 #include "station_type.h"
 #include "vehicle_type.h"
+#include "core/geometry_type.hpp"
 #include <string>
 #include <vector>
 
@@ -45,16 +46,29 @@ struct MetroLine {
 	bool operator==(const MetroLine &) const = default;
 };
 
+/** The way a line on the map goes between two stops. */
+struct MetroPath {
+	std::pair<uint, uint> edge; ///< The stops, the lower index first.
+	std::vector<Point> nodes; ///< Where it goes, from the first stop to the second.
+
+	bool operator==(const MetroPath &) const = default;
+};
+
 /** The whole map. */
 struct MetroMap {
 	std::vector<MetroStop> stops; ///< The stations.
 	std::vector<MetroLine> lines; ///< The lines.
-	int width = 0; ///< Highest x of the stops.
-	int height = 0; ///< Highest y of the stops.
+	std::vector<MetroPath> paths; ///< One for each pair of stops that some line joins.
+	int left = 0; ///< Lowest x of the stops and paths.
+	int top = 0; ///< Lowest y of the stops and paths.
+	int width = 0; ///< Width of the stops and paths.
+	int height = 0; ///< Height of the stops and paths.
 
 	bool operator==(const MetroMap &) const = default;
 };
 
+MetroMap CollectMetroMap(CompanyID company, const MetroMapFilter &filter);
+void LayOutMetroMap(MetroMap &map, bool schematic);
 MetroMap BuildMetroMap(CompanyID company, const MetroMapFilter &filter, bool schematic);
 void ShowMetroMapWindow(CompanyID company);
 

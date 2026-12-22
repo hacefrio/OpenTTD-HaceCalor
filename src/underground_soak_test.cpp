@@ -114,6 +114,7 @@ static void OpenSoakWindows()
 	ShowAlertsWindow();
 	ShowTrackMaintenanceWindow();
 	ShowContractsWindow();
+	ShowModOptionsWindow();
 	ShowStatisticsWindow();
 	if (Window *w = FindWindowById(WindowClass::Statistics, 0); w != nullptr) {
 		for (WidgetID b : {WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) w->OnClick({}, b, 1);

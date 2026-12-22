@@ -544,6 +544,34 @@ for crowd in CROWDS:
 			people(c, axis, front, crowd)
 			add(c)
 
+group('ICON_NETWORK')  # Toolbar button: a small map of lines.
+ICON = """
+....................
+nnnnnnnnnnnnnnnnnnnn
+nnnrrrnnnnnnnnnnnnnn
+nnrwwwrnnnnnnnbbbnnn
+nnrwwwrnnnnnnbwwwbnn
+nnrwwwrrnnnnnbwwwbnn
+nnnrrrrrnnnnbbwwwbnn
+nnnnnrrrrnnbbbbbbnnn
+nnnnnnrrrwwbbbbnnnnn
+nnnnnnnrwwwwbbnnnnnn
+yyyyyyywwwwwwyyyyyyy
+yyyyyyywwwwwwyyyyyyy
+nnnnnnbbwwwwrnnnnnnn
+nnnnnbbbbwwrrrnnnnnn
+nnnnbbbbnnnnrrrrnnnn
+nnnbbbnnnnnnnrrrrnnn
+nnnbbbnnnnnnnnrrrnnn
+nnnbbbnnnnnnnnrrrnnn
+nnnnnnnnnnnnnnnnnnnn
+....................
+"""
+ink = {k: nearest(np.array([v], float))[0] for k, v in {
+	'r': (228, 60, 44), 'b': (84, 148, 244), 'y': (236, 176, 24), 'w': (248, 248, 248), 'n': (24, 32, 60)}.items()}
+icon = np.array([[ink.get(ch, 0) for ch in row] for row in ICON.split()], np.uint8)
+sprites.append((icon.shape[1], icon.shape[0], 0, 0, icon))
+
 # ---- Output: a container version 1 GRF ------------------------------------------------------------
 out = bytearray()
 for s in sprites:
