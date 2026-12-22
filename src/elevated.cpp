@@ -34,6 +34,7 @@
 #include "rail.h"
 #include "road.h"
 #include "landscape.h"
+#include "underground_draw.h"
 #include "slope_func.h"
 #include "timer/timer_game_tick.h"
 #include "table/strings.h"
@@ -214,61 +215,23 @@ Axis GetElevatedAxis(TileIndex tile)
 	}
 }
 
-/**
- * Draw a ramp up to an elevated construction: the lower end climbs one height level,
- * the upper end is a flat piece of rail or road in the air.
- * @param ti The tile to draw; for the upper end, its height is that of its level.
- */
-void DrawElevatedRamp(TileInfo *ti)
-{
-	const TileIndex tile = ti->tile;
-	const bool lower = IsLayerTunnelLowerEnd(tile);
-	DiagDirection dir = GetTunnelBridgeDirection(tile); // Into the ramp.
-	/* The lower end rises towards the upper end; the upper end points back at the lower one. */
-	const DiagDirection rising = lower ? dir : ReverseDiagDir(dir);
-	const Axis axis = DiagDirToAxis(dir);
-	const Slope slope = lower ? InclinedSlope(rising) : SLOPE_FLAT;
-
-	if (GetTunnelBridgeTransportType(tile) == TransportType::Road) {
-		static constexpr DiagDirectionIndexArray<uint> sloped{{{11, 12, 13, 14}}}; // NE, SE, SW, NW
-		const SpriteID image = lower ? SPR_ROAD_Y + sloped[rising] : SPR_ROAD_Y + (axis == Axis::X ? 1 : 0);
-		DrawGroundSprite(image, PALETTE_TO_BARE_LAND);
-		return;
-	}
-
-	const RailTypeInfo *rti = GetRailTypeInfo(GetRailType(tile));
-	SpriteID image;
-	if (lower) {
-		/* Offsets of the track sprites for inclined slopes, as in rail_cmd.cpp. */
-		uint offset = 0;
-		switch (slope) {
-			case SLOPE_SW: offset = 22; break;
-			case SLOPE_SE: offset = 21; break;
-			case SLOPE_NW: offset = 23; break;
-			case SLOPE_NE: offset = 20; break;
-			default: NOT_REACHED();
-		}
-		image = rti->base_sprites.track_y + offset;
-	} else {
-		image = rti->base_sprites.track_y + (axis == Axis::X ? 1 : 0);
-	}
-	DrawGroundSprite(image, PALETTE_TO_BARE_LAND);
-}
-
 /** Vehicles on elevated constructions, collected once a tick for drawing them from the surface. */
 static std::vector<const Vehicle *> _elevated_vehicles;
 static uint64_t _elevated_vehicles_tick = UINT64_MAX; ///< Tick the list was made at.
+static bool _elevated_vehicles_all = false; ///< Whether the vehicles in the rock are in the list too.
 
 /** Collect the trains and road vehicles that are in the air. */
 static void CollectElevatedVehicles()
 {
-	if (_elevated_vehicles_tick == TimerGameTick::counter) return;
+	if (_elevated_vehicles_tick == TimerGameTick::counter && _elevated_vehicles_all == _underground_see_through) return;
+	_elevated_vehicles_all = _underground_see_through;
 	_elevated_vehicles_tick = TimerGameTick::counter;
 	_elevated_vehicles.clear();
 	for (const Vehicle *v : Vehicle::Iterate()) {
 		if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
 		if (v->vehstatus.Test(VehState::Hidden)) continue;
-		if (!IsUndergroundTile(v->tile) || !IsAirTile(v->tile)) continue;
+		if (!IsUndergroundTile(v->tile)) continue;
+		if (!_underground_see_through && !IsAirTile(v->tile)) continue;
 		_elevated_vehicles.push_back(v);
 	}
 }

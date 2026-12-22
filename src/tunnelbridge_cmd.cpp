@@ -16,6 +16,7 @@
 #include "command_func.h"
 #include "rail_cmd.h"
 #include "elevated.h"
+#include "underground_draw.h"
 #include "town.h"
 #include "train.h"
 #include "ship.h"
@@ -1540,20 +1541,6 @@ static void DrawBridgePillars(const PalSpriteID &psid, const TileInfo *ti, Axis 
 }
 
 /**
- * Draw the pillars under an elevated construction, like those of a concrete bridge.
- * @param ground The surface tile below it.
- * @param axis Direction of the rail or road on it.
- * @param deck_z Height of the construction, in pixels.
- */
-void DrawElevatedPillars(const TileInfo *ground, Axis axis, int deck_z)
-{
-	static constexpr BridgeType ELEVATED_BRIDGE_TYPE = 1; ///< Pillars of the concrete bridge.
-	std::span<const PalSpriteID> psid = GetBridgeSpriteTable(ELEVATED_BRIDGE_TYPE, BRIDGE_PIECE_MIDDLE_ODD);
-	psid = psid.subspan(GetBridgeMiddleAxisBaseOffset(axis), 3);
-	DrawBridgePillars(psid[2], ground, axis, true, ground->x, ground->y, deck_z - BRIDGE_Z_START);
-}
-
-/**
  * Retrieve the sprites required for catenary on a road/tram bridge.
  * @param rti              RoadTypeInfo for the road or tram type to get catenary for
  * @param head_tile        Bridge head tile with roadtype information
@@ -1735,7 +1722,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 	TileInfo sunk_ti = *ti;
 	if (sunk_z != 0) {
 		/* The floor around the opening is dug out, like excavated rock. */
-		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_NEWSPAPER);
+		DrawConstructionFloor(ti);
 		sunk_ti.z += sunk_z;
 		ti = &sunk_ti;
 	}
@@ -1915,7 +1902,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 
 		if (IsUndergroundTile(ti->tile)) {
 			/* Bridge heads in an underground cavern stand on dug-out rock. */
-			DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
+			DrawConstructionFloor(ti);
 		} else if (!HasTunnelBridgeSnowOrDesert(ti->tile)) {
 			TileIndex next = ti->tile + TileOffsByDiagDir(tunnelbridge_direction);
 			if (ti->tileh != SLOPE_FLAT && ti->z == 0 && HasTileWaterClass(next) && GetWaterClass(next) == WaterClass::Sea) {
@@ -2109,7 +2096,8 @@ void DrawBridgeMiddle(const TileInfo *ti, BridgePillarFlags blocked_pillars)
 
 	int x = ti->x;
 	int y = ti->y;
-	uint bridge_z = GetBridgePixelHeight(rampsouth);
+	/* Seen from the surface, a cavern is drawn at its real depth: ti->z. */
+	int bridge_z = GetBridgePixelHeight(rampsouth) + (IsUndergroundTile(ti->tile) ? ti->z : 0);
 	int z = bridge_z - BRIDGE_Z_START;
 
 	/* Add a bounding box that separates the bridge from things below it. */

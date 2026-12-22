@@ -281,6 +281,7 @@ struct GUISettings {
 	uint32_t last_newgrf_count; ///< the numbers of NewGRFs we found during the last scan
 	uint8_t missing_strings_threshold; ///< the number of missing strings before showing the warning
 	uint8_t graph_line_thickness; ///< the thickness of the lines in the various graph guis
+	bool layer_fade; ///< fade the view when another level is shown
 	uint8_t graph_style; ///< how the graphs are drawn, see ChartStyle
 	OskActivation osk_activation; ///< Mouse gesture to trigger the OSK.
 	Colours starting_colour; ///< default colour scheme for the company to start a new game with
@@ -708,6 +709,7 @@ struct CompanySettings {
 	uint32_t engine_renew_money = 0; ///< minimum amount of money before autorenew is used
 	bool renew_keep_length = false; ///< sell some wagons if after autoreplace the train is longer than before
 	VehicleDefaultSettings vehicle{}; ///< default settings for vehicles
+	uint8_t viaduct_style = 0; ///< what the viaducts of the company look like, see ViaductStyle
 };
 
 /** Container for AI and Game script configuration. */

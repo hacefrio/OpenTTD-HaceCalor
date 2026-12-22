@@ -821,6 +821,7 @@ public:
 	void UpdateBoundingBoxCoordinates(bool update_cache) const;
 	void UpdatePositionAndViewport();
 	bool MarkAllViewportsDirty() const;
+	void MarkUndergroundViewDirty(bool only_new) const;
 
 	inline uint16_t GetServiceInterval() const { return this->service_interval; }
 

@@ -32,13 +32,21 @@ Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que e
 
 ## El subsuelo
 
+![Superficie transparente](docs/underground/img/superficie-transparente.png)
+
 Las barras normales de vías, carreteras y tranvías traen lo principal: **rampas** para subir y bajar, el **nivel** que ves con sus flechas y, en la de vías, **viaducto y túnel automáticos**.
 
 ![Puente con curvas a dos alturas](docs/underground/img/puente-curvas.png)
 
 **Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
 
+Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pestaña **Construir** eliges el **estilo de tus viaductos**: hormigón, acero o ladrillo.
+
+![Viaductos de acero y de ladrillo](docs/underground/img/estilos-viaducto.png)
+
 El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de corte"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
+
+![El subsuelo: tierra, roca y piedra oscura, con luz junto a las obras](docs/underground/img/subsuelo.png)
 
 **Niveles y vista**
 - Cada nivel de altura bajo el terreno se puede excavar, desde la cima de las montañas hasta 16 niveles bajo el mar.
@@ -46,14 +54,18 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 - Para cambiar de nivel: botones Subir/Bajar, **Ctrl+U** y **Ctrl+Mayús+U**, o la barra de profundidad tipo ascensor (clic, arrastrar o rueda).
 - Botones "Obras más arriba" y "Obras más abajo" para saltar a los niveles donde tienes construcciones.
 - Colores bajo tierra:
-  - gris: roca que se puede excavar;
-  - gris oscuro: caverna excavada;
+  - café: tierra, en los primeros 3 niveles bajo el terreno;
+  - gris: roca, hasta 8 niveles;
+  - gris oscuro: piedra profunda;
+  - más claro: roca iluminada, cerca de tus obras;
+  - con rayas: hay pueblos, vías u otras construcciones encima, en la superficie;
   - negro: aire, porque a esa altura no hay tierra;
-  - marrón: debajo de pueblos y vías de la superficie;
   - rojo: no se puede construir.
 - Al pasar el ratón ves el nivel, qué hay, cuánta roca queda encima y por qué no se puede construir.
 - **Niveles vecinos:** muestra en azul lo construido justo arriba y justo abajo.
 - **Corte lateral:** el terreno de perfil, con tus túneles a su profundidad.
+- **Superficie transparente:** la ciudad se ve tenue y debajo aparecen tus túneles, estaciones y cavernas.
+- Túneles y cavernas tienen paredes y lámparas, las estaciones de metro tienen aspecto propio y los trenes llevan luz.
 - **Túneles desde arriba:** marca en la superficie dónde tienes túneles debajo.
 - Minimapa del subsuelo, y la cámara puede seguir a un tren de un nivel a otro.
 

@@ -567,6 +567,8 @@ STR_UL_UNDO                                                     :Undo
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Undo the last construction (Ctrl+Z): it is removed and three quarters of what it cost come back. Rail, roads, signals, depots, stations, bridges and ramps
 STR_UL_RENEW                                                    :Renew rail
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renew the worn rail of an area: drag over it. Trains go slower on worn rail
+STR_UL_STYLE                                                    :Viaduct style: {STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}What all viaducts of your company look like. Only the looks: change it whenever you like, for free
 STR_UL_TAB_VIEW                                                 :View
 STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}What to see: levels with constructions, neighbouring levels, side cut and list of works
 STR_UL_TAB_BUILD                                                :Build
@@ -591,6 +593,8 @@ STR_UW_SUMMARY                                                  :{BLACK}{NUM} st
 STR_UW_EMPTY                                                    :{BLACK}You have no underground works yet
 STR_UL_XRAY                                                     :Tunnels from above
 STR_UL_XRAY_TOOLTIP                                             :{BLACK}On the surface, draw in blue what is built underground below each tile, at any depth
+STR_UL_SEE_THROUGH                                              :Faded surface
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}From above, fade the land and the towns to see your tunnels, stations and trains at their real depth
 STR_UL_CURSOR_DIG                                               :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}Dig out: {CURRENCY_LONG}{}{STRING}
 STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Level {NUM}: {STRING}{}Rock above: {NUM} level{P "" s}{}Dig out: {CURRENCY_LONG}{}{LTBLUE}Under water: three times the price{}{STRING}
 STR_UL_SECTION_TOOLTIP                                          :{BLACK}Open a profile view: the terrain and what is underground along a line through the centre of the view
@@ -2271,6 +2275,16 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :Move map with L
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Smooth viewport scrolling: {STRING2}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Control how the main view scrolls to a specific position when clicking on the smallmap or when issuing a command to scroll to a specific object on the map. If enabled, the viewport scrolls smoothly, if disabled it jumps directly to the targeted spot
+STR_CONFIG_SETTING_LAYER_FADE                                   :Fade when changing level: {STRING2}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Darken the view for a moment when going to another level, to keep your bearings
+
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :Viaduct style: {STRING2}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :What the viaducts of the company look like
+###length 3
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :Concrete
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :Steel
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :Brick
+
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :Traditional toolbar menu selection behaviour: {STRING2}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :Choose selection behaviour of toolbar menus. If off, toolbar menus will stay open until a selection is made. If on, toolbar menus will activate when the mouse button is released.

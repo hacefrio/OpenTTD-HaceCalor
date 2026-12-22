@@ -85,6 +85,7 @@
 #include <bitset>
 
 #include "elevated.h"
+#include "underground_draw.h"
 #include "town_stops.h"
 
 #include "safeguards.h"
@@ -3462,6 +3463,14 @@ static void DrawTile_Station(TileInfo *ti)
 	} else {
 		/* Some stations are not owner by a company, namely oil rigs */
 		palette = PALETTE_TO_GREY;
+	}
+
+	/* Stations in the rock have their own look, unless the player chose one from a NewGRF. */
+	if (IsRailStation(ti->tile) && IsUndergroundTile(ti->tile) && !IsAirTile(ti->tile) && !IsCustomStationSpecIndex(ti->tile)) {
+		DrawMetroStation(ti, rti, palette);
+		if (HasRailCatenaryDrawn(GetRailType(ti->tile))) DrawRailCatenary(ti);
+		DrawBridgeMiddle(ti, GetStationBlockedPillars(bridgeable_info, GetStationGfx(ti->tile)));
+		return;
 	}
 
 	if (layout == nullptr && t == nullptr) t = GetStationTileLayout(GetStationType(ti->tile), gfx);

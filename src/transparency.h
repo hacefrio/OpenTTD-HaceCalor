@@ -40,6 +40,7 @@ extern TransparencyOptions _transparency_lock;
 extern TransparencyOptions _invisibility_opt;
 extern DisplayOptions _display_opt;
 extern StationFacilities _facility_display_opt;
+extern bool _drawing_faded_surface;
 
 /**
  * Check if the transparency option bit is set
@@ -50,6 +51,7 @@ extern StationFacilities _facility_display_opt;
  */
 inline bool IsTransparencySet(TransparencyOption to)
 {
+	if (_drawing_faded_surface && to >= TransparencyOption::Trees && to <= TransparencyOption::Structures) return true;
 	return _transparency_opt.Test(to) && _game_mode != GameMode::Menu;
 }
 
@@ -62,6 +64,7 @@ inline bool IsTransparencySet(TransparencyOption to)
  */
 inline bool IsInvisibilitySet(TransparencyOption to)
 {
+	if (_drawing_faded_surface && to == TransparencyOption::Trees) return true;
 	return IsTransparencySet(to) && _invisibility_opt.Test(to) && _game_mode != GameMode::Menu;
 }
 

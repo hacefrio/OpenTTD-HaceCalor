@@ -8,6 +8,7 @@
 /** @file vehicle.cpp Base implementations of all vehicles. */
 
 #include "stdafx.h"
+#include "underground_draw.h"
 #include "error.h"
 #include "roadveh.h"
 #include "ship.h"
@@ -1221,6 +1222,8 @@ void ViewportAddVehicles(DrawPixelInfo *dpi)
 						v->sprite_cache.revalidate_before_draw = false;
 					}
 
+					DrawHeadlight(v);
+
 					if (l <= v->coord.right &&
 						t <= v->coord.bottom &&
 						r >= v->coord.left &&
@@ -1778,6 +1781,30 @@ void Vehicle::UpdateViewport(bool dirty)
 				std::max(this->sprite_cache.old_coord.right, this->coord.right),
 				std::max(this->sprite_cache.old_coord.bottom, this->coord.bottom));
 		}
+		if ((this->type == VehicleType::Train || this->type == VehicleType::Road) && IsUndergroundTile(this->tile)) this->MarkUndergroundViewDirty(ignore_cached_coords);
+	}
+}
+
+/**
+ * Mark what else changes on the screen when a vehicle moves underground or on a viaduct:
+ * the light before it, and the vehicle itself when it is seen from the surface.
+ * @param only_new Whether the old coordinates are invalid.
+ */
+void Vehicle::MarkUndergroundViewDirty(bool only_new) const
+{
+	Rect r = this->coord;
+	if (!only_new) {
+		const Rect &old = this->sprite_cache.old_coord;
+		r = {std::min(old.left, r.left), std::min(old.top, r.top), std::max(old.right, r.right), std::max(old.bottom, r.bottom)};
+	}
+	const uint layer = GetTileLayer(this->tile);
+	if (layer == _view_layer) {
+		if (!this->IsMovingFront()) return;
+		/* The light reaches less than two tiles. */
+		::MarkAllViewportsDirty(r.left - 80 * ZOOM_BASE, r.top - 40 * ZOOM_BASE, r.right + 80 * ZOOM_BASE, r.bottom + 40 * ZOOM_BASE);
+	} else if (_view_layer == MAP_LAYER_SURFACE) {
+		const Point d = RemapCoords(0, -static_cast<int>(layer * Map::SizeY() * TILE_SIZE), GetLayerLevel(layer) * static_cast<int>(TILE_HEIGHT));
+		::MarkAllViewportsDirty(r.left + d.x, r.top + d.y, r.right + d.x, r.bottom + d.y);
 	}
 }
 

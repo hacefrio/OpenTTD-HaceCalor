@@ -46,6 +46,8 @@
 #include "network/network.h"
 
 #include "elevated.h"
+#include "underground_draw.h"
+#include "settings_cmd.h"
 #include "ramp_tool.h"
 #include "core/geometry_func.hpp"
 #include "section_copy.h"
@@ -272,6 +274,7 @@ struct UndergroundLayersWindow : Window {
 		{WID_UL_SECTION, WID_UL_TAB_VIEW}, {WID_UL_WORKS, WID_UL_TAB_VIEW},
 		{WID_UL_RAMP, WID_UL_TAB_BUILD}, {WID_UL_RAMP_UP, WID_UL_TAB_BUILD}, {WID_UL_RAIL, WID_UL_TAB_BUILD}, {WID_UL_DIG, WID_UL_TAB_BUILD},
 		{WID_UL_AUTO_TUNNEL, WID_UL_TAB_BUILD}, {WID_UL_AUTO_VIADUCT, WID_UL_TAB_BUILD}, {WID_UL_VENT, WID_UL_TAB_BUILD}, {WID_UL_RENEW, WID_UL_TAB_BUILD},
+		{WID_UL_STYLE, WID_UL_TAB_BUILD}, {WID_UL_SEE_THROUGH, WID_UL_TAB_VIEW},
 		{WID_UL_COPY, WID_UL_TAB_COPY}, {WID_UL_PASTE, WID_UL_TAB_COPY}, {WID_UL_ROTATE, WID_UL_TAB_COPY}, {WID_UL_MIRROR, WID_UL_TAB_COPY},
 		{WID_UL_SAVE_TEMPLATE, WID_UL_TAB_COPY}, {WID_UL_TEMPLATES, WID_UL_TAB_COPY},
 		{WID_UL_PLAN_MODE, WID_UL_TAB_PLAN}, {WID_UL_PLAN_BUILD, WID_UL_TAB_PLAN}, {WID_UL_PLAN_CLEAR, WID_UL_TAB_PLAN},
@@ -300,6 +303,7 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
 		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
 		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
+		this->SetWidgetLoweredState(WID_UL_SEE_THROUGH, _underground_see_through);
 		this->SetWidgetLoweredState(WID_UL_PLAN_MODE, _build_plan_mode);
 	}
 
@@ -654,6 +658,10 @@ struct UndergroundLayersWindow : Window {
 				const int ground = GetTileZ(TileOnLayer(GetMainViewCentreTile(), MAP_LAYER_SURFACE));
 				return GetString(level >= ground ? STR_UL_LEVEL_ABOVE_GROUND : STR_UL_LEVEL, level, ground);
 			}
+			case WID_UL_STYLE: {
+				const Company *c = Company::GetIfValid(_local_company);
+				return GetString(STR_UL_STYLE, STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE + (c == nullptr ? 0 : c->settings.viaduct_style));
+			}
 			case WID_UL_TAB_PLAN:
 				/* The plan mode changes what all tools do, so it can be seen from the other tabs too. */
 				return GetString(_build_plan_mode ? STR_UL_TAB_PLAN_ON : STR_UL_TAB_PLAN);
@@ -850,6 +858,23 @@ struct UndergroundLayersWindow : Window {
 				}
 				break;
 
+			case WID_UL_SEE_THROUGH:
+				_underground_see_through = !_underground_see_through;
+				this->SetWidgetLoweredState(WID_UL_SEE_THROUGH, _underground_see_through);
+				this->SetWidgetDirty(WID_UL_SEE_THROUGH);
+				if (_underground_see_through) SetViewLayer(MAP_LAYER_SURFACE);
+				MarkWholeScreenDirty();
+				break;
+
+			case WID_UL_STYLE: {
+				const Company *c = Company::GetIfValid(_local_company);
+				if (c == nullptr) break;
+				DropDownList list;
+				for (uint i = 0; i < to_underlying(ViaductStyle::End); i++) list.push_back(MakeDropDownListStringItem(STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE + i, i));
+				ShowDropDownList(this, std::move(list), c->settings.viaduct_style, WID_UL_STYLE);
+				break;
+			}
+
 			case WID_UL_XRAY:
 				_underground_xray = !_underground_xray;
 				this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
@@ -984,6 +1009,10 @@ struct UndergroundLayersWindow : Window {
 
 	void OnDropdownSelect(WidgetID widget, int index, int) override
 	{
+		if (widget == WID_UL_STYLE) {
+			if (index >= 0) Command<Commands::ChangeCompanySetting>::Post("company.viaduct_style", index);
+			return;
+		}
 		if (widget != WID_UL_TEMPLATES || index < 0 || index >= static_cast<int>(this->template_names.size())) return;
 		SectionClipboard clip;
 		if (!LoadSectionTemplate(this->template_names[index], clip)) {
@@ -1041,6 +1070,8 @@ struct UndergroundLayersWindow : Window {
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
 		this->SetWidgetDisabledState(WID_UL_RAMP_UP, false);
+		this->SetWidgetDisabledState(WID_UL_STYLE, !Company::IsValidID(_local_company));
+		this->SetWidgetLoweredState(WID_UL_SEE_THROUGH, _underground_see_through);
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
 		if (!Company::IsValidID(_local_company)) {
 			for (WidgetID w : BUILD_BUTTONS) this->DisableWidget(w);
@@ -1085,6 +1116,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_GHOSTS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_GHOSTS, STR_UL_GHOSTS_TOOLTIP),
 					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_XRAY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_XRAY, STR_UL_XRAY_TOOLTIP),
 				EndContainer(),
+				NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_SEE_THROUGH), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SEE_THROUGH, STR_UL_SEE_THROUGH_TOOLTIP),
 				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SECTION), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SECTION, STR_UL_SECTION_TOOLTIP),
 					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_WORKS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_WORKS, STR_UL_WORKS_TOOLTIP),
@@ -1107,6 +1139,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_VENT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_VENT, STR_UL_VENT_TOOLTIP),
 					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RENEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RENEW, STR_UL_RENEW_TOOLTIP),
 				EndContainer(),
+				NWidget(WWT_DROPDOWN, Colours::Grey, WID_UL_STYLE), SetFill(1, 0), SetMinimalSize(0, 14), SetToolTip(STR_UL_STYLE_TOOLTIP),
 			EndContainer(),
 			NWidget(NWID_VERTICAL),
 				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),

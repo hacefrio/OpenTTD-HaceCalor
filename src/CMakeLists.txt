@@ -426,6 +426,8 @@ add_files(
     roadveh_cmd.h
     roadveh_gui.cpp
     rock_cmd.cpp
+    underground_draw.cpp
+    underground_draw.h
     rock_map.h
     safeguards.h
     screensaver.cpp

@@ -329,6 +329,7 @@ public:
 		SaveLoad::Variable<VarFileType::U16>("settings.vehicle.servint_roadveh", SLE_OBJECT_ADDRESS(CompanyProperties, settings.vehicle.servint_roadveh), SaveLoadVersion::CompanyServiceIntervals),
 		SaveLoad::Variable<VarFileType::U16>("settings.vehicle.servint_aircraft", SLE_OBJECT_ADDRESS(CompanyProperties, settings.vehicle.servint_aircraft), SaveLoadVersion::CompanyServiceIntervals),
 		SaveLoad::Variable<VarFileType::U16>("settings.vehicle.servint_ships", SLE_OBJECT_ADDRESS(CompanyProperties, settings.vehicle.servint_ships), SaveLoadVersion::CompanyServiceIntervals),
+		SaveLoad::Variable<VarFileType::U8>("settings.viaduct_style", SLE_OBJECT_ADDRESS(CompanyProperties, settings.viaduct_style), SaveLoadVersion::ViaductStyle),
 	};
 	static inline const SaveLoadCompatTable compat_description = _company_settings_compat;
 

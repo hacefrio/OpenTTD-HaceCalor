@@ -50,6 +50,7 @@
 #include "road_toll.h"
 
 #include "elevated.h"
+#include "underground_draw.h"
 
 #include "safeguards.h"
 

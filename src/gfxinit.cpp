@@ -196,6 +196,10 @@ static void LoadSpriteTables()
 		);
 	}
 
+	/* The graphics of tunnels and viaducts. */
+	const uint underground_sprites = LoadGrfFile("underground.grf", SPR_UNDERGROUND_BASE, false);
+	if (underground_sprites != UNDERGROUND_SPRITE_COUNT) UserError("underground.grf belongs to another version of the game: it has {} sprites instead of {}", underground_sprites, UNDERGROUND_SPRITE_COUNT);
+
 	/* Initialize the unicode to sprite mapping table */
 	InitializeUnicodeGlyphMap();
 
@@ -214,9 +218,9 @@ static void LoadSpriteTables()
 
 	LoadNewGRF(SPR_NEWGRFS_BASE, 2);
 
-	uint total_extra_graphics = SPR_NEWGRFS_BASE - SPR_OPENTTD_BASE;
+	uint total_extra_graphics = SPR_UNDERGROUND_BASE - SPR_OPENTTD_BASE;
 	Debug(Facility::Sprite, Severity::Info, "Checking sprites from fallback grf");
-	_missing_extra_graphics = GetSpriteCountForFile(default_filename, SPR_OPENTTD_BASE, SPR_NEWGRFS_BASE);
+	_missing_extra_graphics = GetSpriteCountForFile(default_filename, SPR_OPENTTD_BASE, SPR_UNDERGROUND_BASE);
 	Debug(Facility::Sprite, Severity::Error, "{} extra sprites, {} from baseset, {} from fallback", total_extra_graphics, total_extra_graphics - _missing_extra_graphics, _missing_extra_graphics);
 
 	/* The original baseset extra graphics intentionally make use of the fallback graphics.

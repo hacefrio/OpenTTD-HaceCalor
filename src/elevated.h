@@ -29,8 +29,6 @@ CommandCost CheckElevatedClearance(TileIndex surface, int new_max_z);
 int GetElevatedPixelRise(TileIndex surface);
 
 Axis GetElevatedAxis(TileIndex tile);
-void DrawElevatedPillars(const TileInfo *ground, Axis axis, int deck_z);
-void DrawElevatedRamp(TileInfo *ti);
 void ViewportAddElevatedVehicles(DrawPixelInfo *dpi);
 
 #endif /* ELEVATED_H */

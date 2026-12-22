@@ -108,6 +108,7 @@
 #include "gui.h"
 #include "rail_sharing.h"
 #include "elevated.h"
+#include "underground_draw.h"
 #include "terraform_cmd.h"
 #include "company_gui.h"
 #include "town_stops.h"
@@ -286,6 +287,8 @@ struct UndergroundTestState {
 	TileIndex must_reach = INVALID_TILE; ///< A tile the train must drive over, if any.
 	bool reached = false; ///< Has the train driven over that tile?
 	TileIndex sunk_ramp = INVALID_TILE; ///< Sunk ramp entrance to photograph the train in.
+	uint light_ticks = 0; ///< Ticks the train drove in the rock before that picture.
+	bool light_shot = false; ///< Whether the picture of a train in a tunnel was made.
 	bool sunk_shot_taken = false; ///< Has the train been photographed going down the sunk ramp?
 	int sunk_lowest = 0; ///< Lowest height of the train on the sunk ramp, relative to the floor.
 	bool save_when_done = false; ///< Save the game when the test is done.
@@ -384,6 +387,11 @@ static void WatchUndergroundTest()
 			if (layer == (int)MAP_LAYER_SURFACE) test.seen_surface = true;
 			if (layer != (int)MAP_LAYER_SURFACE) test.seen_underground = true;
 			test.layers_seen.insert(layer);
+			/* Once, a train driving in the rock, with its light. */
+			if (!test.light_shot && layer != (int)MAP_LAYER_SURFACE && !IsAirTile(t->tile) && IsTileType(t->tile, TileType::Railway) && t->cur_speed > 0 && ++test.light_ticks > 50) {
+				test.light_shot = true;
+				test.Log(fmt::format("{} screenshot of a train in a tunnel", MakeTileScreenshot(t->tile, 480, 300, "ug_headlight") ? "OK  " : "FAIL"));
+			}
 		}
 		if (test.stop_mid_ramp) {
 			const int front_layer = t->y_pos / (int)(Map::SizeY() * TILE_SIZE);
@@ -535,6 +543,7 @@ static void WatchUndergroundTest()
 	}
 	test.Log(fmt::format("RESULT {}: seen underground={}, seen surface={}, layer changes={}", pass ? "PASS" : "FAIL", test.seen_underground, test.seen_surface, test.layer_changes));
 	if (test.save_when_done) {
+		for (Company *c : Company::Iterate()) c->settings.viaduct_style = 2; // Looked for by the scenario "verify".
 		bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 		test.Log(fmt::format("{} saved the game as ug_test.sav", saved ? "OK  " : "FAIL"));
 	}
@@ -2448,6 +2457,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				log(fmt::format("{} {}: from the surface the line below is seen ({} layers stored there)", seen ? "OK  " : "FAIL", site.name, Map::StoredLayersBelow(surface).size()));
 				ok &= seen;
 				MakeTileScreenshot(surface, 800, 500, fmt::format("ug_stress_xray_{}", &site - &sites[0]));
+				_underground_see_through = true;
+				MakeTileScreenshot(surface, 800, 500, fmt::format("ug_stress_faded_{}", &site - &sites[0]));
+				_underground_see_through = false;
 			}
 		}
 		/* Digging costs more deeper down, and three times as much below water, where a level of rock must be left. */
@@ -3422,6 +3434,11 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		cur_company.Restore();
 		log(fmt::format("{} screenshot of the bridge from the surface", MakeTileScreenshot(at(8, 3), 1000, 600, "ug_curvebridge") ? "OK  " : "FAIL"));
 		log(fmt::format("{} screenshot of the bridge on its level", MakeTileScreenshot(at(8, 3, 1), 1000, 600, "ug_curvebridge_level") ? "OK  " : "FAIL"));
+		for (uint8_t style : {1, 2}) {
+			Company::Get(company)->settings.viaduct_style = style;
+			log(fmt::format("{} screenshot of style {}", MakeTileScreenshot(at(8, 3), 1000, 600, fmt::format("ug_curvebridge_style{}", style)) ? "OK  " : "FAIL", style));
+		}
+		Company::Get(company)->settings.viaduct_style = 0;
 		if (!ok) log("FAIL some checks of the curved bridge failed");
 
 		_test = std::make_unique<UndergroundTestState>();
@@ -4102,6 +4119,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			if (IsTileType(tile, TileType::Railway)) underground_rails++;
 			if (IsTileType(tile, TileType::Station)) underground_stations++;
 		}
+		for (const Company *c : Company::Iterate()) log(fmt::format("{} after loading: company {} has viaduct style {}", c->settings.viaduct_style == 2 ? "OK  " : "FAIL", c->index, c->settings.viaduct_style));
 		log(fmt::format("{} after loading: {} ramp ends, {} underground rail tiles, {} underground station tiles", layer_tunnels == 2 && underground_rails > 0 && underground_stations > 0 ? "OK  " : "FAIL", layer_tunnels, underground_rails, underground_stations));
 
 		VehicleID vehicle = VehicleID::Invalid();

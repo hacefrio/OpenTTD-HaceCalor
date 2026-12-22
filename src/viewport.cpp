@@ -93,6 +93,7 @@
 #include "framerate_type.h"
 #include "viewport_cmd.h"
 #include "elevated.h"
+#include "underground_draw.h"
 #include "timer/timer.h"
 #include "timer/timer_window.h"
 
@@ -1278,17 +1279,21 @@ static void DrawElevatedAboveTile(const TileInfo &ground_ti)
 {
 	const TileIndex surface = ground_ti.tile;
 	const int ground = GetTileZ(surface);
+	/* First the shadow: it belongs to the ground. */
+	DrawElevatedShadow(&ground_ti);
 	for (uint16_t layer : Map::StoredLayersBelow(surface)) {
 		const int level = GetLayerLevel(layer);
-		if (level < ground) break; // Highest first: the rest is in the rock.
+		if (level < ground && !_underground_see_through) break; // Highest first: the rest is in the rock.
 		const TileIndex t = TileOnLayer(surface, layer);
 		if (!IsElevatedTileUsed(t)) continue;
+		/* What is in the rock is drawn solid; only the surface over it fades. */
+		AutoRestoreBackup faded(_drawing_faded_surface, _drawing_faded_surface && level >= ground);
 
 		TileInfo eti = ground_ti;
 		eti.tile = t;
 		eti.tileh = SLOPE_FLAT;
 		eti.z = level * TILE_HEIGHT;
-		DrawElevatedPillars(&ground_ti, GetElevatedAxis(t), eti.z);
+		if (level >= ground) DrawElevatedPillars(&ground_ti, t, eti.z);
 
 		/* Its ground sprites hang on a box at its height, so they are sorted with the landscape and the vehicles. */
 		_vd.foundation_part = FoundationPart::None;
@@ -1335,6 +1340,11 @@ static void ViewportAddLandscape()
 	 * Due to integer-division not rounding down for negative numbers, we need another decrement.
 	 */
 	int row = (upper_left.x + upper_left.y) / (int)TILE_SIZE - 2;
+	/* Through a faded surface, what is deep below the tiles above the screen can be seen too. */
+	const bool faded = _underground_see_through && _view_layer == MAP_LAYER_SURFACE && _game_mode != GameMode::Menu;
+	const int visible_depth = faded ? 32 * TILE_HEIGHT : 0;
+	row -= visible_depth / (TILE_PIXELS / 2);
+	AutoRestoreBackup faded_backup(_drawing_faded_surface, faded);
 	bool last_row = false;
 	for (; !last_row; row++) {
 		last_row = true;
@@ -1377,7 +1387,7 @@ static void ViewportAddLandscape()
 
 			int viewport_y = GetViewportY(tilecoord);
 
-			if (viewport_y + MAX_TILE_EXTENT_BOTTOM < _vd.dpi.top) {
+			if (viewport_y + MAX_TILE_EXTENT_BOTTOM + visible_depth * static_cast<int>(ZOOM_BASE) < _vd.dpi.top) {
 				/* The tile in this column is not visible yet.
 				 * Tiles in other columns may be visible, but we need more rows in any case. */
 				last_row = false;
@@ -1423,6 +1433,9 @@ static void ViewportAddLandscape()
 
 				if (stored) {
 					_tile_type_procs[tile_type]->draw_tile_proc(&_cur_ti);
+					if (faded && tile_type != TileType::Void && tile_type != TileType::House && !IsHalftileSlope(_cur_ti.tileh)) {
+						DrawGroundSprite((SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(_cur_ti.tileh)) | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT);
+					}
 					/* From the surface, show what is built underground below it. */
 					if (_underground_xray && _cur_ti.tile != INVALID_TILE && _cur_ti.tile < Map::Size() && tile_type != TileType::Void) DrawUndergroundXray(&_cur_ti);
 					/* And what is built in the air above it, on pillars. */
@@ -2017,6 +2030,17 @@ void ViewportDoDraw(const Viewport &vp, int left, int top, int right, int bottom
 	_vd.child_screen_sprites_to_draw.clear();
 }
 
+static uint _layer_fade = 0; ///< How dark the view still is after choosing another level.
+
+/** After choosing another level the view gets brighter in steps. */
+static const IntervalTimer<TimerWindow> _layer_fade_interval = {std::chrono::milliseconds(45), [](auto) {
+	if (_layer_fade == 0) return;
+	_layer_fade--;
+	for (const Window *w : Window::Iterate()) {
+		if (w->viewport != nullptr) w->SetDirty();
+	}
+}};
+
 static inline void ViewportDraw(const Viewport &vp, int left, int top, int right, int bottom)
 {
 	if (right <= vp.left || bottom <= vp.top) return;
@@ -2037,6 +2061,9 @@ static inline void ViewportDraw(const Viewport &vp, int left, int top, int right
 		ScaleByZoom(right - vp.left, vp.zoom) + vp.virtual_left,
 		ScaleByZoom(bottom - vp.top, vp.zoom) + vp.virtual_top
 	);
+
+	/* Another level was chosen a moment ago: it comes up from the dark. */
+	for (uint i = 0; i < _layer_fade; i++) GfxFillRect(left, top, right - 1, bottom - 1, PALETTE_TO_TRANSPARENT, FillRectMode::Recolour);
 }
 
 /**
@@ -2274,6 +2301,23 @@ void ConstrainAllViewportsZoom()
  */
 void MarkTileDirtyByTile(TileIndex tile, int bridge_level_offset, int tile_height_override)
 {
+	if (IsUndergroundTile(tile)) {
+		if (_view_layer == MAP_LAYER_SURFACE) {
+			/* Seen from the surface: at its own height, and its shadow on the ground. */
+			const TileIndex surface = TileOnLayer(tile, MAP_LAYER_SURFACE);
+			const int level = GetLayerLevel(GetTileLayer(tile));
+			const int ground = GetTileZ(surface);
+			const Point top = RemapCoords(TileX(surface) * TILE_SIZE, TileY(surface) * TILE_SIZE, std::max(level, ground) * TILE_HEIGHT);
+			const Point bottom = RemapCoords(TileX(surface) * TILE_SIZE, TileY(surface) * TILE_SIZE, std::min(level, ground) * TILE_HEIGHT);
+			MarkAllViewportsDirty(top.x - MAX_TILE_EXTENT_LEFT, top.y - MAX_TILE_EXTENT_TOP, bottom.x + 3 * MAX_TILE_EXTENT_RIGHT, bottom.y + 2 * MAX_TILE_EXTENT_BOTTOM); // The shadow falls up to two tiles away.
+		} else if (GetTileLayer(tile) == _view_layer) {
+			/* Its light and walls change the tiles around it, two tiles far. */
+			const Point pt = RemapCoords(TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, 0);
+			MarkAllViewportsDirty(pt.x - 3 * MAX_TILE_EXTENT_LEFT, pt.y - MAX_TILE_EXTENT_TOP - 2 * MAX_TILE_EXTENT_BOTTOM, pt.x + 3 * MAX_TILE_EXTENT_RIGHT, pt.y + 3 * MAX_TILE_EXTENT_BOTTOM);
+		}
+		return;
+	}
+
 	Point pt = RemapCoords(TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, tile_height_override * TILE_HEIGHT);
 	MarkAllViewportsDirty(
 			pt.x - MAX_TILE_EXTENT_LEFT,
@@ -2716,6 +2760,7 @@ void SetViewLayer(uint layer)
 	const int delta_y = ((int)layer - (int)_view_layer) * (int)(Map::SizeY() * TILE_SIZE);
 	const Point delta = RemapCoords(0, delta_y, 0);
 	_view_layer = layer;
+	if (_settings_client.gui.layer_fade && _game_mode == GameMode::Normal) _layer_fade = 4;
 
 	for (Window *w : Window::Iterate()) {
 		if (w->viewport == nullptr) continue;

@@ -41,6 +41,7 @@
 #include "table/track_land.h"
 
 #include "elevated.h"
+#include "underground_draw.h"
 
 #include "safeguards.h"
 
@@ -2058,34 +2059,6 @@ static void DrawTrackFence_SW(const TileInfo *ti, const PalSpriteID &psid, uint 
 }
 
 /**
- * Does solid rock border the underground tile on this side, so that a tunnel wall stands there?
- * @param tile The underground tile.
- * @param dir The side.
- * @return true iff a wall stands on that side.
- */
-static bool HasUndergroundWall(TileIndex tile, DiagDirection dir)
-{
-	const TileIndex n = TileAddByDiagDir(tile, dir);
-	if (!Map::IsStored(n)) return true; // Untouched rock.
-	if (IsTileType(n, TileType::Void)) return true;
-	return IsTileType(n, TileType::Rock) && !IsRockExcavated(n);
-}
-
-/**
- * Draw tunnel walls along the sides of an underground tile that border solid rock.
- * @param ti Tile drawing information.
- */
-void DrawUndergroundWalls(const TileInfo *ti)
-{
-	if (!IsUndergroundTile(ti->tile)) return;
-	const PalSpriteID wall{SPR_TRACK_FENCE_FLAT_X, PALETTE_TO_GREY};
-	if (HasUndergroundWall(ti->tile, DiagDirection::NW)) DrawTrackFence_NW(ti, wall, 8);
-	if (HasUndergroundWall(ti->tile, DiagDirection::SE)) DrawTrackFence_SE(ti, wall, 8);
-	if (HasUndergroundWall(ti->tile, DiagDirection::NE)) DrawTrackFence_NE(ti, wall, 8);
-	if (HasUndergroundWall(ti->tile, DiagDirection::SW)) DrawTrackFence_SW(ti, wall, 8);
-}
-
-/**
  * Draw track fences.
  * @param ti Tile drawing information.
  * @param rti Rail type information.
@@ -2194,7 +2167,11 @@ static void DrawTrackBitsOverlay(TileInfo *ti, TrackBits track, const RailTypeIn
 
 		image += SlopeToSpriteOffset(ti->tileh);
 
-		DrawGroundSprite(image, underground ? PALETTE_NEWSPAPER : PAL_NONE);
+		if (underground) {
+			DrawConstructionFloor(ti);
+		} else {
+			DrawGroundSprite(image, PAL_NONE);
+		}
 	}
 
 	bool no_combine = ti->tileh == SLOPE_FLAT && rti->flags.Test(RailTypeFlag::NoSpriteCombine);
@@ -2437,7 +2414,13 @@ static void DrawTrackBits(TileInfo *ti, TrackBits track)
 		}
 	}
 
-	if (image != 0) DrawGroundSprite(image, pal, sub);
+	if (underground && ti->tileh == SLOPE_FLAT) {
+		/* The rails alone, on the floor of the tunnel or the deck of the viaduct. */
+		DrawConstructionFloor(ti);
+		junction = true;
+	} else if (image != 0) {
+		DrawGroundSprite(image, pal, sub);
+	}
 
 	/* Draw track pieces individually for junction tiles */
 	if (junction) {

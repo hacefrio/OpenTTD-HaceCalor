@@ -54,6 +54,7 @@
 #include "town_destinations.h"
 #include "train.h"
 #include "tunnelbridge_cmd.h"
+#include "underground_draw.h"
 #include "underground_economy.h"
 #include "underground_tutorial.h"
 #include "undo.h"
@@ -70,6 +71,7 @@
 #include "table/strings.h"
 
 #include <chrono>
+#include <thread>
 
 #include "safeguards.h"
 
@@ -459,6 +461,29 @@ static void PrepareSpeedTest(SpeedTest &s)
 		CloseWindowByClass(WindowClass::UndergroundWorks);
 		ShowUndergroundWorksWindow();
 	});
+	/* The whole main view, on the surface and in the rock, with and without the surface seen through. */
+	const uint old_layer = _view_layer;
+	const bool old_see_through = _underground_see_through;
+	auto time_view = [&](std::string_view name, uint layer, bool see_through) {
+		SetViewLayer(layer);
+		_underground_see_through = see_through;
+		ScrollMainWindowToTile(TileOnLayer(centre, layer), true);
+		for (int i = 0; i < 8; i++) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(50));
+			UpdateWindows();
+		}
+		TimeIt(s, name, [] {
+			MarkWholeScreenDirty();
+			DrawDirtyBlocks();
+		});
+	};
+	time_view("view: surface", MAP_LAYER_SURFACE, false);
+	time_view("view: surface, see-through", MAP_LAYER_SURFACE, true);
+	time_view("view: rock, level -2", GetLevelLayer(-2), false);
+	time_view("view: rock, level -10", GetLevelLayer(std::max(-10, Map::BottomLevel())), false);
+	_underground_see_through = old_see_through;
+	SetViewLayer(old_layer);
+
 	OpenSoakWindows();
 	UpdateWindows();
 	DrawDirtyBlocks();

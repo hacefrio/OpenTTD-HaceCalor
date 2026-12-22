@@ -88,7 +88,6 @@ Money GetExcavationCost(TileIndex tile);
 bool IsUnderWater(TileIndex tile);
 extern bool _underground_xray;
 struct TileInfo;
-void DrawUndergroundWalls(const struct TileInfo *ti);
 void DrawUndergroundXray(const TileInfo *ti);
 uint8_t GetUndergroundXrayTracks(TileIndex tile);
 bool IsUndergroundBuildToolActive();

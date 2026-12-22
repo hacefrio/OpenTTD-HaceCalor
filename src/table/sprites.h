@@ -377,8 +377,39 @@ static const SpriteID SPR_BRIDGE_DECKS_MGLV = SPR_BRIDGE_DECKS_BASE + 12;
 static const SpriteID SPR_BRIDGE_DECKS_ROAD = SPR_BRIDGE_DECKS_BASE + 18;
 /** @} */
 
+/**
+ * @defgroup UndergroundSprites Underground sprites
+ * @{
+ * Sprites of underground.grf, in the order of media/baseset/underground/make_sprites.py. */
+static constexpr SpriteID SPR_UNDERGROUND_BASE = SPR_BRIDGE_DECKS_BASE + BRIDGE_DECKS_SPRITE_COUNT;
+static constexpr uint16_t UNDERGROUND_SPRITE_COUNT = 169;
+static constexpr SpriteID SPR_UG_ROCK = SPR_UNDERGROUND_BASE + 0; ///< Solid rock: 3 depths * 4 amounts of light.
+static constexpr SpriteID SPR_UG_CAVERN = SPR_UNDERGROUND_BASE + 12; ///< Dug out floor: 3 depths.
+static constexpr SpriteID SPR_UG_FOOTPRINT = SPR_UNDERGROUND_BASE + 15; ///< Stripes below what is built on the surface.
+static constexpr SpriteID SPR_UG_DEPOSIT_COAL = SPR_UNDERGROUND_BASE + 16; ///< Lumps of coal.
+static constexpr SpriteID SPR_UG_DEPOSIT_ORE = SPR_UNDERGROUND_BASE + 17; ///< Lumps of ore.
+static constexpr SpriteID SPR_UG_WALL_NE = SPR_UNDERGROUND_BASE + 18; ///< Rock behind a tunnel: 3 depths.
+static constexpr SpriteID SPR_UG_WALL_NW = SPR_UNDERGROUND_BASE + 21; ///< Rock behind a tunnel: 3 depths.
+static constexpr SpriteID SPR_UG_LIP_SW = SPR_UNDERGROUND_BASE + 24; ///< Edge of the rock before a tunnel: 3 depths.
+static constexpr SpriteID SPR_UG_LIP_SE = SPR_UNDERGROUND_BASE + 27; ///< Edge of the rock before a tunnel: 3 depths.
+static constexpr SpriteID SPR_UG_LAMP_NE = SPR_UNDERGROUND_BASE + 30; ///< Lamp on a wall.
+static constexpr SpriteID SPR_UG_LAMP_NW = SPR_UNDERGROUND_BASE + 31; ///< Lamp on a wall.
+static constexpr SpriteID SPR_UG_SHADOW = SPR_UNDERGROUND_BASE + 32; ///< Shadows: 19 slopes * (whole tile, half to the SE, half to the NW).
+static constexpr SpriteID SPR_UG_DECK = SPR_UNDERGROUND_BASE + 89; ///< Deck of a viaduct: 3 styles, like all the following ones.
+static constexpr SpriteID SPR_UG_EDGE_NE = SPR_UNDERGROUND_BASE + 92; ///< Parapet at the back.
+static constexpr SpriteID SPR_UG_EDGE_NW = SPR_UNDERGROUND_BASE + 95; ///< Parapet at the back.
+static constexpr SpriteID SPR_UG_EDGE_SW = SPR_UNDERGROUND_BASE + 98; ///< Parapet and side of the deck.
+static constexpr SpriteID SPR_UG_EDGE_SE = SPR_UNDERGROUND_BASE + 101; ///< Parapet and side of the deck.
+static constexpr SpriteID SPR_UG_RAMP = SPR_UNDERGROUND_BASE + 104; ///< Surface of a ramp: styles * 4 directions.
+static constexpr SpriteID SPR_UG_RAMP_FRONT = SPR_UNDERGROUND_BASE + 116; ///< Side of a ramp: styles * 4 directions.
+static constexpr SpriteID SPR_UG_PILLAR = SPR_UNDERGROUND_BASE + 128; ///< Pieces of pillar: styles * 1 to 8 pixels high.
+static constexpr SpriteID SPR_UG_METRO = SPR_UNDERGROUND_BASE + 152; ///< Platforms: 2 axes * (back, with stairs, front, back without wall).
+static constexpr SpriteID SPR_UG_BEAM = SPR_UNDERGROUND_BASE + 160; ///< Shape of the light before a vehicle: 8 directions.
+static constexpr PaletteID PALETTE_UG_LIGHT = SPR_UNDERGROUND_BASE + 168; ///< Recolours what it covers to be lit.
+/** @} */
+
 /** From where can we start putting NewGRFs. */
-static const SpriteID SPR_NEWGRFS_BASE = SPR_BRIDGE_DECKS_BASE + BRIDGE_DECKS_SPRITE_COUNT;
+static const SpriteID SPR_NEWGRFS_BASE = SPR_UNDERGROUND_BASE + UNDERGROUND_SPRITE_COUNT;
 
 /** Manager face sprites.
  * @{ */

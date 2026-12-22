@@ -58,8 +58,8 @@ vías o calles. Entre dos puentes, uno encima del otro, queda un nivel libre.
 Cómo se juega bajo tierra
 -------------------------
 Con "Más..." en la barra de construcción, o en el menú del mapa, se abre la
-ventana "Subsuelo: nivel de corte". Arriba están los niveles. Debajo hay cuatro pestañas: Ver, Construir,
-Copiar y Plan. Deshacer y el Tutorial se ven siempre.
+ventana "Subsuelo: nivel de corte". Arriba están los niveles. Debajo hay cuatro
+pestañas: Ver, Construir, Copiar y Plan. Deshacer y el Tutorial se ven siempre.
 
 Para cambiar de nivel:
 
@@ -81,6 +81,8 @@ Pestaña Construir:
   diésel y los buses y camiones van a media velocidad bajo tierra.
 - Construir vías en este nivel: abre la barra de vías normal.
 - Renovar vías: arrastra un área para dejar como nuevas las vías gastadas.
+- Estilo de viaductos: hormigón, acero o ladrillo. Vale para todos los
+  viaductos de tu empresa y se puede cambiar cuando quieras, gratis.
 
 Pestaña Ver:
 - Obras más arriba / Obras más abajo: salta a los niveles donde tienes
@@ -88,16 +90,23 @@ Pestaña Ver:
 - Corte lateral: muestra el terreno de perfil, con tus túneles a su
   profundidad.
 - Niveles vecinos: muestra en azul lo construido justo arriba y justo abajo.
+- Superficie transparente: la ciudad se ve tenue y debajo aparecen tus
+  túneles, estaciones y cavernas. Sirve para planificar un metro.
 - Túneles desde arriba: en la superficie, marca dónde tienes túneles debajo.
 - Lista de obras: tus estaciones, rampas, depósitos y pozos bajo tierra,
   ordenados por nivel; clic para ir a cada uno.
 
 Colores bajo tierra:
-- gris: roca que se puede excavar;
-- gris liso más oscuro: caverna excavada;
+- café: tierra, en los primeros 3 niveles bajo el terreno;
+- gris: roca, hasta 8 niveles;
+- gris oscuro: piedra profunda;
+- más claro: roca iluminada, cerca de tus obras;
+- con rayas: hay pueblos, vías u otras construcciones encima, en la superficie;
 - negro: aire (a esa altura no hay tierra);
-- marrón: debajo de pueblos y vías de la superficie;
 - rojo: casilla donde no se puede construir.
+
+Al cambiar de nivel hay un fundido corto. Se apaga en la configuración del
+juego, buscando "fundido".
 
 En la roca hay minas escondidas de carbón y mineral: una estación del mismo
 nivel que las alcance recibe la carga.

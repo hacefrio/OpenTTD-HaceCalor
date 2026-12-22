@@ -280,7 +280,12 @@ static void DrawTile_Town(TileInfo *ti)
 
 	if (ti->tileh != SLOPE_FLAT) DrawFoundation(ti, Foundation::Leveled);
 
-	DrawGroundSprite(dcts->ground.sprite, dcts->ground.pal);
+	/* Many plots are dark where the building stands: below a faded building that would look like a hole. */
+	if (_drawing_faded_surface) {
+		DrawGroundSprite(SPR_CONCRETE_GROUND, PAL_NONE);
+	} else {
+		DrawGroundSprite(dcts->ground.sprite, dcts->ground.pal);
+	}
 
 	/* If houses are invisible, do not draw the upper part */
 	if (IsInvisibilitySet(TransparencyOption::Houses)) return;

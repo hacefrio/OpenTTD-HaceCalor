@@ -31,6 +31,7 @@
 #include "station_base.h"
 #include "cargotype.h"
 #include "elevated.h"
+#include "underground_draw.h"
 
 #include "table/strings.h"
 #include "table/sprites.h"
@@ -95,8 +96,6 @@ void InitializeUndergroundTile(TileIndex tile)
 		MakeRock(tile, false);
 	}
 }
-
-static void DrawRockSurfaceFootprint(TileInfo *ti);
 
 bool _underground_show_ghosts = true; ///< Show the rails of the levels right above and below the shown one.
 
@@ -232,9 +231,7 @@ static void DrawGroundBelowAir(TileIndex surface)
 /**
  * Draw the ground of a rock tile. At a height level where the surface above is lower
  * than the tile, there is no earth: draw it black (open air), so the
- * outline of the hills at this height shows. Inside the earth, show the footprint of
- * what is built on the surface above, so you can find your way underground: brown earth
- * below towns, industries, roads and rails, grey rock elsewhere.
+ * outline of the hills at this height shows.
  * @param ti The tile.
  * @param excavated Whether the rock was dug out.
  */
@@ -256,17 +253,9 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	}
 
 	if (excavated) {
-		DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
+		DrawConstructionFloor(ti);
 	} else {
-		DrawRockSurfaceFootprint(ti);
-		/* Mineral deposits: stones in the rock. */
-		if (Map::IsStored(ti->tile) && IsTileType(ti->tile, TileType::Rock)) {
-			switch (GetRockDeposit(ti->tile)) {
-				case RockDeposit::Coal: DrawGroundSprite(SPR_FLAT_ROCKY_LAND_1 + SlopeToSpriteOffset(ti->tileh), PAL_NONE); break;
-				case RockDeposit::Ore: DrawGroundSprite(SPR_FLAT_ROCKY_LAND_2 + SlopeToSpriteOffset(ti->tileh), PAL_NONE); break;
-				default: break;
-			}
-		}
+		DrawSolidRock(ti);
 	}
 
 	/* While building, mark in red the rock that cannot be used: too close to another tunnel or below a ramp. */
@@ -276,35 +265,11 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 	DrawNeighbourGhosts(ti);
 }
 
-/**
- * Draw untouched rock, brown where something is built on the surface above.
- * @param ti The tile.
- */
-static void DrawRockSurfaceFootprint(TileInfo *ti)
-{
-	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
-
-	switch (GetTileType(above)) {
-		case TileType::House:
-		case TileType::Industry:
-		case TileType::Object:
-		case TileType::Road:
-		case TileType::Railway:
-		case TileType::Station:
-		case TileType::TunnelBridge:
-			DrawGroundSprite(SPR_FLAT_BARE_LAND + SlopeToSpriteOffset(ti->tileh), PAL_NONE);
-			break;
-
-		default:
-			DrawGroundSprite(SPR_FLAT_ROCKY_LAND_1 + SlopeToSpriteOffset(ti->tileh), PALETTE_NEWSPAPER);
-			break;
-	}
-}
-
 /** @copydoc DrawTileProc */
 static void DrawTile_Rock(TileInfo *ti)
 {
 	DrawRockGround(ti, IsRockExcavated(ti->tile));
+	if (IsRockExcavated(ti->tile) && !IsAirTile(ti->tile)) DrawUndergroundWalls(ti);
 	/* A bridge through a dug-out cavern. */
 	DrawBridgeMiddle(ti, {});
 }
@@ -524,7 +489,7 @@ uint8_t GetUndergroundXrayTracks(TileIndex tile)
 
 void DrawUndergroundXray(const TileInfo *ti)
 {
-	if (!_underground_xray) return;
+	if (!_underground_xray || _underground_see_through) return;
 	const TrackBits tracks{GetUndergroundXrayTracks(ti->tile)};
 	if (tracks.None()) return;
 	/* A blue outline that follows the ground marks the tile, so it is not mistaken for a real rail. */

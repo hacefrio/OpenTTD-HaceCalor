@@ -568,6 +568,8 @@ STR_UL_UNDO                                                     :Deshacer
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Deshace la última obra (Ctrl+Z): se quita y vuelven tres cuartos de lo que costó. Vías, caminos, señales, depósitos, estaciones, puentes y rampas
 STR_UL_RENEW                                                    :Renovar vías
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renueva las vías gastadas de un área: arrastra sobre ella. Los trenes andan más lento en vías gastadas
+STR_UL_STYLE                                                    :Estilo de viaductos: {STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}De qué se ven hechos todos los viaductos de tu empresa. Es solo el aspecto: puedes cambiarlo cuando quieras, gratis
 STR_UL_TAB_VIEW                                                 :Ver
 STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}Qué ver: niveles con obras, niveles vecinos, corte lateral y lista de obras
 STR_UL_TAB_BUILD                                                :Construir
@@ -592,6 +594,8 @@ STR_UW_SUMMARY                                                  :{BLACK}{NUM} es
 STR_UW_EMPTY                                                    :{BLACK}Todavía no tienes obras subterráneas
 STR_UL_XRAY                                                     :Túneles desde arriba
 STR_UL_XRAY_TOOLTIP                                             :{BLACK}En la superficie, dibujar en azul lo construido bajo tierra debajo de cada casilla, a cualquier profundidad
+STR_UL_SEE_THROUGH                                              :Superficie transparente
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}Desde arriba, atenuar el terreno y la ciudad para ver tus túneles, estaciones y trenes a su profundidad real
 STR_UL_CURSOR_DIG                                               :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{STRING}
 STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Nivel {NUM}: {STRING}{}Roca encima: {NUM} nivel{P "" es}{}Excavar: {CURRENCY_LONG}{}{LTBLUE}Bajo el agua: cuesta el triple{}{STRING}
 STR_UL_SECTION_TOOLTIP                                          :{BLACK}Abre una vista de perfil: el terreno y lo que hay bajo tierra a lo largo de una línea por el centro de la vista
@@ -2272,6 +2276,16 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :Mueve el mapa c
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Desplazamiento de vista suavizado: {STRING}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Controla la forma en la que la vista principal se mueve a una posición específica como resultado de hacer clic en el mapa o al enviar la orden de moverse a un objeto determinado del mapa. Si se activa, la vista se mueve de forma suave. Si se desactiva, la vista se mueve directamente al destino
+STR_CONFIG_SETTING_LAYER_FADE                                   :Fundido al cambiar de nivel: {STRING}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
+
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :Estilo de viaductos: {STRING}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :De qué se ven hechos los viaductos de la empresa
+###length 3
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :Hormigón
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :Acero
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :Ladrillo
+
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :Comportamiento tradicional de selección del menú de la barra de herramientas: {STRING}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :Elige el comportamiento de los menús de la barra de herramientas. Si está desactivado, los menús permanecerán abiertos hasta que se realice una selección. Si está activado, los menús se activarán cuando se suelte el botón del ratón.
