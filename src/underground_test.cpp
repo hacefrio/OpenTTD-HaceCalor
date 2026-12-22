@@ -109,6 +109,8 @@
 #include "rail_sharing.h"
 #include "elevated.h"
 #include "underground_draw.h"
+#include "auto_route.h"
+#include "build_ghost.h"
 #include "terraform_cmd.h"
 #include "company_gui.h"
 #include "town_stops.h"
@@ -883,6 +885,10 @@ struct AiTestState {
 	std::optional<FileHandle> file; ///< Result file.
 	int ticks_left = 0; ///< Ticks left to run.
 	std::set<StationID> visited_underground; ///< Underground stations AI trains stopped at.
+	std::set<StationID> visited_air; ///< Stations on viaducts where a train of the AI stopped.
+	bool long_run = false; ///< Long enough, and not on the easy level: contracts have to be done.
+	std::map<uint32_t, TimerGameEconomy::Date> contracts; ///< Contracts the AI accepted, and their end.
+	std::map<uint32_t, bool> contracts_over; ///< Those that are over, and whether they were done.
 	std::set<StationID> visited_surface; ///< Surface stations AI trains stopped at.
 
 	void Log(const std::string &message)
@@ -950,8 +956,18 @@ static void WatchRivalTest()
 			if (!v->IsPrimaryVehicle() || v->owner != ai->index) continue;
 			const Station *st = Station::GetIfValid(v->last_station_visited);
 			if (st == nullptr) continue;
-			if (v->type == VehicleType::Train && IsUndergroundTile(st->xy)) test.visited_underground.insert(st->index);
+			if (v->type == VehicleType::Train && IsAirTile(st->xy)) {
+				test.visited_air.insert(st->index);
+			} else if (v->type == VehicleType::Train && IsUndergroundTile(st->xy)) {
+				test.visited_underground.insert(st->index);
+			}
 			if (v->type == VehicleType::Road && st->town_stop) test.visited_surface.insert(st->index);
+		}
+		/* A contract of the rival that is gone long before its end was done. */
+		for (const Contract &c : _contracts) if (c.company == ai->index) test.contracts[c.id] = c.deadline;
+		for (const auto &[id, deadline] : test.contracts) {
+			if (test.contracts_over.contains(id) || std::ranges::any_of(_contracts, [id](const Contract &c) { return c.id == id; })) continue;
+			test.contracts_over[id] = deadline > TimerGameEconomy::date + 1;
 		}
 	}
 	if (test.ticks_left % (91 * Ticks::DAY_TICKS) != 0 && !last) return;
@@ -982,6 +998,27 @@ static void WatchRivalTest()
 	expect(ai != nullptr && ai->ai_instance != nullptr && !ai->ai_instance->IsDead(), "the AI did not crash");
 	expect(buses > 0 && test.visited_surface.size() >= 2, fmt::format("its {} buses stop at {} common stops of towns", buses, test.visited_surface.size()));
 	expect(trains > 0 && test.visited_underground.size() >= 2, fmt::format("its {} metros stop at {} underground stations", trains, test.visited_underground.size()));
+	const auto done = std::ranges::count_if(test.contracts_over, [](const auto &p) { return p.second; });
+	test.Log(fmt::format("INFO {} contracts accepted, {} done, {} failed", test.contracts.size(), done, test.contracts_over.size() - done));
+	test.Log(fmt::format("INFO its trains stop at {} stations on viaducts", test.visited_air.size()));
+	if (test.long_run) expect(done > 0, "the rival did some contract");
+	/* The fullest metro station, and one on a viaduct. */
+	const Station *fullest = nullptr;
+	uint most = 0;
+	for (StationID id : test.visited_underground) {
+		const Station *st = Station::GetIfValid(id);
+		if (st == nullptr) continue;
+		uint waiting = 0;
+		for (const CargoSpec *cs : CargoSpec::Iterate()) if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) waiting += st->goods[cs->Index()].AvailableCount();
+		if (fullest == nullptr || waiting > most) { fullest = st; most = waiting; }
+	}
+	if (fullest != nullptr) expect(MakeTileScreenshot(fullest->xy, 480, 300, "ug_crowd"), fmt::format("screenshot of a metro station with {} people waiting", most));
+	for (StationID id : test.visited_air) {
+		const Station *st = Station::GetIfValid(id);
+		if (st == nullptr) continue;
+		expect(MakeTileScreenshot(TileOnLayer(st->xy, MAP_LAYER_SURFACE), 900, 560, "ug_rival_viaduct"), "screenshot of a viaduct of the rival");
+		break;
+	}
 	uint joined = 0;
 	for (const Station *st : Station::Iterate()) {
 		const Station *to = Station::GetIfValid(st->transfer_station);
@@ -994,6 +1031,27 @@ static void WatchRivalTest()
 		if (st->bus_stops != nullptr && st->truck_stops != nullptr) lorries++;
 	}
 	test.Log(fmt::format("INFO {} of {} common stops take buses and lorries", lorries, common));
+	if (ai != nullptr) {
+		/* What waits for each line: never more than what is at the station, and the most first. */
+		const std::vector<LineWaiting> waiting = CollectLineWaiting(ai->index, true);
+		bool fits = true, sorted = true;
+		uint total = 0;
+		for (size_t i = 0; i < waiting.size(); i++) {
+			uint sum = 0;
+			for (const LineStopWaiting &s : waiting[i].stops) {
+				uint there = 0;
+				for (const CargoSpec *cs : CargoSpec::Iterate()) {
+					if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) there += Station::Get(s.station)->goods[cs->Index()].AvailableCount();
+				}
+				fits &= s.waiting <= there && s.lines >= 1;
+				sum += s.waiting;
+			}
+			fits &= sum == waiting[i].waiting;
+			if (i > 0) sorted &= waiting[i - 1].waiting >= waiting[i].waiting;
+			total += sum;
+		}
+		expect(!waiting.empty() && total > 0 && fits && sorted, fmt::format("people wait for {} lines, {} in all, {} for the busiest", waiting.size(), total, waiting.empty() ? 0 : waiting.front().waiting));
+	}
 	expect(joined >= 2, fmt::format("{} of its stations are joined to a common stop", joined));
 	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 	expect(saved, "saved the game as ug_test.sav");
@@ -1049,7 +1107,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "townstops" || argv[1] == "rival" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "rival" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1342,10 +1400,11 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	if (argv.size() > 1 && argv[1] == "rival") {
 		/* The rival AI plays by itself for some years: buses between the common stops of towns, and metros below them. */
 		log(fmt::format("INFO rival AI {}", AI::FindInfo("MetroRival", -1, false) != nullptr ? "found" : "NOT found"));
-		IConsoleCmdExec("start_ai MetroRival");
+		IConsoleCmdExec(fmt::format("start_ai MetroRival difficulty={}", argv.size() > 3 ? argv[3] : "2"));
 		_ai_test = std::make_unique<AiTestState>();
 		_ai_test->file = std::move(file);
 		_ai_test->ticks_left = ticks;
+		_ai_test->long_run = ticks >= 100000 && !(argv.size() > 3 && argv[3] == "1");
 		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchRivalTest(); });
 		return true;
 	}
@@ -3298,6 +3357,182 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "autoroute") {
+		/* A viaduct and a tunnel with curves, found between two points, with the preview, undo and redo, and a train over the viaduct. */
+		CompanyID company = _local_company;
+		if (!Company::IsValidID(company)) {
+			Company *c = DoStartupNewCompany(false);
+			if (c == nullptr) {
+				log("FAIL no company to build with");
+				return true;
+			}
+			company = c->index;
+		}
+		AutoRestoreBackup local_company(_local_company, company);
+		Backup<CompanyID> cur_company(_current_company, company);
+		Company::Get(company)->money = std::max<Money>(Company::Get(company)->money, 100000000);
+		const RailType rt = RAILTYPE_RAIL;
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		auto open_flat = [](TileIndex t) { return IsValidTile(t) && GetTileSlope(t) == SLOPE_FLAT && GetTileZ(t) >= 1 && (IsTileType(t, TileType::Clear) || IsTileType(t, TileType::Trees)) && !IsBridgeAbove(t); };
+		/* Tiles for a depot behind both ends of a route. */
+		auto depots = [](const std::vector<TileIndex> &points, const AutoRoute &route, bool viaduct) {
+			const uint n = std::abs(route.level - static_cast<int>(GetTileZ(points.front())));
+			DiagDirection out = route.pieces[0].first.direction, in = route.pieces[n].first.direction;
+			if (!viaduct) { out = ReverseDiagDir(out); in = ReverseDiagDir(in); }
+			return std::array<std::pair<TileIndex, DiagDirection>, 2>{{{TileAddByDiagDir(points.front(), out), ReverseDiagDir(out)}, {TileAddByDiagDir(points.back(), in), ReverseDiagDir(in)}}};
+		};
+
+		std::vector<TileIndex> up, down;
+		double slowest = 0;
+		uint searches = 0;
+		for (TileIndex tile : Map::Iterate()) {
+			if (!up.empty() && !down.empty()) break;
+			if (DistanceFromEdge(tile) < 40 || TileX(tile) % 7 != 0 || TileY(tile) % 7 != 0 || !open_flat(tile)) continue;
+			const TileIndex end = TileAddXY(tile, 19, 11);
+			if (!open_flat(end)) continue;
+			for (bool viaduct : {true, false}) {
+				auto &points = viaduct ? up : down;
+				if (!points.empty() || (!viaduct && !up.empty() && DistanceManhattan(up.front(), tile) < 60)) continue;
+				const std::vector<TileIndex> p{tile, end};
+				const auto t0 = std::chrono::steady_clock::now();
+				const AutoRoute route = FindAutoRoute(p, rt, viaduct, false);
+				slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+				searches++;
+				if (route.pieces.empty() || route.curves < 2) continue;
+				bool free = true;
+				for (const auto &[t, d] : depots(p, route, viaduct)) free &= open_flat(t);
+				if (free) points = p;
+			}
+		}
+		log(fmt::format("INFO {} searches, the slowest took {:.1f} ms", searches, slowest));
+		expect(!up.empty() && !down.empty(), "found places for a viaduct and a tunnel");
+		if (up.empty() || down.empty()) {
+			log("RESULT FAIL: no place");
+			cur_company.Restore();
+			return true;
+		}
+
+		VehicleID vehicle = VehicleID::Invalid();
+		TileIndex reach = INVALID_TILE;
+		for (bool viaduct : {false, true}) {
+			const std::string name = viaduct ? "viaduct" : "tunnel";
+			const std::vector<TileIndex> &points = viaduct ? up : down;
+			const AutoRoute route = FindAutoRoute(points, rt, viaduct, false);
+			const SectionPasteResult estimate = EstimatePieces(route.pieces);
+			log(fmt::format("INFO {} at level {}: {} pieces, {} curved, cost {}", name, route.level, route.pieces.size(), route.curves, estimate.cost));
+			expect(estimate.failed == 0, "each piece can be built");
+			SetViewLayer(MAP_LAYER_SURFACE);
+			BuildGhost ghost;
+			AddGhostPieces(ghost, route.pieces, std::vector<bool>(route.pieces.size(), true));
+			SetBuildGhost(std::move(ghost));
+			MakeTileScreenshot(TileAddXY(points.front(), 9, 5), 900, 560, "ug_autoroute_preview_" + name);
+			ClearBuildGhost();
+
+			auto count_built = [&] {
+				uint built = 0;
+				for (const auto &[p, t] : route.pieces) {
+					built += p.kind == SectionPieceKind::RailRamp ? IsLayerTunnelTile(t) : (IsPlainRailTile(t) && HasTrack(t, p.track));
+				}
+				return built;
+			};
+			const uint undo = GetUndoCount();
+			const Money before = Company::Get(company)->money;
+			AutoRouteClick(points.front(), rt, viaduct);
+			AutoRouteClick(points.back(), rt, viaduct);
+			expect(count_built() == 0, "marking the points builds nothing");
+			AutoRouteClick(points.back(), rt, viaduct);
+			expect(count_built() == route.pieces.size(), fmt::format("clicking the last point again builds all of it: {}", count_built()));
+			expect(before - Company::Get(company)->money == estimate.cost, "it costs what the preview said");
+			expect(GetUndoCount() == undo + 1, "it is one thing to undo");
+			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+			expect(count_built() == 0 && GetRedoCount() == 1, "undo removes all of it, and it can be redone");
+			expect(RedoBuild() && count_built() == route.pieces.size() && GetRedoCount() == 0 && GetUndoCount() == undo + 1, "redo builds all of it again");
+			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+			expect(count_built() == 0 && RedoBuild() && count_built() == route.pieces.size(), "undo and redo work once more");
+
+			TileIndex first = INVALID_TILE;
+			for (const auto &[t, d] : depots(points, route, viaduct)) {
+				ok &= check("depot behind an end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, t, rt, d));
+				if (first == INVALID_TILE) first = t; else reach = t;
+			}
+			UpdateSignalsInBuffer();
+			if (viaduct) {
+				auto [build_cost, v, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, first, FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+				ok &= check("build train", build_cost);
+				vehicle = v;
+				if (build_cost.Succeeded()) check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
+				UpdateSignalsInBuffer();
+			}
+			MakeTileScreenshot(TileAddXY(points.front(), 9, 5), 900, 560, "ug_autoroute_" + name);
+		}
+
+		/* The way of the second search must keep clear of what was built. */
+		const AutoRoute again = FindAutoRoute(up, rt, true, false);
+		expect(again.pieces.empty(), "no second viaduct from the same points");
+
+		/* A point in between. */
+		{
+			const std::vector<TileIndex> &points = down;
+			TileIndex via = INVALID_TILE;
+			AutoRoute bent;
+			/* Beside the tunnel that is there, wherever both ends are flat. */
+			for (int side = -20; side <= 20 && bent.pieces.empty(); side++) {
+				if (abs(side) < 3) continue;
+				via = TileAddXY(points.front(), 4, side - 6);
+				bent = FindAutoRoute({TileAddXY(points.front(), 0, side), via, TileAddXY(points.back(), 0, side)}, rt, false, false);
+			}
+			const bool passes = std::ranges::any_of(bent.pieces, [&](const PlacedPiece &p) { return TileOnLayer(p.second, MAP_LAYER_SURFACE) == via; });
+			expect(!bent.pieces.empty() && passes, "a way through a point in between passes it");
+		}
+
+		/* Redo is forgotten after building something else. */
+		{
+			TileIndex a = INVALID_TILE;
+			for (TileIndex t : Map::Iterate()) {
+				if (DistanceFromEdge(t) > 5 && open_flat(t) && open_flat(TileAddXY(t, 1, 0)) && open_flat(TileAddXY(t, 2, 0)) && open_flat(TileAddXY(t, 3, 0))) { a = t; break; }
+			}
+			Command<Commands::BuildRailLong>::Post(TileAddXY(a, 1, 0), a, rt, Track::X, false, false);
+			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+			expect(GetRedoCount() == 1, "a rail to redo");
+			Command<Commands::BuildRail>::Post(TileAddXY(a, 3, 0), rt, Track::X, false);
+			expect(GetRedoCount() == 0 && !IsPlainRailTile(a), "building something else forgets it");
+
+			/* The preview of pasting: the piece over the rail that is there does not fit. */
+			const SectionClipboard clip = CopySection(TileAddXY(a, 3, 0), TileAddXY(a, 3, 0));
+			std::vector<bool> fits;
+			std::vector<PlacedPiece> pieces = PlaceSection(clip, TileAddXY(a, 1, 0));
+			for (const PlacedPiece &p : PlaceSection(clip, TileAddXY(a, 3, 0))) pieces.push_back(p);
+			const SectionPasteResult r = EstimatePieces(pieces, &fits);
+			expect(r.built == 1 && r.failed == 1 && fits.size() == 2 && fits[0] && !fits[1], "the preview tells which piece fits");
+			BuildGhost ghost;
+			AddGhostPieces(ghost, pieces, fits);
+			SetBuildGhost(std::move(ghost));
+			const GhostMark *good = GetBuildGhost(TileAddXY(a, 1, 0)), *bad = GetBuildGhost(TileAddXY(a, 3, 0));
+			expect(good != nullptr && good->ok && bad != nullptr && !bad->ok, "blue and red marks on the map");
+			MakeTileScreenshot(TileAddXY(a, 2, 0), 300, 200, "ug_paste_preview");
+			ClearBuildGhost();
+		}
+		cur_company.Restore();
+		if (!ok) log("FAIL some checks of the automatic routes failed");
+
+		_test = std::make_unique<UndergroundTestState>();
+		_test->file = std::move(file);
+		_test->vehicle = vehicle;
+		_test->ticks_left = ticks;
+		_test->underground_only = false;
+		_test->need_layer_changes = true;
+		_test->must_reach = reach;
+		_test->save_when_done = true;
+		_test->viaduct = true;
+		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
+		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "curvebridge") {
 		/* A bridge on pillars with two curves and two heights, its ramps built with the normal rail toolbar, and a train over it. */
 		CompanyID company = _local_company;
@@ -4356,6 +4591,17 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		}
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
+	} else if (v.action == "waiting") {
+		/* Of the company with the most lines, so it also shows something in the game of a computer player. */
+		CompanyID most = _local_company;
+		size_t lines = 0;
+		for (const Company *c : Company::Iterate()) {
+			if (const size_t n = CollectLines(c->index).size(); n > lines) {
+				lines = n;
+				most = c->index;
+			}
+		}
+		ShowLineWaitingWindow(most);
 	} else if (v.action == "metro") {
 		ShowMetroMapWindow(_local_company);
 	} else if (v.action == "alerts") {

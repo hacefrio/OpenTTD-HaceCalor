@@ -32,6 +32,10 @@
 #include "tunnelbridge_cmd.h"
 #include "landscape_cmd.h"
 #include "network/network.h"
+#include "core/backup_type.hpp"
+#include "error.h"
+#include "landscape.h"
+#include "strings_func.h"
 #include "window_func.h"
 #include "underground_tutorial.h"
 #include "misc/endian_buffer.hpp"
@@ -140,12 +144,16 @@ struct UndoEntry {
 	CompanyID company; ///< Who built it.
 	Money cost = 0; ///< What it cost.
 	std::vector<UndoAction> actions; ///< How to remove it.
+	std::vector<std::pair<Commands, CommandDataBuffer>> commands{}; ///< How to build it again.
 };
 
 static constexpr size_t UNDO_MAX_ENTRIES = 30; ///< Things that can be undone, the oldest is forgotten.
 static constexpr uint UNDO_MAX_TILES = 250'000; ///< A command touching more tiles is not remembered.
 
 static std::vector<UndoEntry> _undo_stack; ///< What can be undone, the last at the back.
+static std::vector<UndoEntry> _redo_stack; ///< What was undone and can be built again, the last at the back.
+static bool _redoing = false; ///< Whether something undone is being built again now.
+static CommandDataBuffer _undo_before_args; ///< The arguments of the running command.
 static std::vector<UndoTileState> _undo_before; ///< The tiles before the running command.
 static uint _undo_group_depth = 0; ///< Above zero while one action of the player sends many commands.
 static bool _undo_group_started = false; ///< Whether the open group already has its entry on the stack.
@@ -217,6 +225,26 @@ static std::vector<TileIndex> GetCommandTiles(Commands cmd, const CommandDataBuf
 			AddRect(tiles, t, t, size == 0 ? 0 : size - 1);
 			break;
 		}
+		case Commands::BuildAutoTunnel:
+		case Commands::BuildAutoViaduct: {
+			/* On the line between both ends, on any level that such a tunnel or viaduct can use. */
+			auto [start, end] = EndianBufferReader::ToValue<std::tuple<TileIndex, TileIndex>>(data);
+			AddRect(tiles, start, end);
+			if (tiles.empty() || start >= Map::Size() || end >= Map::Size()) break;
+			if (start > end) std::ranges::reverse(tiles);
+			const std::vector<TileIndex> line = tiles;
+			int low = INT_MAX, high = INT_MIN;
+			for (TileIndex t : line) {
+				low = std::min(low, GetTileZ(t));
+				high = std::max(high, GetTileMaxZ(t));
+			}
+			const bool viaduct = cmd == Commands::BuildAutoViaduct;
+			for (int level = viaduct ? low : low - 8; level <= (viaduct ? high + 6 : high); level++) {
+				if (!IsValidUndergroundLevel(level)) continue;
+				for (TileIndex t : line) tiles.push_back(TileOnLayer(t, GetLevelLayer(level)));
+			}
+			break;
+		}
 		default: {
 			/* The other commands build on the tile they get first. */
 			auto [tile] = EndianBufferReader::ToValue<std::tuple<TileIndex>>(data);
@@ -235,6 +263,7 @@ static std::vector<TileIndex> GetCommandTiles(Commands cmd, const CommandDataBuf
 void UndoBeforeCommand(Commands cmd, const CommandDataBuffer &args)
 {
 	_undo_before.clear();
+	_undo_before_args = args;
 	if (_networking || !Company::IsValidID(_local_company)) return;
 	for (TileIndex t : GetCommandTiles(cmd, args)) _undo_before.push_back(CaptureTile(t));
 }
@@ -300,7 +329,7 @@ static void DiffTile(const UndoTileState &b, const UndoTileState &a, CompanyID c
  * @param cmd The command.
  * @param result The result of the command.
  */
-void UndoAfterCommand([[maybe_unused]] Commands cmd, const CommandCost &result)
+void UndoAfterCommand(Commands cmd, const CommandCost &result)
 {
 	std::vector<UndoTileState> before = std::move(_undo_before);
 	_undo_before.clear();
@@ -309,13 +338,16 @@ void UndoAfterCommand([[maybe_unused]] Commands cmd, const CommandCost &result)
 	std::vector<UndoAction> actions;
 	for (const UndoTileState &b : before) DiffTile(b, CaptureTile(b.tile), _local_company, actions);
 	if (actions.empty()) return;
+	/* After building something else, what was undone before cannot come back. */
+	if (!_redoing) _redo_stack.clear();
 
 	if (_undo_group_depth > 0 && _undo_group_started && !_undo_stack.empty() && _undo_stack.back().company == _local_company) {
 		UndoEntry &e = _undo_stack.back();
 		e.actions.insert(e.actions.end(), actions.begin(), actions.end());
 		e.cost += result.GetCost();
+		e.commands.emplace_back(cmd, std::move(_undo_before_args));
 	} else {
-		_undo_stack.push_back({_local_company, result.GetCost(), std::move(actions)});
+		_undo_stack.push_back({_local_company, result.GetCost(), std::move(actions), {{cmd, std::move(_undo_before_args)}}});
 		if (_undo_stack.size() > UNDO_MAX_ENTRIES) _undo_stack.erase(_undo_stack.begin());
 		if (_undo_group_depth > 0) _undo_group_started = true;
 	}
@@ -338,6 +370,7 @@ void UndoEndGroup()
 void ClearUndo()
 {
 	_undo_stack.clear();
+	_redo_stack.clear();
 	_undo_before.clear();
 	_undo_group_depth = 0;
 	_undo_group_started = false;
@@ -354,6 +387,81 @@ uint GetUndoCount()
 		if (e.company == _local_company) count++;
 	}
 	return count;
+}
+
+/**
+ * How many undone things the local company can build again.
+ * @return The count.
+ */
+uint GetRedoCount()
+{
+	return static_cast<uint>(std::ranges::count(_redo_stack, _local_company, &UndoEntry::company));
+}
+
+/** Send one remembered command again. */
+template <Commands Tcmd>
+static bool RepeatCommandArgs(const CommandDataBuffer &data)
+{
+	return std::apply([](auto... args) { return Command<Tcmd>::Post(args...); }, EndianBufferReader::ToValue<typename CommandTraits<Tcmd>::Args>(data));
+}
+
+/**
+ * Send one remembered command again.
+ * @param cmd The command.
+ * @param data Its arguments.
+ * @return Whether it built something.
+ */
+static bool RepeatCommand(Commands cmd, const CommandDataBuffer &data)
+{
+	switch (cmd) {
+		case Commands::BuildRailLong: return RepeatCommandArgs<Commands::BuildRailLong>(data);
+		case Commands::BuildRail: return RepeatCommandArgs<Commands::BuildRail>(data);
+		case Commands::BuildRailDepot: return RepeatCommandArgs<Commands::BuildRailDepot>(data);
+		case Commands::BuildSignal: return RepeatCommandArgs<Commands::BuildSignal>(data);
+		case Commands::BuildSignalLong: return RepeatCommandArgs<Commands::BuildSignalLong>(data);
+		case Commands::BuildRoadLong: return RepeatCommandArgs<Commands::BuildRoadLong>(data);
+		case Commands::BuildRoad: return RepeatCommandArgs<Commands::BuildRoad>(data);
+		case Commands::BuildRoadDepot: return RepeatCommandArgs<Commands::BuildRoadDepot>(data);
+		case Commands::BuildRailStation: return RepeatCommandArgs<Commands::BuildRailStation>(data);
+		case Commands::BuildRoadStop: return RepeatCommandArgs<Commands::BuildRoadStop>(data);
+		case Commands::BuildBridge: return RepeatCommandArgs<Commands::BuildBridge>(data);
+		case Commands::BuildTunnel: return RepeatCommandArgs<Commands::BuildTunnel>(data);
+		case Commands::BuildLayerTunnel: return RepeatCommandArgs<Commands::BuildLayerTunnel>(data);
+		case Commands::BuildLayerRoadTunnel: return RepeatCommandArgs<Commands::BuildLayerRoadTunnel>(data);
+		case Commands::BuildAutoTunnel: return RepeatCommandArgs<Commands::BuildAutoTunnel>(data);
+		case Commands::BuildAutoViaduct: return RepeatCommandArgs<Commands::BuildAutoViaduct>(data);
+		default: return false;
+	}
+}
+
+/**
+ * Build again the last thing that was undone, at its full price. It can be undone again.
+ * Only without network, like undoing.
+ * @return Whether something was built; otherwise the player is told why not.
+ */
+bool RedoBuild()
+{
+	auto fail = [](StringID why) {
+		ShowErrorMessage(GetEncodedString(STR_ERROR_REDO_FAILED), GetEncodedString(why), WarningLevel::Info);
+		return false;
+	};
+	if (_networking) return fail(STR_ERROR_UNDO_NOT_IN_NETWORK);
+	auto it = std::find_if(_redo_stack.rbegin(), _redo_stack.rend(), [](const UndoEntry &e) { return e.company == _local_company; });
+	if (it == _redo_stack.rend()) return fail(STR_ERROR_REDO_NOTHING);
+
+	const UndoEntry entry = *it;
+	bool built = false;
+	{
+		/* It was built, not planned: build it also while the plan is being drawn. */
+		AutoRestoreBackup redoing(_redoing, true);
+		AutoRestoreBackup plan(_build_plan_mode, false);
+		UndoGroup group;
+		for (const auto &[cmd, args] : entry.commands) built |= RepeatCommand(cmd, args);
+	}
+	if (!built) return fail(STR_ERROR_REDO_BLOCKED);
+	_redo_stack.erase(std::next(it).base());
+	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
+	return true;
 }
 
 /**
@@ -405,6 +513,7 @@ CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count)
 	total.AddCost(-refund);
 
 	if (flags.Test(DoCommandFlag::Execute)) {
+		_redo_stack.push_back(std::move(*it));
 		_undo_stack.erase(std::next(it).base());
 		InvalidateWindowClassesData(WindowClass::UndergroundLayers);
 	}

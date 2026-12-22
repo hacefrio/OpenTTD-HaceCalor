@@ -47,6 +47,7 @@
 #include "table/strings.h"
 
 #include "gameplay_cmd.h"
+#include "undo.h"
 
 #include "safeguards.h"
 
@@ -211,6 +212,7 @@ enum GlobalHotKeys : int32_t {
 	GHK_TOGGLE_UNDERGROUND,
 	GHK_LAYER_UP,
 	GHK_UNDO,
+	GHK_REDO,
 };
 
 struct MainWindow : Window
@@ -434,6 +436,10 @@ struct MainWindow : Window
 				ViewLevelUp(1);
 				break;
 
+			case GHK_REDO: // build again what was undone
+				if (_game_mode == GameMode::Normal && Company::IsValidID(_local_company)) RedoBuild();
+				break;
+
 			case GHK_UNDO: // undo the last construction
 				if (_game_mode == GameMode::Normal && Company::IsValidID(_local_company)) Command<Commands::UndoBuild>::Post(STR_ERROR_UNDO_FAILED, static_cast<uint8_t>(1));
 				break;
@@ -541,6 +547,7 @@ struct MainWindow : Window
 		Hotkey(WKC_CTRL | 'U', "toggle_underground", GHK_TOGGLE_UNDERGROUND),
 		Hotkey(WKC_CTRL | WKC_SHIFT | 'U', "layer_up", GHK_LAYER_UP),
 		Hotkey(WKC_CTRL | 'Z', "undo_build", GHK_UNDO),
+		Hotkey(WKC_CTRL | 'Y', "redo_build", GHK_REDO),
 	}};
 };
 

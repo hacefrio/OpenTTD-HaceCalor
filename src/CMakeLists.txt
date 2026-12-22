@@ -208,12 +208,17 @@ add_files(
     alerts_gui.cpp
     metro_map.cpp
     metro_map.h
+    line_waiting_gui.cpp
     metro_map_gui.cpp
     underground_tutorial.h
     underground_tutorial_gui.cpp
     track_wear.cpp
     build_plan.cpp
     build_plan.h
+    auto_route.cpp
+    auto_route.h
+    build_ghost.cpp
+    build_ghost.h
     undo.cpp
     undo.h
     construction_hooks.h

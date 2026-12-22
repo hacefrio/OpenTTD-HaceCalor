@@ -8,6 +8,7 @@
 /** @file rail_gui.cpp %File for dealing with rail construction user interface. */
 
 #include "stdafx.h"
+#include "auto_route.h"
 #include "gui.h"
 #include "station_base.h"
 #include "station_func.h"
@@ -881,6 +882,11 @@ struct BuildRailToolbarWindow : Window {
 					break;
 
 				case DDSP_PLACE_RAIL:
+					if ((this->last_user_action == WID_RAT_AUTO_VIADUCT || this->last_user_action == WID_RAT_AUTO_TUNNEL) && start_tile == end_tile) {
+						/* A click marks a point of a way with curves; dragging builds a straight one. */
+						AutoRouteClick(end_tile, _cur_railtype, this->last_user_action == WID_RAT_AUTO_VIADUCT);
+						break;
+					}
 					if (this->last_user_action == WID_RAT_AUTO_VIADUCT) {
 						/* Just over the highest ground between both ends, or one level higher with Ctrl. */
 						Command<Commands::BuildAutoViaduct>::Post(STR_ERROR_CAN_T_BUILD_VIADUCT_HERE, TileOnLayer(start_tile, MAP_LAYER_SURFACE), TileOnLayer(end_tile, MAP_LAYER_SURFACE), _cur_railtype, IsCtrlPressed() ? 1 : 0);
@@ -947,6 +953,7 @@ struct BuildRailToolbarWindow : Window {
 		if (this->IsWidgetLowered(WID_RAT_BUILD_STATION)) SetViewportCatchmentStation(nullptr, true);
 		if (this->IsWidgetLowered(WID_RAT_BUILD_WAYPOINT)) SetViewportCatchmentWaypoint(nullptr, true);
 
+		AutoRouteReset();
 		this->RaiseButtons();
 		this->DisableWidget(WID_RAT_REMOVE);
 		this->SetWidgetDirty(WID_RAT_REMOVE);
@@ -986,6 +993,9 @@ struct BuildRailToolbarWindow : Window {
 	void OnRealtimeTick([[maybe_unused]] uint delta_ms) override
 	{
 		if (this->IsWidgetLowered(WID_RAT_BUILD_WAYPOINT)) CheckRedrawRailWaypointCoverage(this);
+		if (this->IsWidgetLowered(WID_RAT_AUTO_VIADUCT) || this->IsWidgetLowered(WID_RAT_AUTO_TUNNEL)) {
+			AutoRouteHover(this, _cur_railtype, this->IsWidgetLowered(WID_RAT_AUTO_VIADUCT));
+		}
 	}
 
 	/**

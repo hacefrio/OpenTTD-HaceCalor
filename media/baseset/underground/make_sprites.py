@@ -454,6 +454,23 @@ def platform(c, axis, y0, y1, edge_front):
 	return put
 
 
+CLOTHES = [(168, 44, 40), (44, 76, 160), (228, 224, 214), (52, 52, 60), (212, 160, 40), (60, 124, 72), (120, 70, 130), (96, 150, 190)]
+SKINS = [(236, 188, 148), (196, 140, 100), (132, 88, 60)]
+CROWDS = [2, 5, 10, 18]  # People on a tile, by how full it is.
+
+
+def people(c, axis, front, count):
+	"""People waiting on a platform."""
+	places = [(along, across) for along in np.arange(.9, 16, 1.7) for across in ((12.4, 14.6) if front else (1.4, 3.3))]
+	chosen = [places[i] for i in rng.permutation(len(places))[:count]]
+	for along, across in sorted(chosen, key=sum):
+		x, y = (along, across) if axis == 'X' else (across, along)
+		px, py = int((y - x) * 2 + c.OX), int(x + y - 3 + c.OY)
+		c.idx[py - 6:py - 4, px:px + 2] = nearest(np.array([SKINS[rng.integers(len(SKINS))]], float))[0]
+		c.idx[py - 4:py - 1, px:px + 2] = nearest(np.array([CLOTHES[rng.integers(len(CLOTHES))]], float))[0]
+		c.idx[py - 1:py + 1, px:px + 2] = nearest(np.array([[40, 40, 48.]]))[0]
+
+
 group('METRO')  # For X, then Y: back, back with stairs, front, back without wall.
 for axis in 'XY':
 	for kind in range(4):
@@ -477,6 +494,8 @@ for axis in 'XY':
 			put(6.6, 13.4, 13.2, 9.4, 15.8, 14.4, (92, 92, 98), 2)
 		add(c)
 
+
+
 # ---- Light ---------------------------------------------------------------------------------------
 group('BEAM')  # On the ground before a train, for the eight directions, N first. Colour does not matter.
 VEC = [(-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)]
@@ -496,6 +515,34 @@ group('RECOLOUR_LIGHT')
 light = nearest(np.clip(PAL * np.array([1.38, 1.34, 1.12]) + np.array([26, 24, 6.]), 0, 255)).astype(np.uint8)
 light[0] = 0
 sprites.append(light)
+
+# ---- Later additions, at the end so the others keep their numbers ----------------------------------
+group('DECK_HALF')  # Half a deck below a diagonal rail, with its parapet: N, S, W, E for every style.
+for style in range(3):
+	w, h, ox, oy, full = ground(deck_tex(style))
+	ys, xs = np.mgrid[0:h, 0:w]
+	sx, sy = xs + ox + .5, ys + oy + .5
+	for mask in (sy < 16, sy >= 15, sx < 0, sx >= 0):
+		c = Canvas()
+		c.idx[c.OY + oy:c.OY + oy + h, c.OX + ox:c.OX + ox + w] = np.where(mask, full, 0)
+		n = len(sprites) - names['DECK_HALF'] - style * 4
+		if n == 0:  # Its front faces the viewer.
+			c.face((16, 0, -FASCIA), (-16, 16, 0), (0, 0, FASCIA), side_tex(style, 22, FASCIA, .76))
+		if n < 2:
+			rail(c, style, (16, 0), (0, 16), 0, 0, .86)
+		else:  # Seen along the parapet: only its top.
+			top = STEEL * 1.4 if style == 1 else np.array([206, 198, 182.]) if style == 2 else CONCRETE * 1.15
+			side = .8 if n == 2 else -.8
+			c.face((0, 0, 3), (16, 16, 0), (side, -side, 0), flat(top, 3))
+		add(c)
+
+group('METRO_CROWD')  # More and more people; for each amount: X back, X front, Y back, Y front.
+for crowd in CROWDS:
+	for axis in 'XY':
+		for front in (False, True):
+			c = Canvas()
+			people(c, axis, front, crowd)
+			add(c)
 
 # ---- Output: a container version 1 GRF ------------------------------------------------------------
 out = bytearray()

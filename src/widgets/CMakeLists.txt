@@ -60,6 +60,7 @@ add_files(
     game_stats_widget.h
     gameplay_widget.h
     alerts_widget.h
+    line_waiting_widget.h
     metro_map_widget.h
     underground_tutorial_widget.h
     road_toll_widget.h

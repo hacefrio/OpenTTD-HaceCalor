@@ -40,6 +40,8 @@
 #include "gameplay.h"
 #include "underground_tutorial.h"
 #include "undo.h"
+#include "auto_route.h"
+#include "build_ghost.h"
 #include "build_plan.h"
 
 #include "safeguards.h"
@@ -124,6 +126,8 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	ClearIgnoredProblems();
 	ResetTutorial();
 	ClearUndo();
+	AutoRouteReset();
+	ClearBuildGhost();
 	ClearBuildPlan();
 	_world_population_history = {};
 	_world_population_valid = 0;

@@ -8,6 +8,8 @@
 /** @file underground_layers_gui.cpp Window to pick the shown map layer and build ramps between layers. */
 
 #include "stdafx.h"
+#include "auto_route.h"
+#include "build_ghost.h"
 #include "window_gui.h"
 #include "window_func.h"
 #include "viewport_func.h"
@@ -61,6 +63,8 @@
 #include "dropdown_func.h"
 #include "dropdown_type.h"
 #include "error.h"
+
+#include <chrono>
 
 #include "safeguards.h"
 
@@ -265,6 +269,8 @@ Dimension GetViewLevelTextSize()
 struct UndergroundLayersWindow : Window {
 	std::vector<std::string> template_names{}; ///< Names of the saved templates, while the list is open.
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
+	TileIndex paste_tile = INVALID_TILE; ///< Tile of the last preview of pasting.
+	std::chrono::steady_clock::time_point paste_next{}; ///< Not before this time another preview of pasting is made.
 	std::map<uint, TileIndex> built_near; ///< Layers with constructions near the centre of the view.
 	std::map<uint, TileIndex> built_all; ///< Layers with constructions anywhere on the map.
 
@@ -724,7 +730,7 @@ struct UndergroundLayersWindow : Window {
 	/** Buttons that build, which a spectator or a company that went bankrupt cannot do. */
 	static constexpr WidgetID BUILD_BUTTONS[] = {
 		WID_UL_RAMP, WID_UL_RAMP_UP, WID_UL_RAIL, WID_UL_DIG, WID_UL_VENT, WID_UL_AUTO_TUNNEL, WID_UL_AUTO_VIADUCT,
-		WID_UL_PASTE, WID_UL_PLAN_MODE, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR, WID_UL_UNDO, WID_UL_RENEW,
+		WID_UL_PASTE, WID_UL_PLAN_MODE, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR, WID_UL_UNDO, WID_UL_REDO, WID_UL_RENEW,
 	};
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
@@ -790,6 +796,7 @@ struct UndergroundLayersWindow : Window {
 			case WID_UL_MIRROR:
 				if (_section_clipboard.Empty()) break;
 				MirrorSection(_section_clipboard);
+				this->paste_tile = INVALID_TILE;
 				if (this->IsWidgetLowered(WID_UL_PASTE)) {
 					SetTileSelectSize(_section_clipboard.width, _section_clipboard.height);
 				} else {
@@ -840,6 +847,10 @@ struct UndergroundLayersWindow : Window {
 				if (Company::IsValidID(_local_company)) ForgetBuildPlan(_local_company);
 				break;
 
+			case WID_UL_REDO:
+				RedoBuild();
+				break;
+
 			case WID_UL_UNDO:
 				Command<Commands::UndoBuild>::Post(STR_ERROR_UNDO_FAILED, static_cast<uint8_t>(1));
 				break;
@@ -851,6 +862,7 @@ struct UndergroundLayersWindow : Window {
 			case WID_UL_ROTATE:
 				if (_section_clipboard.Empty()) break;
 				RotateSection(_section_clipboard);
+				this->paste_tile = INVALID_TILE;
 				if (this->IsWidgetLowered(WID_UL_PASTE)) {
 					SetTileSelectSize(_section_clipboard.width, _section_clipboard.height);
 				} else {
@@ -960,6 +972,11 @@ struct UndergroundLayersWindow : Window {
 	void OnPlaceMouseUp([[maybe_unused]] ViewportPlaceMethod select_method, ViewportDragDropSelectionProcess select_proc, Point pt, TileIndex start_tile, TileIndex end_tile) override
 	{
 		if (pt.x == -1) return;
+		if (select_proc == DDSP_PLACE_RAIL && start_tile == end_tile && (this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT))) {
+			/* A click marks a point of a way with curves; dragging builds a straight one. */
+			AutoRouteClick(end_tile, _last_built_railtype, this->IsWidgetLowered(WID_UL_AUTO_VIADUCT));
+			return;
+		}
 		if (select_proc == DDSP_PLACE_RAIL && this->IsWidgetLowered(WID_UL_AUTO_TUNNEL)) {
 			/* Two levels below the lower end, or four with Ctrl. */
 			Command<Commands::BuildAutoTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, TileOnLayer(start_tile, MAP_LAYER_SURFACE), TileOnLayer(end_tile, MAP_LAYER_SURFACE), _last_built_railtype, IsCtrlPressed() ? 4 : 2);
@@ -980,6 +997,41 @@ struct UndergroundLayersWindow : Window {
 			return;
 		}
 		Command<Commands::DigUnderground>::Post(STR_ERROR_UNDERGROUND_CAN_T_DIG, end_tile, start_tile, IsCtrlPressed());
+	}
+
+	/** Show below the mouse what pasting would build there: blue what fits and red what does not. */
+	void PreviewPaste()
+	{
+		if (!this->IsWidgetLowered(WID_UL_PASTE) || _section_clipboard.Empty() || _thd.drawstyle == HT_NONE) {
+			if (this->paste_tile != INVALID_TILE) ClearBuildGhost();
+			this->paste_tile = INVALID_TILE;
+			return;
+		}
+		const TileIndex tile = TileOnLayer(TileVirtXY(_thd.pos.x, _thd.pos.y), _view_layer);
+		const auto now = std::chrono::steady_clock::now();
+		const bool moved = tile != this->paste_tile;
+		/* Also when the mouse rests: something may be built there meanwhile. */
+		if (now < this->paste_next || (!moved && now < this->paste_next + std::chrono::seconds(1))) return;
+		this->paste_tile = tile;
+
+		uint outside;
+		std::vector<bool> ok;
+		const std::vector<PlacedPiece> pieces = PlaceSection(_section_clipboard, tile, &outside);
+		const SectionPasteResult r = EstimatePieces(pieces, &ok);
+		BuildGhost ghost;
+		AddGhostPieces(ghost, pieces, ok);
+		SetBuildGhost(std::move(ghost));
+		if (moved) GuiShowTooltips(this, GetEncodedString(STR_UL_PASTE_PREVIEW, r.cost, r.built, r.failed + outside), TooltipCloseCondition::ExitViewport);
+		/* A big section must not hold up the game: rest five times as long as it took. */
+		this->paste_next = std::chrono::steady_clock::now() + (std::chrono::steady_clock::now() - now) * 5;
+	}
+
+	void OnRealtimeTick([[maybe_unused]] uint delta_ms) override
+	{
+		this->PreviewPaste();
+		if (this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT)) {
+			AutoRouteHover(this, _last_built_railtype, this->IsWidgetLowered(WID_UL_AUTO_VIADUCT));
+		}
 	}
 
 	/** Copy the rail, signals, depots, roads and ramps of a rectangle of the shown level. */
@@ -1049,6 +1101,9 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlaceObjectAbort() override
 	{
+		AutoRouteReset();
+		if (this->paste_tile != INVALID_TILE) ClearBuildGhost();
+		this->paste_tile = INVALID_TILE;
 		this->RaiseButtons();
 		this->UpdateToggles();
 		this->ramp_preview_tile = INVALID_TILE;
@@ -1066,6 +1121,7 @@ struct UndergroundLayersWindow : Window {
 		const bool has_plan = Company::IsValidID(_local_company) && GetBuildPlanPieces(_local_company) > 0;
 		this->SetWidgetsDisabledState(!has_plan, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR);
 		this->SetWidgetDisabledState(WID_UL_UNDO, GetUndoCount() == 0);
+		this->SetWidgetDisabledState(WID_UL_REDO, GetRedoCount() == 0);
 		if (_view_layer == MAP_LAYER_SURFACE && this->IsWidgetLowered(WID_UL_DIG)) ResetObjectToPlace();
 		this->SetWidgetsDisabledState(_view_layer >= Map::DeepestLayer(), WID_UL_DOWN, WID_UL_RAMP);
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
@@ -1163,7 +1219,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 				EndContainer(),
 			EndContainer(),
 		EndContainer(),
-		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
+		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_REDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_REDO, STR_UL_REDO_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_PUSHTXTBTN, Colours::Green, WID_UL_TUTORIAL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TUTORIAL, STR_UL_TUTORIAL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),

@@ -45,6 +45,7 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_PLAN_BUILD, ///< Build the plan.
 	WID_UL_PLAN_CLEAR, ///< Throw away the plan.
 	WID_UL_UNDO, ///< Undo the last construction.
+	WID_UL_REDO, ///< Build again what was undone.
 	WID_UL_RENEW, ///< Renew the worn rail of an area.
 	WID_UL_TUTORIAL, ///< Show the tutorial.
 	WID_UL_TAB_VIEW, ///< Tab with what to see.

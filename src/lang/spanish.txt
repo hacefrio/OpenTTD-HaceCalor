@@ -520,9 +520,9 @@ STR_UL_VENT_TOOLTIP                                             :{BLACK}Construy
 STR_UL_WORKS                                                    :Lista de obras
 STR_UL_WORKS_TOOLTIP                                            :{BLACK}Abre la lista de tus obras subterráneas: estaciones, rampas, depósitos y pozos de ventilación, con su nivel
 STR_UL_AUTO_TUNNEL                                              :Túnel automático
-STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos. Para que tenga curvas, haz clic en los puntos por donde debe pasar y otra vez en el último: busca solo el camino y rodea los obstáculos
 STR_UL_AUTO_VIADUCT                                             :Viaducto automático
-STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: suben rampas al comienzo, una vía recta sobre pilares pasa un nivel por encima del terreno más alto entre medio (dos con Ctrl) y bajan rampas al final. Conecta vías a los dos extremos
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: suben rampas al comienzo, una vía recta sobre pilares pasa un nivel por encima del terreno más alto entre medio (dos con Ctrl) y bajan rampas al final. Conecta vías a los dos extremos. Para que tenga curvas, haz clic en los puntos por donde debe pasar y otra vez en el último: busca solo el camino y rodea los obstáculos
 STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Rampa: subir
 STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Rampa: bajar
 STR_LEVEL_TOOLS_LEVEL                                           :Nivel {NUM}
@@ -534,10 +534,11 @@ STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Abre la 
 STR_UL_COPY                                                     :Copiar
 STR_UL_COPY_TOOLTIP                                             :{BLACK}Arrastra sobre un área del nivel que ves para copiar sus vías, señales, depósitos, estaciones, paradas, caminos, puentes y rampas
 STR_UL_PASTE                                                    :Pegar
-STR_UL_PASTE_TOOLTIP                                            :{BLACK}Construye otra vez el área copiada: haz clic donde va su esquina norte, en este nivel o en cualquier otro. Mayús+clic solo muestra el costo. Las piezas con algo en el camino se saltan
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}Construye otra vez el área copiada: haz clic donde va su esquina norte, en este nivel o en cualquier otro. Mayús+clic solo muestra el costo. Las piezas con algo en el camino se saltan. La vista previa muestra en azul lo que cabe y en rojo lo que no
 STR_UL_COPY_DONE                                                :{WHITE}Piezas copiadas: {COMMA}, de un área de {COMMA}x{COMMA} casillas. Ahora usa Pegar
 STR_UL_COPY_NOTHING                                             :{WHITE}Aquí no hay nada que copiar
 STR_UL_PASTE_ESTIMATE                                           :{WHITE}Costo estimado: {CURRENCY_LONG}. Piezas que se pueden construir: {COMMA}; que no: {COMMA}
+STR_UL_PASTE_PREVIEW                                            :{BLACK}Costo: {CURRENCY_LONG}. Piezas que caben: {COMMA}; que no: {COMMA}
 STR_UL_ROTATE                                                   :Girar
 STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Gira un cuarto de vuelta el área copiada, para pegarla en otra dirección. Las vías, señales, depósitos, caminos y rampas giran con ella. Se puede usar mientras pegas
 STR_UL_ROTATE_DONE                                              :{WHITE}Área copiada girada: ahora mide {COMMA}x{COMMA} casillas
@@ -566,6 +567,8 @@ STR_UL_PLAN_ESTIMATE                                            :{WHITE}Construi
 STR_UL_PLAN_BUILT                                               :{WHITE}Se construyeron {COMMA} pieza{P "" s} del plan; {COMMA} no se pudieron construir y siguen en el plan
 STR_UL_UNDO                                                     :Deshacer
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Deshace la última obra (Ctrl+Z): se quita y vuelven tres cuartos de lo que costó. Vías, caminos, señales, depósitos, estaciones, puentes y rampas
+STR_UL_REDO                                                     :Rehacer
+STR_UL_REDO_TOOLTIP                                             :{BLACK}Vuelve a construir lo último que deshiciste (Ctrl+Y), a su precio completo. Si construyes otra cosa, lo deshecho ya no se puede recuperar
 STR_UL_RENEW                                                    :Renovar vías
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renueva las vías gastadas de un área: arrastra sobre ella. Los trenes andan más lento en vías gastadas
 STR_UL_STYLE                                                    :Estilo de viaductos: {STRING}
@@ -667,6 +670,10 @@ STR_UL_HELP_UNDERGROUND                                         :{BLACK}Nivel {N
 STR_UL_HELP_DEEPEST                                             :{BLACK}Nivel {NUM}, el más profundo: no se puede bajar más.{}Construye vías, estaciones y señales aquí igual que en la superficie.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sale en el nivel {NUM} bajo tierra, debajo de la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Aquí no se puede construir una rampa: {STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}Así no se puede construir: {STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}Marca el punto siguiente
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}Nivel {NUM}, costo: {CURRENCY_LONG}{}Clic para marcar este punto, y otra vez sobre él para construir
+STR_AUTO_ROUTE_READY                                            :{BLACK}Nivel {NUM}, costo: {CURRENCY_LONG}{}Haz clic otra vez para construir, o marca otro punto
 STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Sube al nivel {NUM}, en la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Sube a la superficie, en la casilla marcada. Coste: {CURRENCY_LONG}
 
@@ -686,6 +693,7 @@ STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Gráfica de val
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Tarifas de pago de cargas
 STR_GRAPH_MENU_POPULATION                                       :Gráfico de población
 STR_GRAPH_MENU_LINES                                            :Líneas
+STR_GRAPH_MENU_LINE_WAITING                                     :Pasajeros esperando por línea...
 STR_LINES_CAPTION                                               :{WHITE}Líneas de {COMPANY} ({COMMA})
 STR_LINES_NONE                                                  :{BLACK}Todavía no hay líneas: dale órdenes a un vehículo y compártelas con otros para formar una línea
 STR_LINES_NO_STATION                                            :sin estación
@@ -719,6 +727,22 @@ STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Muestra 
 STR_LINES_FREQUENCY                                             :Frecuencia
 STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Elige cada cuántos días debe pasar un vehículo de la línea. Cada mes se agrega uno, o se vende el que menos gana, hasta que calce. 0 para ninguna
 STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Días entre dos vehículos (0 para ninguna)
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}: esperando en cada línea
+STR_LINE_WAITING_NONE                                           :Todavía ninguna línea lleva esto
+STR_LINE_WAITING_NOBODY                                         :No hay nadie esperando
+STR_LINE_WAITING_MOST                                           :La que más espera: {VEHICLE}, {STRING}: {COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}: {COMMA} vehículo{P "" s}, caben {COMMA} en cada uno
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION} ({COMMA} líneas)
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}Tus líneas, primero la que tiene más gente esperando. La barra es verde si cabe toda en una vuelta de sus vehículos, naranja hasta el doble y roja si es más. Clic en una línea para ver sus paradas, doble clic para ver sus vehículos
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}Las paradas de la línea y cuántos la esperan en cada una. Verde: caben en un vehículo; naranja: en dos; rojo: más. "2 líneas" es que ahí paran también otras líneas: quien toma cualquier vehículo se cuenta en cada una. Clic para ir a la parada, doble clic para abrir la estación
+STR_LINE_WAITING_PASSENGERS                                     :Solo pasajeros
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}Cuenta solo pasajeros, o todo lo que llevan los vehículos de la línea
+STR_LINE_WAITING_OPTIONS                                        :Todas las líneas...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}Muestra la lista de líneas, con su ganancia y opciones
+STR_LINES_WAITING                                               :Esperando
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}Muestra cuántos esperan a cada línea y en qué paradas
 STR_GRAPH_MENU_REPORT                                           :Informe anual
 STR_GRAPH_MENU_STATISTICS                                       :Estadísticas...
 STR_GRAPH_MENU_CONTRACTS                                        :Contratos y eventos...
@@ -858,6 +882,9 @@ STR_ERROR_UNDO_FAILED                                           :{WHITE}No se pu
 STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... solo en partidas sin red
 STR_ERROR_UNDO_NOTHING                                          :{WHITE}... no hay obras para deshacer
 STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... está en uso o ya se cambió
+STR_ERROR_REDO_FAILED                                           :{WHITE}No se puede rehacer...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}... no hay nada deshecho
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}... hay algo en el camino o falta dinero
 STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}No se pueden renovar las vías...
 STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... aquí no hay vías tuyas gastadas
 STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Elige qué se muestra
@@ -6052,6 +6079,7 @@ STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... los 
 STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... tiene que ir en línea recta
 STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... los dos extremos tienen que ser terreno plano
 STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... demasiado corto: cada nivel que baja y sube ocupa dos casillas
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... no hay un camino libre entre esos puntos; prueba con otros o más separados
 STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}No se puede construir un viaducto aquí...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección

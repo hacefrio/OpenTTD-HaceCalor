@@ -291,6 +291,10 @@ struct LinesWindow : Window {
 				if (row != nullptr) ShowLineProfitGraph(Vehicle::Get(row->first)->orders->index);
 				break;
 
+			case WID_LN_WAITING:
+				ShowLineWaitingWindow(this->Company());
+				break;
+
 			case WID_LN_ORDERS:
 				if (row != nullptr) ShowOrdersWindow(Vehicle::Get(row->first));
 				break;
@@ -344,6 +348,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_lines_widgets = {
 			NWidget(WWT_TEXTBTN, Colours::Grey, WID_LN_FREQUENCY), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_FREQUENCY, STR_LINES_FREQUENCY_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_VEHICLES), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_VEHICLES, STR_LINES_VEHICLES_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_ORDERS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_ORDERS, STR_LINES_ORDERS_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_WAITING), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_WAITING, STR_LINES_WAITING_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_LN_GRAPH), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_LINES_GRAPH, STR_LINES_GRAPH_TOOLTIP),
 		EndContainer(),
 		NWidget(WWT_RESIZEBOX, Colours::Grey),

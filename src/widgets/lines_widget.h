@@ -21,6 +21,7 @@ enum LinesWidgets : WidgetID {
 	WID_LN_FREQUENCY, ///< Set how often a vehicle of the selected line should come.
 	WID_LN_VEHICLES, ///< Show the vehicles of the selected line.
 	WID_LN_ORDERS, ///< Show the orders of the selected line.
+	WID_LN_WAITING, ///< Show what waits for each line.
 	WID_LN_GRAPH, ///< Show the profit of the selected line over time.
 };
 

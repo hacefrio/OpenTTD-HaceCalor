@@ -24,7 +24,12 @@
 #include "company_base.h"
 #include "rail_map.h"
 #include "road_map.h"
+#include "station_base.h"
 #include "station_map.h"
+#include "cargotype.h"
+#include "openttd.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
 #include "tunnel_map.h"
 #include "tunnelbridge_map.h"
 #include "newgrf_railtype.h"
@@ -34,6 +39,8 @@
 #include "zoom_func.h"
 
 #include "table/sprites.h"
+
+#include <map>
 
 #include "safeguards.h"
 
@@ -130,13 +137,52 @@ static uint GetViaductStyle(TileIndex tile)
 }
 
 /**
+ * Which half of a tile in the air has a deck, when there is only one diagonal rail.
+ * @param tile The tile.
+ * @return The rail, or Invalid when the whole tile has one.
+ */
+static Track GetHalfDeckTrack(TileIndex tile)
+{
+	if (!IsTileType(tile, TileType::Railway) || !IsPlainRail(tile)) return Track::Invalid;
+	const TrackBits bits = GetTrackBits(tile);
+	for (Track track : {Track::Upper, Track::Lower, Track::Left, Track::Right}) {
+		if (bits == TrackBits{track}) return track;
+	}
+	return Track::Invalid;
+}
+
+/**
+ * Does the deck of a tile in the air reach one of its sides?
+ * @param tile The tile.
+ * @param dir The side.
+ * @return True when it does.
+ */
+static bool DeckReaches(TileIndex tile, DiagDirection dir)
+{
+	switch (GetHalfDeckTrack(tile)) {
+		case Track::Upper: return dir == DiagDirection::NE || dir == DiagDirection::NW;
+		case Track::Lower: return dir == DiagDirection::SE || dir == DiagDirection::SW;
+		case Track::Left: return dir == DiagDirection::NW || dir == DiagDirection::SW;
+		case Track::Right: return dir == DiagDirection::NE || dir == DiagDirection::SE;
+		default: return true;
+	}
+}
+
+/**
  * Draw what a construction underground or in the air stands on: dug out rock, or the deck of a viaduct.
  * @param ti The tile.
  */
 void DrawConstructionFloor(const TileInfo *ti)
 {
 	if (IsAirTile(ti->tile)) {
-		DrawGroundSprite(SPR_UG_DECK + GetViaductStyle(ti->tile), PAL_NONE);
+		const uint style = GetViaductStyle(ti->tile);
+		const Track half = GetHalfDeckTrack(ti->tile);
+		if (half == Track::Invalid) {
+			DrawGroundSprite(SPR_UG_DECK + style, PAL_NONE);
+		} else {
+			if (_view_layer != MAP_LAYER_SURFACE) DrawBelowAirTile(ti->tile);
+			DrawGroundSprite(SPR_UG_DECK_HALF + style * 4 + to_underlying(half) - to_underlying(Track::Upper), PAL_NONE);
+		}
 	} else {
 		DrawGroundSprite(SPR_UG_CAVERN + GetRockStratum(ti->tile), PAL_NONE);
 	}
@@ -199,7 +245,9 @@ void DrawUndergroundWalls(const TileInfo *ti)
 
 	if (IsAirTile(ti->tile)) {
 		for (DiagDirection dir = DiagDirection::Begin; dir < DiagDirection::End; dir++) {
-			if (!IsElevatedTileUsed(TileAddByDiagDir(ti->tile, dir))) DrawDeckEdge(ti, dir);
+			if (!DeckReaches(ti->tile, dir)) continue;
+			const TileIndex next = TileAddByDiagDir(ti->tile, dir);
+			if (!IsElevatedTileUsed(next) || !DeckReaches(next, ReverseDiagDir(dir))) DrawDeckEdge(ti, dir);
 		}
 		return;
 	}
@@ -250,6 +298,48 @@ static bool ShowReservations()
 	return _game_mode != GameMode::Menu && _settings_client.gui.show_track_reservation;
 }
 
+/** How full the platforms of the metro stations are drawn: 0 for empty, to 4. */
+static std::map<StationID, uint> _metro_crowds;
+
+/**
+ * How full a station in the rock is, from the passengers waiting on each tile of its platforms.
+ * @param st The station.
+ * @return 0 for empty, to 4.
+ */
+static uint CountMetroCrowd(const Station *st)
+{
+	uint waiting = 0;
+	for (const CargoSpec *cs : CargoSpec::Iterate()) {
+		if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) waiting += st->goods[cs->Index()].AvailableCount();
+	}
+	if (waiting == 0) return 0;
+	uint tiles = 0;
+	for (TileIndex t : st->train_station) {
+		if (st->TileBelongsToRailStation(t)) tiles++;
+	}
+	const uint each = waiting / std::max(1U, tiles);
+	return each < 5 ? 1 : each < 15 ? 2 : each < 35 ? 3 : 4;
+}
+
+/** Look now and then whether the platforms got fuller or emptier, and draw those again. */
+static const IntervalTimer<TimerWindow> _metro_crowd_interval(std::chrono::seconds(1), [](auto) {
+	if (_game_mode != GameMode::Normal) {
+		_metro_crowds.clear();
+		return;
+	}
+	std::erase_if(_metro_crowds, [](const auto &p) { return !Station::IsValidID(p.first); });
+	/* Only the stations that were drawn are here. */
+	for (auto &[id, crowd] : _metro_crowds) {
+		const Station *st = Station::Get(id);
+		const uint now = CountMetroCrowd(st);
+		if (now == crowd) continue;
+		crowd = now;
+		for (TileIndex t : st->train_station) {
+			if (st->TileBelongsToRailStation(t)) MarkTileDirtyByTile(t);
+		}
+	}
+});
+
 /**
  * Draw a rail station in the rock: platforms with a tiled wall at the back, stairs, benches and columns.
  * @param ti The tile.
@@ -262,6 +352,20 @@ void DrawMetroStation(const TileInfo *ti, const RailTypeInfo *rti, PaletteID pal
 	DrawConstructionFloor(ti);
 	DrawBareRail(rti, ti->tile, axis, DiagDirection::Invalid, false);
 	if (ShowReservations() && HasStationReservation(ti->tile)) DrawBareRail(rti, ti->tile, axis, DiagDirection::Invalid, true);
+
+	/* The people are always there, also when the platforms are transparent. */
+	auto [crowd, added] = _metro_crowds.try_emplace(GetStationIndex(ti->tile));
+	if (added) crowd->second = CountMetroCrowd(Station::GetByTile(ti->tile));
+	if (crowd->second > 0) {
+		const SpriteID people = SPR_UG_METRO_CROWD + (crowd->second - 1) * 4 + (axis == Axis::X ? 0 : 2);
+		if (axis == Axis::X) {
+			AddSortableSpriteToDraw(people, PAL_NONE, *ti, {{0, 0, 8}, {TILE_SIZE, 4, 6}, {0, 0, -8}});
+			AddSortableSpriteToDraw(people + 1, PAL_NONE, *ti, {{0, 12, 8}, {TILE_SIZE, 4, 6}, {0, -12, -8}});
+		} else {
+			AddSortableSpriteToDraw(people, PAL_NONE, *ti, {{0, 0, 8}, {4, TILE_SIZE, 6}, {0, 0, -8}});
+			AddSortableSpriteToDraw(people + 1, PAL_NONE, *ti, {{12, 0, 8}, {4, TILE_SIZE, 6}, {-12, 0, -8}});
+		}
+	}
 
 	if (IsInvisibilitySet(TransparencyOption::Buildings)) return;
 	const bool transparent = IsTransparencySet(TransparencyOption::Buildings);

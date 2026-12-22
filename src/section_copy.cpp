@@ -33,6 +33,7 @@
 #include "fileio_func.h"
 #include "core/string_consumer.hpp"
 #include <filesystem>
+#include <set>
 
 #include "build_plan.h"
 #include "command_func.h"
@@ -358,41 +359,65 @@ static CommandCost DoPiece(const SectionPiece &p, TileIndex tile, PieceMode mode
 }
 
 /**
- * What pasting a section would cost, without building anything.
+ * Give each piece of a section its tile.
+ * @param clip The section.
+ * @param north Where its north corner goes, on the level to build on.
+ * @param[out] outside When not nullptr, how many pieces would be outside the map; they are left out.
+ * @return The pieces and their tiles, in the order to build them.
+ */
+std::vector<PlacedPiece> PlaceSection(const SectionClipboard &clip, TileIndex north, uint *outside)
+{
+	std::vector<PlacedPiece> pieces;
+	pieces.reserve(clip.pieces.size());
+	for (const SectionPiece &p : clip.pieces) {
+		const TileIndex tile = PieceTile(p, north);
+		if (tile != INVALID_TILE) pieces.emplace_back(p, tile);
+	}
+	if (outside != nullptr) *outside = static_cast<uint>(clip.pieces.size() - pieces.size());
+	return pieces;
+}
+
+/**
+ * What building some pieces would cost, without building anything.
  * Signals need their rail first: they count as buildable when their rail is.
+ * @param pieces The pieces and their tiles.
+ * @param[out] buildable When not nullptr, for each piece whether it can be built.
+ * @return Pieces that can and cannot be built, and the cost.
+ */
+SectionPasteResult EstimatePieces(const std::vector<PlacedPiece> &pieces, std::vector<bool> *buildable)
+{
+	SectionPasteResult result;
+	std::set<std::pair<TileIndex, Track>> rail_ok; // Rail that can be built.
+	if (buildable != nullptr) buildable->clear();
+	for (const auto &[p, tile] : pieces) {
+		bool ok;
+		if (p.kind == SectionPieceKind::Signal) {
+			ok = (IsPlainRailTile(tile) && HasTrack(tile, p.track)) || rail_ok.contains({tile, p.track});
+		} else {
+			const CommandCost cost = DoPiece(p, tile, PieceMode::Test);
+			ok = cost.Succeeded();
+			if (ok) {
+				result.cost += cost.GetCost();
+				if (p.kind == SectionPieceKind::Rail) rail_ok.insert({tile, p.track});
+			}
+		}
+		(ok ? result.built : result.failed)++;
+		if (buildable != nullptr) buildable->push_back(ok);
+	}
+	return result;
+}
+
+/**
+ * What pasting a section would cost, without building anything.
  * @param clip The section.
  * @param north Where its north corner would go, on the level to build on.
  * @return Pieces that can and cannot be built, and the cost.
  */
 SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex north)
 {
-	SectionPasteResult result;
-	std::vector<std::pair<uint16_t, uint16_t>> rail_ok; // Tiles where a rail piece can be built.
-	for (const SectionPiece &p : clip.pieces) {
-		const TileIndex tile = PieceTile(p, north);
-		if (tile == INVALID_TILE) {
-			result.failed++;
-			continue;
-		}
-		if (p.kind == SectionPieceKind::Signal) {
-			const bool has_rail = IsPlainRailTile(tile) && HasTrack(tile, p.track);
-			const bool rail_planned = std::ranges::find(rail_ok, std::pair{p.dx, p.dy}) != rail_ok.end();
-			if (has_rail || rail_planned) {
-				result.built++;
-			} else {
-				result.failed++;
-			}
-			continue;
-		}
-		const CommandCost cost = DoPiece(p, tile, PieceMode::Test);
-		if (cost.Succeeded()) {
-			result.built++;
-			result.cost += cost.GetCost();
-			if (p.kind == SectionPieceKind::Rail) rail_ok.emplace_back(p.dx, p.dy);
-		} else {
-			result.failed++;
-		}
-	}
+	uint outside;
+	SectionPasteResult result = EstimatePieces(PlaceSection(clip, north, &outside));
+	result.failed += outside;
 	return result;
 }
 
@@ -433,43 +458,49 @@ static const IntervalTimer<TimerWindow> _paste_sending_interval = {std::chrono::
 }};
 
 /**
- * Build a copied section, piece by piece, as commands of this player.
+ * Build pieces one by one, as commands of this player.
  * Pieces that cannot be built, for example where something is in the way, are left out.
- * @param clip The section.
- * @param north Where its north corner goes, on the level to build on.
+ * @param pieces The pieces and their tiles, in the order to build them.
  * @param at_once Build here at once instead of sending commands; only for tests of the game.
- * @return Pieces sent and pieces outside the map or refused at once.
+ * @return Pieces built and refused; in a network game nothing is known yet, they are sent little by little.
  */
-SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once)
+SectionPasteResult BuildPieces(const std::vector<PlacedPiece> &pieces, bool at_once)
 {
-	SectionPasteResult result = EstimatePasteSection(clip, north);
+	SectionPasteResult result;
 	if (_networking && !at_once) {
 		if (_paste_sending.company != _local_company) _paste_sending = {_local_company};
-		for (const SectionPiece &p : clip.pieces) {
-			const TileIndex tile = PieceTile(p, north);
-			if (tile == INVALID_TILE) {
-				_paste_sending.failed++;
-			} else {
-				_paste_sending.pieces.emplace_back(p, tile);
-			}
-		}
+		_paste_sending.pieces.insert(_paste_sending.pieces.end(), pieces.begin(), pieces.end());
 		_paste_sending.idle = 0;
 		return result;
 	}
-	result.built = 0;
-	result.failed = 0;
-	for (const SectionPiece &p : clip.pieces) {
-		const TileIndex tile = PieceTile(p, north);
-		if (tile == INVALID_TILE) {
-			result.failed++;
-			continue;
-		}
+	for (const auto &[p, tile] : pieces) {
 		if (DoPiece(p, tile, at_once ? PieceMode::Execute : PieceMode::Post).Succeeded()) {
 			result.built++;
 		} else {
 			result.failed++;
 		}
 	}
+	return result;
+}
+
+/**
+ * Build a copied section, piece by piece, as commands of this player; see BuildPieces.
+ * @param clip The section.
+ * @param north Where its north corner goes, on the level to build on.
+ * @param at_once Build here at once instead of sending commands; only for tests of the game.
+ * @return Pieces sent and pieces outside the map or refused at once, and the cost expected.
+ */
+SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once)
+{
+	const SectionPasteResult estimate = EstimatePasteSection(clip, north);
+	uint outside;
+	SectionPasteResult result = BuildPieces(PlaceSection(clip, north, &outside), at_once);
+	if (_networking && !at_once) {
+		_paste_sending.failed += outside;
+		return estimate;
+	}
+	result.failed += outside;
+	result.cost = estimate.cost;
 	return result;
 }
 

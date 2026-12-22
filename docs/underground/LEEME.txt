@@ -38,11 +38,13 @@ Las barras normales de vías, carreteras y tranvías tienen botones nuevos abajo
 - Flechas y nivel: cambian el nivel que ves y en el que construyes. Desde la
   superficie, hacia arriba está el aire y hacia abajo el subsuelo. Clic en el
   nombre del nivel para volver a la superficie.
-- Viaducto automático / Túnel automático (barra de vías): arrastra en línea
-  recta y se construye completo, con sus rampas.
+- Viaducto automático / Túnel automático (barra de vías): se construye completo,
+  con sus rampas. Arrastra para uno recto, o haz clic en varios puntos y otra
+  vez en el último: el juego une los puntos con curvas. Antes se ve en azul por
+  dónde va. Ctrl: más alto o más profundo. Mayús: ver el costo.
 - Más...: abre la ventana "Subsuelo: nivel de corte", con lo demás.
 
-Para hacer un puente con curvas y distintas alturas:
+Para hacer a mano un puente con curvas y distintas alturas:
 1. Haz una vía recta en terreno plano y pulsa "Rampa: subir" en la casilla
    siguiente.
 2. Arriba, construye como en el suelo: curvas, diagonales, cruces, señales.
@@ -74,8 +76,8 @@ Pestaña Construir:
 - Rampa: subir / bajar: cambia de nivel bajo tierra, siempre siguiendo la vía
   o calle que llega a la casilla.
 - Excavar zona: arrastra para excavar una caverna de una vez.
-- Túnel automático: arrastra en línea recta por la superficie y construye las
-  entradas, las rampas y la vía de una vez.
+- Túnel automático: arrastra, o marca puntos con clics, por la superficie y
+  construye las entradas, las rampas y la vía de una vez.
 - Viaducto automático: lo mismo, pero en alto, sobre pilares.
 - Pozo de ventilación: sin uno a 6 casillas o menos, los trenes a vapor o
   diésel y los buses y camiones van a media velocidad bajo tierra.
@@ -121,11 +123,13 @@ corte":
   estaciones, paradas y puentes) y pégala en el mismo nivel o en otro.
   Mayús+clic en Pegar muestra el costo.
 - Girar / Espejo: da un cuarto de vuelta o refleja lo copiado antes de pegar.
+  Bajo el ratón se ve en azul lo que cabe y en rojo lo que no.
 - Guardar / Plantillas: guarda lo copiado con un nombre y úsalo después en
   cualquier partida. Quedan en Documentos\OpenTTD\plantillas.
 - Deshacer (o Ctrl+Z): quita lo último que construiste y devuelve el 75 % de
   lo pagado. Un pegado completo se deshace de una vez. Guarda las últimas 30
   acciones. No funciona en multijugador, y se olvida al cerrar la partida.
+- Rehacer (o Ctrl+Y): vuelve a construir lo último que deshiciste.
 - Dibujar plan: mientras está activo, lo que construyes queda en azul y no cuesta
   nada: vías, caminos, estaciones, paradas, depósitos, señales, puentes,
   túneles y rampas. Poner lo mismo otra vez lo quita, y la herramienta de
@@ -187,6 +191,11 @@ Calles y peajes
   - Agregar solos: compra otro vehículo cuando se acumula carga.
   - Frecuencia: pide "un vehículo cada N días". Cada mes la línea agrega un
     vehículo o manda uno al depósito para venderlo, hasta cumplirla.
+- Pasajeros esperando por línea (menú de gráficos, o botón "Esperando" en la
+  ventana de líneas): tus líneas, primero la que tiene más gente esperando, y las
+  paradas de cada una con cuántos esperan ahí. Quien puede tomar cualquier
+  vehículo cuenta en todas las líneas que pasan por la parada.
+- En los andenes del metro se ve más gente mientras más pasajeros esperan.
 
 
 Contratos, eventos y desgaste
@@ -243,9 +252,11 @@ Estadísticas y mapas
 Inteligencia artificial
 -----------------------
 MetroRival es una IA rival hecha para este mod: une los paraderos comunes con
-buses, construye metros debajo de ellos, agrega vehículos donde espera mucha
-gente y cierra las líneas que pierden plata. Para jugar contra ella, abre la
-consola (tecla º o ~) y escribe: start_ai MetroRival
+buses, construye metros debajo de ellos o en viaducto, compite por los contratos,
+agrega vehículos donde espera mucha gente y cierra las líneas que pierden plata.
+Para jugar contra ella, abre la consola (tecla º o ~) y escribe:
+  start_ai MetroRival difficulty=2
+La dificultad es 1 (fácil), 2 (normal) o 3 (difícil).
 También puedes elegirla en la configuración de IA antes de empezar.
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
 abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
@@ -255,7 +266,7 @@ Las IA descargadas desde el juego no usan el subsuelo por su cuenta.
 Partidas en red
 ---------------
 Funcionan, pero todos los jugadores deben usar esta misma versión. Deshacer
-no funciona en red. Pegar y construir un plan van de a pocas piezas, así que las
+y Rehacer no funcionan en red. Pegar y construir un plan van de a pocas piezas, así que las
 obras grandes tardan unos segundos en aparecer.
 
 

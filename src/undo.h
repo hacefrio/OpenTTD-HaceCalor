@@ -16,6 +16,8 @@ void UndoBeginGroup();
 void UndoEndGroup();
 void ClearUndo();
 uint GetUndoCount();
+uint GetRedoCount();
+bool RedoBuild();
 
 /** While alive, the commands the player sends are undone together. */
 struct UndoGroup {

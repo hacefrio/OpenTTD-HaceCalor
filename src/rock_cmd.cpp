@@ -229,6 +229,19 @@ static void DrawGroundBelowAir(TileIndex surface)
 }
 
 /**
+ * Draw what is seen below a tile in the air, when its level is shown.
+ * @param tile The tile.
+ */
+void DrawBelowAirTile(TileIndex tile)
+{
+	if (_view_shows_ground) {
+		DrawGroundBelowAir(TileOnLayer(tile, MAP_LAYER_SURFACE));
+	} else {
+		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
+	}
+}
+
+/**
  * Draw the ground of a rock tile. At a height level where the surface above is lower
  * than the tile, there is no earth: draw it black (open air), so the
  * outline of the hills at this height shows.
@@ -239,11 +252,7 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 {
 	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
-		if (_view_shows_ground) {
-			DrawGroundBelowAir(above);
-		} else {
-			DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
-		}
+		DrawBelowAirTile(ti->tile);
 		/* While building: the air where pillars can stand is outlined, the rest marked red. */
 		if (IsUndergroundBuildToolActive()) {
 			DrawGroundSprite(SPR_SELECT_TILE, CheckUndergroundSpace(ti->tile).Failed() ? PALETTE_SEL_TILE_RED : PALETTE_SEL_TILE_BLUE);

@@ -690,6 +690,7 @@ static const int GRMN_STATISTICS = -13;               ///< Show the statistics o
 static const int GRMN_CONTRACTS = -14;                ///< Show the contracts and events
 static const int GRMN_METRO_MAP = -15;                ///< Show the metro map of the company
 static const int GRMN_ALERTS = -16;                   ///< Show the current problems of the company
+static const int GRMN_LINE_WAITING = -18;             ///< Show what waits for each line of the company
 static const int GRMN_TRACK_MAINTENANCE = -17;        ///< Show the wear and renewal of the rail
 static const int LTMN_PERFORMANCE_LEAGUE = -7;        ///< Show default league table
 static const int LTMN_PERFORMANCE_RATING = -8;        ///< Show detailed performance rating
@@ -722,6 +723,7 @@ static CallBackFunction ToolbarGraphsClick(Window *w)
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CARGO_PAYMENT_RATES, GRMN_CARGO_PAYMENT_RATES));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_POPULATION, GRMN_POPULATION_GRAPH));
 	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, GRMN_LINES));
+	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINE_WAITING, GRMN_LINE_WAITING));
 	if (Company::IsValidID(_local_company)) list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_REPORT, GRMN_REPORT));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_STATISTICS, GRMN_STATISTICS));
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, GRMN_CONTRACTS));
@@ -768,6 +770,7 @@ static CallBackFunction MenuClickGraphsOrLeague(int index)
 		case GRMN_REPORT: ShowAnnualReport(_local_company); break;
 		case GRMN_STATISTICS: ShowStatisticsWindow(); break;
 		case GRMN_CONTRACTS: ShowContractsWindow(); break;
+		case GRMN_LINE_WAITING: ShowLineWaitingWindow(_local_company); break;
 		case GRMN_METRO_MAP: ShowMetroMapWindow(_local_company); break;
 		case GRMN_ALERTS: ShowAlertsWindow(); break;
 		case GRMN_TRACK_MAINTENANCE: ShowTrackMaintenanceWindow(); break;

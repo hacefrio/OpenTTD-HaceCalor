@@ -160,6 +160,7 @@ add_files(
     script_company.hpp
     script_companymode.hpp
     script_controller.hpp
+    script_contract.hpp
     script_date.hpp
     script_depot.hpp
     script_depotlist.hpp
@@ -235,6 +236,7 @@ add_files(
     script_company.cpp
     script_companymode.cpp
     script_controller.cpp
+    script_contract.cpp
     script_date.cpp
     script_depot.cpp
     script_depotlist.cpp

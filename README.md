@@ -76,8 +76,12 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 - **Entrada al subsuelo:** desde una ladera, el túnel entra recto al cerro; en terreno plano, la entrada baja un nivel.
 - **Rampas** que suben o bajan un nivel siguiendo tu vía o calle, encadenadas como escalera, también en pendiente.
 - **Excavar zona:** arrastra para abrir una caverna de una vez.
-- **Túnel automático:** arrastras de A a B y construye las entradas, las rampas y la vía.
-- **Viaducto automático** y construcciones elevadas sobre pilares.
+- **Túnel y viaducto automáticos,** con entradas, rampas y vía:
+  - arrastra de A a B para uno recto;
+  - o haz clic en varios puntos y otra vez en el último: el juego busca el camino entre ellos, con curvas, y esquiva lo que estorba;
+  - antes de construir se ve en azul por dónde va. Ctrl lo hace más alto o más profundo, y Mayús muestra el costo.
+- **Construcciones elevadas** sobre pilares: vías, calles y estaciones.
+- **Pasajeros en los andenes del metro:** se ve más gente mientras más espera, para notar qué estación está llena.
 - **Pozos de ventilación:** sin uno cerca, los trenes a vapor o diésel y los buses y camiones van a media velocidad.
 - **Minas subterráneas:** yacimientos de carbón y mineral escondidos en la roca.
 - **Lista de obras:** todas tus estaciones, rampas, depósitos y pozos bajo tierra, ordenados por nivel.
@@ -95,11 +99,13 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 - **Copiar y pegar secciones**, en el mismo nivel o en otro:
   - copia vías, señales, depósitos, caminos, rampas, estaciones, paradas y puentes;
   - botones **Girar** y **Espejo** antes de pegar;
+  - **vista previa** bajo el ratón: en azul lo que cabe y en rojo lo que no;
   - Mayús+clic muestra el costo.
 - **Plantillas:** guarda una sección con nombre y úsala en cualquier partida. Quedan en `Documentos\OpenTTD\plantillas`.
 - **Deshacer (Ctrl+Z):** quita lo último que construiste y devuelve el 75 % de lo pagado.
   - Un pegado completo se deshace de una vez.
   - Guarda las últimas 30 acciones; no funciona en multijugador.
+- **Rehacer (Ctrl+Y):** vuelve a construir lo último que deshiciste. Tampoco funciona en multijugador.
 - **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir plan" lo levanta todo (Mayús = ver el costo) y "Borrar plan" lo descarta.
   - sirve para vías, caminos, estaciones, paradas, depósitos, señales, puentes, túneles y rampas;
   - poner lo mismo otra vez lo quita, y la herramienta de demoler borra del plan.
@@ -143,6 +149,14 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
   - **Repartir:** mantiene a los vehículos separados a la misma distancia;
   - **Agregar solos:** compra vehículos cuando se acumula carga;
   - **Frecuencia:** "un vehículo cada N días"; cada mes la línea agrega o vende vehículos para cumplirla.
+- **Pasajeros esperando por línea**, en el menú de gráficos o con el botón "Esperando" de la ventana de líneas:
+
+![Pasajeros esperando en cada línea](docs/underground/img/esperando.png)
+
+  - a la izquierda, tus líneas, primero la que tiene más gente esperando;
+  - a la derecha, las paradas de la línea elegida y cuántos la esperan en cada una;
+  - los vehículos que hacen el mismo recorrido cuentan como una sola línea;
+  - quien puede tomar cualquier vehículo cuenta en todas las líneas que pasan por esa parada.
 
 ## Contratos, eventos y desgaste
 
@@ -205,9 +219,10 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 - **MetroRival,** una IA rival hecha para este mod:
   - une los paraderos comunes de los pueblos con buses;
-  - construye metros debajo de ellos y los conecta con un pasillo;
+  - construye metros debajo de ellos y los conecta con un pasillo, y también metros en viaducto;
+  - compite por los contratos y abre líneas de camiones para cumplirlos;
   - agrega buses y vías donde espera mucha gente, renueva los vehículos viejos y cierra las líneas que pierden plata.
-- **Cómo jugar contra ella:** abre la consola (tecla º o ~) y escribe `start_ai MetroRival`. También puedes elegirla en la configuración de IA antes de empezar la partida.
+- **Cómo jugar contra ella:** abre la consola (tecla º o ~) y escribe `start_ai MetroRival`. Para elegir la dificultad agrega `difficulty=1` (fácil), `2` (normal) o `3` (difícil), por ejemplo `start_ai MetroRival difficulty=3`. También puedes elegirla en la configuración de IA antes de empezar la partida.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
 
@@ -224,6 +239,7 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa de líneas y tutorial;
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
+- `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
 - `townstops`, `rival`: paraderos comunes de los pueblos y la IA rival jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:

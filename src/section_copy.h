@@ -73,6 +73,8 @@ struct SectionPasteResult {
 	Money cost = 0; ///< Cost of the pieces that can be built.
 };
 
+using PlacedPiece = std::pair<SectionPiece, TileIndex>; ///< A piece and the tile it goes on.
+
 extern SectionClipboard _section_clipboard;
 
 SectionClipboard CopySection(TileIndex corner1, TileIndex corner2);
@@ -82,6 +84,9 @@ bool SaveSectionTemplate(const SectionClipboard &clip, const std::string &name);
 bool LoadSectionTemplate(const std::string &name, SectionClipboard &clip);
 std::vector<std::string> ListSectionTemplates();
 std::string GetSectionTemplateDir();
+std::vector<PlacedPiece> PlaceSection(const SectionClipboard &clip, TileIndex north, uint *outside = nullptr);
+SectionPasteResult EstimatePieces(const std::vector<PlacedPiece> &pieces, std::vector<bool> *buildable = nullptr);
+SectionPasteResult BuildPieces(const std::vector<PlacedPiece> &pieces, bool at_once = false);
 SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex north);
 SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once = false);
 

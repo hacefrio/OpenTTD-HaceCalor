@@ -34,6 +34,8 @@ constexpr bool IsUndoableCommand(Commands cmd)
 		case Commands::BuildTunnel:
 		case Commands::BuildLayerTunnel:
 		case Commands::BuildLayerRoadTunnel:
+		case Commands::BuildAutoTunnel:
+		case Commands::BuildAutoViaduct:
 			return true;
 		default:
 			return false;

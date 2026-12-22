@@ -32,6 +32,7 @@ void DrawSolidRock(const TileInfo *ti);
 void DrawConstructionFloor(const TileInfo *ti);
 void DrawUndergroundWalls(const TileInfo *ti);
 void DrawMetroStation(const TileInfo *ti, const RailTypeInfo *rti, PaletteID palette);
+void DrawBelowAirTile(TileIndex tile);
 void DrawElevatedShadow(const TileInfo *ground);
 void DrawElevatedPillars(const TileInfo *ground, TileIndex tile, int deck_z);
 void DrawElevatedRamp(const TileInfo *ti);

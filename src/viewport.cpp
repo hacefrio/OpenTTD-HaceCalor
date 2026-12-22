@@ -106,6 +106,7 @@
 #include "table/string_colours.h"
 
 #include "build_plan.h"
+#include "build_ghost.h"
 #include "road_func.h"
 
 #include "safeguards.h"
@@ -1064,6 +1065,23 @@ static void DrawBuildPlanTile(const TileInfo *ti)
 	}
 }
 
+/**
+ * Draw what the tool in hand would build on a tile: blue where it can be built, red where not.
+ * @param ti The tile.
+ */
+static void DrawBuildGhostTile(const TileInfo *ti)
+{
+	const GhostMark *m = GetBuildGhost(ti->tile);
+	if (m == nullptr) return;
+	const PaletteID pal = m->ok ? PALETTE_SEL_TILE_BLUE : PALETTE_SEL_TILE_RED;
+	if (m->solid || !m->ok) DrawTileSelectionRect(ti, pal);
+	const Slope slope = RemoveHalftileSlope(ti->tileh);
+	for (Track track : m->tracks) {
+		const int offset = _autorail_slope_sprite_offsets[slope][to_underlying(track)];
+		DrawSelectionSprite(SPR_AUTORAIL_BASE + std::abs(offset), pal, ti, 7, FoundationPart::Normal);
+	}
+}
+
 /** Types of tile highlight. */
 enum class TileHighlightType : uint8_t {
 	None, ///< No tile highlight.
@@ -1447,6 +1465,7 @@ static void ViewportAddLandscape()
 					DrawUntouchedRock(&_cur_ti);
 				}
 				if (_cur_ti.tile != INVALID_TILE && HasBuildPlan()) DrawBuildPlanTile(&_cur_ti);
+				if (_cur_ti.tile != INVALID_TILE && HasBuildGhost()) DrawBuildGhostTile(&_cur_ti);
 				if (_cur_ti.tile != INVALID_TILE) DrawTileSelection(&_cur_ti);
 			}
 		}

@@ -519,9 +519,9 @@ STR_UL_VENT_TOOLTIP                                             :{BLACK}Build a 
 STR_UL_WORKS                                                    :List of works
 STR_UL_WORKS_TOOLTIP                                            :{BLACK}Open the list of your underground works: stations, ramps, depots and ventilation shafts, with their level
 STR_UL_AUTO_TUNNEL                                              :Automatic tunnel
-STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go down at the start, a straight rail runs 2 levels below the lower end (4 with Ctrl), and ramps come up at the end. Connect rails to both ends
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go down at the start, a straight rail runs 2 levels below the lower end (4 with Ctrl), and ramps come up at the end. Connect rails to both ends. For curves, click the points it should pass and click the last one again: it finds its own way around obstacles
 STR_UL_AUTO_VIADUCT                                             :Automatic viaduct
-STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go up at the start, a straight rail on pillars passes one level over the highest ground between (two with Ctrl), and ramps come down at the end. Connect rails to both ends
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go up at the start, a straight rail on pillars passes one level over the highest ground between (two with Ctrl), and ramps come down at the end. Connect rails to both ends. For curves, click the points it should pass and click the last one again: it finds its own way around obstacles
 STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Ramp up
 STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Ramp down
 STR_LEVEL_TOOLS_LEVEL                                           :Level {NUM}
@@ -533,10 +533,11 @@ STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Open the
 STR_UL_COPY                                                     :Copy
 STR_UL_COPY_TOOLTIP                                             :{BLACK}Drag over an area of the shown level to copy its rails, signals, depots, stations, stops, roads, bridges and ramps
 STR_UL_PASTE                                                    :Paste
-STR_UL_PASTE_TOOLTIP                                            :{BLACK}Build the copied area again: click where its north corner goes, on this level or on any other. Shift+click only shows the cost. Pieces where something is in the way are left out
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}Build the copied area again: click where its north corner goes, on this level or on any other. Shift+click only shows the cost. Pieces where something is in the way are left out. The preview is blue where it fits and red where it does not
 STR_UL_COPY_DONE                                                :{WHITE}Copied {COMMA} piece{P "" s} of an area of {COMMA}x{COMMA} tiles: now use Paste
 STR_UL_COPY_NOTHING                                             :{WHITE}Nothing to copy here
 STR_UL_PASTE_ESTIMATE                                           :{WHITE}Estimated cost: {CURRENCY_LONG}. {COMMA} piece{P "" s} can be built, {COMMA} cannot
+STR_UL_PASTE_PREVIEW                                            :{BLACK}Cost: {CURRENCY_LONG}. {COMMA} piece{P "" s} can be built, {COMMA} cannot
 STR_UL_ROTATE                                                   :Turn
 STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Turn the copied area a quarter, to paste it in another direction. Rails, signals, depots, roads and ramps turn with it. Can be used while pasting
 STR_UL_ROTATE_DONE                                              :{WHITE}The copied area is turned: now {COMMA}x{COMMA} tiles
@@ -565,6 +566,8 @@ STR_UL_PLAN_ESTIMATE                                            :{WHITE}Building
 STR_UL_PLAN_BUILT                                               :{WHITE}{COMMA} piece{P "" s} of the plan built; {COMMA} could not be built and stay in the plan
 STR_UL_UNDO                                                     :Undo
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Undo the last construction (Ctrl+Z): it is removed and three quarters of what it cost come back. Rail, roads, signals, depots, stations, bridges and ramps
+STR_UL_REDO                                                     :Redo
+STR_UL_REDO_TOOLTIP                                             :{BLACK}Build again the last thing you undid (Ctrl+Y), at its full price. After building something else, what was undone cannot come back
 STR_UL_RENEW                                                    :Renew rail
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renew the worn rail of an area: drag over it. Trains go slower on worn rail
 STR_UL_STYLE                                                    :Viaduct style: {STRING}
@@ -666,6 +669,10 @@ STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {N
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}A ramp can't be built here: {STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}It can't be built like this: {STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}Mark the next point
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}Level {NUM}, cost: {CURRENCY_LONG}{}Click to mark this point, and once more on it to build
+STR_AUTO_ROUTE_READY                                            :{BLACK}Level {NUM}, cost: {CURRENCY_LONG}{}Click again to build, or mark another point
 STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Goes up to level {NUM}, on the marked tile. Cost: {CURRENCY_LONG}
 STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Comes out on the surface, on the marked tile. Cost: {CURRENCY_LONG}
 
@@ -685,6 +692,7 @@ STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Company value g
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Cargo payment rates
 STR_GRAPH_MENU_POPULATION                                       :Population graph
 STR_GRAPH_MENU_LINES                                            :Lines
+STR_GRAPH_MENU_LINE_WAITING                                     :Waiting for each line...
 STR_LINES_CAPTION                                               :{WHITE}Lines of {COMPANY} ({COMMA})
 STR_LINES_NONE                                                  :{BLACK}No lines yet: give a vehicle orders, and share them with other vehicles to make a line
 STR_LINES_NO_STATION                                            :no station
@@ -718,6 +726,22 @@ STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Show the
 STR_LINES_FREQUENCY                                             :Frequency
 STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Set how often a vehicle of the line should come. Each month a vehicle is added, or the one earning least is sold, until it fits. 0 for none
 STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Days between two vehicles (0 for none)
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}: waiting for each line
+STR_LINE_WAITING_NONE                                           :No line carries this yet
+STR_LINE_WAITING_NOBODY                                         :Nobody is waiting
+STR_LINE_WAITING_MOST                                           :Most waiting: {VEHICLE}, {RAW_STRING}: {COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {RAW_STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}: {COMMA} vehicle{P "" s}, each takes {COMMA}
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION} ({COMMA} lines)
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}Your lines, the one with the most waiting first. The bar is green when one trip of all its vehicles can take them, orange up to twice as many and red above that. Click a line to see its stops, double-click for its vehicles
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}The stops of the line and how many wait there for it. Green: they fit in one vehicle; orange: in two; red: more. "2 lines" means that other lines stop there too: people who take any vehicle count for each of them. Click to go there, double-click for the station
+STR_LINE_WAITING_PASSENGERS                                     :Only passengers
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}Count only passengers, or everything the vehicles of the line carry
+STR_LINE_WAITING_OPTIONS                                        :All lines...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}Show the list of lines, with their profit and options
+STR_LINES_WAITING                                               :Waiting
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}Show how many wait for each line, and at which stops
 STR_GRAPH_MENU_REPORT                                           :Annual report
 STR_GRAPH_MENU_STATISTICS                                       :Statistics...
 STR_GRAPH_MENU_CONTRACTS                                        :Contracts and events...
@@ -857,6 +881,9 @@ STR_ERROR_UNDO_FAILED                                           :{WHITE}Can't un
 STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... only in a game without network
 STR_ERROR_UNDO_NOTHING                                          :{WHITE}... nothing built to undo
 STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... it is in use or was changed
+STR_ERROR_REDO_FAILED                                           :{WHITE}Can't redo...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}... nothing was undone
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}... something is in the way, or there is not enough money
 STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}Can't renew the rail...
 STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... no worn rail of yours here
 STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Choose what is shown
@@ -6051,6 +6078,7 @@ STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... both
 STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... it must go in a straight line
 STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... both ends must be flat land
 STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... too short: each level down and up takes two tiles
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... there is no free way between these points; try others, or further apart
 STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}Can't build a viaduct here...
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :first build a rail up to here (just one); the entrance continues in that direction
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :first build a road up to here (just one); the entrance continues in that direction

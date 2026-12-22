@@ -58,6 +58,25 @@ std::vector<LineRow> CollectLines(CompanyID company);
 std::string GetLineRouteText(const LineRow &row);
 const Vehicle *GetLineVehicle(const LineRow &row);
 
+/** What waits at one stop for one line. */
+struct LineStopWaiting {
+	StationID station = StationID::Invalid(); ///< The stop.
+	uint waiting = 0; ///< People or cargo waiting for this line.
+	uint lines = 0; ///< Lines of the company that stop here and carry the same.
+};
+
+/** What waits for a line. */
+struct LineWaiting {
+	LineRow row{}; ///< The line.
+	uint waiting = 0; ///< People or cargo waiting at all its stops.
+	uint capacity = 0; ///< How much one vehicle takes.
+	bool merged = false; ///< More vehicles with their own orders go the same way: they count as one line.
+	std::vector<LineStopWaiting> stops; ///< Its stops, in order.
+};
+
+std::vector<LineWaiting> CollectLineWaiting(CompanyID company, bool passengers_only);
+void ShowLineWaitingWindow(CompanyID company);
+
 /** What a company did last year, for the annual report. */
 struct AnnualReport {
 	Money result = 0; ///< Income minus all costs last year.
