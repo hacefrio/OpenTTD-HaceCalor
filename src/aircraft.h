@@ -77,6 +77,7 @@ struct Aircraft final : public SpecializedVehicle<Aircraft, VehicleType::Aircraf
 	uint8_t pos = 0; ///< Next desired position of the aircraft.
 	uint8_t previous_pos = 0; ///< Previous desired position of the aircraft.
 	StationID targetairport = StationID::Invalid(); ///< Airport to go to next.
+	uint8_t airport_index = 0; ///< Which of the airports of #targetairport, see Station::GetAirport.
 	uint8_t state = 0; ///< State of the airport. @see AirportMovementStates
 	Direction last_direction = Direction::Invalid;
 	uint8_t number_consecutive_turns = 0; ///< Protection to prevent the aircraft of making a lot of turns in order to reach a specific point.
@@ -141,6 +142,10 @@ struct Aircraft final : public SpecializedVehicle<Aircraft, VehicleType::Aircraf
 void GetRotorImage(const Aircraft *v, EngineImageType image_type, VehicleSpriteSeq *result);
 
 Station *GetTargetAirportIfValid(const Aircraft *v);
+bool CanEngineUseAirport(EngineID engine_type, const struct Airport &airport);
+bool OnlyShortRunways(EngineID engine_type, const Station *st);
+bool HasHangarFor(EngineID engine_type, const Station *st);
+void AircraftAirportRemoved(const Station *st, uint index);
 void HandleMissingAircraftOrders(Aircraft *v);
 
 #endif /* AIRCRAFT_H */

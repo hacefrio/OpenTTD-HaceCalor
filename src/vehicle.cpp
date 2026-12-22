@@ -858,8 +858,9 @@ void Vehicle::PreDestructor()
 		Aircraft *a = Aircraft::From(this);
 		Station *st = GetTargetAirportIfValid(a);
 		if (st != nullptr) {
-			const auto &layout = st->airport.GetFTA()->layout;
-			st->airport.blocks.Reset(layout[a->previous_pos].blocks | layout[a->pos].blocks);
+			Airport &airport = st->GetAirport(a->airport_index);
+			const auto &layout = airport.GetFTA()->layout;
+			airport.blocks.Reset(layout[a->previous_pos].blocks | layout[a->pos].blocks);
 		}
 	}
 
@@ -3165,8 +3166,10 @@ bool CanVehicleUseStation(EngineID engine_type, const Station *st)
 			return st->facilities.Test(StationFacility::Dock);
 
 		case VehicleType::Aircraft:
-			return st->facilities.Test(StationFacility::Airport) &&
-					st->airport.GetFTA()->flags.Test(e->VehInfo<AircraftVehicleInfo>().subtype & AIR_CTOL ? AirportFTAClass::Flag::Airplanes : AirportFTAClass::Flag::Helicopters);
+			for (uint i = 0; i < st->GetAirportCount(); i++) {
+				if (CanEngineUseAirport(engine_type, st->GetAirport(i))) return true;
+			}
+			return false;
 
 		default:
 			return false;

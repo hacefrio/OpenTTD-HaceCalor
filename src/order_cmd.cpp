@@ -707,7 +707,7 @@ CommandCost CmdInsertOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 					ret = CheckOwnership(st->owner);
 					if (ret.Failed()) return ret;
 
-					if (!CanVehicleUseStation(v, st) || !st->airport.HasHangar()) {
+					if (!HasHangarFor(v->engine_type, st)) {
 						return CMD_ERROR;
 					}
 				} else {
@@ -1839,7 +1839,7 @@ void CheckOrders(const Vehicle *v)
 					message = STR_NEWS_VEHICLE_HAS_INVALID_ENTRY;
 				} else if (v->type == VehicleType::Aircraft &&
 							(AircraftVehInfo(v->engine_type)->subtype & AIR_FAST) &&
-							st->airport.GetFTA()->flags.Test(AirportFTAClass::Flag::ShortStrip) &&
+							OnlyShortRunways(v->engine_type, st) &&
 							!_cheats.no_jetcrash.value &&
 							message == INVALID_STRING_ID) {
 					message = STR_NEWS_PLANE_USES_TOO_SHORT_RUNWAY;

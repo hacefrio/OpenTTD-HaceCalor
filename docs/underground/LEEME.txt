@@ -160,6 +160,11 @@ Estaciones
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
   y descargar.
+- Varios aeropuertos: una estación puede tener hasta 8. Construye uno pegado
+  a la estación y se une solo, o con Ctrl+clic elige a cuál unirlo. Cada avión
+  va al menos ocupado que le sirva. Si dice que la estación queda demasiado
+  extendida, sube "Máxima extensión de estaciones" en la configuración
+  (parte en 12 casillas).
 - Paraderos comunes: cada pueblo tiene al menos un paradero propio en sus
   calles, y construye más al crecer (hasta 5). Trae una parada de buses para
   pasajeros y otra de camiones para correo y carga. Cualquier empresa puede usarlo

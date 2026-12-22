@@ -274,9 +274,11 @@ static void InitializeWindowsAndCaches()
 		}
 	}
 	for (Station *s : Station::Iterate()) {
-		if (s->airport.psa != nullptr) {
-			s->airport.psa->feature = GrfSpecFeature::Airports;
-			s->airport.psa->tile = s->airport.tile;
+		for (uint i = 0; i < s->GetAirportCount(); i++) {
+			Airport &airport = s->GetAirport(i);
+			if (airport.psa == nullptr) continue;
+			airport.psa->feature = GrfSpecFeature::Airports;
+			airport.psa->tile = airport.tile;
 		}
 	}
 	for (Town *t : Town::Iterate()) {

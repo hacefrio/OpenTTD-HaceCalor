@@ -31,8 +31,11 @@ ScriptDepotList::ScriptDepotList(ScriptTile::TransportType transport_type)
 			::CompanyID owner = ScriptObject::GetCompany();
 			for (const Station *st : Station::Iterate()) {
 				if (is_deity || st->owner == owner) {
-					for (uint i = 0; i < st->airport.GetNumHangars(); i++) {
-						this->AddItem(st->airport.GetHangarTile(i).base());
+					for (uint a = 0; a < st->GetAirportCount(); a++) {
+						const Airport &airport = st->GetAirport(a);
+						for (uint i = 0; i < airport.GetNumHangars(); i++) {
+							this->AddItem(airport.GetHangarTile(i).base());
+						}
 					}
 				}
 			}

@@ -587,6 +587,68 @@ struct RoadVehicle;
 /** Station data structure */
 struct Station final : SpecializedStation<Station, false> {
 public:
+	static constexpr uint MAX_AIRPORTS = 8; ///< The most airports one station can have.
+
+	/**
+	 * Get the number of airports of this station.
+	 * @return The number of airports.
+	 */
+	uint GetAirportCount() const
+	{
+		return this->airport.IsEmpty() ? 0 : 1 + static_cast<uint>(this->more_airports.size());
+	}
+
+	/**
+	 * Get one of the airports of this station.
+	 * @param index Which one, see Aircraft::airport_index.
+	 * @return The airport, or the first one (which may be empty) when there is no such airport.
+	 */
+	const Airport &GetAirport(uint index) const
+	{
+		return index == 0 || index > this->more_airports.size() ? this->airport : this->more_airports[index - 1];
+	}
+
+	/** @copydoc GetAirport(uint) const */
+	Airport &GetAirport(uint index)
+	{
+		return const_cast<Airport &>(std::as_const(*this).GetAirport(index));
+	}
+
+	/**
+	 * Get the index of the airport that covers a tile.
+	 * @param tile A tile of this station.
+	 * @return The index for #GetAirport, 0 when no airport covers the tile.
+	 */
+	uint GetAirportIndexAt(TileIndex tile) const
+	{
+		for (uint i = 0; i < this->more_airports.size(); i++) {
+			if (this->more_airports[i].Contains(tile)) return i + 1;
+		}
+		return 0;
+	}
+
+	/**
+	 * Get the airport that covers a tile.
+	 * @param tile A tile of this station.
+	 * @return The airport, or the first one when no airport covers the tile.
+	 */
+	const Airport &GetAirportAt(TileIndex tile) const { return this->GetAirport(this->GetAirportIndexAt(tile)); }
+
+	/** @copydoc GetAirportAt(TileIndex) const */
+	Airport &GetAirportAt(TileIndex tile) { return this->GetAirport(this->GetAirportIndexAt(tile)); }
+
+	/**
+	 * Check if any of the airports has a hangar.
+	 * @return \c true iff there is at least one hangar.
+	 */
+	bool HasHangar() const
+	{
+		for (uint i = 0; i < this->GetAirportCount(); i++) {
+			if (this->GetAirport(i).HasHangar()) return true;
+		}
+		return false;
+	}
+
 	RoadStop *GetPrimaryRoadStop(RoadStopType type) const
 	{
 		return type == RoadStopType::Bus ? bus_stops : truck_stops;
@@ -599,7 +661,8 @@ public:
 	RoadStop *truck_stops = nullptr; ///< All the truck stops
 	TileArea truck_station{}; ///< Tile area the truck 'station' part covers
 
-	Airport airport{}; ///< Tile area the airport covers
+	Airport airport{}; ///< The first airport of the station.
+	std::vector<Airport> more_airports{}; ///< The other airports of the station, see #GetAirport.
 	TileArea ship_station{}; ///< Tile area the ship 'station' part covers
 	TileArea docking_station{}; ///< Tile area the docking tiles cover
 

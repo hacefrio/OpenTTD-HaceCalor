@@ -171,7 +171,7 @@ static uint32_t GetAirportTileIDAtOffset(TileIndex tile, const Station *st, GrfI
 		case 0x42: return to_underlying(GetTownRadiusGroup(ClosestTownFromTile(this->tile, UINT_MAX), this->tile));
 
 		/* Position relative to most northern airport tile. */
-		case 0x43: return GetRelativePosition(this->tile, this->st->airport.tile);
+		case 0x43: return GetRelativePosition(this->tile, this->st->GetAirportAt(this->tile).tile);
 
 		/* Animation frame of tile */
 		case 0x44: return GetAnimationFrame(this->tile);
@@ -218,7 +218,7 @@ AirportTileResolverObject::AirportTileResolverObject(const AirportTileSpec *ats,
 		CallbackID callback, uint32_t callback_param1, uint32_t callback_param2)
 	: ResolverObject(ats->grf_prop.grffile, callback, callback_param1, callback_param2),
 		tiles_scope(*this, ats, tile, st),
-		airport_scope(*this, tile, st, st != nullptr ? AirportSpec::Get(st->airport.type) : nullptr, st != nullptr ? st->airport.layout : 0)
+		airport_scope(*this, tile, st, st != nullptr ? AirportSpec::Get(st->GetAirportAt(tile).type) : nullptr, st != nullptr ? st->GetAirportAt(tile).layout : 0)
 {
 	this->root_spritegroup = ats->grf_prop.GetSpriteGroup(st != nullptr);
 }
@@ -323,21 +323,23 @@ bool TriggerAirportAnimation(Station *st, AirportAnimationTrigger trigger, Cargo
 
 	bool ret = true;
 	uint32_t random = Random();
-	for (TileIndex tile : st->airport) {
-		if (!st->TileBelongsToAirport(tile)) continue;
+	for (uint i = 0; i < st->GetAirportCount(); i++) {
+		for (TileIndex tile : st->GetAirport(i)) {
+			if (!st->TileBelongsToAirport(tile)) continue;
 
-		const AirportTileSpec *ats = AirportTileSpec::GetByTile(tile);
-		if (ats->grf_prop.grffile == nullptr) continue;
+			const AirportTileSpec *ats = AirportTileSpec::GetByTile(tile);
+			if (ats->grf_prop.grffile == nullptr) continue;
 
-		uint8_t var18_extra = 0;
-		if (IsValidCargoType(cargo_type)) {
-			var18_extra |= ats->grf_prop.grffile->cargo_map[cargo_type] << 8;
-		}
+			uint8_t var18_extra = 0;
+			if (IsValidCargoType(cargo_type)) {
+				var18_extra |= ats->grf_prop.grffile->cargo_map[cargo_type] << 8;
+			}
 
-		if (DoTriggerAirportTileAnimation(st, tile, trigger, random, var18_extra)) {
-			SB(random, 0, 16, Random());
-		} else {
-			ret = false;
+			if (DoTriggerAirportTileAnimation(st, tile, trigger, random, var18_extra)) {
+				SB(random, 0, 16, Random());
+			} else {
+				ret = false;
+			}
 		}
 	}
 	return ret;

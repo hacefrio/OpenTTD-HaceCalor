@@ -122,6 +122,11 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
   - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
   - Nadie puede cerrarlo. Una parte se puede quitar solo si no lo usan vehículos de otra empresa.
   - Los trenes y metros se conectan con un pasillo de transbordo; varias empresas pueden conectarse al mismo paradero.
+- **Varios aeropuertos en una estación:** hasta 8, de cualquier tipo.
+  - Construye uno pegado a la estación y se une solo; con Ctrl+clic eliges a qué estación unirlo.
+  - Cada avión va al menos ocupado que le sirva, y los jets prefieren las pistas largas.
+  - Se pueden quitar de a uno mientras los demás siguen funcionando.
+  - Tienen que caber en el tamaño máximo de una estación (12 casillas). Para juntar aeropuertos grandes, sube "Máxima extensión de estaciones" en la configuración.
 - Los pueblos cuentan las estaciones que tienen debajo para su valoración y su crecimiento.
 - Los pueblos grandes piden un metro; la primera empresa que lo construye recibe una bonificación.
 - **Destinos de pasajeros:** en la ventana del pueblo, adónde querrían ir sus habitantes y cuántos llevas.

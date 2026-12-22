@@ -977,6 +977,7 @@ public:
 
 		SaveLoad::Variable<VarFileType::U8>("turn_counter", SLE_OBJECT_ADDRESS(Aircraft, turn_counter), SaveLoadVersion::SplitLoadWaitCounters),
 		SaveLoad::Variable<VarFileType::U8>("flags", SLE_OBJECT_ADDRESS(Aircraft, flags), SaveLoadVersion::NewGRFAircraftRange),
+		SaveLoad::Variable<VarFileType::U8>("airport_index", SLE_OBJECT_ADDRESS(Aircraft, airport_index), SaveLoadVersion::MultipleAirports),
 	};
 	static inline const SaveLoadCompatTable compat_description = _vehicle_aircraft_sl_compat;
 

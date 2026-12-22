@@ -30,7 +30,14 @@ public:
 	 * Construct the iterator.
 	 * @param st Station the airport is part of.
 	 */
-	AirportTileIterator(const Station *st) : st(st), iter(st->airport)
+	AirportTileIterator(const Station *st) : AirportTileIterator(st, st->airport) {}
+
+	/**
+	 * Construct the iterator for one of the airports of a station.
+	 * @param st Station the airport is part of.
+	 * @param airport The airport.
+	 */
+	AirportTileIterator(const Station *st, const Airport &airport) : st(st), iter(airport)
 	{
 		if (*this->iter != INVALID_TILE && !st->TileBelongsToAirport(*this->iter)) ++this->iter;
 	}

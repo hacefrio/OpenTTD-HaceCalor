@@ -143,6 +143,7 @@ Station::~Station()
 
 	/* Clear the persistent storage. */
 	delete this->airport.psa;
+	for (Airport &airport : this->more_airports) delete airport.psa;
 
 	if (this->owner == OWNER_NONE) {
 		/* Invalidate all in case of oil rigs. */
@@ -329,7 +330,7 @@ static uint GetTileCatchmentRadius(TileIndex tile, const Station *st)
 		switch (GetStationType(tile)) {
 			case StationType::Rail:    return CA_TRAIN;
 			case StationType::Oilrig:  return CA_UNMODIFIED;
-			case StationType::Airport: return st->airport.GetSpec()->catchment;
+			case StationType::Airport: return st->GetAirportAt(tile).GetSpec()->catchment;
 			case StationType::Truck:   return CA_TRUCK;
 			case StationType::Bus:     return CA_BUS;
 			case StationType::Dock:    return CA_DOCK;
@@ -362,7 +363,7 @@ uint Station::GetCatchmentRadius() const
 		if (this->truck_stops != nullptr) ret = std::max<uint>(ret, CA_TRUCK);
 		if (!this->train_station.IsEmpty()) ret = std::max<uint>(ret, CA_TRAIN);
 		if (!this->ship_station.IsEmpty()) ret = std::max<uint>(ret, CA_DOCK);
-		if (!this->airport.IsEmpty()) ret = std::max<uint>(ret, this->airport.GetSpec()->catchment);
+		for (uint i = 0; i < this->GetAirportCount(); i++) ret = std::max<uint>(ret, this->GetAirport(i).GetSpec()->catchment);
 	} else {
 		if (this->bus_stops != nullptr || this->truck_stops != nullptr || !this->train_station.IsEmpty() || !this->ship_station.IsEmpty() || !this->airport.IsEmpty()) {
 			ret = CA_UNMODIFIED;
@@ -564,7 +565,7 @@ Money AirportMaintenanceCost(Owner owner)
 
 	for (const Station *st : Station::Iterate()) {
 		if (st->owner == owner && st->facilities.Test(StationFacility::Airport)) {
-			total_cost += _price[Price::InfrastructureAirport] * st->airport.GetSpec()->maintenance_cost;
+			for (uint i = 0; i < st->GetAirportCount(); i++) total_cost += _price[Price::InfrastructureAirport] * st->GetAirport(i).GetSpec()->maintenance_cost;
 		}
 	}
 	/* 3 bits fraction for the maintenance cost factor. */

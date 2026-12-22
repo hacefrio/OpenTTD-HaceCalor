@@ -33,6 +33,7 @@
 #include "engine_gui.h"
 #include "cargotype.h"
 #include "core/geometry_func.hpp"
+#include "aircraft.h"
 #include "autoreplace_func.h"
 #include "engine_cmd.h"
 #include "train_cmd.h"
@@ -1591,7 +1592,7 @@ struct BuildVehicleWindow : Window {
 			EngineID eid = e->index;
 			if (!IsEngineBuildable(eid, VehicleType::Aircraft, _local_company)) continue;
 			/* First VEH_END window_numbers are fake to allow a window open for all different types at once */
-			if (!this->listview_mode && !CanVehicleUseStation(eid, st)) continue;
+			if (!this->listview_mode && !CanEngineUseAirport(eid, st->GetAirportAt(TileIndex(this->window_number)))) continue;
 			if (!bdf.Filter(e->badges)) continue;
 
 			/* Filter by name or NewGRF extra text */

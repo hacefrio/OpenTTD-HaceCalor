@@ -256,8 +256,10 @@ static ScriptOrder::OrderPosition RealOrderPositionToScriptOrderPosition(Vehicle
 			if (v->type != VehicleType::Aircraft) return ::Depot::Get(order->GetDestination().ToDepotID())->xy;
 			/* Aircraft's hangars are referenced by StationID, not DepotID */
 			const Station *st = ::Station::Get(order->GetDestination().ToStationID());
-			if (!st->airport.HasHangar()) return INVALID_TILE;
-			return st->airport.GetHangarTile(0);
+			for (uint i = 0; i < st->GetAirportCount(); i++) {
+				if (st->GetAirport(i).HasHangar()) return st->GetAirport(i).GetHangarTile(0);
+			}
+			return INVALID_TILE;
 		}
 
 		case OT_GOTO_STATION: {

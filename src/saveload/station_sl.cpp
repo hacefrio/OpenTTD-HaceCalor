@@ -689,6 +689,29 @@ public:
 	}
 };
 
+/** SaveLoad handler for the airports of a station after the first one. */
+class SlStationAirports : public VectorSaveLoadHandler<SlStationAirports, BaseStation, Airport> {
+public:
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(Airport, tile)),
+		SaveLoad::Variable<VarFileType::U16>("w", SLE_OBJECT_ADDRESS(Airport, w)),
+		SaveLoad::Variable<VarFileType::U16>("h", SLE_OBJECT_ADDRESS(Airport, h)),
+		SaveLoad::Variable<VarFileType::U8>("type", SLE_OBJECT_ADDRESS(Airport, type)),
+		SaveLoad::Variable<VarFileType::U8>("layout", SLE_OBJECT_ADDRESS(Airport, layout)),
+		SaveLoad::Variable<VarFileType::U64>("flags", SLE_OBJECT_ADDRESS(Airport, blocks)),
+		SaveLoad::Variable<VarFileType::U8>("rotation", SLE_OBJECT_ADDRESS(Airport, rotation)),
+		SaveLoad::Reference<SLRefType::Storage>("psa", SLE_OBJECT_ADDRESS(Airport, psa)),
+	};
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	std::vector<Airport> &GetVector(BaseStation *bst) const override { return Station::From(bst)->more_airports; }
+
+	void FixPointers(BaseStation *bst) const override
+	{
+		for (Airport &airport : this->GetVector(bst)) SlObject(&airport, this->GetDescription());
+	}
+};
+
 /**
  * SaveLoad handler for a normal station (read: not a waypoint).
  */
@@ -735,6 +758,7 @@ public:
 		SaveLoad::Variable<VarFileType::Bool>("transfer_refused", SLE_OBJECT_ADDRESS(Station, transfer_refused), SaveLoadVersion::StationTransfers),
 		SaveLoad::Variable<VarFileType::Bool>("shared", SLE_OBJECT_ADDRESS(Station, shared), SaveLoadVersion::UndergroundExtras),
 		SaveLoad::Variable<VarFileType::Bool>("town_stop", SLE_OBJECT_ADDRESS(Station, town_stop), SaveLoadVersion::TownStops),
+		SaveLoad::StructList<SlStationAirports>("more_airports", SaveLoadVersion::MultipleAirports),
 	};
 	static inline const SaveLoadCompatTable compat_description = _station_normal_sl_compat;
 

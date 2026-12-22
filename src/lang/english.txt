@@ -5877,6 +5877,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :too many railwa
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :too many bus stops
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :too many lorry stations
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :too close to another dock
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}... this station already has 8 airports
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :too close to another airport
 STR_ERROR_CAN_T_RENAME_STATION                                  :Can't rename station...
 STR_ERROR_CAN_T_MOVE_STATION_NAME                               :Can't move station sign...

@@ -111,10 +111,10 @@ bool IsHangar(Tile t)
 	if (!IsAirport(t)) return false;
 
 	const Station *st = Station::GetByTile(t);
-	const AirportSpec *as = st->airport.GetSpec();
+	const Airport &airport = st->GetAirportAt(TileIndex(t));
 
-	for (const auto &depot : as->depots) {
-		if (st->airport.GetRotatedTileFromOffset(depot.ti) == TileIndex(t)) return true;
+	for (const auto &depot : airport.GetSpec()->depots) {
+		if (airport.GetRotatedTileFromOffset(depot.ti) == TileIndex(t)) return true;
 	}
 
 	return false;
@@ -455,7 +455,11 @@ TileArea Station::GetTileArea(StationType type) const
 {
 	switch (type) {
 		case StationType::Rail: return this->train_station;
-		case StationType::Airport: return this->airport;
+		case StationType::Airport: {
+			TileArea area = this->airport;
+			for (const Airport &airport : this->more_airports) area.Add(airport);
+			return area;
+		}
 		case StationType::Truck: return this->truck_station;
 		case StationType::Bus: return this->bus_station;
 		case StationType::Dock:
@@ -2703,12 +2707,13 @@ Town *AirportGetNearestTown(const AirportSpec *as, Direction rotation, TileIndex
  * Finds the town nearest to given existing airport. Based on minimal manhattan distance to any airport's tile.
  * If two towns have the same distance, town with lower index is returned.
  * @param st Existing station with airport.
+ * @param airport The airport of the station.
  * @param[out] mindist Minimum distance to town
  * @return nearest town to airport
  */
-static Town *AirportGetNearestTown(const Station *st, uint &mindist)
+static Town *AirportGetNearestTown(const Station *st, const Airport &airport, uint &mindist)
 {
-	return AirportGetNearestTown(st->airport.GetSpec(), st->airport.rotation, st->airport.tile, AirportTileIterator(st), mindist);
+	return AirportGetNearestTown(airport.GetSpec(), airport.rotation, airport.tile, AirportTileIterator(st, airport), mindist);
 }
 
 
@@ -2718,10 +2723,12 @@ void UpdateAirportsNoise()
 	for (Town *t : Town::Iterate()) t->noise_reached = 0;
 
 	for (const Station *st : Station::Iterate()) {
-		if (!st->airport.IsEmpty() && st->airport.type != AT_OILRIG) {
+		for (uint i = 0; i < st->GetAirportCount(); i++) {
+			const Airport &airport = st->GetAirport(i);
+			if (airport.type == AT_OILRIG) continue;
 			uint dist;
-			Town *nearest = AirportGetNearestTown(st, dist);
-			nearest->noise_reached += GetAirportNoiseLevelForDistance(st->airport.GetSpec(), dist);
+			Town *nearest = AirportGetNearestTown(st, airport, dist);
+			nearest->noise_reached += GetAirportNoiseLevelForDistance(airport.GetSpec(), dist);
 		}
 	}
 }
@@ -2771,6 +2778,13 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 	Town *nearest = AirportGetNearestTown(as, rotation, tile, AirportTileTableIterator{as->layouts[layout].tiles, tile, false}, dist);
 	uint newnoise_level = GetAirportNoiseLevelForDistance(as, dist);
 
+	Station *st = nullptr;
+	ret = FindJoiningStation(StationID::Invalid(), station_to_join, allow_adjacent, airport_area, &st);
+	if (ret.Failed()) return ret;
+
+	/* Distant join */
+	if (st == nullptr && distant_join) st = Station::GetIfValid(station_to_join);
+
 	/* Check if local auth would allow a new airport */
 	StringID authority_refuse_message = STR_NULL;
 	Town *authority_refuse_town = nullptr;
@@ -2781,7 +2795,8 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 			authority_refuse_message = STR_ERROR_LOCAL_AUTHORITY_REFUSES_NOISE;
 			authority_refuse_town = nearest;
 		}
-	} else if (_settings_game.difficulty.town_council_tolerance != TOWN_COUNCIL_PERMISSIVE) {
+	} else if (_settings_game.difficulty.town_council_tolerance != TOWN_COUNCIL_PERMISSIVE && (st == nullptr || st->airport.IsEmpty())) {
+		/* The council counts the stations: one with an airport may get more of them. */
 		Town *t = ClosestTownFromTile(tile, UINT_MAX);
 		uint num = 0;
 		for (const Station *st : Station::Iterate()) {
@@ -2797,19 +2812,16 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 		return CommandCostWithParam(authority_refuse_message, authority_refuse_town->index);
 	}
 
-	Station *st = nullptr;
-	ret = FindJoiningStation(StationID::Invalid(), station_to_join, allow_adjacent, airport_area, &st);
-	if (ret.Failed()) return ret;
-
-	/* Distant join */
-	if (st == nullptr && distant_join) st = Station::GetIfValid(station_to_join);
+	if (st != nullptr && !st->airport.IsEmpty()) {
+		if (st->GetAirportCount() >= Station::MAX_AIRPORTS) return CommandCost(STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION);
+		/* The tile of an airport tells which one it is, so the areas may not overlap; this only matters for airports that are not rectangles. */
+		for (uint i = 0; i < st->GetAirportCount(); i++) {
+			if (st->GetAirport(i).Intersects(airport_area)) return CommandCost(STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT);
+		}
+	}
 
 	ret = BuildStationPart(&st, flags, reuse, airport_area, GetAirport(airport_type)->flags.Test(AirportFTAClass::Flag::Airplanes) ? StationNaming::Airport : StationNaming::Heliport);
 	if (ret.Failed()) return ret;
-
-	if (st != nullptr && !st->airport.IsEmpty()) {
-		return CommandCost(STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT);
-	}
 
 	for (AirportTileTableIterator iter{as->layouts[layout].tiles, tile, false}; *iter != INVALID_TILE; ++iter) {
 		cost.AddCost(_price[Price::BuildStationAirport]);
@@ -2820,10 +2832,13 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 		nearest->noise_reached += newnoise_level;
 
 		st->AddFacility(StationFacility::Airport, tile);
-		st->airport.type = airport_type;
-		st->airport.layout = layout;
-		st->airport.blocks = {};
-		st->airport.rotation = rotation;
+		const bool first = st->airport.IsEmpty();
+		Airport &airport = first ? st->airport : st->more_airports.emplace_back();
+		airport.type = airport_type;
+		airport.layout = layout;
+		airport.blocks = {};
+		airport.rotation = rotation;
+		if (!first && st->airport.blocks.Test(AirportBlock::AirportClosed)) airport.blocks.Set(AirportBlock::AirportClosed);
 
 		st->spread.Add(airport_area);
 
@@ -2832,7 +2847,7 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 
 			MakeAirport(*iter, st->owner, st->index, gfx, WaterClass::Invalid);
 			SetStationTileRandomBits(*iter, GB(Random(), 0, 4));
-			st->airport.Add(*iter);
+			airport.Add(*iter);
 
 			if (AirportTileSpec::Get(GetTranslatedAirportTileID(gfx))->animation.status != AnimationStatus::NoAnimation) AddAnimatedTile(*iter);
 		}
@@ -2842,7 +2857,7 @@ CommandCost CmdBuildAirport(DoCommandFlags flags, TileIndex tile, uint8_t airpor
 			TriggerAirportTileAnimation(st, *iter, AirportAnimationTrigger::Built);
 		}
 
-		UpdateAirplanesOnNewStation(st);
+		if (first) UpdateAirplanesOnNewStation(st);
 
 		Company::Get(st->owner)->infrastructure.airport++;
 
@@ -2872,20 +2887,21 @@ static CommandCost RemoveAirport(TileIndex tile, DoCommandFlags flags)
 		if (ret.Failed()) return ret;
 	}
 
-	tile = st->airport.tile;
+	const uint index = st->GetAirportIndexAt(tile);
+	const Airport airport = st->GetAirport(index);
 
 	CommandCost cost(ExpensesType::Construction);
 
 	for (const Aircraft *a : Aircraft::Iterate()) {
 		if (!a->IsNormalAircraft()) continue;
-		if (a->targetairport == st->index && a->state != FLYING) {
+		if (a->targetairport == st->index && a->airport_index == index && a->state != FLYING) {
 			return CommandCost(STR_ERROR_AIRCRAFT_IN_THE_WAY);
 		}
 	}
 
 	if (flags.Test(DoCommandFlag::Execute)) {
-		for (uint i = 0; i < st->airport.GetNumHangars(); ++i) {
-			TileIndex tile_cur = st->airport.GetHangarTile(i);
+		for (uint i = 0; i < airport.GetNumHangars(); ++i) {
+			TileIndex tile_cur = airport.GetHangarTile(i);
 			OrderBackup::Reset(tile_cur, false);
 			CloseWindowById(WindowClass::VehicleDepot, tile_cur);
 		}
@@ -2894,15 +2910,15 @@ static CommandCost RemoveAirport(TileIndex tile, DoCommandFlags flags)
 		 * And as for construction, always remove it, even if the setting is not set, in order to avoid the
 		 * need of recalculation */
 		uint dist;
-		Town *nearest = AirportGetNearestTown(st, dist);
-		nearest->noise_reached -= GetAirportNoiseLevelForDistance(st->airport.GetSpec(), dist);
+		Town *nearest = AirportGetNearestTown(st, airport, dist);
+		nearest->noise_reached -= GetAirportNoiseLevelForDistance(airport.GetSpec(), dist);
 
 		if (_settings_game.economy.station_noise_level) {
 			SetWindowDirty(WindowClass::TownView, nearest->index);
 		}
 	}
 
-	for (TileIndex tile_cur : st->airport) {
+	for (TileIndex tile_cur : airport) {
 		if (!st->TileBelongsToAirport(tile_cur)) continue;
 
 		CommandCost ret = EnsureNoVehicleOnGround(tile_cur);
@@ -2918,12 +2934,18 @@ static CommandCost RemoveAirport(TileIndex tile, DoCommandFlags flags)
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		/* Clear the persistent storage. */
-		delete st->airport.psa;
+		delete airport.psa;
 
 		MakeStationSpreadAreaSmaller(st);
 
-		st->airport.Clear();
-		st->facilities.Reset(StationFacility::Airport);
+		/* The next airport takes the place of the first one. */
+		if (index == 0) st->airport = st->more_airports.empty() ? Airport{} : st->more_airports.front();
+		if (!st->more_airports.empty()) st->more_airports.erase(st->more_airports.begin() + (index == 0 ? 0 : index - 1));
+		if (st->airport.IsEmpty()) {
+			st->facilities.Reset(StationFacility::Airport);
+		} else {
+			AircraftAirportRemoved(st, index);
+		}
 		SetWindowClassesDirty(WindowClass::VehicleOrders);
 
 		InvalidateWindowData(WindowClass::StationView, st->index, -1);
@@ -2955,7 +2977,8 @@ CommandCost CmdOpenCloseAirport(DoCommandFlags flags, StationID station_id)
 	if (ret.Failed()) return ret;
 
 	if (flags.Test(DoCommandFlag::Execute)) {
-		st->airport.blocks.Flip(AirportBlock::AirportClosed);
+		const bool close = !st->airport.blocks.Test(AirportBlock::AirportClosed);
+		for (uint i = 0; i < st->GetAirportCount(); i++) st->GetAirport(i).blocks.Set(AirportBlock::AirportClosed, close);
 		SetWindowWidgetDirty(WindowClass::StationView, st->index, WID_SV_CLOSE_AIRPORT);
 	}
 	return CommandCost();
@@ -3745,7 +3768,7 @@ void FillTileDescRailStation(TileIndex tile, TileDesc &td)
 
 void FillTileDescAirport(TileIndex tile, TileDesc &td)
 {
-	const AirportSpec *as = Station::GetByTile(tile)->airport.GetSpec();
+	const AirportSpec *as = Station::GetByTile(tile)->GetAirportAt(tile).GetSpec();
 	td.airport_class = AirportClass::Get(as->class_index)->name;
 	td.airport_name = as->name;
 
@@ -3944,8 +3967,8 @@ static bool ClickTile_Station(TileIndex tile)
 	if (bst->facilities.Test(StationFacility::Waypoint)) {
 		ShowWaypointWindow(Waypoint::From(bst));
 	} else if (IsHangar(tile)) {
-		const Station *st = Station::From(bst);
-		ShowDepotWindow(st->airport.GetHangarTile(st->airport.GetHangarNum(tile)), VehicleType::Aircraft);
+		const Airport &airport = Station::From(bst)->GetAirportAt(tile);
+		ShowDepotWindow(airport.GetHangarTile(airport.GetHangarNum(tile)), VehicleType::Aircraft);
 	} else {
 		ShowStationViewWindow(bst->index);
 	}

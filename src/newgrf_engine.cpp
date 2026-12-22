@@ -138,7 +138,7 @@ static uint8_t MapAircraftMovementState(const Aircraft *v)
 	const Station *st = GetTargetAirportIfValid(v);
 	if (st == nullptr) return AMS_TTDP_FLIGHT_TO_TOWER;
 
-	const AirportFTAClass *afc = st->airport.GetFTA();
+	const AirportFTAClass *afc = st->GetAirport(v->airport_index).GetFTA();
 	AirportMovingDataFlags amdflag = afc->MovingData(v->pos)->flags;
 
 	switch (v->state) {
@@ -516,7 +516,7 @@ static uint32_t VehicleGetVariable(Vehicle *v, const VehicleScopeResolver *objec
 				const Station *st = GetTargetAirportIfValid(Aircraft::From(v));
 
 				if (st != nullptr && !st->airport.IsEmpty()) {
-					airporttype = st->airport.GetSpec()->ttd_airport_type;
+					airporttype = st->GetAirport(Aircraft::From(v)->airport_index).GetSpec()->ttd_airport_type;
 				}
 
 				return (ClampTo<uint8_t>(altitude) << 8) | airporttype;

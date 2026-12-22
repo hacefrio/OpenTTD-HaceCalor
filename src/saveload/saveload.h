@@ -435,6 +435,7 @@ enum class SaveLoadVersion : uint16_t {
 	GameplayFeatures, ///< Saveload version: 378, underground fork\n Target interval of lines.
 	TownStops, ///< Saveload version: 379, underground fork\n Common stops of towns.
 	ViaductStyle, ///< Saveload version: 380, underground fork\n What the viaducts of a company look like.
+	MultipleAirports, ///< Saveload version: 381, underground fork\n Stations with more than one airport.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

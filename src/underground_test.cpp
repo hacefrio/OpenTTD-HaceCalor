@@ -114,6 +114,11 @@
 #include "terraform_cmd.h"
 #include "company_gui.h"
 #include "town_stops.h"
+#include "aircraft.h"
+#include "airport.h"
+#include "airport_cmd.h"
+#include "newgrf_airport.h"
+#include "cheat_type.h"
 #include "widgets/graph_widget.h"
 #include <cmath>
 #include "game_stats.h"
@@ -1096,6 +1101,112 @@ static bool CanBuildRouteAt(TileIndex tile, RailType rt)
 	return Command<Commands::BuildRailStation>::Do({}, station.tile, rt, DiagDirToAxis(dir), 1, 3, STAT_CLASS_DFLT, 0, StationID::Invalid(), false).Succeeded();
 }
 
+/** State of the test with several airports in a station. */
+struct AirportTestState {
+	std::optional<FileHandle> file; ///< Result file.
+	int ticks_left = 0; ///< Ticks left to run.
+	int ticks = 0; ///< Ticks run so far.
+	bool ok = true; ///< Nothing went wrong yet.
+	bool loaded = false; ///< Watching a loaded game: nothing is taken away.
+	StationID a = StationID::Invalid(); ///< Station with two small airports and a heliport.
+	StationID b = StationID::Invalid(); ///< Station with a small and a big airport.
+	size_t aircraft = 0; ///< The number of aircraft that have to survive.
+	std::map<TileIndex, std::set<VehicleID>> used; ///< Aircraft that stood on each airport, by its tile.
+	std::map<TileIndex, std::set<VehicleID>> used_after; ///< The same, after the first airport was taken away.
+	std::set<VehicleID> jets; ///< Fast jets.
+	bool jet_on_short = false; ///< A jet used the short runway of the station with a long one.
+	uint refusals = 0; ///< How often the airport could not be taken away because of the aircraft on it.
+	bool removed = false; ///< The first airport of station a is gone.
+
+	void Log(const std::string &message)
+	{
+		IConsolePrint(CC_DEFAULT, message);
+		if (this->file.has_value()) {
+			fmt::print(*this->file, "{}\n", message);
+			fflush(*this->file);
+		}
+	}
+
+	void Expect(bool good, const std::string &what)
+	{
+		this->Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+		this->ok &= good;
+	}
+};
+static std::unique_ptr<AirportTestState> _airport_test; ///< The running airport test, if any.
+static std::unique_ptr<IntervalTimer<TimerGameTick>> _airport_test_timer; ///< Timer that watches it.
+
+/** Per tick check of the airport test. */
+static void WatchAirportTest()
+{
+	if (_airport_test == nullptr) return;
+	AirportTestState &test = *_airport_test;
+	test.ticks++;
+	Station *a = Station::Get(test.a);
+	Station *b = Station::Get(test.b);
+	for (const Aircraft *v : Aircraft::Iterate()) {
+		if (!v->IsNormalAircraft() || (v->state >= TAKEOFF && v->state <= HELIENDLANDING)) continue;
+		const Station *st = Station::GetIfValid(v->targetairport);
+		if (st == nullptr) continue;
+		const Airport &airport = st->GetAirport(v->airport_index);
+		if (!airport.Contains(v->tile) && test.ok) test.Expect(false, fmt::format("aircraft {} in state {} is outside its airport", v->index, v->state));
+		(test.removed ? test.used_after : test.used)[airport.tile].insert(v->index);
+		if (st == b && v->airport_index == 0 && test.jets.contains(v->index)) test.jet_on_short = true;
+	}
+
+	if (!test.loaded && !test.removed && test.ticks > 12000) {
+		/* Take the first airport away as soon as there is nothing on it. */
+		const TileIndex tile = a->airport.tile;
+		const TileIndex second = a->GetAirport(1).tile;
+		bool busy = false;
+		for (const Aircraft *v : Aircraft::Iterate()) busy |= v->IsNormalAircraft() && v->targetairport == a->index && v->airport_index == 0 && v->state != FLYING;
+		Backup<CompanyID> cur_company(_current_company, a->owner);
+		const CommandCost ret = Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, tile);
+		cur_company.Restore();
+		if (ret.Succeeded()) {
+			test.removed = true;
+			test.Expect(!busy, "took the first airport away while the others were in use");
+			test.Expect(a->GetAirportCount() == 2 && a->airport.tile == second && !IsTileType(tile, TileType::Station), "the second airport is the first one now");
+			bool good = true;
+			for (const Aircraft *v : Aircraft::Iterate()) good &= !v->IsNormalAircraft() || v->targetairport != a->index || v->airport_index < 2;
+			test.Expect(good, "all aircraft know their airport");
+		} else {
+			test.refusals++;
+			if (!busy && test.refusals == 1) test.Log("INFO refused without aircraft on it");
+		}
+	}
+	if (--test.ticks_left > 0) return;
+
+	auto count = [&](const std::map<TileIndex, std::set<VehicleID>> &used, const Station *st, uint i) {
+		auto it = used.find(st->GetAirport(i).tile);
+		return it == used.end() ? size_t{0} : it->second.size();
+	};
+	if (test.loaded) {
+		for (const Station *st : {a, b}) {
+			for (uint i = 0; i < st->GetAirportCount(); i++) test.Expect(count(test.used, st, i) > 0, fmt::format("airport {} of station {} served {} aircraft after loading", i, st->index, count(test.used, st, i)));
+		}
+	} else {
+		test.Expect(test.removed, fmt::format("the first airport could be taken away, refused {} times before", test.refusals));
+		test.Expect(count(test.used, a, 0) > 0 && count(test.used, a, 1) > 0 && test.used.size() >= 4, fmt::format("aircraft used {} airports, {} and {} on two of the first station", test.used.size(), count(test.used, a, 0), count(test.used, a, 1)));
+		test.Expect(count(test.used_after, a, 0) > 0, fmt::format("{} aircraft used the airport that is left", count(test.used_after, a, 0)));
+		test.Expect(count(test.used, b, 0) > 0 && count(test.used, b, 1) > 0, "both airports of the other station were used");
+	}
+	test.Expect(!test.jet_on_short, "jets took the long runway where there is one");
+	for (const Aircraft *v : Aircraft::Iterate()) {
+		if (v->IsNormalAircraft()) test.Log(fmt::format("INFO aircraft {} (engine {}): airport {}/{}, state {}, pos {}, order {} to {}, stopped {}, breakdown {}, blocks {:x}", v->index, v->engine_type, v->targetairport, v->airport_index, v->state, v->pos, to_underlying(v->current_order.GetType()), v->current_order.GetDestination().base(), v->vehstatus.Test(VehState::Stopped), v->breakdown_ctr, Station::Get(v->targetairport)->GetAirport(v->airport_index).blocks.base()));
+	}
+	size_t alive = 0;
+	for (const Aircraft *v : Aircraft::Iterate()) alive += v->IsNormalAircraft() && !v->vehstatus.Test(VehState::Crashed) && !test.jets.contains(v->index);
+	test.Expect(alive == test.aircraft - test.jets.size(), fmt::format("{} of {} aircraft are fine, apart from the jets that may crash on short runways", alive, test.aircraft - test.jets.size()));
+	test.Expect(CountTilesOutsideStationSpread() == 0 && InfrastructureMatchesRecount(), "station areas and infrastructure match a recount");
+	MakeTileScreenshot(a->airport.tile, 900, 600, "ug_airports_after");
+	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+	test.Expect(saved, "saved the game as ug_test.sav");
+	test.Log(fmt::format("RESULT {}: airports test", test.ok ? "PASS" : "FAIL"));
+	_airport_test.reset();
+	_exit_game = true;
+}
+
 /** Run the underground self-test. @copydoc IConsoleCmdProc */
 bool ConUndergroundTest(std::span<std::string_view> argv)
 {
@@ -1107,7 +1218,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "rival" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1557,6 +1668,134 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(saved, "saved the game as ug_test.sav");
 		log(fmt::format("RESULT {}: transfer test", ok ? "PASS" : "FAIL"));
 		return true;
+	}
+
+	if (argv.size() > 1 && (argv[1] == "airports" || argv[1] == "airportsload")) {
+		/* Stations with several airports. */
+		auto test = std::make_unique<AirportTestState>();
+		test->file = std::move(file);
+		test->ticks_left = ticks;
+		test->loaded = argv[1] == "airportsload";
+		_settings_game.vehicle.plane_crashes = 0;
+		_cheats.no_jetcrash.value = false;
+		auto start = [&] {
+			for (const Aircraft *v : Aircraft::Iterate()) {
+				if (!v->IsNormalAircraft()) continue;
+				test->aircraft++;
+				if ((AircraftVehInfo(v->engine_type)->subtype & AIR_FAST) != 0) test->jets.insert(v->index);
+			}
+			_airport_test = std::move(test);
+			_airport_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchAirportTest(); });
+			return true;
+		};
+		if (test->loaded) {
+			for (const Station *st : Station::Iterate()) {
+				if (st->GetAirportCount() < 2) continue;
+				(test->a == StationID::Invalid() ? test->a : test->b) = st->index;
+			}
+			test->Expect(test->b != StationID::Invalid(), "the stations kept their airports");
+			if (test->b == StationID::Invalid()) return true;
+			return start();
+		}
+
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			test->Log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID c = comp->index;
+		comp->money = INT64_MAX / 4;
+		_settings_game.station.never_expire_airports = true;
+		for (uint8_t type : {AT_SMALL, AT_LARGE, AT_HELIPORT}) const_cast<AirportSpec *>(AirportSpec::Get(type))->min_year = CalendarTime::MIN_YEAR;
+		EngineID plane = EngineID::Invalid(), jet = EngineID::Invalid(), heli = EngineID::Invalid();
+		for (Engine *e : Engine::IterateType(VehicleType::Aircraft)) {
+			if (!e->info.climates.Test(_settings_game.game_creation.landscape)) continue;
+			const uint8_t subtype = e->VehInfo<AircraftVehicleInfo>().subtype;
+			EngineID &id = (subtype & AIR_CTOL) == 0 ? heli : (subtype & AIR_FAST) != 0 ? jet : plane;
+			if (id != EngineID::Invalid()) continue;
+			id = e->index;
+			e->company_avail.Set(c);
+		}
+		Backup<CompanyID> cur_company(_current_company, c);
+		auto why = [](const CommandCost &r) { return r.Succeeded() ? std::string("ok") : r.GetErrorMessage() == INVALID_STRING_ID ? std::string("no message") : GetString(r.GetErrorMessage()); };
+		auto flat = [](TileIndex tile, uint w, uint h) {
+			if (TileX(tile) + w + 3 >= Map::SizeX() || TileY(tile) + h + 3 >= Map::SizeY()) return false;
+			for (TileIndex t : TileArea(tile, w, h)) {
+				if ((!IsTileType(t, TileType::Clear) && !IsTileType(t, TileType::Trees)) || GetTileSlope(t) != SLOPE_FLAT || TileHeight(t) != TileHeight(tile) || TileHeight(t) == 0) return false;
+			}
+			return true;
+		};
+		TileIndex ta = INVALID_TILE, tb = INVALID_TILE;
+		for (uint i = 0; i < Map::Size(); i++) {
+			const TileIndex tile{i};
+			if (TileX(tile) < 3 || TileY(tile) < 3) continue;
+			if (ta == INVALID_TILE) {
+				if (flat(tile, 12, 4)) ta = tile;
+			} else if (DistanceManhattan(ta, tile) > 60 && DistanceManhattan(ta, tile) < 160 && flat(tile, 10, 6)) {
+				tb = tile;
+				break;
+			}
+		}
+		if (ta == INVALID_TILE || tb == INVALID_TILE) {
+			test->Log("FAIL no room for the airports");
+			return true;
+		}
+		auto build = [&](TileIndex tile, uint8_t type, StationID join) { return Command<Commands::BuildAirport>::Do(DoCommandFlag::Execute, tile, type, 0, join, false); };
+		CommandCost r = build(ta, AT_SMALL, StationID::Invalid());
+		test->Expect(r.Succeeded(), fmt::format("first airport ({})", why(r)));
+		if (!test->ok) return true;
+		Station *a = Station::GetByTile(ta);
+		test->a = a->index;
+		const Money upkeep = AirportMaintenanceCost(c);
+		r = build(ta + TileDiffXY(4, 0), AT_SMALL, StationID::Invalid());
+		test->Expect(r.Succeeded() && a->GetAirportCount() == 2 && GetStationIndex(ta + TileDiffXY(4, 0)) == a->index, fmt::format("second airport next to it joins the station ({})", why(r)));
+		test->Expect(AirportMaintenanceCost(c) == 2 * upkeep, "both cost upkeep");
+		r = build(ta + TileDiffXY(9, 1), AT_HELIPORT, a->index);
+		test->Expect(r.Succeeded() && a->GetAirportCount() == 3, fmt::format("a heliport of the same station ({})", why(r)));
+		r = build(ta + TileDiffXY(11, 1), AT_SMALL, a->index);
+		test->Expect(r.Failed(), fmt::format("not beyond the largest size of a station ({})", why(r)));
+		r = build(tb, AT_SMALL, StationID::Invalid());
+		test->Expect(r.Succeeded(), fmt::format("airport of the other station ({})", why(r)));
+		r = build(tb + TileDiffXY(4, 0), AT_LARGE, StationID::Invalid());
+		test->Expect(r.Succeeded(), fmt::format("a big one next to it ({})", why(r)));
+		if (!test->ok) return true;
+		Station *b = Station::GetByTile(tb);
+		test->b = b->index;
+		test->Expect(b->GetAirportCount() == 2 && comp->infrastructure.airport == 5, fmt::format("{} airports in the other station, {} of the company", b->GetAirportCount(), comp->infrastructure.airport));
+
+		r = Command<Commands::OpenCloseAirport>::Do(DoCommandFlag::Execute, a->index);
+		bool closed = r.Succeeded();
+		for (uint i = 0; i < 3; i++) closed &= a->GetAirport(i).blocks.Test(AirportBlock::AirportClosed);
+		Command<Commands::OpenCloseAirport>::Do(DoCommandFlag::Execute, a->index);
+		for (uint i = 0; i < 3; i++) closed &= !a->GetAirport(i).blocks.Test(AirportBlock::AirportClosed);
+		test->Expect(closed, "all close and open together");
+
+		auto buy = [&](EngineID engine, TileIndex hangar, bool from_b) {
+			auto [cost, id, r1, r2, r3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, hangar, engine, true, INVALID_CARGO, ClientID::Invalid);
+			if (cost.Failed()) {
+				test->Expect(false, fmt::format("aircraft {} ({})", engine, why(cost)));
+				return;
+			}
+			const Aircraft *v = Aircraft::Get(id);
+			const Station *st = Station::GetByTile(hangar);
+			test->Expect(st->GetAirport(v->airport_index).Contains(v->tile), fmt::format("aircraft {} starts in airport {} of station {}", id, v->airport_index, st->index));
+			for (uint n = 0; n < 2; n++) {
+				Order order;
+				order.MakeGoToStation(((n == 0) != from_b) ? test->a : test->b);
+				order.SetStopLocation(OrderStopLocation::FarEnd);
+				test->Expect(Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, id, n, order).Succeeded(), "order");
+			}
+			Order order;
+			order.MakeGoToDepot(from_b ? test->a : test->b, OrderDepotTypeFlag::PartOfOrders, OrderNonStopFlags{});
+			test->Expect(Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, id, 2, order).Succeeded(), "order to a hangar");
+			Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, id, false);
+		};
+		for (uint i = 0; i < 6; i++) buy(plane, a->GetAirport(i % 2).GetHangarTile(0), false);
+		for (uint i = 0; i < 3; i++) buy(jet, b->GetAirport(1).GetHangarTile(0), true);
+		for (uint i = 0; i < 4; i++) buy(heli, a->GetAirport(i % 2).GetHangarTile(0), false);
+		cur_company.Restore();
+		test->Expect(MakeTileScreenshot(ta + TileDiffXY(5, 1), 900, 600, "ug_airports_a") && MakeTileScreenshot(tb + TileDiffXY(5, 3), 900, 600, "ug_airports_b"), "screenshots");
+		return start();
 	}
 
 	if (argv.size() > 1 && argv[1] == "townstops") {

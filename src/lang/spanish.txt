@@ -5878,6 +5878,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :demasiadas part
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :demasiadas paradas de autobuses
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :demasiadas estaciones de camión
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :demasiado cerca de otro muelle
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}... esta estación ya tiene 8 aeropuertos
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :demasiado cerca de otro aeropuerto
 STR_ERROR_CAN_T_RENAME_STATION                                  :No se puede renombrar estación...
 STR_ERROR_CAN_T_MOVE_STATION_NAME                               :No se puede mover el letrero de la estación

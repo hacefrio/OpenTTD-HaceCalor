@@ -84,6 +84,7 @@ static bool AirportSetBlocks(Aircraft *v, const AirportFTA *current_pos, const A
 static bool AirportHasBlock(Aircraft *v, const AirportFTA *current_pos, const AirportFTAClass *apc);
 static bool AirportFindFreeTerminal(Aircraft *v, const AirportFTAClass *apc);
 static bool AirportFindFreeHelipad(Aircraft *v, const AirportFTAClass *apc);
+static uint GetNumTerminals(const AirportFTAClass *apc);
 static void CrashAirplane(Aircraft *v);
 
 static const SpriteID _aircraft_sprite[] = {
@@ -143,28 +144,33 @@ static StationID FindNearestHangar(const Aircraft *v)
 	}
 
 	for (const Station *st : Station::Iterate()) {
-		if (st->owner != v->owner || !st->facilities.Test(StationFacility::Airport) || !st->airport.HasHangar()) continue;
+		if (st->owner != v->owner || !st->facilities.Test(StationFacility::Airport)) continue;
 
-		const AirportFTAClass *afc = st->airport.GetFTA();
+		for (uint i = 0; i < st->GetAirportCount(); i++) {
+			const Airport &airport = st->GetAirport(i);
+			if (!airport.HasHangar()) continue;
 
-		/* don't crash the plane if we know it can't land at the airport */
-		if (afc->flags.Test(AirportFTAClass::Flag::ShortStrip) && (avi->subtype & AIR_FAST) && !_cheats.no_jetcrash.value) continue;
+			const AirportFTAClass *afc = airport.GetFTA();
 
-		/* the plane won't land at any helicopter station */
-		if (!afc->flags.Test(AirportFTAClass::Flag::Airplanes) && (avi->subtype & AIR_CTOL)) continue;
+			/* don't crash the plane if we know it can't land at the airport */
+			if (afc->flags.Test(AirportFTAClass::Flag::ShortStrip) && (avi->subtype & AIR_FAST) && !_cheats.no_jetcrash.value) continue;
 
-		/* Check if our last and next destinations can be reached from the depot airport. */
-		if (max_range != 0) {
-			uint last_dist = (last_dest != nullptr && !last_dest->airport.IsEmpty()) ? DistanceSquare(st->airport.tile, last_dest->airport.tile) : 0;
-			uint next_dist = (next_dest != nullptr && !next_dest->airport.IsEmpty()) ? DistanceSquare(st->airport.tile, next_dest->airport.tile) : 0;
-			if (last_dist > max_range || next_dist > max_range) continue;
-		}
+			/* the plane won't land at any helicopter station */
+			if (!afc->flags.Test(AirportFTAClass::Flag::Airplanes) && (avi->subtype & AIR_CTOL)) continue;
 
-		/* v->tile can't be used here, when aircraft is flying v->tile is set to 0 */
-		uint distance = DistanceSquare(vtile, st->airport.tile);
-		if (distance < best || index == StationID::Invalid()) {
-			best = distance;
-			index = st->index;
+			/* Check if our last and next destinations can be reached from the depot airport. */
+			if (max_range != 0) {
+				uint last_dist = (last_dest != nullptr && !last_dest->airport.IsEmpty()) ? DistanceSquare(airport.tile, last_dest->airport.tile) : 0;
+				uint next_dist = (next_dest != nullptr && !next_dest->airport.IsEmpty()) ? DistanceSquare(airport.tile, next_dest->airport.tile) : 0;
+				if (last_dist > max_range || next_dist > max_range) continue;
+			}
+
+			/* v->tile can't be used here, when aircraft is flying v->tile is set to 0 */
+			uint distance = DistanceSquare(vtile, airport.tile);
+			if (distance < best || index == StationID::Invalid()) {
+				best = distance;
+				index = st->index;
+			}
 		}
 	}
 	return index;
@@ -273,10 +279,12 @@ CommandCost CmdBuildAircraft(DoCommandFlags flags, TileIndex tile, const Engine 
 	const Station *st = Station::GetByTile(tile);
 
 	/* Prevent building aircraft types at places which can't handle them */
-	if (!CanVehicleUseStation(e->index, st)) return CMD_ERROR;
+	const uint airport_index = st->GetAirportIndexAt(tile);
+	const Airport &airport = st->GetAirport(airport_index);
+	if (!CanVehicleUseStation(e->index, st) || !CanEngineUseAirport(e->index, airport)) return CMD_ERROR;
 
 	/* Make sure all aircraft end up in the first tile of the hangar. */
-	tile = st->airport.GetHangarTile(st->airport.GetHangarNum(tile));
+	tile = airport.GetHangarTile(airport.GetHangarNum(tile));
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		Aircraft *v = Aircraft::Create(); // aircraft
@@ -339,6 +347,7 @@ CommandCost CmdBuildAircraft(DoCommandFlags flags, TileIndex tile, const Engine 
 		v->state = HANGAR;
 		v->previous_pos = v->pos;
 		v->targetairport = GetStationIndex(tile);
+		v->airport_index = airport_index;
 		v->SetNext(u);
 
 		v->SetServiceInterval(Company::Get(_current_company)->settings.vehicle.servint_aircraft);
@@ -399,7 +408,7 @@ ClosestDepot Aircraft::FindClosestDepot()
 {
 	const Station *st = GetTargetAirportIfValid(this);
 	/* If the station is not a valid airport or if it has no hangars */
-	if (st == nullptr || !CanVehicleUseStation(this, st) || !st->airport.HasHangar()) {
+	if (st == nullptr || !HasHangarFor(this->engine_type, st)) {
 		/* the aircraft has to search for a hangar on its own */
 		StationID station = FindNearestHangar(this);
 
@@ -428,7 +437,7 @@ static void CheckIfAircraftNeedsService(Aircraft *v)
 	assert(st != nullptr);
 
 	/* only goto depot if the target airport has a depot */
-	if (st->airport.HasHangar() && CanVehicleUseStation(v, st)) {
+	if (HasHangarFor(v->engine_type, st)) {
 		v->current_order.MakeGoToDepot(st->index, OrderDepotTypeFlag::Service);
 		SetWindowWidgetDirty(WindowClass::VehicleView, v->index, WID_VV_START_STOP);
 	} else if (v->current_order.IsType(OT_GOTO_DEPOT)) {
@@ -835,7 +844,7 @@ static uint8_t AircraftGetEntryPoint(const Aircraft *v, const AirportFTAClass *a
 	const Station *st = Station::GetIfValid(v->targetairport);
 	if (st != nullptr) {
 		/* Make sure we don't go to INVALID_TILE if the airport has been removed. */
-		tile = !st->airport.IsEmpty() ? st->airport.tile : st->xy;
+		tile = !st->GetAirport(v->airport_index).IsEmpty() ? st->GetAirport(v->airport_index).tile : st->xy;
 	}
 
 	int delta_x = v->x_pos - TileX(tile) * TILE_SIZE;
@@ -872,20 +881,20 @@ static bool AircraftController(Aircraft *v)
 	Direction rotation = Direction::N;
 	uint size_x = 1, size_y = 1;
 	if (st != nullptr) {
-		if (!st->airport.IsEmpty()) {
-			tile = st->airport.tile;
-			rotation = st->airport.rotation;
-			size_x = st->airport.w;
-			size_y = st->airport.h;
+		if (!st->GetAirport(v->airport_index).IsEmpty()) {
+			tile = st->GetAirport(v->airport_index).tile;
+			rotation = st->GetAirport(v->airport_index).rotation;
+			size_x = st->GetAirport(v->airport_index).w;
+			size_y = st->GetAirport(v->airport_index).h;
 		} else {
 			tile = st->xy;
 		}
 	}
 	/* DUMMY if there is no station or no airport */
-	const AirportFTAClass *afc = tile == INVALID_TILE ? GetAirport(AT_DUMMY) : st->airport.GetFTA();
+	const AirportFTAClass *afc = tile == INVALID_TILE ? GetAirport(AT_DUMMY) : st->GetAirport(v->airport_index).GetFTA();
 
 	/* prevent going to INVALID_TILE if airport is deleted. */
-	if (st == nullptr || st->airport.IsEmpty()) {
+	if (st == nullptr || st->GetAirport(v->airport_index).IsEmpty()) {
 		/* Jump into our "holding pattern" state machine if possible */
 		if (v->pos >= afc->nofelements) {
 			v->pos = v->previous_pos = AircraftGetEntryPoint(v, afc, Direction::N);
@@ -956,7 +965,7 @@ static bool AircraftController(Aircraft *v)
 		/* Vehicle is now at the airport.
 		 * Helicopter has arrived at the target landing pad, so the current position is also where it should land.
 		 * Except for Oilrigs which are special due to being a 1x1 station, and helicopters land outside it. */
-		if (st->airport.type != AT_OILRIG) {
+		if (st->GetAirport(v->airport_index).type != AT_OILRIG) {
 			x = v->x_pos;
 			y = v->y_pos;
 			tile = TileVirtXY(x, y);
@@ -1063,8 +1072,8 @@ static bool AircraftController(Aircraft *v)
 					v->y_pos + ((y + amd.y > v->y_pos) ? 1 : -1) :
 					v->y_pos;
 
-			/* Oilrigs must keep v->tile as st->airport.tile, since the landing pad is in a non-airport tile */
-			gp.new_tile = (st->airport.type == AT_OILRIG) ? st->airport.tile : TileVirtXY(gp.x, gp.y);
+			/* Oilrigs must keep v->tile as st->GetAirport(v->airport_index).tile, since the landing pad is in a non-airport tile */
+			gp.new_tile = (st->GetAirport(v->airport_index).type == AT_OILRIG) ? st->GetAirport(v->airport_index).tile : TileVirtXY(gp.x, gp.y);
 
 		} else {
 
@@ -1129,13 +1138,13 @@ static bool AircraftController(Aircraft *v)
 		 * Therefore, use the height of this hangar to calculate our z-value. */
 		int airport_z = v->z_pos;
 		if (amd.flags.Any({AirportMovingDataFlag::Land, AirportMovingDataFlag::Brake}) && st != nullptr) {
-			assert(st->airport.HasHangar());
-			TileIndex hangar_tile = st->airport.GetHangarTile(0);
+			assert(st->GetAirport(v->airport_index).HasHangar());
+			TileIndex hangar_tile = st->GetAirport(v->airport_index).GetHangarTile(0);
 			airport_z = GetTileMaxPixelZ(hangar_tile) + 1; // To avoid clashing with the shadow
 		}
 
 		if (amd.flags.Test(AirportMovingDataFlag::Land)) {
-			if (st->airport.blocks.Test(AirportBlock::Zeppeliner)) {
+			if (st->GetAirport(v->airport_index).blocks.Test(AirportBlock::Zeppeliner)) {
 				/* Zeppeliner blocked the runway, abort landing */
 				v->state = FLYING;
 				UpdateAircraftCache(v);
@@ -1144,7 +1153,7 @@ static bool AircraftController(Aircraft *v)
 				continue;
 			}
 
-			if (st->airport.IsEmpty()) {
+			if (st->GetAirport(v->airport_index).IsEmpty()) {
 				/* Airport has been removed, abort the landing procedure */
 				v->state = FLYING;
 				UpdateAircraftCache(v);
@@ -1229,9 +1238,9 @@ static bool HandleCrashedAircraft(Aircraft *v)
 		 * small airports use AirportBlock::AirportBusy, city airports use AirportBlock::RunwayInOut, etc.
 		 * but they all share the same number */
 		if (st != nullptr) {
-			st->airport.blocks.Reset(AirportBlock::RunwayIn);
-			st->airport.blocks.Reset(AirportBlock::RunwayInOut); // commuter airport
-			st->airport.blocks.Reset(AirportBlock::RunwayIn2);    // intercontinental
+			st->GetAirport(v->airport_index).blocks.Reset(AirportBlock::RunwayIn);
+			st->GetAirport(v->airport_index).blocks.Reset(AirportBlock::RunwayInOut); // commuter airport
+			st->GetAirport(v->airport_index).blocks.Reset(AirportBlock::RunwayIn2);    // intercontinental
 		}
 
 		delete v;
@@ -1386,7 +1395,7 @@ static void MaybeCrashAirplane(Aircraft *v)
 	Station *st = Station::Get(v->targetairport);
 
 	uint32_t prob;
-	if (st->airport.GetFTA()->flags.Test(AirportFTAClass::Flag::ShortStrip) &&
+	if (st->GetAirport(v->airport_index).GetFTA()->flags.Test(AirportFTAClass::Flag::ShortStrip) &&
 			(AircraftVehInfo(v->engine_type)->subtype & AIR_FAST) &&
 			!_cheats.no_jetcrash.value) {
 		prob = 3276;
@@ -1465,6 +1474,119 @@ static void AircraftLandAirplane(Aircraft *v)
 
 
 /**
+ * Can this airport be used by the given type of aircraft?
+ * @param engine_type The type of aircraft.
+ * @param airport The airport.
+ * @return \c true iff these aircraft can land there.
+ */
+bool CanEngineUseAirport(EngineID engine_type, const Airport &airport)
+{
+	return airport.GetFTA()->flags.Test((AircraftVehInfo(engine_type)->subtype & AIR_CTOL) != 0 ? AirportFTAClass::Flag::Airplanes : AirportFTAClass::Flag::Helicopters);
+}
+
+/**
+ * Does the station have a hangar the given type of aircraft can get to?
+ * @param engine_type The type of aircraft.
+ * @param st The station.
+ * @return \c true iff there is one.
+ */
+bool HasHangarFor(EngineID engine_type, const Station *st)
+{
+	for (uint i = 0; i < st->GetAirportCount(); i++) {
+		if (st->GetAirport(i).HasHangar() && CanEngineUseAirport(engine_type, st->GetAirport(i))) return true;
+	}
+	return false;
+}
+
+/**
+ * Are all airports of the station the given type of aircraft can use too short for fast jets?
+ * @param engine_type The type of aircraft.
+ * @param st The station.
+ * @return \c true iff none of them has a long runway.
+ */
+bool OnlyShortRunways(EngineID engine_type, const Station *st)
+{
+	for (uint i = 0; i < st->GetAirportCount(); i++) {
+		const Airport &airport = st->GetAirport(i);
+		if (CanEngineUseAirport(engine_type, airport) && !airport.GetFTA()->flags.Test(AirportFTAClass::Flag::ShortStrip)) return false;
+	}
+	return true;
+}
+
+/**
+ * Can this airport of the target station do what the aircraft comes for?
+ * @param v The aircraft.
+ * @param airport One of the airports of its target station.
+ * @return \c true iff it can land, and there is a hangar if it needs one.
+ */
+static bool IsAirportSuitable(const Aircraft *v, const Airport &airport)
+{
+	if (!CanEngineUseAirport(v->engine_type, airport)) return false;
+	return !v->current_order.IsType(OT_GOTO_DEPOT) || airport.HasHangar();
+}
+
+/**
+ * Choose which airport of a station an aircraft goes to: the least busy one for its size, though
+ * fast jets only use a short runway when there is nothing else.
+ * @param v The aircraft.
+ * @param st The station it flies to.
+ * @return The index of the airport, see Station::GetAirport.
+ */
+static uint ChooseAirport(const Aircraft *v, const Station *st)
+{
+	const uint count = st->GetAirportCount();
+	if (count <= 1) return 0;
+
+	/* The aircraft on their way to each airport, or on it. */
+	std::array<uint, Station::MAX_AIRPORTS> load{};
+	for (const Aircraft *a : Aircraft::Iterate()) {
+		if (a == v || !a->IsNormalAircraft() || a->targetairport != st->index || a->airport_index >= load.size()) continue;
+		if (a->vehstatus.Test(VehState::Stopped) && a->state == HANGAR) continue;
+		load[a->airport_index]++;
+	}
+
+	const bool fast = (AircraftVehInfo(v->engine_type)->subtype & AIR_FAST) != 0 && !_cheats.no_jetcrash.value;
+	uint best = 0;
+	std::pair<bool, uint> best_score{true, UINT_MAX};
+	for (uint i = 0; i < count; i++) {
+		const Airport &airport = st->GetAirport(i);
+		if (!IsAirportSuitable(v, airport)) continue;
+
+		const AirportFTAClass *apc = airport.GetFTA();
+		const uint places = std::max(1u, v->subtype == AIR_HELICOPTER && apc->num_helipads > 0 ? apc->num_helipads : GetNumTerminals(apc));
+		const std::pair<bool, uint> score{fast && apc->flags.Test(AirportFTAClass::Flag::ShortStrip), (load[i] + 1) * 1024 / places};
+		if (score < best_score) {
+			best = i;
+			best_score = score;
+		}
+	}
+	return best;
+}
+
+/**
+ * An airport of a station with several was taken away: the aircraft on their way to it go to another one.
+ * @param st The station, already without the airport.
+ * @param index The index the airport had.
+ */
+void AircraftAirportRemoved(const Station *st, uint index)
+{
+	for (Aircraft *v : Aircraft::Iterate()) {
+		if (!v->IsNormalAircraft() || v->targetairport != st->index) continue;
+		if (v->airport_index > index) {
+			v->airport_index--;
+		} else if (v->airport_index == index) {
+			assert(v->state == FLYING);
+			v->airport_index = ChooseAirport(v, st);
+			const Airport &airport = st->GetAirport(v->airport_index);
+			v->pos = v->previous_pos = AircraftGetEntryPoint(v, airport.GetFTA(), airport.IsEmpty() ? Direction::N : airport.rotation);
+			UpdateAircraftCache(v);
+		}
+	}
+
+	if (!st->HasHangar()) RemoveOrderFromAllVehicles(OT_GOTO_DEPOT, st->index, true);
+}
+
+/**
  * Set the right pos when heading to other airports after takeoff
  * @param v The aircraft to consider.
  */
@@ -1475,8 +1597,9 @@ void AircraftNextAirportPos_and_Order(Aircraft *v)
 	}
 
 	const Station *st = GetTargetAirportIfValid(v);
-	const AirportFTAClass *apc = st == nullptr ? GetAirport(AT_DUMMY) : st->airport.GetFTA();
-	Direction rotation = st == nullptr ? Direction::N : st->airport.rotation;
+	v->airport_index = st == nullptr ? 0 : ChooseAirport(v, st);
+	const AirportFTAClass *apc = st == nullptr ? GetAirport(AT_DUMMY) : st->GetAirport(v->airport_index).GetFTA();
+	Direction rotation = st == nullptr ? Direction::N : st->GetAirport(v->airport_index).rotation;
 	v->pos = v->previous_pos = AircraftGetEntryPoint(v, apc, rotation);
 }
 
@@ -1577,7 +1700,7 @@ static void AircraftEventHandler_InHangar(Aircraft *v, const AirportFTAClass *ap
 		v->state = (v->subtype == AIR_HELICOPTER) ? HELITAKEOFF : TAKEOFF;
 	}
 	const Station *st = Station::GetByTile(v->tile);
-	AircraftLeaveHangar(v, st->airport.GetHangarExitDirection(v->tile));
+	AircraftLeaveHangar(v, st->GetAirport(v->airport_index).GetHangarExitDirection(v->tile));
 	AirportMove(v, apc);
 }
 
@@ -1627,7 +1750,7 @@ static void AircraftEventHandler_AtTerminal(Aircraft *v, const AirportFTAClass *
 			go_to_hangar = true;
 	}
 
-	if (go_to_hangar && Station::Get(v->targetairport)->airport.HasHangar()) {
+	if (go_to_hangar && Station::Get(v->targetairport)->GetAirport(v->airport_index).HasHangar()) {
 		v->state = HANGAR;
 	} else {
 		/* airplane goto state takeoff, helicopter to helitakeoff */
@@ -1679,8 +1802,20 @@ static void AircraftEventHandler_Flying(Aircraft *v, const AirportFTAClass *apc)
 {
 	Station *st = Station::Get(v->targetairport);
 
+	/* The order changed on the way, or an airport was built: another airport of the station may suit better. */
+	if (st->GetAirportCount() > 1 && !IsAirportSuitable(v, st->GetAirport(v->airport_index))) {
+		const uint index = ChooseAirport(v, st);
+		if (index != v->airport_index && IsAirportSuitable(v, st->GetAirport(index))) {
+			v->airport_index = index;
+			const Airport &airport = st->GetAirport(index);
+			v->state = FLYING;
+			v->pos = v->previous_pos = AircraftGetEntryPoint(v, airport.GetFTA(), airport.rotation);
+			return;
+		}
+	}
+
 	/* Runway busy, not allowed to use this airstation or closed, circle. */
-	if (CanVehicleUseStation(v, st) && CanCompanyUseStation(st, v->owner) && !st->airport.blocks.Test(AirportBlock::AirportClosed)) {
+	if (CanVehicleUseStation(v, st) && CanCompanyUseStation(st, v->owner) && !st->GetAirport(v->airport_index).blocks.Test(AirportBlock::AirportClosed)) {
 		/* {32,FLYING,AirportBlock::Nothing,37}, {32,LANDING,N,33}, {32,HELILANDING,N,41},
 		 * if it is an airplane, look for LANDING, for helicopter HELILANDING
 		 * it is possible to choose from multiple landing runways, so loop until a free one is found */
@@ -1700,7 +1835,7 @@ static void AircraftEventHandler_Flying(Aircraft *v, const AirportFTAClass *apc)
 					 * if there are multiple runways, plane won't know which one it took (because
 					 * they all have heading LANDING). And also occupy that block! */
 					v->pos = current->next_position;
-					st->airport.blocks.Set(apc->layout[v->pos].blocks);
+					st->GetAirport(v->airport_index).blocks.Set(apc->layout[v->pos].blocks);
 					return;
 				}
 				v->cur_speed = tcur_speed;
@@ -1765,7 +1900,7 @@ static void AircraftEventHandler_HeliEndLanding(Aircraft *v, const AirportFTACla
 	if (v->current_order.IsType(OT_GOTO_STATION)) {
 		if (AirportFindFreeHelipad(v, apc)) return;
 	}
-	v->state = Station::Get(v->targetairport)->airport.HasHangar() ? HANGAR : HELITAKEOFF;
+	v->state = Station::Get(v->targetairport)->GetAirport(v->airport_index).HasHangar() ? HANGAR : HELITAKEOFF;
 }
 
 /**
@@ -1807,12 +1942,12 @@ static void AirportClearBlock(const Aircraft *v, const AirportFTAClass *apc)
 	if (apc->layout[v->previous_pos].blocks != apc->layout[v->pos].blocks) {
 		Station *st = Station::Get(v->targetairport);
 
-		if (st->airport.blocks.Test(AirportBlock::Zeppeliner) &&
+		if (st->GetAirport(v->airport_index).blocks.Test(AirportBlock::Zeppeliner) &&
 				apc->layout[v->previous_pos].blocks == AirportBlock::RunwayIn) {
 			return;
 		}
 
-		st->airport.blocks.Reset(apc->layout[v->previous_pos].blocks);
+		st->GetAirport(v->airport_index).blocks.Reset(apc->layout[v->previous_pos].blocks);
 	}
 }
 
@@ -1821,7 +1956,7 @@ static void AirportGoToNextPosition(Aircraft *v)
 	/* if aircraft is not in position, wait until it is */
 	if (!AircraftController(v)) return;
 
-	const AirportFTAClass *apc = Station::Get(v->targetairport)->airport.GetFTA();
+	const AirportFTAClass *apc = Station::Get(v->targetairport)->GetAirport(v->airport_index).GetFTA();
 
 	AirportClearBlock(v, apc);
 	AirportMove(v, apc); // move aircraft to next position
@@ -1897,7 +2032,7 @@ static bool AirportHasBlock(Aircraft *v, const AirportFTA *current_pos, const Ai
 			blocks.Set(current_pos->blocks);
 		}
 
-		if (st->airport.blocks.Any(blocks)) {
+		if (st->GetAirport(v->airport_index).blocks.Any(blocks)) {
 			v->cur_speed = 0;
 			v->subspeed = 0;
 			return true;
@@ -1938,14 +2073,14 @@ static bool AirportSetBlocks(Aircraft *v, const AirportFTA *current_pos, const A
 		if (current_pos->blocks == next->blocks) blocks.Flip(next->blocks);
 
 		Station *st = Station::Get(v->targetairport);
-		if (st->airport.blocks.Any(blocks)) {
+		if (st->GetAirport(v->airport_index).blocks.Any(blocks)) {
 			v->cur_speed = 0;
 			v->subspeed = 0;
 			return false;
 		}
 
 		if (next->blocks != AirportBlock::Nothing) {
-			st->airport.blocks.Set(blocks); // occupy next block
+			st->GetAirport(v->airport_index).blocks.Set(blocks); // occupy next block
 		}
 	}
 	return true;
@@ -1987,10 +2122,10 @@ static bool FreeTerminal(Aircraft *v, uint8_t i, uint8_t last_terminal)
 	assert(last_terminal <= lengthof(_airport_terminal_mapping));
 	Station *st = Station::Get(v->targetairport);
 	for (; i < last_terminal; i++) {
-		if (!st->airport.blocks.Any(_airport_terminal_mapping[i].blocks)) {
+		if (!st->GetAirport(v->airport_index).blocks.Any(_airport_terminal_mapping[i].blocks)) {
 			/* TERMINAL# HELIPAD# */
 			v->state = _airport_terminal_mapping[i].state; // start moving to that terminal/helipad
-			st->airport.blocks.Set(_airport_terminal_mapping[i].blocks); // occupy terminal/helipad
+			st->GetAirport(v->airport_index).blocks.Set(_airport_terminal_mapping[i].blocks); // occupy terminal/helipad
 			return true;
 		}
 	}
@@ -2035,7 +2170,7 @@ static bool AirportFindFreeTerminal(Aircraft *v, const AirportFTAClass *apc)
 
 		while (temp != nullptr) {
 			if (temp->heading == TERMGROUP) {
-				if (!st->airport.blocks.Any(temp->blocks)) {
+				if (!st->GetAirport(v->airport_index).blocks.Any(temp->blocks)) {
 					/* read which group do we want to go to?
 					 * (the first free group) */
 					uint target_group = temp->next_position + 1;
@@ -2202,6 +2337,7 @@ void UpdateAirplanesOnNewStation(const Station *st)
 	for (Aircraft *v : Aircraft::Iterate()) {
 		if (!v->IsNormalAircraft() || v->targetairport != st->index) continue;
 		assert(v->state == FLYING);
+		v->airport_index = 0;
 
 		Order *o = &v->current_order;
 		/* The aircraft is heading to a hangar, but the new station doesn't have one,
