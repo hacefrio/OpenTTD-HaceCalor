@@ -764,7 +764,7 @@ STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Rail wea
 STR_CONTRACTS_OPTION_ALERTS                                     :Smart alerts
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}News about vehicles that have not moved for weeks, full stations, lines losing money, worn rail and contracts running out of time
 STR_CONTRACTS_OPTION_TOWN_STOPS                                 :{BLACK}Common stops
-STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns build common stops on their streets, more as they grow. Every company may use them and add bus, lorry and tram stops. Turning it off keeps those already built
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns build common stops on their streets, for buses and for lorries with mail and cargo, more as they grow. Every company may use them and add bus, lorry and tram stops. Turning it off keeps those already built
 STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
 STR_METRO_CAPTION                                               :{WHITE}Map of lines of {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}No lines to show yet. A line is a vehicle with orders to two or more stations

@@ -100,6 +100,7 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de cor
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
 - **Estaciones comunes:** cualquier empresa o IA puede usarlas.
 - **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
+  - Cada uno trae una parada de buses para pasajeros y otra de camiones para correo y carga.
   - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
   - Nadie puede cerrarlo. Una parte se puede quitar solo si no lo usan vehículos de otra empresa.
   - Los trenes y metros se conectan con un pasillo de transbordo; varias empresas pueden conectarse al mismo paradero.

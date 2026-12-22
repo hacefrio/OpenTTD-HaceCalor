@@ -148,7 +148,8 @@ Estaciones
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
   y descargar.
 - Paraderos comunes: cada pueblo tiene al menos un paradero propio en sus
-  calles, y construye más al crecer (hasta 5). Cualquier empresa puede usarlo
+  calles, y construye más al crecer (hasta 5). Trae una parada de buses para
+  pasajeros y otra de camiones para correo y carga. Cualquier empresa puede usarlo
   y agregarle paradas de bus, camión o tranvía al lado. Nadie puede cerrarlo,
   y una parte solo se quita si no lo usan vehículos de otra empresa.
   Para conectar un tren o metro, construye tu estación cerca y únelas con

@@ -18,12 +18,16 @@ struct Station;
 
 static constexpr uint TOWN_STOP_POPULATION = 2000; ///< A town gets one more stop for each time it has this many people.
 static constexpr uint TOWN_STOP_MAX = 5; ///< Most stops of a town.
+static constexpr uint TOWN_LORRY_STOP_DISTANCE = 4; ///< Most tiles between the bus stop and the lorry stop of a common stop.
 static constexpr uint TOWN_STOP_DISTANCE = 8; ///< Least distance between two stops of a town, in tiles.
 
 uint GetWantedTownStops(uint population);
 void BuildTownStops();
 bool BuildTownStop(Town *t);
 bool CanTownStopBeBuilt(TileIndex tile);
+TileIndex FindTownLorryStopTile(TileIndex bus_tile, const Station *st);
+bool AddTownLorryStop(Station *st);
 Station *MakeTownStop(Town *t, TileIndex tile);
+bool MakeTownLorryStop(Station *st, TileIndex tile);
 
 #endif /* TOWN_STOPS_H */

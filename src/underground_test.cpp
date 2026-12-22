@@ -39,6 +39,7 @@
 #include "widgets/road_widget.h"
 #include "rail_gui.h"
 #include "road_gui.h"
+#include "error.h"
 #include "slope_func.h"
 #include "train.h"
 #include "tunnel_map.h"
@@ -55,6 +56,7 @@
 #include "order_cmd.h"
 #include "saveload/saveload_func.h"
 #include "screenshot.h"
+#include "roadstop_base.h"
 #include "station_base.h"
 #include "station_cmd.h"
 #include "newgrf_station.h"
@@ -976,6 +978,13 @@ static void WatchRivalTest()
 		const Station *to = Station::GetIfValid(st->transfer_station);
 		if (ai != nullptr && st->owner == ai->index && to != nullptr && to->town_stop) joined++;
 	}
+	uint common = 0, lorries = 0;
+	for (const Station *st : Station::Iterate()) {
+		if (!st->town_stop) continue;
+		common++;
+		if (st->bus_stops != nullptr && st->truck_stops != nullptr) lorries++;
+	}
+	test.Log(fmt::format("INFO {} of {} common stops take buses and lorries", lorries, common));
 	expect(joined >= 2, fmt::format("{} of its stations are joined to a common stop", joined));
 	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 	expect(saved, "saved the game as ug_test.sav");
@@ -1523,6 +1532,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			all.push_back(st);
 		}
 		expect(stops.size() * 10 >= Town::GetNumItems() * 8, fmt::format("{} of {} towns start with a common stop", stops.size(), Town::GetNumItems()));
+		const auto with_lorries = std::ranges::count_if(all, [](const Station *st) { return st->bus_stops != nullptr && st->truck_stops != nullptr; });
+		expect(with_lorries * 10 >= static_cast<int>(all.size()) * 8, fmt::format("{} of {} common stops take buses and lorries", with_lorries, all.size()));
 		expect(sound, "they have no owner, are common, stand on town roads and keep their distance");
 		expect(GetWantedTownStops(500) == 1 && GetWantedTownStops(4500) == 3 && GetWantedTownStops(90000) == TOWN_STOP_MAX, "bigger towns want more stops");
 
@@ -1534,11 +1545,13 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		for (auto &[id, list] : stops) {
 			Town *t = Town::Get(id);
 			Station *st = list.front();
-			if (IsUndergroundTile(st->xy) || GetTileZ(st->xy) < 3) continue;
+			if (IsUndergroundTile(st->xy) || GetTileZ(st->xy) < 3 || st->truck_stops == nullptr) continue;
 			extension = INVALID_TILE;
 			for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
-				const TileIndex next = TileAddByDiagDir(st->xy, d);
-				if (DiagDirToAxis(d) == GetDriveThroughStopAxis(st->xy) && CanTownStopBeBuilt(next)) extension = next;
+				for (TileIndex piece : {st->truck_stops->xy, st->bus_stops->xy}) {
+					const TileIndex next = TileAddByDiagDir(piece, d);
+					if (DiagDirToAxis(d) == GetDriveThroughStopAxis(piece) && CanTownStopBeBuilt(next)) extension = next;
+				}
 			}
 			if (extension == INVALID_TILE) continue;
 			depots.clear();
@@ -1569,11 +1582,28 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 		/* Extending and removing. */
 		const TileIndex own = first->xy;
-		const DiagDirection dir = AxisToDiagDir(GetDriveThroughStopAxis(own));
+		const DiagDirection dir = AxisToDiagDir(GetRoadBits(extension, RoadTramType::Road) == ROAD_X ? Axis::X : Axis::Y);
 		auto build = [&](CompanyID c, TileIndex t, StationID join, bool adjacent, DoCommandFlags flags) { return as(c, [&] { return Command<Commands::BuildRoadStop>::Do(flags, t, 1, 1, RoadStopType::Bus, true, dir, rt, ROADSTOP_CLASS_DFLT, 0, join, adjacent); }); };
 		auto remove = [&](CompanyID c, TileIndex t) { return as(c, [&] { return Command<Commands::RemoveRoadStop>::Do(DoCommandFlag::Execute, t, 1, 1, RoadStopType::Bus, false); }); };
 		refused(remove(a, own), STR_ERROR_TOWN_STOP_CAN_T_CLOSE, "nobody can close the stop");
+		refused(as(a, [&] { return Command<Commands::RemoveRoadStop>::Do(DoCommandFlag::Execute, first->truck_stops->xy, 1, 1, RoadStopType::Truck, false); }), STR_ERROR_TOWN_STOP_CAN_T_CLOSE, "nor its lorry stop");
 		expect(as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, own); }).Failed() && IsTileType(own, TileType::Station), "not with dynamite either");
+		{
+			/* The player sees these errors in a window with the face of the owner, but there is none. */
+			AutoRestoreBackup local_company(_local_company, a);
+			const Axis axis = GetDriveThroughStopAxis(own);
+			const RoadBits bits = axis == Axis::X ? ROAD_X : ROAD_Y;
+			auto faceless = [&](const CommandCost &c, const std::string &what) { expect(c.Failed() && c.GetErrorOwner() == CompanyID::Invalid(), fmt::format("{} is refused without a face ({})", what, why(c))); };
+			faceless(as(a, [&] { return CheckTileOwnership(own); }), "using the tile");
+			faceless(as(a, [&] { return CheckOwnership(first->owner); }), "using the station");
+			faceless(as(a, [&] { return Command<Commands::BuildRoad>::Do({}, own, bits, rt, DisallowedRoadDirection::Southbound, TownID::Invalid()); }), "a one-way road");
+			const std::string text = as(a, [&] { return CheckTileOwnership(own); }).GetEncodedMessage().GetDecodedString();
+			expect(text.find(GetString(STR_TOWN_NAME, first->town->index)) != std::string::npos, fmt::format("the message names the town ({})", text));
+			CommandCost shown = as(a, [&] { return CheckTileOwnership(own); });
+			ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_ROAD_HERE), 0, 0, shown);
+			UpdateWindows();
+			CloseWindowById(WindowClass::ErrorMessage, 0);
+		}
 		refused(build(a, own, StationID::Invalid(), false, {}), STR_ERROR_COMMON_STOP_ALREADY_HERE, "nor build over it");
 		const uint infra = comp_a->infrastructure.station;
 		CommandCost extend = build(a, extension, StationID::Invalid(), false, DoCommandFlag::Execute);
@@ -1607,6 +1637,29 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				}
 				ok &= check("start", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, bus, false));
 				new_stress->vehicles.push_back({bus, fmt::format("bus of company {}", i == 0 ? "A" : "B"), {first->index, second->index}, {}});
+			}
+			cur_company.Restore();
+		}
+		/* And a mail lorry of company A. */
+		if (expect(AddTownLorryStop(second), "the second stop takes lorries too")) {
+			EngineID mail_engine = EngineID::Invalid();
+			for (const Engine *e : Engine::IterateType(VehicleType::Road)) {
+				if (IsEngineBuildable(e->index, VehicleType::Road, a) && e->VehInfo<RoadVehicleInfo>().roadtype == rt && IsValidCargoType(e->GetDefaultCargoType()) && IsCargoInClass(e->GetDefaultCargoType(), CargoClass::Mail)) mail_engine = e->index;
+			}
+			Backup<CompanyID> cur_company(_current_company, a);
+			auto [cost, lorry, l1, l2, l3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depots[0].first, mail_engine, true, INVALID_CARGO, ClientID::Invalid);
+			if (check("mail lorry", cost)) {
+				VehicleOrderID n = 0;
+				for (const Station *st : {first, second}) {
+					Order o;
+					o.MakeGoToStation(st->index);
+					o.SetStopLocation(OrderStopLocation::FarEnd);
+					ok &= check("order for the mail lorry", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, lorry, n++, o));
+				}
+				ok &= check("start the lorry", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, lorry, false));
+				new_stress->vehicles.push_back({lorry, "mail lorry of company A", {first->index, second->index}, {}});
+			} else {
+				ok = false;
 			}
 			cur_company.Restore();
 		}

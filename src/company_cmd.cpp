@@ -22,6 +22,7 @@
 #include "ai/ai_instance.hpp"
 #include "ai/ai_config.hpp"
 #include "company_manager_face.h"
+#include "station_base.h"
 #include "window_func.h"
 #include "strings_func.h"
 #include "sound_func.h"
@@ -387,6 +388,10 @@ std::array<StringParameter, 2> GetParamsForOwnedBy(Owner owner, TileIndex tile)
 	}
 
 	if (!Company::IsValidID(owner)) {
+		/* The common stop of a town has no owner. */
+		if (tile != 0 && IsTileType(tile, TileType::Station) && Station::IsValidID(GetStationIndex(tile)) && Station::GetByTile(tile)->town_stop) {
+			return {STR_TOWN_NAME, Station::GetByTile(tile)->town->index};
+		}
 		return {STR_COMPANY_SOMEONE, std::monostate{}};
 	}
 
@@ -412,7 +417,8 @@ CommandCost CheckOwnership(Owner owner, TileIndex tile)
 	if (IsLocalCompany()) {
 		auto params = GetParamsForOwnedBy(owner, tile);
 		error.SetEncodedMessage(GetEncodedStringWithArgs(STR_ERROR_OWNED_BY, params));
-		if (owner != OWNER_TOWN) error.SetErrorOwner(owner);
+		/* The error window shows the face of the owner, so it has to be a company; common stops have no owner. */
+		if (Company::IsValidID(owner)) error.SetErrorOwner(owner);
 	}
 	return error;
 }

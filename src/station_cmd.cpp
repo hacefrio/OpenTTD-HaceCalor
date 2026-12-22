@@ -2248,17 +2248,17 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 }
 
 /**
- * May the current company take a piece away from a common stop of a town? Nobody can close the whole
- * stop, and pieces stay while vehicles of other companies come here.
+ * May the current company take a piece away from a common stop of a town? Nobody can close the
+ * last bus stop or the last lorry stop, and pieces stay while vehicles of other companies come here.
  * @param st The stop.
+ * @param is_truck Whether the piece is a lorry stop.
  * @return Success, or the reason it cannot.
  */
-static CommandCost CheckRemoveFromTownStop(const Station *st)
+static CommandCost CheckRemoveFromTownStop(const Station *st, bool is_truck)
 {
 	if (!Company::IsValidID(_current_company)) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
 	uint pieces = 0;
-	for (const RoadStop *rs = st->bus_stops; rs != nullptr; rs = rs->next) pieces++;
-	for (const RoadStop *rs = st->truck_stops; rs != nullptr; rs = rs->next) pieces++;
+	for (const RoadStop *rs = is_truck ? st->truck_stops : st->bus_stops; rs != nullptr; rs = rs->next) pieces++;
 	if (pieces <= 1) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
 	for (const OrderList *list : OrderList::Iterate()) {
 		const Vehicle *v = list->GetFirstSharedVehicle();
@@ -2268,6 +2268,28 @@ static CommandCost CheckRemoveFromTownStop(const Station *st)
 		}
 	}
 	return CommandCost();
+}
+
+/**
+ * Make the first bus stop or lorry stop of a common stop.
+ * @param st The common stop.
+ * @param tile The tile; see CanTownStopBeBuilt.
+ * @param type Either StationType::Bus or StationType::Truck.
+ */
+static void AddPieceToTownStop(Station *st, TileIndex tile, StationType type)
+{
+	const bool is_truck = type == StationType::Truck;
+	const Axis axis = GetRoadBits(tile, RoadTramType::Road) == ROAD_X ? Axis::X : Axis::Y;
+	const RoadType rt = GetRoadTypeRoad(tile);
+	RoadStop *stop = RoadStop::Create(tile);
+	(is_truck ? st->truck_stops : st->bus_stops) = stop;
+	(is_truck ? st->truck_station : st->bus_station).Add(tile);
+	st->AddFacility(is_truck ? StationFacility::TruckStop : StationFacility::BusStop, tile);
+	st->spread.Add(tile);
+	MakeDriveThroughRoadStop(tile, OWNER_NONE, OWNER_TOWN, OWNER_NONE, st->index, type, rt, INVALID_ROADTYPE, axis);
+	stop->MakeDriveThrough();
+	MarkTileDirtyByTile(tile);
+	st->AfterStationTileSetChange(true, type);
 }
 
 /**
@@ -2288,19 +2310,22 @@ Station *MakeTownStop(Town *t, TileIndex tile)
 	st->owner = OWNER_NONE;
 	st->shared = true;
 	st->town_stop = true;
-
-	const Axis axis = GetRoadBits(tile, RoadTramType::Road) == ROAD_X ? Axis::X : Axis::Y;
-	const RoadType rt = GetRoadTypeRoad(tile);
-	RoadStop *stop = RoadStop::Create(tile);
-	st->bus_stops = stop;
-	st->bus_station.Add(tile);
-	st->AddFacility(StationFacility::BusStop, tile);
-	st->spread.Add(tile);
-	MakeDriveThroughRoadStop(tile, OWNER_NONE, OWNER_TOWN, OWNER_NONE, st->index, StationType::Bus, rt, INVALID_ROADTYPE, axis);
-	stop->MakeDriveThrough();
-	MarkTileDirtyByTile(tile);
-	st->AfterStationTileSetChange(true, StationType::Bus);
+	AddPieceToTownStop(st, tile, StationType::Bus);
 	return st;
+}
+
+/**
+ * Add a lorry stop to a common stop that has none.
+ * @param st The common stop.
+ * @param tile The tile; see CanTownStopBeBuilt.
+ * @return True when it was built.
+ */
+bool MakeTownLorryStop(Station *st, TileIndex tile)
+{
+	if (st->truck_stops != nullptr || !RoadStop::CanAllocateItem()) return false;
+	AutoRestoreBackup cur_company(_current_company, OWNER_NONE);
+	AddPieceToTownStop(st, tile, StationType::Truck);
+	return true;
 }
 
 /**
@@ -2315,7 +2340,7 @@ static CommandCost RemoveRoadStop(TileIndex tile, DoCommandFlags flags, int repl
 	Station *st = Station::GetByTile(tile);
 
 	if (_current_company != OWNER_WATER) {
-		CommandCost ret = st->town_stop ? CheckRemoveFromTownStop(st) : CheckOwnership(st->owner);
+		CommandCost ret = st->town_stop ? CheckRemoveFromTownStop(st, IsTruckStop(tile)) : CheckOwnership(st->owner);
 		if (ret.Failed()) return ret;
 	}
 
