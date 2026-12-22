@@ -98,6 +98,18 @@ std::string GetLineRouteText(const LineRow &row)
 	return GetString(STR_LINES_ROUTE, row.from, row.to, row.stations);
 }
 
+/**
+ * The first vehicle of a line, when it is still there. A list of lines can be a moment old, and the number of
+ * a sold vehicle is used again, also by things that are no vehicles of a company, like smoke.
+ * @param row The line.
+ * @return The vehicle, which has orders, or \c nullptr when the line is gone.
+ */
+const Vehicle *GetLineVehicle(const LineRow &row)
+{
+	const Vehicle *v = Vehicle::GetIfValid(row.first);
+	return v != nullptr && v->IsPrimaryVehicle() && v->orders != nullptr ? v : nullptr;
+}
+
 /** The window listing the lines of a company: vehicles with shared orders, or a vehicle alone with its orders. */
 struct LinesWindow : Window {
 	std::vector<LineRow> rows{};
@@ -139,7 +151,8 @@ struct LinesWindow : Window {
 	const LineRow *Selected() const
 	{
 		if (this->selected < 0 || this->selected >= static_cast<int>(this->rows.size())) return nullptr;
-		return &this->rows[this->selected];
+		const LineRow &row = this->rows[this->selected];
+		return GetLineVehicle(row) != nullptr ? &row : nullptr;
 	}
 
 	void UpdateButtons()
@@ -249,7 +262,7 @@ struct LinesWindow : Window {
 				auto it = this->vscroll->GetScrolledItemFromWidget(this->rows, pt.y, this, WID_LN_LIST);
 				if (it == this->rows.end()) return;
 				this->selected = static_cast<int>(std::distance(this->rows.begin(), it));
-				if (click_count > 1) ShowVehicleListWindow(Vehicle::Get(it->first));
+				if (const Vehicle *v = GetLineVehicle(*it); click_count > 1 && v != nullptr) ShowVehicleListWindow(v);
 				this->UpdateButtons();
 				this->SetDirty();
 				break;

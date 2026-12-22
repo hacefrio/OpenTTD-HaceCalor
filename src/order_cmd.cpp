@@ -1948,6 +1948,12 @@ void DeleteVehicleOrders(Vehicle *v, bool keep_orderlist, bool reset_order_indic
 {
 	DeleteOrderWarnings(v);
 
+	/* The line of the vehicle ends or gets another first vehicle. */
+	if (v->orders != nullptr) {
+		InvalidateWindowClassesData(WindowClass::Lines);
+		InvalidateWindowClassesData(WindowClass::LineProfitGraph);
+	}
+
 	if (v->IsOrderListShared()) {
 		/* Remove ourself from the shared order list. */
 		v->RemoveFromShared();

@@ -2538,8 +2538,8 @@ struct LineProfitGraphWindow : BaseGraphWindow {
 
 	static OrderListID LineOf(const LineRow &row)
 	{
-		const Vehicle *v = Vehicle::GetIfValid(row.first);
-		return (v == nullptr || v->orders == nullptr) ? OrderListID::Invalid() : v->orders->index;
+		const Vehicle *v = GetLineVehicle(row);
+		return v == nullptr ? OrderListID::Invalid() : v->orders->index;
 	}
 
 	void BuildRows()
@@ -2591,7 +2591,7 @@ struct LineProfitGraphWindow : BaseGraphWindow {
 	std::string GetRowName(size_t row) const
 	{
 		const LineRow &r = this->rows[row];
-		if (!Vehicle::IsValidID(r.first)) return {};
+		if (GetLineVehicle(r) == nullptr) return {};
 		return GetString(STR_STATS_LINE_GRAPH_ROW, r.first, GetLineRouteText(r), GetLineLoadLastMonth(LineOf(r)));
 	}
 
@@ -2738,6 +2738,18 @@ struct LineProfitGraphWindow : BaseGraphWindow {
 		this->vscroll->SetCount(this->rows.size());
 		this->SetWidgetDirty(WID_GRAPH_CAPTION);
 	}
+
+	/** Lines come and go; only then make the list again, so the lines keep their colours. */
+	const IntervalTimer<TimerWindow> refresh_interval = {std::chrono::seconds(3), [this](auto) {
+		std::set<VehicleID> now, shown;
+		if (Company::IsValidID(_local_company)) {
+			for (const LineRow &r : CollectLines(_local_company)) now.insert(r.first);
+		}
+		for (const LineRow &r : this->rows) shown.insert(r.first);
+		/* A longer list than fits is cut off; then only look for lines that are gone. */
+		const bool changed = this->rows.size() < MAX_ROWS ? now != shown : !std::ranges::includes(now, shown);
+		if (changed) this->InvalidateData();
+	}};
 };
 
 static constexpr std::initializer_list<NWidgetPart> _nested_line_profit_graph_widgets = {

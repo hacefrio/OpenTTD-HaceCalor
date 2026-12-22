@@ -56,6 +56,7 @@ struct LineRow {
 
 std::vector<LineRow> CollectLines(CompanyID company);
 std::string GetLineRouteText(const LineRow &row);
+const Vehicle *GetLineVehicle(const LineRow &row);
 
 /** What a company did last year, for the annual report. */
 struct AnnualReport {

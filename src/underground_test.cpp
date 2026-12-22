@@ -108,6 +108,9 @@
 #include "game_stats.h"
 #include "fileio_type.h"
 #include "widgets/game_stats_widget.h"
+#include "widgets/lines_widget.h"
+#include "effectvehicle_func.h"
+#include "effectvehicle_base.h"
 #include <chrono>
 
 #include "safeguards.h"
@@ -3795,6 +3798,38 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			if (v.action == "linegraph") button = WID_GS_LINES;
 			if (w != nullptr) w->OnClick({}, button, 1);
 		}
+	} else if (v.action == "linesold") {
+		/* Sell the vehicles of the first line while its windows are open, and let smoke take their numbers. */
+		auto file = FileHandle::Open(_personal_dir + "linesold.txt", "w");
+		auto log = [&file]<typename... Args>(fmt::format_string<Args...> text, Args &&... args) {
+			if (!file.has_value()) return;
+			fmt::print(*file, "{}\n", fmt::format(text, std::forward<Args>(args)...));
+			fflush(*file);
+		};
+		log("start");
+		ShowLinesWindow(_local_company);
+		ShowLineProfitGraph();
+		Window *lines = FindWindowById(WindowClass::Lines, _local_company);
+		if (lines != nullptr) {
+			const Rect r = lines->GetWidget<NWidgetBase>(WID_LN_LIST)->GetCurrentRect();
+			lines->OnClick({r.left + 5, r.top + 5}, WID_LN_LIST, 1);
+		}
+		const std::vector<LineRow> rows = CollectLines(_local_company);
+		log("the windows are open");
+		for (const LineRow &row : rows) {
+			delete Vehicle::Get(row.first);
+			log("sold {}", row.first);
+			for (uint i = 0; i < 100 && !Vehicle::IsValidID(row.first); i++) CreateEffectVehicleAbove(v.x * TILE_SIZE, v.y * TILE_SIZE, 0, EV_BULLDOZER);
+			log("number {} is now used by something else: {}", row.first, Vehicle::IsValidID(row.first));
+		}
+		/* Use the windows before they had a chance to refresh. */
+		if (lines != nullptr) {
+			for (WidgetID b : {WID_LN_VEHICLES, WID_LN_ORDERS, WID_LN_GRAPH}) {
+				log("click on button {}", b);
+				lines->OnClick({}, b, 1);
+			}
+		}
+		log("{} lines before, {} after", rows.size(), CollectLines(_local_company).size());
 	} else if (v.action == "population") {
 		ShowPopulationGraph();
 	} else if (v.action == "contracts") {
