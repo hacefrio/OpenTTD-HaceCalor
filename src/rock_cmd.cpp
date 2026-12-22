@@ -318,19 +318,36 @@ std::map<uint, TileIndex> FindBuiltLayersNear(TileIndex centre, uint radius)
 	const uint x0 = cx > radius ? cx - radius : 0, y0 = cy > radius ? cy - radius : 0;
 	const uint x1 = std::min(cx + radius, Map::MaxX()), y1 = std::min(cy + radius, Map::MaxY());
 	const uint mask = ~(UNDERGROUND_PAGE_SIZE - 1);
+
+	/* The closest pages first: once a layer is found, pages further away need no look. */
+	struct Page {
+		uint distance; ///< Distance of its closest tile to the centre.
+		uint x, y; ///< Its first tile.
+	};
+	std::vector<Page> pages;
+	auto distance_to = [](uint c, uint first) { return c < first ? first - c : (c >= first + UNDERGROUND_PAGE_SIZE ? c - (first + UNDERGROUND_PAGE_SIZE - 1) : 0); };
 	for (uint py = y0 & mask; py <= y1; py += UNDERGROUND_PAGE_SIZE) {
 		for (uint px = x0 & mask; px <= x1; px += UNDERGROUND_PAGE_SIZE) {
-			for (uint16_t layer : Map::StoredLayersBelow(TileXY(px, py))) {
-				for (uint y = std::max(py, y0); y < std::min(py + UNDERGROUND_PAGE_SIZE, y1 + 1); y++) {
-					for (uint x = std::max(px, x0); x < std::min(px + UNDERGROUND_PAGE_SIZE, x1 + 1); x++) {
-						const TileIndex t = TileOnLayer(TileXY(x, y), layer);
-						if (!IsUndergroundTileUsed(t)) continue;
-						const uint d = Delta(x, cx) + Delta(y, cy);
-						auto it = best_distance.find(layer);
-						if (it != best_distance.end() && it->second <= d) continue;
-						best_distance[layer] = d;
-						found[layer] = t;
-					}
+			if (Map::StoredLayersBelow(TileXY(px, py)).empty()) continue;
+			pages.emplace_back(distance_to(cx, px) + distance_to(cy, py), px, py);
+		}
+	}
+	std::ranges::stable_sort(pages, {}, &Page::distance);
+
+	for (const auto &[page_distance, px, py] : pages) {
+		for (uint16_t layer : Map::StoredLayersBelow(TileXY(px, py))) {
+			auto known = best_distance.find(layer);
+			uint best = known == best_distance.end() ? UINT_MAX : known->second;
+			if (best <= page_distance) continue;
+			for (uint y = std::max(py, y0); y < std::min(py + UNDERGROUND_PAGE_SIZE, y1 + 1); y++) {
+				for (uint x = std::max(px, x0); x < std::min(px + UNDERGROUND_PAGE_SIZE, x1 + 1); x++) {
+					const uint d = Delta(x, cx) + Delta(y, cy);
+					if (d >= best) continue;
+					const TileIndex t = TileOnLayer(TileXY(x, y), layer);
+					if (!IsUndergroundTileUsed(t)) continue;
+					best = d;
+					best_distance[layer] = d;
+					found[layer] = t;
 				}
 			}
 		}

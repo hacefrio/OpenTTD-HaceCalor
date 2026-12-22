@@ -1372,6 +1372,8 @@ void GameLoop()
 		}
 		/* Singleplayer */
 		StateGameLoop();
+		/* When the played company disappears the player gets another one, but the loop puts the old one back. */
+		if (!Company::IsValidID(_current_company)) _current_company = _local_company;
 	}
 
 	if (_pause_mode.None() && _display_opt.Test(DisplayOption::FullAnimation)) DoPaletteAnimations();

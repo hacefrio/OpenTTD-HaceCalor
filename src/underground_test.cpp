@@ -3916,6 +3916,15 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			ShowTollGraph(tile);
 			break;
 		}
+	} else if (v.action == "tabview") {
+		ShowUndergroundLayersButton(WID_UL_GHOSTS);
+	} else if (v.action == "tabbuild") {
+		ShowUndergroundLayersButton(WID_UL_RAIL);
+	} else if (v.action == "tabcopy") {
+		ShowUndergroundLayersButton(WID_UL_COPY);
+	} else if (v.action == "tabplan") {
+		SetBuildPlanMode(true);
+		ShowUndergroundLayersButton(WID_UL_PLAN_MODE);
 	} else if (v.action == "section") {
 		ShowUndergroundSectionWindow();
 	} else if (v.action == "dig") {
@@ -4017,6 +4026,15 @@ static void WatchNetCheck()
 		NetHash(h, to_underlying(v->direction) | (uint64_t{v->cur_speed} << 8) | (uint64_t{v->progress} << 24));
 	}
 	for (const Company *c : Company::Iterate()) NetHash(h, c->index.base() ^ static_cast<uint64_t>(c->money.base()));
+	/* What the fork keeps apart from the map. */
+	for (const auto &[tile, wear] : _track_wear) NetHash(h, tile.base() | (uint64_t{wear} << 32));
+	for (const auto &[tile, days] : _jam_this_month) NetHash(h, tile.base() | (uint64_t{days} << 32));
+	for (const auto &[company, r] : _track_renewal) NetHash(h, company.base() | (uint64_t{r.enabled} << 8) | (uint64_t{r.percent} << 16) | (static_cast<uint64_t>(r.budget.base()) << 24));
+	for (const Contract &c : _contracts) NetHash(h, c.id | (uint64_t{c.company.base()} << 32) | (uint64_t{c.progress} << 40));
+	for (const GameEvent &e : _game_events) NetHash(h, to_underlying(e.kind) | (uint64_t{e.town.base()} << 8) | (uint64_t{e.industry.base()} << 24));
+	for (const OrderList *ol : OrderList::Iterate()) NetHash(h, ol->index.base() | (uint64_t{ol->spread} << 32) | (uint64_t{ol->auto_add} << 33) | (uint64_t{ol->target_interval} << 34));
+	for (VehicleID v : _line_vehicles_to_sell) NetHash(h, v.base());
+	for (const auto &[tile, booth] : _toll_booths) NetHash(h, tile.base() | (static_cast<uint64_t>(booth.vehicle_income_this_year.base()) << 32));
 
 	std::string line = fmt::format("tick {} hash {:016x} underground_tiles {} vehicles {} underground_vehicles {}", tick, h, ug_tiles, vehicles, ug_vehicles);
 	IConsolePrint(CC_DEFAULT, line);

@@ -1930,6 +1930,9 @@ static bool ConDebugLevel(std::span<std::string_view> argv)
 bool ConUndergroundTest(std::span<std::string_view> argv);
 bool ConUndergroundNetCheck(std::span<std::string_view> argv);
 bool ConUndergroundView(std::span<std::string_view> argv);
+bool ConUndergroundWindowTest(std::span<std::string_view> argv);
+bool ConUndergroundSpeedTest(std::span<std::string_view> argv);
+bool ConUndergroundNetPlay(std::span<std::string_view> argv);
 
 /** Exit the game, i.e. exit the complete application. @copydoc IConsoleCmdProc */
 static bool ConExit(std::span<std::string_view> argv)
@@ -2998,6 +3001,9 @@ void IConsoleStdLibRegister()
 	IConsole::CmdRegister("underground_test",        ConUndergroundTest);
 	IConsole::CmdRegister("ug_netcheck",             ConUndergroundNetCheck);
 	IConsole::CmdRegister("ug_view",                 ConUndergroundView);
+	IConsole::CmdRegister("ug_windows",              ConUndergroundWindowTest);
+	IConsole::CmdRegister("ug_speed",                ConUndergroundSpeedTest);
+	IConsole::CmdRegister("ug_netplay",              ConUndergroundNetPlay);
 	IConsole::CmdRegister("part",                    ConPart);
 	IConsole::CmdRegister("help",                    ConHelp);
 	IConsole::CmdRegister("info_cmd",                ConInfoCmd);

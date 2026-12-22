@@ -1412,6 +1412,8 @@ struct BaseCargoGraphWindow : BaseGraphWindow {
 
 	/** Timer to periodically refresh the available cargo types. */
 	const IntervalTimer<TimerGameCalendar> update_cargo_types_interval = {{TimerGameCalendar::Trigger::Day, TimerGameCalendar::Priority::None}, [this](auto) {
+		/* A closed window stays until the next redraw, but its station, town or industry may be gone. */
+		if (*this->z_position == nullptr) return;
 		CargoTypes new_cargo_types = this->GetCargoTypes(this->window_number);
 		if (new_cargo_types == this->cargo_types) return;
 

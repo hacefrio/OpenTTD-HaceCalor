@@ -30,6 +30,8 @@ struct MetroStop {
 	int x = 0; ///< Position from left to right.
 	int y = 0; ///< Position from top to bottom.
 	uint lines = 0; ///< Lines that stop here.
+
+	bool operator==(const MetroStop &) const = default;
 };
 
 /** A line on the metro map. */
@@ -39,6 +41,8 @@ struct MetroLine {
 	uint vehicles = 0; ///< Number of vehicles.
 	std::vector<std::pair<uint, uint>> edges; ///< Pairs of stops joined by the line, the lower index first.
 	std::string name; ///< Where it goes.
+
+	bool operator==(const MetroLine &) const = default;
 };
 
 /** The whole map. */
@@ -47,6 +51,8 @@ struct MetroMap {
 	std::vector<MetroLine> lines; ///< The lines.
 	int width = 0; ///< Highest x of the stops.
 	int height = 0; ///< Highest y of the stops.
+
+	bool operator==(const MetroMap &) const = default;
 };
 
 MetroMap BuildMetroMap(CompanyID company, const MetroMapFilter &filter, bool schematic);

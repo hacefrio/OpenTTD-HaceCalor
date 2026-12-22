@@ -31,13 +31,16 @@ dentro de tu propia partida. "Muéstrame" marca el botón que hay que usar.
 Cómo se juega bajo tierra
 -------------------------
 Al empezar una partida aparece a la izquierda la ventana "Subsuelo: nivel de
-corte". Desde ahí:
+corte". Arriba están los niveles. Debajo hay cuatro pestañas: Ver, Construir,
+Copiar y Plan. Deshacer y el Tutorial se ven siempre.
+
+Para cambiar de nivel:
 
 - Superficie / Subir 1 / Bajar 1: cambia el nivel que ves. También funcionan
   Ctrl+U (bajar) y Ctrl+Mayús+U (subir), y la barra de profundidad tipo
   ascensor (clic, arrastrar o rueda del ratón).
-- Obras más arriba / Obras más abajo: salta a los niveles donde tienes
-  construcciones.
+
+Pestaña Construir:
 - Entrada al subsuelo: haz una vía o calle hasta donde quieres bajar y haz
   clic en la casilla siguiente (en una ladera o en terreno plano). La vista
   te lleva sola al nivel de abajo.
@@ -50,6 +53,11 @@ corte". Desde ahí:
 - Pozo de ventilación: sin uno a 6 casillas o menos, los trenes a vapor o
   diésel y los buses y camiones van a media velocidad bajo tierra.
 - Construir vías en este nivel: abre la barra de vías normal.
+- Renovar vías: arrastra un área para dejar como nuevas las vías gastadas.
+
+Pestaña Ver:
+- Obras más arriba / Obras más abajo: salta a los niveles donde tienes
+  construcciones.
 - Corte lateral: muestra el terreno de perfil, con tus túneles a su
   profundidad.
 - Niveles vecinos: muestra en azul lo construido justo arriba y justo abajo.
@@ -70,7 +78,8 @@ nivel que las alcance recibe la carga.
 
 Construir más cómodo
 --------------------
-Todo esto está en la ventana "Subsuelo: nivel de corte":
+Esto está en las pestañas Copiar y Plan de la ventana "Subsuelo: nivel de
+corte":
 
 - Copiar / Pegar: copia un área (vías, señales, depósitos, caminos, rampas,
   estaciones, paradas y puentes) y pégala en el mismo nivel o en otro.
@@ -81,12 +90,12 @@ Todo esto está en la ventana "Subsuelo: nivel de corte":
 - Deshacer (o Ctrl+Z): quita lo último que construiste y devuelve el 75 % de
   lo pagado. Un pegado completo se deshace de una vez. Guarda las últimas 30
   acciones. No funciona en multijugador, y se olvida al cerrar la partida.
-- Plan: mientras está activo, lo que construyes queda en azul y no cuesta
+- Dibujar plan: mientras está activo, lo que construyes queda en azul y no cuesta
   nada: vías, caminos, estaciones, paradas, depósitos, señales, puentes,
   túneles y rampas. Poner lo mismo otra vez lo quita, y la herramienta de
-  demoler borra del plan. "Construir" construye todo el plan (Mayús+clic
-  muestra el costo) y "Borrar" lo descarta.
-- Renovar vías: arrastra un área para dejar como nuevas las vías gastadas.
+  demoler borra del plan. "Construir plan" lo construye todo (Mayús+clic
+  muestra el costo) y "Borrar plan" lo descarta. La palabra Plan de la
+  pestaña queda en amarillo mientras está activo.
 
 
 Reglas
@@ -189,7 +198,8 @@ Las IA descargadas desde el juego no usan el subsuelo por su cuenta.
 Partidas en red
 ---------------
 Funcionan, pero todos los jugadores deben usar esta misma versión. Deshacer
-no funciona en red.
+no funciona en red. Pegar y construir un plan van de a pocas piezas, así que las
+obras grandes tardan unos segundos en aparecer.
 
 
 Licencia

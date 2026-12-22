@@ -76,6 +76,7 @@ extern bool _build_plan_mode;
 
 void UndoBeforeCommand(Commands cmd, const CommandDataBuffer &args);
 void UndoAfterCommand(Commands cmd, const CommandCost &result);
+void NotePlayerBuild(Commands cmd, const CommandDataBuffer &args);
 bool PlanTakeCommand(Commands cmd, const CommandDataBuffer &args);
 
 #endif /* CONSTRUCTION_HOOKS_H */

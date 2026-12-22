@@ -83,6 +83,16 @@ const PlanTile *GetPlanTile(TileIndex tile);
 uint GetBuildPlanPieces(CompanyID company);
 void SetBuildPlanMode(bool on);
 PlanBuildResult EstimateBuildPlan(CompanyID company);
+/**
+ * In a network game the server drops a player who sends many commands at once (#NetworkErrorCode::TooManyCommands),
+ * and a signal cannot be sent before the server built its rail. So the plan and pasted sections go a few pieces at a
+ * time, and what cannot be built yet is tried again.
+ */
+static constexpr uint PACED_BUILD_PIECES = 5; ///< Commands sent each time.
+static constexpr uint PACED_BUILD_INTERVAL = 200; ///< Milliseconds between two times.
+static constexpr uint PACED_BUILD_TRIES = 25; ///< Times without anything to send before giving up.
+
+bool IsPlanBeingSent();
 PlanBuildResult BuildThePlan(CompanyID company, bool at_once = false);
 void ForgetBuildPlan(CompanyID company);
 void ClearBuildPlan();

@@ -77,14 +77,20 @@ struct UndergroundSectionWindow : Window {
 		return IsUndergroundTile(tile) ? GetLayerLevel(GetTileLayer(tile)) : GetTileZ(tile);
 	}
 
-	/** Column of a tile in the cut, or -1 when it is not on the line. */
-	int ColumnOf(TileIndex tile) const
+	/**
+	 * Column of a tile in the cut.
+	 * @param tile The tile, on any layer.
+	 * @param centre The tile in the centre of the view.
+	 * @return The column, or -1 when it is not on the line.
+	 */
+	int ColumnOf(TileIndex tile, TileIndex centre) const
 	{
-		const TileIndex surface = TileOnLayer(tile, MAP_LAYER_SURFACE);
-		for (int column = 0; column < this->span; column++) {
-			if (this->ColumnTile(column) == surface) return column;
-		}
-		return -1;
+		const int x = TileX(tile), y = TileY(tile);
+		const int cx = TileX(centre), cy = TileY(centre);
+		if (x < 1 || y < 1 || x >= static_cast<int>(Map::MaxX()) || y >= static_cast<int>(Map::MaxY())) return -1;
+		if (this->axis == Axis::X ? y != cy : x != cx) return -1;
+		const int column = (this->axis == Axis::X ? cx - x : y - cy) + this->span / 2;
+		return IsInsideMM(column, 0, this->span) ? column : -1;
 	}
 
 	/**
@@ -156,7 +162,7 @@ struct UndergroundSectionWindow : Window {
 	{
 		const Point from = Centre(this->Cell(plot, range, column, TileLevel(tile)));
 		const TileIndex other = GetOtherTunnelEnd(tile);
-		const int other_column = this->ColumnOf(other);
+		const int other_column = this->ColumnOf(other, GetMainViewCentreTile());
 		if (other_column < 0) {
 			GfxFillRect(from.x - ScaleGUITrad(2), from.y - ScaleGUITrad(2), from.x + ScaleGUITrad(2), from.y + ScaleGUITrad(2), PC_YELLOW);
 			return;
@@ -258,9 +264,10 @@ struct UndergroundSectionWindow : Window {
 		}
 
 		/* Trains and road vehicles, in red. */
+		const TileIndex centre = GetMainViewCentreTile();
 		for (const Vehicle *v : Vehicle::Iterate()) {
 			if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
-			const int column = this->ColumnOf(v->tile);
+			const int column = this->ColumnOf(v->tile, centre);
 			if (column < 0) continue;
 			const int level = IsUndergroundTile(v->tile) ? GetLayerLevel(GetTileLayer(v->tile)) : GetTileZ(v->tile);
 			if (level > top || level < bottom) continue;

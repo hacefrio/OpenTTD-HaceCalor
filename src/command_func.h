@@ -350,6 +350,8 @@ protected:
 		Tret res = Execute(err_message, reinterpret_cast<CommandCallback *>(reinterpret_cast<void(*)()>(callback)), my_cmd, estimate_only, network_command, tile, args);
 		if constexpr (IsUndoableCommand(Tcmd)) {
 			if (undo_watch) UndoAfterCommand(Tcmd, ExtractCommandCost(res));
+			/* Also in a network game, where nothing can be undone; there it is sent now and built a little later. */
+			if (my_cmd && !network_command && !estimate_only && ExtractCommandCost(res).Succeeded()) NotePlayerBuild(Tcmd, EndianBufferWriter<CommandDataBuffer>::FromValue(args));
 		}
 		InternalPostResult(ExtractCommandCost(res), tile, estimate_only, only_sending, err_message, my_cmd);
 

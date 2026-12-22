@@ -43,6 +43,7 @@
 #include "table/strings.h"
 
 #include "underground_economy.h"
+#include "network/network.h"
 
 #include "elevated.h"
 #include "section_copy.h"
@@ -132,6 +133,43 @@ struct UndergroundLayersWindow : Window {
 	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview.
 	std::map<uint, TileIndex> built_near; ///< Layers with constructions near the centre of the view.
 	std::map<uint, TileIndex> built_all; ///< Layers with constructions anywhere on the map.
+
+	/** The buttons of each tab. */
+	static constexpr std::pair<WidgetID, WidgetID> TAB_BUTTONS[] = {
+		{WID_UL_GHOSTS, WID_UL_TAB_VIEW}, {WID_UL_XRAY, WID_UL_TAB_VIEW}, {WID_UL_PREV_BUILT, WID_UL_TAB_VIEW}, {WID_UL_NEXT_BUILT, WID_UL_TAB_VIEW},
+		{WID_UL_SECTION, WID_UL_TAB_VIEW}, {WID_UL_WORKS, WID_UL_TAB_VIEW},
+		{WID_UL_RAMP, WID_UL_TAB_BUILD}, {WID_UL_RAMP_UP, WID_UL_TAB_BUILD}, {WID_UL_RAIL, WID_UL_TAB_BUILD}, {WID_UL_DIG, WID_UL_TAB_BUILD},
+		{WID_UL_AUTO_TUNNEL, WID_UL_TAB_BUILD}, {WID_UL_AUTO_VIADUCT, WID_UL_TAB_BUILD}, {WID_UL_VENT, WID_UL_TAB_BUILD}, {WID_UL_RENEW, WID_UL_TAB_BUILD},
+		{WID_UL_COPY, WID_UL_TAB_COPY}, {WID_UL_PASTE, WID_UL_TAB_COPY}, {WID_UL_ROTATE, WID_UL_TAB_COPY}, {WID_UL_MIRROR, WID_UL_TAB_COPY},
+		{WID_UL_SAVE_TEMPLATE, WID_UL_TAB_COPY}, {WID_UL_TEMPLATES, WID_UL_TAB_COPY},
+		{WID_UL_PLAN_MODE, WID_UL_TAB_PLAN}, {WID_UL_PLAN_BUILD, WID_UL_TAB_PLAN}, {WID_UL_PLAN_CLEAR, WID_UL_TAB_PLAN},
+	};
+
+	static inline WidgetID tab = WID_UL_TAB_BUILD; ///< The open tab; kept when the window is closed.
+
+	/** Open a tab. A chosen tool stays chosen. */
+	void SelectTab(WidgetID new_tab)
+	{
+		tab = new_tab;
+		this->UpdateTabs();
+		this->SetDirty();
+	}
+
+	void UpdateTabs()
+	{
+		for (WidgetID w = WID_UL_TAB_VIEW; w <= WID_UL_TAB_PLAN; w++) this->SetWidgetLoweredState(w, w == tab);
+		this->GetWidget<NWidgetStacked>(WID_UL_TAB_PAGES)->SetDisplayedPlane(tab - WID_UL_TAB_VIEW);
+	}
+
+	/** Show the buttons that stay pressed as they are: tabs and options, but not the construction tools. */
+	void UpdateToggles()
+	{
+		this->UpdateTabs();
+		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
+		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
+		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
+		this->SetWidgetLoweredState(WID_UL_PLAN_MODE, _build_plan_mode);
+	}
 
 	static constexpr uint NEAR_RADIUS = 48; ///< How far from the centre of the view "near" reaches, in tiles.
 
@@ -449,7 +487,9 @@ struct UndergroundLayersWindow : Window {
 
 	UndergroundLayersWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
 	{
-		this->InitNested(window_number);
+		this->CreateNestedTree();
+		this->UpdateTabs();
+		this->FinishInitNested(window_number);
 		this->OnInvalidateData();
 	}
 
@@ -482,6 +522,9 @@ struct UndergroundLayersWindow : Window {
 				const int ground = GetTileZ(TileOnLayer(GetMainViewCentreTile(), MAP_LAYER_SURFACE));
 				return GetString(level >= ground ? STR_UL_LEVEL_ABOVE_GROUND : STR_UL_LEVEL, level, ground);
 			}
+			case WID_UL_TAB_PLAN:
+				/* The plan mode changes what all tools do, so it can be seen from the other tabs too. */
+				return GetString(_build_plan_mode ? STR_UL_TAB_PLAN_ON : STR_UL_TAB_PLAN);
 			case WID_UL_RAMP:
 				if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_RAMP_SURFACE);
 				return GetString(STR_UL_RAMP, GetLayerLevel(_view_layer) - 1);
@@ -538,9 +581,23 @@ struct UndergroundLayersWindow : Window {
 		}
 	}
 
+	/** Buttons that build, which a spectator or a company that went bankrupt cannot do. */
+	static constexpr WidgetID BUILD_BUTTONS[] = {
+		WID_UL_RAMP, WID_UL_RAMP_UP, WID_UL_RAIL, WID_UL_DIG, WID_UL_VENT, WID_UL_AUTO_TUNNEL, WID_UL_AUTO_VIADUCT,
+		WID_UL_PASTE, WID_UL_PLAN_MODE, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR, WID_UL_UNDO, WID_UL_RENEW,
+	};
+
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
+		if (!Company::IsValidID(_local_company) && std::ranges::find(BUILD_BUTTONS, widget) != std::end(BUILD_BUTTONS)) return;
 		switch (widget) {
+			case WID_UL_TAB_VIEW:
+			case WID_UL_TAB_BUILD:
+			case WID_UL_TAB_COPY:
+			case WID_UL_TAB_PLAN:
+				this->SelectTab(widget);
+				break;
+
 			case WID_UL_UP: ViewLevelUp(1); break;
 			case WID_UL_DOWN: ViewLevelDown(1); break;
 			case WID_UL_GAUGE:
@@ -635,7 +692,7 @@ struct UndergroundLayersWindow : Window {
 					break;
 				}
 				const PlanBuildResult r = BuildThePlan(_local_company);
-				ShowErrorMessage(GetEncodedString(STR_UL_PLAN_BUILT, r.built, r.failed), {}, WarningLevel::Info);
+				if (!IsPlanBeingSent()) ShowErrorMessage(GetEncodedString(STR_UL_PLAN_BUILT, r.built, r.failed), {}, WarningLevel::Info);
 				break;
 			}
 
@@ -895,7 +952,7 @@ struct UndergroundLayersWindow : Window {
 		}
 		UndoGroup undo_group;
 		const SectionPasteResult r = PasteSection(_section_clipboard, north);
-		if (r.failed > 0) ShowErrorMessage(GetEncodedString(STR_UL_PASTE_DONE, r.built, r.failed), {}, WarningLevel::Info, x, y);
+		if (r.failed > 0 && !_networking) ShowErrorMessage(GetEncodedString(STR_UL_PASTE_DONE, r.built, r.failed), {}, WarningLevel::Info, x, y);
 	}
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
@@ -928,18 +985,16 @@ struct UndergroundLayersWindow : Window {
 	void OnPlaceObjectAbort() override
 	{
 		this->RaiseButtons();
+		this->UpdateToggles();
 		this->ramp_preview_tile = INVALID_TILE;
 	}
 
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
 		if (!gui_scope) return;
-		this->SetWidgetLoweredState(WID_UL_SURFACE, _view_layer == MAP_LAYER_SURFACE);
-		this->SetWidgetLoweredState(WID_UL_GHOSTS, _underground_show_ghosts);
-		this->SetWidgetLoweredState(WID_UL_XRAY, _underground_xray);
+		this->UpdateToggles();
 		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
 		this->SetWidgetsDisabledState(_section_clipboard.Empty(), WID_UL_PASTE, WID_UL_ROTATE, WID_UL_MIRROR);
-		this->SetWidgetLoweredState(WID_UL_PLAN_MODE, _build_plan_mode);
 		const bool has_plan = Company::IsValidID(_local_company) && GetBuildPlanPieces(_local_company) > 0;
 		this->SetWidgetsDisabledState(!has_plan, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR);
 		this->SetWidgetDisabledState(WID_UL_UNDO, GetUndoCount() == 0);
@@ -948,6 +1003,9 @@ struct UndergroundLayersWindow : Window {
 		/* On the surface the ramp up leads to an elevated construction, on pillars. */
 		this->SetWidgetDisabledState(WID_UL_RAMP_UP, false);
 		if (_view_layer >= Map::DeepestLayer() && this->IsWidgetLowered(WID_UL_RAMP)) ResetObjectToPlace();
+		if (!Company::IsValidID(_local_company)) {
+			for (WidgetID w : BUILD_BUTTONS) this->DisableWidget(w);
+		}
 		this->built_near.clear();
 		this->built_all.clear();
 		this->UpdateBuiltLevels();
@@ -970,54 +1028,70 @@ static constexpr std::initializer_list<NWidgetPart> _nested_underground_layers_w
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_UP), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UP, STR_UL_UP_TOOLTIP),
 			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_DOWN), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DOWN, STR_UL_DOWN_TOOLTIP),
 		EndContainer(),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
 		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_SURFACE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SURFACE, STR_UL_SURFACE_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_GHOSTS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_GHOSTS, STR_UL_GHOSTS_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Orange, WID_UL_TAB_VIEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TAB_VIEW, STR_UL_TAB_VIEW_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Orange, WID_UL_TAB_BUILD), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TAB_BUILD, STR_UL_TAB_BUILD_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Orange, WID_UL_TAB_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TAB_COPY, STR_UL_TAB_COPY_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Orange, WID_UL_TAB_PLAN), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TAB_PLAN, STR_UL_TAB_PLAN_TOOLTIP),
 		EndContainer(),
-		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_BUILT), SetFill(1, 0),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_NEXT_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_NEXT_BUILT, STR_UL_NEXT_BUILT_TOOLTIP),
+		NWidget(NWID_SELECTION, Colours::Invalid, WID_UL_TAB_PAGES),
+			NWidget(NWID_VERTICAL),
+				NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_BUILT), SetFill(1, 0),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_PREV_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PREV_BUILT, STR_UL_PREV_BUILT_TOOLTIP),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_NEXT_BUILT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_NEXT_BUILT, STR_UL_NEXT_BUILT_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_GHOSTS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_GHOSTS, STR_UL_GHOSTS_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_XRAY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_XRAY, STR_UL_XRAY_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SECTION), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SECTION, STR_UL_SECTION_TOOLTIP),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_WORKS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_WORKS, STR_UL_WORKS_TOOLTIP),
+				EndContainer(),
+			EndContainer(),
+			NWidget(NWID_VERTICAL),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP_UP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_UP_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_DIG), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DIG, STR_UL_DIG_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_TUNNEL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_TUNNEL, STR_UL_AUTO_TUNNEL_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_VIADUCT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_VIADUCT, STR_UL_AUTO_VIADUCT_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_VENT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_VENT, STR_UL_VENT_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RENEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RENEW, STR_UL_RENEW_TOOLTIP),
+				EndContainer(),
+			EndContainer(),
+			NWidget(NWID_VERTICAL),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_COPY, STR_UL_COPY_TOOLTIP),
+					NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PASTE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PASTE, STR_UL_PASTE_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_ROTATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_ROTATE, STR_UL_ROTATE_TOOLTIP),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_MIRROR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_MIRROR, STR_UL_MIRROR_TOOLTIP),
+				EndContainer(),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SAVE_TEMPLATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SAVE_TEMPLATE, STR_UL_SAVE_TEMPLATE_TOOLTIP),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_TEMPLATES), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TEMPLATES, STR_UL_TEMPLATES_TOOLTIP),
+				EndContainer(),
+			EndContainer(),
+			NWidget(NWID_VERTICAL),
+				NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PLAN_MODE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_MODE, STR_UL_PLAN_MODE_TOOLTIP),
+				NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_PLAN_BUILD), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_BUILD, STR_UL_PLAN_BUILD_TOOLTIP),
+					NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_PLAN_CLEAR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_CLEAR, STR_UL_PLAN_CLEAR_TOOLTIP),
+				EndContainer(),
+			EndContainer(),
 		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RAMP_UP), SetFill(1, 0), SetMinimalSize(0, 16), SetToolTip(STR_UL_RAMP_UP_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_RAIL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RAIL, STR_UL_RAIL_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SECTION), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SECTION, STR_UL_SECTION_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_DIG), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_DIG, STR_UL_DIG_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_XRAY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_XRAY, STR_UL_XRAY_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_VENT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_VENT, STR_UL_VENT_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_WORKS), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_WORKS, STR_UL_WORKS_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_TUNNEL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_TUNNEL, STR_UL_AUTO_TUNNEL_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_AUTO_VIADUCT), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_AUTO_VIADUCT, STR_UL_AUTO_VIADUCT_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_COPY), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_COPY, STR_UL_COPY_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_PASTE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PASTE, STR_UL_PASTE_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_ROTATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_ROTATE, STR_UL_ROTATE_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_MIRROR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_MIRROR, STR_UL_MIRROR_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_SAVE_TEMPLATE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_SAVE_TEMPLATE, STR_UL_SAVE_TEMPLATE_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_TEMPLATES), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TEMPLATES, STR_UL_TEMPLATES_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_TEXTBTN, Colours::Brown, WID_UL_PLAN_MODE), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_MODE, STR_UL_PLAN_MODE_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PLAN_BUILD), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_BUILD, STR_UL_PLAN_BUILD_TOOLTIP),
-			NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_UL_PLAN_CLEAR), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_PLAN_CLEAR, STR_UL_PLAN_CLEAR_TOOLTIP),
-		EndContainer(),
-		NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
-			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
-			NWidget(WWT_TEXTBTN, Colours::Grey, WID_UL_RENEW), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_RENEW, STR_UL_RENEW_TOOLTIP),
-		EndContainer(),
+		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_UL_UNDO), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_UNDO, STR_UL_UNDO_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Green, WID_UL_TUTORIAL), SetFill(1, 0), SetMinimalSize(0, 14), SetStringTip(STR_UL_TUTORIAL, STR_UL_TUTORIAL_TOOLTIP),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_UL_HELP), SetFill(1, 0),
 	EndContainer(),
@@ -1036,6 +1110,19 @@ static WindowDesc _underground_layers_desc(
 void ShowUndergroundLayersWindow()
 {
 	AllocateWindowDescFront<UndergroundLayersWindow>(_underground_layers_desc, 0);
+}
+
+/**
+ * Show the window of the levels with the tab that has a button.
+ * @param button The button.
+ */
+void ShowUndergroundLayersButton(WidgetID button)
+{
+	ShowUndergroundLayersWindow();
+	auto *w = dynamic_cast<UndergroundLayersWindow *>(FindWindowById(WindowClass::UndergroundLayers, 0));
+	if (w == nullptr) return;
+	auto it = std::ranges::find(UndergroundLayersWindow::TAB_BUTTONS, button, &std::pair<WidgetID, WidgetID>::first);
+	if (it != std::end(UndergroundLayersWindow::TAB_BUTTONS)) w->SelectTab(it->second);
 }
 
 /** List of the underground works of the local company: stations, ramps, depots and ventilation shafts. */
@@ -1070,8 +1157,7 @@ struct UndergroundWorksWindow : Window {
 			this->works.push_back({st->xy, level, GetString(STR_UW_STATION, level, st->index)});
 			this->stations++;
 		}
-		for (TileIndex t : Map::IterateAll()) {
-			if (!IsUndergroundTile(t)) continue;
+		for (TileIndex t : Map::IterateUnderground()) {
 			const TileType type = GetTileType(t);
 			if (type == TileType::TunnelBridge && IsLayerTunnelTile(t) && GetTileOwner(t) == me && !IsLayerTunnelLowerEnd(t)) {
 				const int level = GetLayerLevel(GetTileLayer(t));
@@ -1079,19 +1165,16 @@ struct UndergroundWorksWindow : Window {
 				const StringID str = other == MAP_LAYER_SURFACE ? STR_UW_RAMP_SURFACE : STR_UW_RAMP;
 				this->works.push_back({t, level, GetString(str, level, other == MAP_LAYER_SURFACE ? 0 : GetLayerLevel(other))});
 				this->ramps++;
+			} else if (type == TileType::TunnelBridge && IsLayerTunnelTile(t) && GetTileOwner(t) == me && GetLayerTunnelOtherLayer(t) == MAP_LAYER_SURFACE) {
+				/* The lower end of a ramp from the surface: list its entrance. */
+				this->works.push_back({GetOtherTunnelEnd(t), INT_MAX - 1, GetString(STR_UW_RAMP_FROM_SURFACE, GetLayerLevel(GetTileLayer(t)))});
+				this->ramps++;
 			} else if ((type == TileType::Railway && IsRailDepot(t)) || (type == TileType::Road && IsRoadDepot(t))) {
 				if (GetTileOwner(t) != me) continue;
 				const int level = GetLayerLevel(GetTileLayer(t));
 				this->works.push_back({t, level, GetString(STR_UW_DEPOT, level)});
 				this->depots++;
 			}
-		}
-		/* Ramps from the surface: their upper end is on the surface. */
-		for (TileIndex t : Map::Iterate()) {
-			if (!IsTileType(t, TileType::TunnelBridge) || !IsLayerTunnelTile(t) || GetTileOwner(t) != me) continue;
-			const uint other = GetLayerTunnelOtherLayer(t);
-			this->works.push_back({t, INT_MAX - 1, GetString(STR_UW_RAMP_FROM_SURFACE, GetLayerLevel(other))});
-			this->ramps++;
 		}
 		for (TileIndex t : _vent_shafts) {
 			if (GetTileOwner(t) != me) continue;

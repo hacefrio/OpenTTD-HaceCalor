@@ -38,6 +38,7 @@ static constexpr std::array<PixelColour, 12> _metro_colours = {
 /** The metro map of a company. */
 struct MetroMapWindow : Window {
 	MetroMap map{}; ///< What is shown.
+	std::vector<std::string> stop_names{}; ///< Names of the stops of the map.
 	MetroMapFilter filter{}; ///< Which lines are shown.
 	bool schematic = true; ///< Tidy diagram, or the real positions.
 	bool names = true; ///< Show the station names.
@@ -53,9 +54,18 @@ struct MetroMapWindow : Window {
 		this->Rebuild();
 	}
 
-	void Rebuild()
+	/**
+	 * Make the map again.
+	 * @param only_changes Draw it only when something is different.
+	 */
+	void Rebuild(bool only_changes = false)
 	{
-		this->map = BuildMetroMap(static_cast<CompanyID>(this->window_number), this->filter, this->schematic);
+		MetroMap new_map = BuildMetroMap(static_cast<CompanyID>(this->window_number), this->filter, this->schematic);
+		std::vector<std::string> new_names;
+		for (const MetroStop &s : new_map.stops) new_names.push_back(StopName(s));
+		if (only_changes && new_map == this->map && new_names == this->stop_names) return;
+		this->map = std::move(new_map);
+		this->stop_names = std::move(new_names);
 		if (std::ranges::find(this->map.lines, this->selected, &MetroLine::first) == this->map.lines.end()) this->selected = VehicleID::Invalid();
 		this->vscroll->SetCount(this->map.lines.size());
 		this->SetWidgetLoweredState(WID_MM_SCHEMATIC, this->schematic);
@@ -199,7 +209,7 @@ struct MetroMapWindow : Window {
 		for (size_t i = 0; i < order.size(); i++) order[i] = i;
 		std::ranges::stable_sort(order, [&](size_t a, size_t b) { return this->map.stops[a].lines > this->map.stops[b].lines; });
 		for (size_t i : order) {
-			const std::string name = StopName(this->map.stops[i]);
+			const std::string &name = this->stop_names[i];
 			const Dimension d = GetStringBoundingBox(name, FontSize::Small);
 			const int w = d.width, h = d.height;
 			const int gap = StopRadius(this->map.stops[i]) + ScaleGUITrad(2);
@@ -323,7 +333,7 @@ struct MetroMapWindow : Window {
 
 	/** Lines and stations change while playing. */
 	const IntervalTimer<TimerWindow> refresh_interval = {std::chrono::seconds(4), [this](auto) {
-		this->Rebuild();
+		this->Rebuild(true);
 	}};
 };
 

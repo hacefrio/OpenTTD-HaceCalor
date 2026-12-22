@@ -33,6 +33,12 @@
 #include "viewport_func.h"
 #include "window_func.h"
 #include "misc/endian_buffer.hpp"
+#include "network/network.h"
+#include "error.h"
+#include "strings_func.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
+#include "table/strings.h"
 
 #include "company_base.h"
 
@@ -634,9 +640,10 @@ static bool EstimatePlannedSignals(const PlanObject &o, Money &cost)
  * Go through the plan of a company and test or build it.
  * @param company The company.
  * @param mode Test, build or send.
+ * @param limit Stop after this many pieces.
  * @return What was built, or can be.
  */
-static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode)
+static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode, uint limit = UINT_MAX)
 {
 	PlanBuildResult result;
 	std::vector<TileIndex> tiles;
@@ -649,10 +656,12 @@ static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode)
 	_build_plan_mode = false;
 	UndoGroup undo_group;
 	for (TileIndex tile : tiles) {
+		if (result.built >= limit) break;
 		auto it = _build_plan.find(tile);
 		if (it == _build_plan.end()) continue;
 		PlanTile &p = it->second;
 		for (Track track : p.tracks) {
+			if (result.built >= limit) break;
 			const CommandCost ret = RunPlan<Commands::BuildRail>(mode, tile, p.railtype, track, false);
 			if (ret.Succeeded()) {
 				result.built++;
@@ -662,7 +671,7 @@ static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode)
 				result.failed++;
 			}
 		}
-		if (p.road.Any()) {
+		if (p.road.Any() && result.built < limit) {
 			const CommandCost ret = RunPlan<Commands::BuildRoad>(mode, tile, p.road, p.roadtype, DisallowedRoadDirections{}, TownID::Invalid());
 			if (ret.Succeeded()) {
 				result.built++;
@@ -683,6 +692,7 @@ static PlanBuildResult RunBuildPlan(CompanyID company, PlanMode mode)
 	}
 	std::ranges::stable_sort(objects, {}, &PlanObject::kind);
 	for (const PlanObject &o : objects) {
+		if (result.built >= limit) break;
 		const CommandCost ret = RunPlanObject(mode, o);
 		Money signal_cost = 0;
 		if (ret.Succeeded()) {
@@ -715,14 +725,49 @@ PlanBuildResult EstimateBuildPlan(CompanyID company)
 	return RunBuildPlan(company, PlanMode::Test);
 }
 
+/** The plan on its way to the server. */
+struct PlanSending {
+	CompanyID company; ///< Whose plan.
+	uint built = 0; ///< Pieces sent.
+	uint idle = 0; ///< Times without anything that could be sent.
+};
+static std::optional<PlanSending> _plan_sending; ///< The plan being sent, in a network game.
+
+/** Is the plan on its way to the server? */
+bool IsPlanBeingSent()
+{
+	return _plan_sending.has_value();
+}
+
+/** Send the next pieces of the plan. */
+static const IntervalTimer<TimerWindow> _plan_sending_interval = {std::chrono::milliseconds(PACED_BUILD_INTERVAL), [](auto) {
+	if (!_plan_sending.has_value()) return;
+	PlanSending &s = *_plan_sending;
+	if (!_networking || s.company != _local_company || !Company::IsValidID(s.company)) {
+		_plan_sending.reset();
+		return;
+	}
+	if (_pause_mode.Any() && !IsCommandAllowedWhilePaused(Commands::BuildRail)) return;
+	const PlanBuildResult r = RunBuildPlan(s.company, PlanMode::Post, PACED_BUILD_PIECES);
+	s.built += r.built;
+	s.idle = r.built > 0 ? 0 : s.idle + 1;
+	if (r.built > 0 || (r.failed > 0 && s.idle < PACED_BUILD_TRIES)) return;
+	ShowErrorMessage(GetEncodedString(STR_UL_PLAN_BUILT, s.built, r.failed), {}, WarningLevel::Info);
+	_plan_sending.reset();
+}};
+
 /**
  * Build the plan of a company: what is built leaves the plan, what cannot be built stays in it.
  * @param company The company; for sending commands this must be the local company.
  * @param at_once Build here at once instead of sending commands; only for tests of the game.
- * @return What was built.
+ * @return What was built; nothing yet in a network game, see #IsPlanBeingSent.
  */
 PlanBuildResult BuildThePlan(CompanyID company, bool at_once)
 {
+	if (_networking && !at_once) {
+		if (!_plan_sending.has_value()) _plan_sending = PlanSending{company};
+		return {};
+	}
 	return RunBuildPlan(company, at_once ? PlanMode::Execute : PlanMode::Post);
 }
 
@@ -756,4 +801,5 @@ void ClearBuildPlan()
 	_build_plan_objects.clear();
 	PlanObjectsChanged();
 	_build_plan_mode = false;
+	_plan_sending.reset();
 }

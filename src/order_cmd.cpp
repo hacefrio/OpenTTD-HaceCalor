@@ -919,6 +919,24 @@ void InsertOrder(Vehicle *v, Order &&new_o, VehicleOrderID sel_ord)
 }
 
 /**
+ * Copy an order without the parts that are set by other commands, so it can be inserted.
+ * @param order The order.
+ * @return The copy, without refit, timetable and maximum speed.
+ */
+static Order MakePlainOrder(const Order &order)
+{
+	Order plain;
+	plain.AssignOrder(order);
+	plain.SetRefit(CARGO_NO_REFIT);
+	plain.SetWaitTime(0);
+	plain.SetTravelTime(0);
+	plain.SetWaitTimetabled(false);
+	plain.SetTravelTimetabled(false);
+	plain.SetMaxSpeed(UINT16_MAX);
+	return plain;
+}
+
+/**
  * Add the orders of a vehicle once more in reverse order, for the way back.
  * Orders A, B, C, D become A, B, C, D, C, B; after the last one the vehicle starts again at A.
  * @param flags Operation to perform.
@@ -949,16 +967,10 @@ CommandCost CmdAddReturnOrders(DoCommandFlags flags, VehicleID veh)
 		copy.AssignOrder(*manual[i]);
 		copies.push_back(copy);
 	}
+	if (v->GetNumOrders() + copies.size() > MAX_VEH_ORDER_ID) return CommandCost(STR_ERROR_TOO_MANY_ORDERS);
 
 	for (const Order &copy : copies) {
-		Order plain;
-		plain.AssignOrder(copy);
-		plain.SetRefit(CARGO_NO_REFIT);
-		plain.SetWaitTime(0);
-		plain.SetTravelTime(0);
-		plain.SetWaitTimetabled(false);
-		plain.SetTravelTimetabled(false);
-		plain.SetMaxSpeed(UINT16_MAX);
+		const Order plain = MakePlainOrder(copy);
 		const VehicleOrderID pos = v->GetNumOrders();
 		CommandCost r = Command<Commands::InsertOrder>::Do(flags, veh, pos, plain);
 		if (r.Failed()) return r;
@@ -995,20 +1007,19 @@ CommandCost CmdReverseOrders(DoCommandFlags flags, VehicleID veh)
 		copies.push_back(copy);
 	}
 	if (copies.size() < 2) return CommandCost(STR_ERROR_REVERSE_ORDERS_TOO_FEW);
+
+	/* An old order may not be possible any more, such as to a station that lost its platforms. Find out before deleting anything. */
+	for (const Order &copy : copies) {
+		CommandCost r = Command<Commands::InsertOrder>::Do(DoCommandFlags{flags}.Reset(DoCommandFlag::Execute), veh, 0, MakePlainOrder(copy));
+		if (r.Failed()) return r;
+	}
 	if (!flags.Test(DoCommandFlag::Execute)) return CommandCost();
 
 	std::reverse(copies.begin(), copies.end());
 	DeleteVehicleOrders(v);
 	InvalidateVehicleOrder(v, VIWD_REMOVE_ALL_ORDERS);
 	for (const Order &copy : copies) {
-		Order plain;
-		plain.AssignOrder(copy);
-		plain.SetRefit(CARGO_NO_REFIT);
-		plain.SetWaitTime(0);
-		plain.SetTravelTime(0);
-		plain.SetWaitTimetabled(false);
-		plain.SetTravelTimetabled(false);
-		plain.SetMaxSpeed(UINT16_MAX);
+		const Order plain = MakePlainOrder(copy);
 		const VehicleOrderID pos = v->GetNumOrders();
 		CommandCost r = Command<Commands::InsertOrder>::Do(flags, veh, pos, plain);
 		if (r.Failed()) return r;

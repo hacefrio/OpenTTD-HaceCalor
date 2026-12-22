@@ -240,6 +240,18 @@ void UndoBeforeCommand(Commands cmd, const CommandDataBuffer &args)
 }
 
 /**
+ * The player built something, or sent it to the server: tell the tutorial.
+ * @param cmd The command.
+ * @param args Its arguments.
+ */
+void NotePlayerBuild(Commands cmd, const CommandDataBuffer &args)
+{
+	if (!Company::IsValidID(_local_company)) return;
+	const std::vector<TileIndex> tiles = GetCommandTiles(cmd, args);
+	if (!tiles.empty()) NoteTutorialBuild(cmd, tiles.front());
+}
+
+/**
  * Find what is new on a tile, of the company, and how to remove it.
  * @param b The tile before.
  * @param a The tile after.
@@ -288,12 +300,11 @@ static void DiffTile(const UndoTileState &b, const UndoTileState &a, CompanyID c
  * @param cmd The command.
  * @param result The result of the command.
  */
-void UndoAfterCommand(Commands cmd, const CommandCost &result)
+void UndoAfterCommand([[maybe_unused]] Commands cmd, const CommandCost &result)
 {
 	std::vector<UndoTileState> before = std::move(_undo_before);
 	_undo_before.clear();
 	if (before.empty() || result.Failed()) return;
-	NoteTutorialBuild(cmd, before.front().tile);
 
 	std::vector<UndoAction> actions;
 	for (const UndoTileState &b : before) DiffTile(b, CaptureTile(b.tile), _local_company, actions);

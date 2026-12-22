@@ -199,7 +199,7 @@ struct UndergroundTutorialWindow : Window {
 				this->GoToStep(to_underlying(_tutorial_step) - 1);
 				break;
 			case WID_UT_SHOW:
-				ShowUndergroundLayersWindow();
+				ShowUndergroundLayersButton(StepButton(_tutorial_step));
 				this->Highlight(StepButton(_tutorial_step));
 				break;
 			case WID_UT_NEXT:

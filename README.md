@@ -32,7 +32,7 @@ Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que e
 
 ## El subsuelo
 
-Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde donde se maneja todo.
+Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde donde se maneja todo. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
 
 **Niveles y vista**
 - Cada nivel de altura bajo el terreno se puede excavar, desde la cima de las montañas hasta 16 niveles bajo el mar.
@@ -82,7 +82,7 @@ Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde 
 - **Deshacer (Ctrl+Z):** quita lo último que construiste y devuelve el 75 % de lo pagado.
   - Un pegado completo se deshace de una vez.
   - Guarda las últimas 30 acciones; no funciona en multijugador.
-- **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir" lo levanta todo (Mayús = ver el costo) y "Borrar" lo descarta.
+- **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir plan" lo levanta todo (Mayús = ver el costo) y "Borrar plan" lo descarta.
   - sirve para vías, caminos, estaciones, paradas, depósitos, señales, puentes, túneles y rampas;
   - poner lo mismo otra vez lo quita, y la herramienta de demoler borra del plan.
 - **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas. También se puede hacer [solo, cada mes](#contratos-eventos-y-desgaste).
@@ -174,7 +174,7 @@ Los eventos, el desgaste y los avisos se pueden apagar en esa misma ventana.
 ## Inteligencia artificial y multijugador
 
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
-- Las partidas en red funcionan si todos usan esta misma versión.
+- Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
 
 ## Compilar y probar
 
@@ -189,6 +189,11 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa del metro y tutorial;
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado.
+
+Hay tres pruebas más, con sus propios comandos:
+- `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;
+- `ug_speed <vehículos>`: mide cuánto tardan las ventanas y los cálculos en una partida grande;
+- `ug_netplay <n>`: usa las funciones nuevas como jugador conectado a un servidor.
 
 ---
 

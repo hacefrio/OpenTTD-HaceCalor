@@ -615,6 +615,7 @@ add_files(
     underground_economy.h
     underground_layers_gui.cpp
     underground_section_gui.cpp
+    underground_soak_test.cpp
     underground_test.cpp
     vehicle.cpp
     vehicle_base.h

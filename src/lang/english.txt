@@ -523,11 +523,11 @@ STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Drag in 
 STR_UL_AUTO_VIADUCT                                             :Automatic viaduct
 STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go up at the start, a straight rail on pillars passes one level over the highest ground between (two with Ctrl), and ramps come down at the end. Connect rails to both ends
 STR_UL_COPY                                                     :Copy
-STR_UL_COPY_TOOLTIP                                             :{BLACK}Drag over an area of the shown level to copy its rails, signals, depots, roads and ramps. Stations and bridges are not copied
+STR_UL_COPY_TOOLTIP                                             :{BLACK}Drag over an area of the shown level to copy its rails, signals, depots, stations, stops, roads, bridges and ramps
 STR_UL_PASTE                                                    :Paste
 STR_UL_PASTE_TOOLTIP                                            :{BLACK}Build the copied area again: click where its north corner goes, on this level or on any other. Shift+click only shows the cost. Pieces where something is in the way are left out
 STR_UL_COPY_DONE                                                :{WHITE}Copied {COMMA} piece{P "" s} of an area of {COMMA}x{COMMA} tiles: now use Paste
-STR_UL_COPY_NOTHING                                             :{WHITE}Nothing to copy here: no rails, signals, depots, roads or ramps
+STR_UL_COPY_NOTHING                                             :{WHITE}Nothing to copy here
 STR_UL_PASTE_ESTIMATE                                           :{WHITE}Estimated cost: {CURRENCY_LONG}. {COMMA} piece{P "" s} can be built, {COMMA} cannot
 STR_UL_ROTATE                                                   :Turn
 STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Turn the copied area a quarter, to paste it in another direction. Rails, signals, depots, roads and ramps turn with it. Can be used while pasting
@@ -546,12 +546,12 @@ STR_UL_TEMPLATE_SAVED                                           :{WHITE}Template
 STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}The template could not be saved
 STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}The template could not be read
 STR_UL_TEMPLATE_LOADED                                          :{WHITE}Template "{RAW_STRING}": {COMMA} piece{P "" s}, {COMMA}x{COMMA} tiles. Use Paste to build it
-STR_UL_PLAN_MODE                                                :Plan
+STR_UL_PLAN_MODE                                                :Draw plan
 STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Plan mode: what you build with the usual tools (rail, roads, stations, depots, signals, bridges, tunnels, ramps) is drawn in blue as a plan, for free. The demolish tool erases from the plan. Build it all later with "Build plan"
-STR_UL_PLAN_MODE_ON                                             :{WHITE}Plan mode on: what you build is drawn in blue and cost nothing. Click "Plan" again to build normally
-STR_UL_PLAN_BUILD                                               :Build
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Plan mode on: what you build is drawn in blue and cost nothing. Click "Draw plan" again to build normally
+STR_UL_PLAN_BUILD                                               :Build plan
 STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Build the whole plan. What cannot be built stays in the plan. Shift+Click shows the cost only
-STR_UL_PLAN_CLEAR                                               :Erase
+STR_UL_PLAN_CLEAR                                               :Erase plan
 STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}Throw away the plan
 STR_UL_PLAN_ESTIMATE                                            :{WHITE}Building the plan costs {CURRENCY_LONG}: {COMMA} piece{P "" s} can be built, {COMMA} cannot
 STR_UL_PLAN_BUILT                                               :{WHITE}{COMMA} piece{P "" s} of the plan built; {COMMA} could not be built and stay in the plan
@@ -559,6 +559,15 @@ STR_UL_UNDO                                                     :Undo
 STR_UL_UNDO_TOOLTIP                                             :{BLACK}Undo the last construction (Ctrl+Z): it is removed and three quarters of what it cost come back. Rail, roads, signals, depots, stations, bridges and ramps
 STR_UL_RENEW                                                    :Renew rail
 STR_UL_RENEW_TOOLTIP                                            :{BLACK}Renew the worn rail of an area: drag over it. Trains go slower on worn rail
+STR_UL_TAB_VIEW                                                 :View
+STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}What to see: levels with constructions, neighbouring levels, side cut and list of works
+STR_UL_TAB_BUILD                                                :Build
+STR_UL_TAB_BUILD_TOOLTIP                                        :{BLACK}Construction tools: ramps, rails, digging, automatic tunnel and viaduct, ventilation
+STR_UL_TAB_COPY                                                 :Copy
+STR_UL_TAB_COPY_TOOLTIP                                         :{BLACK}Copy and paste areas, turn or mirror them, and templates
+STR_UL_TAB_PLAN                                                 :Plan
+STR_UL_TAB_PLAN_ON                                              :{YELLOW}Plan
+STR_UL_TAB_PLAN_TOOLTIP                                         :{BLACK}Draw the construction for free first and build it later. In yellow while the plan mode is on
 STR_UL_TUTORIAL                                                 :{BLACK}Tutorial: learn step by step
 STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}Learn to build underground, one step at a time, in this same game
 STR_UL_PASTE_DONE                                               :{WHITE}Pasted {COMMA} piece{P "" s}; {COMMA} could not be built: something is in the way, or it does not fit
@@ -640,7 +649,7 @@ STR_UL_CURSOR_ROAD                                              :road
 STR_UL_CURSOR_DEPOT                                             :depot
 STR_UL_CURSOR_STATION                                           :station
 STR_UL_CURSOR_RAMP                                              :ramp entrance
-STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. Press "Build an entrance".{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail, road or tram line up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
+STR_UL_HELP_SURFACE                                             :{BLACK}How to go underground:{}1. In the "Build" tab, press the entrance button.{}2a. On a hillside: the tunnel goes straight into the hill, at the height of the foot of the slope.{}2b. On flat land: first build a rail, road or tram line up to there and click the next tile; the entrance goes down one level.{}3. Press "Down" to see the level where it comes out and build rails, stations and signals there.
 STR_UL_HELP_UNDERGROUND                                         :{BLACK}Level {NUM}. Grey: rock you can dig (the shape of the hill at this height). Black: no earth at this height. Brown: below towns and rails. Smooth darker grey: dug-out cavern. Blue: what is built on the neighbouring levels.{}To go down to level {NUM}: build a rail, road or tram up to where the ramp should be, press "Build ramp" and click the tile after the end of the rail.{}Leave one level of rock between tunnels.
 STR_UL_HELP_DEEPEST                                             :{BLACK}Level {NUM}, the deepest: you cannot go further down.{}Build rails, stations and signals here as on the surface.
 STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Comes out at underground level {NUM}, below the marked tile. Cost: {CURRENCY_LONG}
@@ -823,7 +832,7 @@ STR_TUTORIAL_STEP_STATION                                       :{BLACK}Build a 
 STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Come out, or go deeper.{}{}Press "Ramp: up" and click the tile right after the end of your underground rail, to come out somewhere else. Or press "Ramp" to go down one more level.{}{}Between two tunnels, one above the other, there must be one level of rock.
 STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}See it from the side.{}{}Press "Side cut": it shows the ground from the side with your tunnels at their depth. It helps when you get lost between levels.
 STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Good to know:{}{}- Steam and diesel trains, buses and lorries go at half speed underground without a ventilation shaft within 6 tiles. Electric ones do not need it.{}- Under water leave one level of rock; digging costs three times as much.{}- "Automatic tunnel" builds entrances, ramps and rail with one drag.
-STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Build without fear:{}{}- Ctrl+Z undoes the last thing you built and gives back 75% of the money.{}- "Plan" draws everything in blue, for free: rail, stations, signals, ramps... "Build" builds it later.{}- "Copy" and "Paste" repeat a section, on any level.
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Build without fear:{}{}- Ctrl+Z undoes the last thing you built and gives back 75% of the money.{}- "Draw plan" draws everything in blue, for free: rail, stations, signals, ramps... "Build plan" builds it later.{}- "Copy" and "Paste" repeat a section, on any level.
 STR_TUTORIAL_STEP_FINISH                                        :{BLACK}That is all!{}{}Now build a depot, buy a train and give it orders to your stations; underground works like on the surface.{}{}You can see your network in Graphs > Metro map, and what needs your attention in Graphs > Alerts.{}{}Open this tutorial again whenever you like, from the levels window or the help menu.
 STR_CONTRACT_TOWN                                               :Deliver {CARGO_LONG} at stations of {TOWN}
 STR_CONTRACT_INDUSTRY                                           :Deliver {CARGO_LONG} to {INDUSTRY}

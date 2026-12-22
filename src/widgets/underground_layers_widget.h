@@ -45,6 +45,11 @@ enum UndergroundLayersWidgets : WidgetID {
 	WID_UL_UNDO, ///< Undo the last construction.
 	WID_UL_RENEW, ///< Renew the worn rail of an area.
 	WID_UL_TUTORIAL, ///< Show the tutorial.
+	WID_UL_TAB_VIEW, ///< Tab with what to see.
+	WID_UL_TAB_BUILD, ///< Tab with the construction tools.
+	WID_UL_TAB_COPY, ///< Tab to copy and paste.
+	WID_UL_TAB_PLAN, ///< Tab of the plan.
+	WID_UL_TAB_PAGES, ///< The pages of the tabs, in the same order.
 };
 
 /** Widgets of the #UndergroundWorksWindow class. */

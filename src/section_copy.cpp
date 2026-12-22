@@ -34,6 +34,18 @@
 #include "core/string_consumer.hpp"
 #include <filesystem>
 
+#include "build_plan.h"
+#include "command_func.h"
+#include "company_func.h"
+#include "company_base.h"
+#include "error.h"
+#include "strings_func.h"
+#include "network/network.h"
+#include "openttd.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
+#include "table/strings.h"
+
 #include "safeguards.h"
 
 SectionClipboard _section_clipboard; ///< The section copied last, of this player only.
@@ -384,6 +396,42 @@ SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex 
 	return result;
 }
 
+/** Pasted pieces on their way to the server. */
+struct PasteSending {
+	CompanyID company = CompanyID::Invalid(); ///< Who pasted them.
+	std::vector<std::pair<SectionPiece, TileIndex>> pieces; ///< The pieces still to send, in order.
+	uint built = 0; ///< Pieces sent.
+	uint failed = 0; ///< Pieces outside the map.
+	uint idle = 0; ///< Times without anything that could be sent.
+};
+static PasteSending _paste_sending; ///< What is being sent, in a network game.
+
+/** Send the next pasted pieces; see #PACED_BUILD_PIECES. */
+static const IntervalTimer<TimerWindow> _paste_sending_interval = {std::chrono::milliseconds(PACED_BUILD_INTERVAL), [](auto) {
+	PasteSending &s = _paste_sending;
+	if (s.pieces.empty()) return;
+	if (!_networking || _game_mode != GameMode::Normal || s.company != _local_company || !Company::IsValidID(s.company)) {
+		s = {};
+		return;
+	}
+	if (IsPlanBeingSent() || (_pause_mode.Any() && !IsCommandAllowedWhilePaused(Commands::BuildRail))) return;
+	uint sent = 0;
+	for (auto it = s.pieces.begin(); it != s.pieces.end() && sent < PACED_BUILD_PIECES;) {
+		if (DoPiece(it->first, it->second, PieceMode::Post).Succeeded()) {
+			it = s.pieces.erase(it);
+			sent++;
+		} else {
+			++it;
+		}
+	}
+	s.built += sent;
+	s.idle = sent > 0 ? 0 : s.idle + 1;
+	if (!s.pieces.empty() && s.idle < PACED_BUILD_TRIES) return;
+	s.failed += static_cast<uint>(s.pieces.size());
+	if (s.failed > 0) ShowErrorMessage(GetEncodedString(STR_UL_PASTE_DONE, s.built, s.failed), {}, WarningLevel::Info);
+	s = {};
+}};
+
 /**
  * Build a copied section, piece by piece, as commands of this player.
  * Pieces that cannot be built, for example where something is in the way, are left out.
@@ -395,6 +443,19 @@ SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex 
 SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once)
 {
 	SectionPasteResult result = EstimatePasteSection(clip, north);
+	if (_networking && !at_once) {
+		if (_paste_sending.company != _local_company) _paste_sending = {_local_company};
+		for (const SectionPiece &p : clip.pieces) {
+			const TileIndex tile = PieceTile(p, north);
+			if (tile == INVALID_TILE) {
+				_paste_sending.failed++;
+			} else {
+				_paste_sending.pieces.emplace_back(p, tile);
+			}
+		}
+		_paste_sending.idle = 0;
+		return result;
+	}
 	result.built = 0;
 	result.failed = 0;
 	for (const SectionPiece &p : clip.pieces) {
