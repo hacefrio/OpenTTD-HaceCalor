@@ -488,7 +488,7 @@ STR_UL_LEVEL                                                    :{BLACK}Showing:
 STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Showing: {WHITE}level {NUM}{}{BLACK}The ground in the centre is at level {NUM}: this is air (black). Viaducts on pillars can be built here; go down to see rock
 STR_UL_UP                                                       :Up 1 level
 STR_UL_DOWN                                                     :Down 1 level
-STR_UL_UP_TOOLTIP                                               :{BLACK}Show a higher level. Above the ground the surface is shown again. Shortcut: Ctrl+Shift+U
+STR_UL_UP_TOOLTIP                                               :{BLACK}Show a higher level. From the surface it goes to the levels in the air, for viaducts. Shortcut: Ctrl+Shift+U
 STR_UL_DOWN_TOOLTIP                                             :{BLACK}Show a deeper level. From the surface it goes to the first level below the ground in the middle of the view. Shortcut: Ctrl+U
 STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Back to the surface
 STR_UL_RAMP_SURFACE                                             :Entrance underground
@@ -522,6 +522,14 @@ STR_UL_AUTO_TUNNEL                                              :Automatic tunne
 STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go down at the start, a straight rail runs 2 levels below the lower end (4 with Ctrl), and ramps come up at the end. Connect rails to both ends
 STR_UL_AUTO_VIADUCT                                             :Automatic viaduct
 STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Drag in a straight line from one flat tile of the surface to another: ramps go up at the start, a straight rail on pillars passes one level over the highest ground between (two with Ctrl), and ramps come down at the end. Connect rails to both ends
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Ramp up
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Ramp down
+STR_LEVEL_TOOLS_LEVEL                                           :Level {NUM}
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}More...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}Show a higher level. From the surface it goes to the first level in the air, where bridges on pillars are built. Shortcut: Ctrl+Shift+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}Show a deeper level. From the surface it goes underground. Shortcut: Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}The level you see and build on. Click to go back to the surface
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Open the window of the levels: digging, copy and paste, plan, side cut, ventilation and the tutorial
 STR_UL_COPY                                                     :Copy
 STR_UL_COPY_TOOLTIP                                             :{BLACK}Drag over an area of the shown level to copy its rails, signals, depots, stations, stops, roads, bridges and ramps
 STR_UL_PASTE                                                    :Paste
@@ -709,7 +717,7 @@ STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Days bet
 STR_GRAPH_MENU_REPORT                                           :Annual report
 STR_GRAPH_MENU_STATISTICS                                       :Statistics...
 STR_GRAPH_MENU_CONTRACTS                                        :Contracts and events...
-STR_GRAPH_MENU_METRO_MAP                                        :Metro map...
+STR_GRAPH_MENU_METRO_MAP                                        :Map of lines...
 STR_GRAPH_MENU_ALERTS                                           :Alerts...
 STR_GRAPH_MENU_TRACK_MAINTENANCE                                :Track maintenance...
 STR_STATS_CAPTION                                               :{WHITE}Statistics
@@ -755,8 +763,10 @@ STR_CONTRACTS_OPTION_WEAR                                       :Track wear
 STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Rail wears out with the trains passing: after 2,500 trains they go at 3/4 of their speed, after 5,000 at half. Renew it in the levels window
 STR_CONTRACTS_OPTION_ALERTS                                     :Smart alerts
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}News about vehicles that have not moved for weeks, full stations, lines losing money, worn rail and contracts running out of time
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :{BLACK}Common stops
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns build common stops on their streets, more as they grow. Every company may use them and add bus, lorry and tram stops. Turning it off keeps those already built
 STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
-STR_METRO_CAPTION                                               :{WHITE}Metro map of {COMPANY}
+STR_METRO_CAPTION                                               :{WHITE}Map of lines of {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}No lines to show yet. A line is a vehicle with orders to two or more stations
 STR_METRO_STOP                                                  :{STATION}
 STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
@@ -833,7 +843,7 @@ STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Come out
 STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}See it from the side.{}{}Press "Side cut": it shows the ground from the side with your tunnels at their depth. It helps when you get lost between levels.
 STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Good to know:{}{}- Steam and diesel trains, buses and lorries go at half speed underground without a ventilation shaft within 6 tiles. Electric ones do not need it.{}- Under water leave one level of rock; digging costs three times as much.{}- "Automatic tunnel" builds entrances, ramps and rail with one drag.
 STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Build without fear:{}{}- Ctrl+Z undoes the last thing you built and gives back 75% of the money.{}- "Draw plan" draws everything in blue, for free: rail, stations, signals, ramps... "Build plan" builds it later.{}- "Copy" and "Paste" repeat a section, on any level.
-STR_TUTORIAL_STEP_FINISH                                        :{BLACK}That is all!{}{}Now build a depot, buy a train and give it orders to your stations; underground works like on the surface.{}{}You can see your network in Graphs > Metro map, and what needs your attention in Graphs > Alerts.{}{}Open this tutorial again whenever you like, from the levels window or the help menu.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}That is all!{}{}Now build a depot, buy a train and give it orders to your stations; underground works like on the surface.{}{}You can see your network in Graphs > Map of lines, and what needs your attention in Graphs > Alerts.{}{}Open this tutorial again whenever you like, from the levels window or the help menu.
 STR_CONTRACT_TOWN                                               :Deliver {CARGO_LONG} at stations of {TOWN}
 STR_CONTRACT_INDUSTRY                                           :Deliver {CARGO_LONG} to {INDUSTRY}
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Can't accept the contract...
@@ -1074,6 +1084,23 @@ STR_GRAPH_LAST_288_MINUTES_TIME_LABEL                           :{TINY_FONT}{BLA
 STR_GRAPH_LAST_24_MONTHS                                        :{TINY_FONT}{BLACK}2 years (monthly)
 STR_GRAPH_LAST_24_QUARTERS                                      :{TINY_FONT}{BLACK}6 years (quarterly)
 STR_GRAPH_LAST_24_YEARS                                         :{TINY_FONT}{BLACK}24 years (yearly)
+STR_CHART_STYLE                                                 :{BLACK}Style
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}How to draw all graphs. Point at a graph to see the exact values. Turn the mouse wheel over it to zoom in, Ctrl+wheel to move through time, double click to see everything
+STR_CHART_COMPARE                                               :{BLACK}Compare
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}Draw the last 12 periods over the 12 before them (dashed or faint)
+STR_CHART_STYLE_LINES                                           :Lines
+STR_CHART_STYLE_SMOOTH                                          :Smooth lines
+STR_CHART_STYLE_AREAS                                           :Areas
+STR_CHART_STYLE_BARS                                            :Bars
+STR_CHART_STYLE_PIE                                             :Pie
+STR_CHART_PIE_SUM                                               :sum of the {COMMA} periods in view
+STR_CHART_PIE_LAST                                              :last of the {COMMA} periods in view
+STR_CHART_PIE_OTHERS                                            :Others
+STR_CHART_PIE_EMPTY                                             :Nothing above zero to share out
+STR_CHART_MINUTES_AGO                                           :{COMMA} minutes ago
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{RAW_STRING} (before: {RAW_STRING})
+STR_CHART_MORE                                                  :and {COMMA} more
 
 STR_GRAPH_SELECT_SCALE                                          :Change horizontal scale of graph
 
@@ -4542,10 +4569,12 @@ STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Prevent 
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escalators
 STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transfer: {STATION}
 STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}No transfer
-STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to another station of yours at most 4 tiles away, on another level or the same one. Vehicles loading at one station also take the passengers and cargo waiting at the other. Stations built above each other are joined by themselves. Click to join the closest station (other levels first), or to take the walkway away
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to another station of yours, or to the common stop of a town, at most 4 tiles away, on another level or the same one. Vehicles loading at one station also take the passengers and cargo waiting at the other. Stations built above each other are joined by themselves. Click to join the closest station (other levels first), or to take the walkway away
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Private
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Common
 STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their buses, lorries, ships and aircraft load and unload here, and they can build more parts of it. Trains still need tracks of their own company. Click to switch
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Common stop of {TOWN}
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Joined stations: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escalators ({NUM} lvl): {CURRENCY_SHORT}
 STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Escalators ({NUM} lvl)
 STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}Passengers dislike going down to deep stations: the passenger rating drops 4 points per level below ground (at most 80). Escalators cut that loss to a quarter. They cost more the deeper the station
@@ -5987,6 +6016,10 @@ STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... ther
 STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... this station has no transfer walkway
 STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... this station already has a transfer walkway
 STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... there is no other station of yours within 4 tiles that has no walkway yet
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... the common stop of a town only takes bus, lorry and tram stops. Build your own station beside it and join them with a walkway
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... here is already a common stop: send your vehicles to it, or build more beside it
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nobody can close the common stop of a town
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... vehicles of other companies use this common stop
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Can't build a toll booth here...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Can't remove the toll booth...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Can't change the fee...

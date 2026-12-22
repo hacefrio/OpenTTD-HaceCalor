@@ -1781,8 +1781,8 @@ static void LoadUnloadVehicle(Vehicle *front)
 			ge->time_since_pickup = 0;
 
 			/* Passengers and cargo waiting at a station on another level, joined by a walkway, come over. */
-			if (st->transfer_station != StationID::Invalid() && cap_left > ge->AvailableCount()) {
-				WalkTransferCargo(st, v->cargo_type, cap_left - ge->AvailableCount());
+			if ((st->transfer_station != StationID::Invalid() || st->town_stop) && cap_left > ge->AvailableCount()) {
+				WalkTransferCargo(st, v->cargo_type, cap_left - ge->AvailableCount(), front->owner);
 			}
 
 			/* If there's goods waiting at the station, and the vehicle

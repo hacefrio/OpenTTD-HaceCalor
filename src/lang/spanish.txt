@@ -489,7 +489,7 @@ STR_UL_LEVEL                                                    :{BLACK}Viendo: 
 STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Viendo: {WHITE}nivel {NUM}{}{BLACK}El terreno del centro está en el nivel {NUM}: aquí es aire (negro). Aquí se construyen viaductos sobre pilares; baja para ver roca
 STR_UL_UP                                                       :Subir 1 nivel
 STR_UL_DOWN                                                     :Bajar 1 nivel
-STR_UL_UP_TOOLTIP                                               :{BLACK}Ver un nivel más alto. Por encima del terreno se vuelve a la superficie. Atajo: Ctrl+Mayús+U
+STR_UL_UP_TOOLTIP                                               :{BLACK}Ver un nivel más alto. Desde la superficie va a los niveles en el aire, donde van los viaductos. Atajo: Ctrl+Mayús+U
 STR_UL_DOWN_TOOLTIP                                             :{BLACK}Ver un nivel más profundo. Desde la superficie va al primer nivel bajo el terreno del centro de la vista. Atajo: Ctrl+U
 STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Volver a la superficie
 STR_UL_RAMP_SURFACE                                             :Entrada al subsuelo
@@ -523,6 +523,14 @@ STR_UL_AUTO_TUNNEL                                              :Túnel automát
 STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: bajan rampas al comienzo, una vía recta va 2 niveles bajo el extremo más bajo (4 con Ctrl) y suben rampas al final. Conecta vías a los dos extremos
 STR_UL_AUTO_VIADUCT                                             :Viaducto automático
 STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Arrastra en línea recta de una casilla plana de la superficie a otra: suben rampas al comienzo, una vía recta sobre pilares pasa un nivel por encima del terreno más alto entre medio (dos con Ctrl) y bajan rampas al final. Conecta vías a los dos extremos
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Rampa: subir
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Rampa: bajar
+STR_LEVEL_TOOLS_LEVEL                                           :Nivel {NUM}
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}Más...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}Ver un nivel más alto. Desde la superficie va al primer nivel en el aire, donde se hacen los puentes sobre pilares. Atajo: Ctrl+Mayús+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}Ver un nivel más profundo. Desde la superficie va bajo tierra. Atajo: Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}El nivel que ves y en el que construyes. Haz clic para volver a la superficie
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Abre la ventana de niveles: excavar, copiar y pegar, plan, corte lateral, ventilación y el tutorial
 STR_UL_COPY                                                     :Copiar
 STR_UL_COPY_TOOLTIP                                             :{BLACK}Arrastra sobre un área del nivel que ves para copiar sus vías, señales, depósitos, estaciones, paradas, caminos, puentes y rampas
 STR_UL_PASTE                                                    :Pegar
@@ -710,7 +718,7 @@ STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Días en
 STR_GRAPH_MENU_REPORT                                           :Informe anual
 STR_GRAPH_MENU_STATISTICS                                       :Estadísticas...
 STR_GRAPH_MENU_CONTRACTS                                        :Contratos y eventos...
-STR_GRAPH_MENU_METRO_MAP                                        :Mapa del metro...
+STR_GRAPH_MENU_METRO_MAP                                        :Mapa de líneas...
 STR_GRAPH_MENU_ALERTS                                           :Alertas...
 STR_GRAPH_MENU_TRACK_MAINTENANCE                                :Mantenimiento de vías...
 STR_STATS_CAPTION                                               :{WHITE}Estadísticas
@@ -756,8 +764,10 @@ STR_CONTRACTS_OPTION_WEAR                                       :Desgaste de ví
 STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Las vías se gastan con los trenes que pasan: después de 2.500 trenes andan a 3/4 de su velocidad, después de 5.000 a la mitad. Se renuevan en la ventana de niveles
 STR_CONTRACTS_OPTION_ALERTS                                     :Alertas inteligentes
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Noticias de vehículos detenidos por semanas, estaciones saturadas, líneas que pierden plata, vías gastadas y contratos que se acaban
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :{BLACK}Paraderos
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Los pueblos construyen paraderos comunes en sus calles, y más a medida que crecen. Cualquier empresa puede usarlos y agregarles paradas de bus, camión y tranvía. Al apagarlo quedan los que ya existen
 STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta
-STR_METRO_CAPTION                                               :{WHITE}Mapa del metro de {COMPANY}
+STR_METRO_CAPTION                                               :{WHITE}Mapa de líneas de {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}Todavía no hay líneas que mostrar. Una línea es un vehículo con órdenes a dos o más estaciones
 STR_METRO_STOP                                                  :{STATION}
 STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
@@ -834,7 +844,7 @@ STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Sal, o b
 STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}Míralo de lado.{}{}Pulsa "Corte lateral": muestra el terreno de perfil, con tus túneles a su profundidad. Ayuda mucho cuando te pierdes entre niveles.
 STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Bueno saberlo:{}{}- Los trenes a vapor y diésel, los buses y los camiones van a media velocidad bajo tierra si no hay un pozo de ventilación a 6 casillas o menos. Los eléctricos no lo necesitan.{}- Bajo el agua deja un nivel de roca; excavar cuesta el triple.{}- "Túnel automático" hace entradas, rampas y vía con un solo arrastre.
 STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Construye sin miedo:{}{}- Ctrl+Z deshace lo último que construiste y devuelve el 75 % del dinero.{}- "Dibujar plan" dibuja todo en azul, gratis: vías, estaciones, señales, rampas... "Construir plan" lo construye después.{}- "Copiar" y "Pegar" repiten una sección, en cualquier nivel.
-STR_TUTORIAL_STEP_FINISH                                        :{BLACK}¡Eso es todo!{}{}Ahora haz un depósito, compra un tren y dale órdenes a tus estaciones; bajo tierra funciona igual que arriba.{}{}Puedes ver tu red en Gráficos > Mapa del metro, y lo que necesita tu atención en Gráficos > Alertas.{}{}Abre este tutorial cuando quieras, desde la ventana de niveles o el menú de ayuda.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}¡Eso es todo!{}{}Ahora haz un depósito, compra un tren y dale órdenes a tus estaciones; bajo tierra funciona igual que arriba.{}{}Puedes ver tu red en Gráficos > Mapa de líneas, y lo que necesita tu atención en Gráficos > Alertas.{}{}Abre este tutorial cuando quieras, desde la ventana de niveles o el menú de ayuda.
 STR_CONTRACT_TOWN                                               :Llevar {CARGO_LONG} a las estaciones de {TOWN}
 STR_CONTRACT_INDUSTRY                                           :Entregar {CARGO_LONG} a {INDUSTRY}
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}No se puede aceptar el contrato...
@@ -1075,6 +1085,23 @@ STR_GRAPH_LAST_288_MINUTES_TIME_LABEL                           :{TINY_FONT}{BLA
 STR_GRAPH_LAST_24_MONTHS                                        :{TINY_FONT}{BLACK}2 años (mensual)
 STR_GRAPH_LAST_24_QUARTERS                                      :{TINY_FONT}{BLACK}6 años (trimestral)
 STR_GRAPH_LAST_24_YEARS                                         :{TINY_FONT}{BLACK}24 años (anual)
+STR_CHART_STYLE                                                 :{BLACK}Estilo
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}Cómo dibujar todos los gráficos. Pon el ratón sobre un gráfico para ver los valores exactos. Con la rueda te acercas, con Ctrl+rueda avanzas o retrocedes en el tiempo y con doble clic lo ves completo
+STR_CHART_COMPARE                                               :{BLACK}Comparar
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}Dibujar los últimos 12 períodos sobre los 12 anteriores (con guiones o más tenues)
+STR_CHART_STYLE_LINES                                           :Líneas
+STR_CHART_STYLE_SMOOTH                                          :Líneas suaves
+STR_CHART_STYLE_AREAS                                           :Áreas
+STR_CHART_STYLE_BARS                                            :Barras
+STR_CHART_STYLE_PIE                                             :Torta
+STR_CHART_PIE_SUM                                               :suma de los {COMMA} períodos a la vista
+STR_CHART_PIE_LAST                                              :último de los {COMMA} períodos a la vista
+STR_CHART_PIE_OTHERS                                            :Otros
+STR_CHART_PIE_EMPTY                                             :No hay valores sobre cero para repartir
+STR_CHART_MINUTES_AGO                                           :Hace {COMMA} minutos
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{STRING} (antes: {STRING})
+STR_CHART_MORE                                                  :y {COMMA} más
 
 STR_GRAPH_SELECT_SCALE                                          :Cambia la escala horizontal de la gráfica
 
@@ -4543,10 +4570,12 @@ STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Evita qu
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escaleras
 STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transbordo: {STATION}
 STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Sin transbordo
-STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya, o con el paradero común de un pueblo, a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privada
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Común
 STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Paradero común de {TOWN}
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Estaciones conectadas: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
 STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Con escaleras ({NUM} niv.)
 STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}A los pasajeros no les gusta bajar a estaciones profundas: la valoración de pasajeros baja 4 puntos por cada nivel bajo tierra (como mucho 80). Las escaleras mecánicas reducen esa pérdida a la cuarta parte. Cuestan más cuanto más profunda es la estación
@@ -5988,6 +6017,10 @@ STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... ya h
 STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... esta estación no tiene pasillo de transbordo
 STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... esta estación ya tiene un pasillo de transbordo
 STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay otra estación tuya a 4 casillas o menos que no tenga ya un pasillo
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... el paradero común de un pueblo solo admite paradas de bus, camión y tranvía. Construye tu propia estación al lado y conéctalas con un pasillo de transbordo
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... aquí ya hay una parada común: manda tus vehículos a ella o construye más al lado
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nadie puede cerrar el paradero común de un pueblo
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... hay vehículos de otras empresas que usan este paradero común
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}No se puede construir un peaje aquí...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}No se puede quitar el peaje...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}No se puede cambiar la tarifa...

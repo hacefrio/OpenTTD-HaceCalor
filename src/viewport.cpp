@@ -93,6 +93,8 @@
 #include "framerate_type.h"
 #include "viewport_cmd.h"
 #include "elevated.h"
+#include "timer/timer.h"
+#include "timer/timer_window.h"
 
 #include <forward_list>
 #include <stack>
@@ -2682,6 +2684,24 @@ void RebuildViewportOverlay(Window *w)
 
 uint _view_layer = MAP_LAYER_SURFACE; ///< The map layer that is shown in all viewports.
 
+bool _view_shows_ground = false; ///< Where the shown level is in the air: draw the land below it, instead of black.
+
+/**
+ * Choose how air is drawn. When the middle of the view is in the air, the player looks at bridges on
+ * pillars and needs to see the land below; when it is inside a hill, black shows the shape of the hill.
+ */
+static void UpdateViewShowsGround()
+{
+	if (_game_mode != GameMode::Normal || GetMainWindow() == nullptr) return;
+	const bool show = _view_layer != MAP_LAYER_SURFACE && GetLayerLevel(_view_layer) > GetTileZ(GetMainViewCentreTile());
+	if (show == _view_shows_ground) return;
+	_view_shows_ground = show;
+	MarkWholeScreenDirty();
+}
+
+/** The view may have been moved. */
+static const IntervalTimer<TimerWindow> _view_shows_ground_interval = {std::chrono::milliseconds(250), [](auto) { UpdateViewShowsGround(); }};
+
 /**
  * Switch all viewports to show another map layer (surface or underground).
  * The viewports keep looking at the same X/Y location, just on the other layer.
@@ -2710,6 +2730,8 @@ void SetViewLayer(uint layer)
 	}
 
 	InvalidateWindowClassesData(WindowClass::UndergroundLayers);
+	SetWindowClassesDirty(WindowClass::BuildToolbar); // They show the level too.
+	UpdateViewShowsGround();
 	MarkWholeScreenDirty();
 }
 
@@ -2727,35 +2749,39 @@ TileIndex GetMainViewCentreTile()
 }
 
 /**
- * Show a higher height level. Going above the ground in the middle of the view shows the surface.
+ * Show a higher height level. The surface comes between the levels in the ground and the levels
+ * in the air above it, as seen in the middle of the view.
  * @param levels How many levels to go up.
  */
 void ViewLevelUp(uint levels)
 {
-	if (_view_layer == MAP_LAYER_SURFACE) return;
-	const int level = GetLayerLevel(_view_layer) + static_cast<int>(levels);
-	if (level >= GetTileZ(GetMainViewCentreTile()) || !IsValidUndergroundLevel(level)) {
+	const int ground = GetTileZ(GetMainViewCentreTile());
+	const bool surface = _view_layer == MAP_LAYER_SURFACE;
+	const int from = surface ? ground : GetLayerLevel(_view_layer);
+	const int level = std::min(from + static_cast<int>(levels), Map::TopLevel());
+	if (!surface && from < ground && level >= ground) {
 		SetViewLayer(MAP_LAYER_SURFACE);
-	} else {
+	} else if (level > from) {
 		SetViewLayer(GetLevelLayer(level));
 	}
 }
 
 /**
- * Show a deeper height level. From the surface, go to the first level below the ground
- * in the middle of the view.
+ * Show a deeper height level. From the levels in the air it goes to the surface first,
+ * and from the surface to the first level below the ground in the middle of the view.
  * @param levels How many levels to go down.
  */
 void ViewLevelDown(uint levels)
 {
-	int level;
-	if (_view_layer == MAP_LAYER_SURFACE) {
-		level = static_cast<int>(GetTileZ(GetMainViewCentreTile())) - static_cast<int>(levels);
-	} else {
-		level = GetLayerLevel(_view_layer) - static_cast<int>(levels);
+	const int ground = GetTileZ(GetMainViewCentreTile());
+	const bool surface = _view_layer == MAP_LAYER_SURFACE;
+	const int from = surface ? ground : GetLayerLevel(_view_layer);
+	const int level = std::max(from - static_cast<int>(levels), Map::BottomLevel());
+	if (!surface && from > ground && level <= ground) {
+		SetViewLayer(MAP_LAYER_SURFACE);
+	} else if (level < from) {
+		SetViewLayer(GetLevelLayer(level));
 	}
-	level = std::clamp(level, Map::BottomLevel(), Map::TopLevel());
-	SetViewLayer(GetLevelLayer(level));
 }
 
 /**

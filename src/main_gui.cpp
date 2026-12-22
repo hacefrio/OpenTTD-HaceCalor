@@ -609,7 +609,6 @@ void ShowVitalWindows()
 	if (_game_mode == GameMode::Editor) return;
 
 	ShowStatusBar();
-	ShowUndergroundLayersWindow();
 }
 
 /**

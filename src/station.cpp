@@ -97,7 +97,8 @@ Station::~Station()
 	}
 
 	/* The walkway to a station on another level goes away with this station. */
-	if (Station *other = Station::GetIfValid(this->transfer_station); other != nullptr && other->transfer_station == this->index) {
+	for (Station *other : Station::Iterate()) {
+		if (other == this || other->transfer_station != this->index) continue;
 		other->transfer_station = StationID::Invalid();
 		SetWindowDirty(WindowClass::StationView, other->index);
 	}

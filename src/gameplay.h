@@ -29,6 +29,7 @@ struct GameplayOptions {
 	bool events = true; ///< Random events: festivals, tourists, strikes and booms.
 	bool track_wear = true; ///< Rail wears out with the trains passing, and trains slow down on it.
 	bool alerts = true; ///< Smart alerts for the local company.
+	bool town_stops = true; ///< Towns build common stops, that every company may use.
 };
 
 /** Which option #CmdSetGameplayOptions changes. */
@@ -36,6 +37,7 @@ enum class GameplayOption : uint8_t {
 	Events, ///< #GameplayOptions::events.
 	TrackWear, ///< #GameplayOptions::track_wear.
 	Alerts, ///< #GameplayOptions::alerts.
+	TownStops, ///< #GameplayOptions::town_stops.
 	End, ///< End marker.
 };
 

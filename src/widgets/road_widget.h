@@ -28,6 +28,12 @@ enum RoadToolbarWidgets : WidgetID {
 	WID_ROT_REMOVE,         ///< Remove road.
 	WID_ROT_CONVERT_ROAD,   ///< Convert road.
 	WID_ROT_TOLL,           ///< Build a toll booth, or open the window of one.
+	WID_ROT_RAMP_UP,        ///< Build a ramp up.
+	WID_ROT_RAMP_DOWN,      ///< Build a ramp down.
+	WID_ROT_LEVEL_DOWN,     ///< Show a deeper level.
+	WID_ROT_LEVEL,          ///< The shown level; click for the surface.
+	WID_ROT_LEVEL_UP,       ///< Show a higher level.
+	WID_ROT_LEVELS_WINDOW,  ///< Open the window of the levels.
 };
 
 /** Widgets of the #BuildRoadDepotWindow class. */

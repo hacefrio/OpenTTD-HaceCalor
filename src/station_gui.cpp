@@ -1533,10 +1533,16 @@ struct StationViewWindow : public Window {
 		}
 		if (widget == WID_SV_SHARED) {
 			const Station *st = Station::Get(this->window_number);
+			if (st->town_stop) return GetString(STR_STATION_VIEW_TOWN_STOP, st->town->index);
 			return GetString(st->shared ? STR_STATION_VIEW_SHARED_YES : STR_STATION_VIEW_SHARED_NO);
 		}
 		if (widget == WID_SV_TRANSFER) {
 			const Station *st = Station::Get(this->window_number);
+			if (st->town_stop) {
+				uint joined = 0;
+				for (const Station *other : Station::Iterate()) if (other->transfer_station == st->index) joined++;
+				return GetString(STR_STATION_VIEW_TRANSFER_TOWN_STOP, joined);
+			}
 			if (Station::IsValidID(st->transfer_station)) return GetString(STR_STATION_VIEW_TRANSFER_JOINED, st->transfer_station);
 			return GetString(STR_STATION_VIEW_TRANSFER_NONE);
 		}
@@ -2087,6 +2093,8 @@ struct StationViewWindow : public Window {
 			case WID_SV_SHIPS:    // Show list of scheduled ships to this station
 			case WID_SV_PLANES: { // Show list of scheduled aircraft to this station
 				Owner owner = Station::Get(this->window_number)->owner;
+				if (owner == OWNER_NONE) owner = _local_company;
+				if (!Company::IsValidID(owner)) break;
 				ShowVehicleListWindow(owner, (VehicleType)(widget - WID_SV_TRAINS), static_cast<StationID>(this->window_number));
 				break;
 			}

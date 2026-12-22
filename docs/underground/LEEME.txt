@@ -23,15 +23,42 @@ desde el juego: menú principal > "Contenido en línea" > busca "OpenSFX".
 
 Tutorial
 --------
-Si es tu primera vez, pulsa el botón verde "Tutorial" de la ventana "Subsuelo:
-nivel de corte", o el menú de ayuda (?) > "Tutorial del subsuelo". Son 12 pasos
+Si es tu primera vez, abre el menú de ayuda (?) > "Tutorial del subsuelo", o el
+botón verde "Tutorial" de la ventana "Subsuelo: nivel de corte". Son 12 pasos
 dentro de tu propia partida. "Muéstrame" marca el botón que hay que usar.
+
+
+Rampas, puentes con curvas y niveles
+------------------------------------
+Las barras normales de vías, carreteras y tranvías tienen botones nuevos abajo:
+
+- Rampa: subir / Rampa: bajar: haz una vía o calle recta y haz clic en la
+  casilla que sigue a su final. La rampa sube o baja un nivel y la vista va
+  con ella. Se pueden poner varias seguidas.
+- Flechas y nivel: cambian el nivel que ves y en el que construyes. Desde la
+  superficie, hacia arriba está el aire y hacia abajo el subsuelo. Clic en el
+  nombre del nivel para volver a la superficie.
+- Viaducto automático / Túnel automático (barra de vías): arrastra en línea
+  recta y se construye completo, con sus rampas.
+- Más...: abre la ventana "Subsuelo: nivel de corte", con lo demás.
+
+Para hacer un puente con curvas y distintas alturas:
+1. Haz una vía recta en terreno plano y pulsa "Rampa: subir" en la casilla
+   siguiente.
+2. Arriba, construye como en el suelo: curvas, diagonales, cruces, señales.
+   Abajo se ve el terreno oscurecido. Al construir, azul es donde se puede y
+   rojo donde no.
+3. Otra rampa cambia de altura. Termina con "Rampa: bajar" hasta el suelo.
+
+Reglas en el aire: al menos un nivel sobre el terreno y como mucho la altura
+máxima de los puentes (12). Los pilares van sobre terreno libre, árboles, agua,
+vías o calles. Entre dos puentes, uno encima del otro, queda un nivel libre.
 
 
 Cómo se juega bajo tierra
 -------------------------
-Al empezar una partida aparece a la izquierda la ventana "Subsuelo: nivel de
-corte". Arriba están los niveles. Debajo hay cuatro pestañas: Ver, Construir,
+Con "Más..." en la barra de construcción, o en el menú del mapa, se abre la
+ventana "Subsuelo: nivel de corte". Arriba están los niveles. Debajo hay cuatro pestañas: Ver, Construir,
 Copiar y Plan. Deshacer y el Tutorial se ven siempre.
 
 Para cambiar de nivel:
@@ -120,6 +147,13 @@ Estaciones
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
   y descargar.
+- Paraderos comunes: cada pueblo tiene al menos un paradero propio en sus
+  calles, y construye más al crecer (hasta 5). Cualquier empresa puede usarlo
+  y agregarle paradas de bus, camión o tranvía al lado. Nadie puede cerrarlo,
+  y una parte solo se quita si no lo usan vehículos de otra empresa.
+  Para conectar un tren o metro, construye tu estación cerca y únelas con
+  "Transbordo". Si construyes una parada justo al lado del paradero, se une
+  a él; con Ctrl puedes elegir una estación aparte.
 - Destinos (en la ventana del pueblo): adónde querrían ir los pasajeros del
   pueblo y cuántos llevas.
 
@@ -164,7 +198,8 @@ Menú de gráficos > "Contratos y eventos":
   esperando, línea con pérdidas 3 meses, vías muy gastadas y contrato por
   vencer.
 
-Los eventos, el desgaste y las alertas se pueden apagar en esa misma ventana.
+Los eventos, el desgaste, las alertas y los paraderos nuevos de los pueblos se
+pueden apagar en esa misma ventana.
 
 Menú de gráficos > "Mantenimiento de vías": cada mes renueva solas las vías
 más gastadas, desde el desgaste que elijas y sin pasar del dinero máximo que
@@ -176,10 +211,17 @@ lugar, doble clic para abrir la ventana donde se arregla. "Ignorar" oculta uno.
 
 Estadísticas y mapas
 --------------------
-- Mapa del metro (menú de gráficos): plano de tus líneas en colores, con sus
+- Mapa de líneas (menú de gráficos): plano de tus líneas en colores, con sus
   estaciones. Clic en una estación para ir a ella; clic en una línea para
   destacarla. "Esquema" lo ordena como un plano de metro.
 - Gráficos: población, ganancia por línea y tráfico de cada peaje.
+- En todos los gráficos, también los originales:
+    Estilo: líneas, líneas suaves, áreas, barras o torta (la torta no aparece
+      en los gráficos donde no tiene sentido).
+    Ratón encima: valores exactos de ese período.
+    Rueda: acercar o alejar. Ctrl+rueda: avanzar o retroceder en el tiempo.
+      Doble clic: ver todo.
+    Comparar: los últimos 12 períodos sobre los 12 anteriores (con guiones).
 - Estadísticas: comparar empresas, ingresos y gastos, panel del subsuelo,
   línea de tiempo con hitos y exportar a Excel (CSV, en
   Documentos\OpenTTD\estadisticas).
@@ -190,6 +232,11 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
+MetroRival es una IA rival hecha para este mod: une los paraderos comunes con
+buses, construye metros debajo de ellos, agrega vehículos donde espera mucha
+gente y cierra las líneas que pierden plata. Para jugar contra ella, abre la
+consola (tecla º o ~) y escribe: start_ai MetroRival
+También puedes elegirla en la configuración de IA antes de empezar.
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
 abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
 Las IA descargadas desde el juego no usan el subsuelo por su cuenta.

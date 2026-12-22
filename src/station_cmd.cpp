@@ -85,6 +85,7 @@
 #include <bitset>
 
 #include "elevated.h"
+#include "town_stops.h"
 
 #include "safeguards.h"
 
@@ -131,6 +132,7 @@ template <class T, class F>
 CommandCost GetStationAround(TileArea ta, StationID closest_station, CompanyID company, T **st, F filter)
 {
 	ta.Expand(1);
+	StationID town_stop = StationID::Invalid(); ///< A common stop of a town; only when there is no station of the company.
 
 	/* check around to see if there are any stations there owned by the company */
 	for (TileIndex tile_cur : ta) {
@@ -141,6 +143,10 @@ CommandCost GetStationAround(TileArea ta, StationID closest_station, CompanyID c
 				/* Common stations of other companies may be extended too. */
 				const Station *common = Station::GetIfValid(t);
 				if (common == nullptr || !common->shared) continue;
+				if (common->town_stop && t != closest_station) {
+					if (town_stop == StationID::Invalid()) town_stop = t;
+					continue;
+				}
 			}
 			if (closest_station == StationID::Invalid()) {
 				closest_station = t;
@@ -149,6 +155,7 @@ CommandCost GetStationAround(TileArea ta, StationID closest_station, CompanyID c
 			}
 		}
 	}
+	if (closest_station == StationID::Invalid()) closest_station = town_stop;
 	*st = (closest_station == StationID::Invalid()) ? nullptr : T::Get(closest_station);
 	return CommandCost();
 }
@@ -729,6 +736,7 @@ static CommandCost BuildStationPart(Station **st, DoCommandFlags flags, bool reu
 		if ((*st)->owner != _current_company && !(*st)->shared) {
 			return CommandCost(CMD_ERROR);
 		}
+		if ((*st)->town_stop && name_class != StationNaming::Road) return CommandCost(STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS);
 
 		CommandCost ret = CheckStationSpread((*st)->spread, area);
 		if (ret.Failed()) return ret;
@@ -1142,6 +1150,10 @@ static CommandCost CheckFlatLandRoadStop(TileIndex cur_tile, int &allowed_z, con
 				return CommandCost(STR_ERROR_DRIVE_THROUGH_DIRECTION);
 			}
 			StationID st = GetStationIndex(cur_tile);
+			/* A stop of a common station can be used, but not replaced by another company. */
+			if (const Station *common = Station::GetIfValid(st); common != nullptr && common->shared && common->owner != _current_company) {
+				return CommandCost(STR_ERROR_COMMON_STOP_ALREADY_HERE);
+			}
 			if (*station == StationID::Invalid()) {
 				*station = st;
 			} else if (*station != st) {
@@ -1311,7 +1323,7 @@ CommandCost FindJoiningBaseStation(StringID error_message, StationID existing_st
  */
 static CommandCost FindJoiningStation(StationID existing_station, StationID station_to_join, bool adjacent, TileArea ta, Station **st)
 {
-	return FindJoiningBaseStation<Station>(STR_ERROR_MUST_REMOVE_RAILWAY_STATION_FIRST, existing_station, station_to_join, adjacent, ta, st, [](const Station *) -> bool { return true; });
+	return FindJoiningBaseStation<Station>(STR_ERROR_MUST_REMOVE_RAILWAY_STATION_FIRST, existing_station, station_to_join, adjacent, ta, st, [](const Station *s) -> bool { return !s->town_stop; }); // Town stops only have road stops.
 }
 
 /**
@@ -2216,7 +2228,7 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 			}
 			UpdateCompanyRoadInfrastructure(road_rt, road_owner, ROAD_STOP_TRACKBIT_FACTOR);
 			UpdateCompanyRoadInfrastructure(tram_rt, tram_owner, ROAD_STOP_TRACKBIT_FACTOR);
-			Company::Get(st->owner)->infrastructure.station++;
+			if (Company *c = Company::GetIfValid(st->owner); c != nullptr) c->infrastructure.station++;
 
 			SetCustomRoadStopSpecIndex(cur_tile, *specindex);
 			if (roadstopspec != nullptr) {
@@ -2236,6 +2248,62 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 }
 
 /**
+ * May the current company take a piece away from a common stop of a town? Nobody can close the whole
+ * stop, and pieces stay while vehicles of other companies come here.
+ * @param st The stop.
+ * @return Success, or the reason it cannot.
+ */
+static CommandCost CheckRemoveFromTownStop(const Station *st)
+{
+	if (!Company::IsValidID(_current_company)) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
+	uint pieces = 0;
+	for (const RoadStop *rs = st->bus_stops; rs != nullptr; rs = rs->next) pieces++;
+	for (const RoadStop *rs = st->truck_stops; rs != nullptr; rs = rs->next) pieces++;
+	if (pieces <= 1) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
+	for (const OrderList *list : OrderList::Iterate()) {
+		const Vehicle *v = list->GetFirstSharedVehicle();
+		if (v == nullptr || v->owner == _current_company || v->type != VehicleType::Road) continue;
+		for (const Order &order : list->GetOrders()) {
+			if (order.IsType(OT_GOTO_STATION) && order.GetDestination() == st->index) return CommandCost(STR_ERROR_TOWN_STOP_IN_USE);
+		}
+	}
+	return CommandCost();
+}
+
+/**
+ * Put a common stop of a town on a piece of its road: a bus stop without owner.
+ * @param t The town.
+ * @param tile The tile; see CanTownStopBeBuilt.
+ * @return The new station, or nullptr when there can't be more stations.
+ */
+Station *MakeTownStop(Town *t, TileIndex tile)
+{
+	if (!Station::CanAllocateItem() || !RoadStop::CanAllocateItem()) return nullptr;
+	AutoRestoreBackup cur_company(_current_company, OWNER_NONE);
+
+	Station *st = Station::Create(tile);
+	_station_kdtree.Insert(st->index);
+	st->town = t;
+	st->string_id = GenerateStationName(st, tile, StationNaming::Road);
+	st->owner = OWNER_NONE;
+	st->shared = true;
+	st->town_stop = true;
+
+	const Axis axis = GetRoadBits(tile, RoadTramType::Road) == ROAD_X ? Axis::X : Axis::Y;
+	const RoadType rt = GetRoadTypeRoad(tile);
+	RoadStop *stop = RoadStop::Create(tile);
+	st->bus_stops = stop;
+	st->bus_station.Add(tile);
+	st->AddFacility(StationFacility::BusStop, tile);
+	st->spread.Add(tile);
+	MakeDriveThroughRoadStop(tile, OWNER_NONE, OWNER_TOWN, OWNER_NONE, st->index, StationType::Bus, rt, INVALID_ROADTYPE, axis);
+	stop->MakeDriveThrough();
+	MarkTileDirtyByTile(tile);
+	st->AfterStationTileSetChange(true, StationType::Bus);
+	return st;
+}
+
+/**
  * Remove a bus station/truck stop
  * @param tile TileIndex been queried
  * @param flags operation to perform
@@ -2247,7 +2315,7 @@ static CommandCost RemoveRoadStop(TileIndex tile, DoCommandFlags flags, int repl
 	Station *st = Station::GetByTile(tile);
 
 	if (_current_company != OWNER_WATER) {
-		CommandCost ret = CheckOwnership(st->owner);
+		CommandCost ret = st->town_stop ? CheckRemoveFromTownStop(st) : CheckOwnership(st->owner);
 		if (ret.Failed()) return ret;
 	}
 
@@ -2310,7 +2378,7 @@ static CommandCost RemoveRoadStop(TileIndex tile, DoCommandFlags flags, int repl
 			UpdateCompanyRoadInfrastructure(rt, GetRoadOwner(tile, rtt), -static_cast<int>(ROAD_STOP_TRACKBIT_FACTOR));
 		}
 
-		Company::Get(st->owner)->infrastructure.station--;
+		if (Company *c = Company::GetIfValid(st->owner); c != nullptr) c->infrastructure.station--;
 		DirtyCompanyInfrastructureWindows(st->owner);
 
 		uint specindex = GetCustomRoadStopSpecIndex(tile);

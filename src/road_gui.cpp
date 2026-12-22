@@ -27,6 +27,8 @@
 #include "company_base.h"
 #include "hotkeys.h"
 #include "road_gui.h"
+#include "ramp_tool.h"
+#include "rail_gui.h"
 #include "toolbar_gui.h"
 #include "zoom_func.h"
 #include "dropdown_type.h"
@@ -464,6 +466,7 @@ struct BuildRoadToolbarWindow : Window {
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_ROT_LEVEL) return GetViewLevelText();
 		if (widget == WID_ROT_CAPTION) {
 			const RoadTypeInfo *rti = GetRoadTypeInfo(this->roadtype);
 			if (rti->max_speed > 0) {
@@ -474,6 +477,15 @@ struct BuildRoadToolbarWindow : Window {
 		}
 
 		return this->Window::GetWidgetString(widget, stringid);
+	}
+
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_ROT_LEVEL) return;
+		Dimension d = GetViewLevelTextSize();
+		d.width += padding.width;
+		d.height += padding.height;
+		size = maxdim(size, d);
 	}
 
 	/**
@@ -551,6 +563,8 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_TUNNEL: return GetRoadTypeInfo(this->roadtype)->cursor.tunnel;
 			case WID_ROT_CONVERT_ROAD: return GetRoadTypeInfo(this->roadtype)->cursor.convert_road;
 			case WID_ROT_TOLL: return SPR_CURSOR_SIGN;
+			case WID_ROT_RAMP_UP:
+			case WID_ROT_RAMP_DOWN: return GetRoadTypeInfo(this->roadtype)->cursor.tunnel;
 			default: NOT_REACHED();
 		}
 	}
@@ -575,12 +589,23 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_TUNNEL: return HT_SPECIAL;
 			case WID_ROT_CONVERT_ROAD: return HT_RECT | HT_DIAGONAL;
 			case WID_ROT_TOLL: return HT_RECT;
+			case WID_ROT_RAMP_UP:
+			case WID_ROT_RAMP_DOWN: return HT_SPECIAL;
 			default: NOT_REACHED();
 		}
 	}
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
+		switch (widget) {
+			case WID_ROT_LEVEL_UP: ViewLevelUp(1); return;
+			case WID_ROT_LEVEL_DOWN: ViewLevelDown(1); return;
+			case WID_ROT_LEVEL: SetViewLayer(MAP_LAYER_SURFACE); return;
+			case WID_ROT_LEVELS_WINDOW: ShowUndergroundLayersWindow(); return;
+			default: break;
+		}
+		this->ramp_preview_tile = INVALID_TILE;
+
 		bool started;
 		_remove_button_clicked = false;
 		_one_way_button_clicked = false;
@@ -726,6 +751,11 @@ struct BuildRoadToolbarWindow : Window {
 
 			case WID_ROT_CONVERT_ROAD:
 				VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_CONVERT_ROAD);
+				break;
+
+			case WID_ROT_RAMP_UP:
+			case WID_ROT_RAMP_DOWN:
+				PlaceRamp({TransportType::Road, GetRoadTramType(this->roadtype), this->roadtype}, tile, this->last_started_action == WID_ROT_RAMP_UP);
 				break;
 
 			case WID_ROT_TOLL:
@@ -892,8 +922,14 @@ struct BuildRoadToolbarWindow : Window {
 		}
 	}
 
+	TileIndex ramp_preview_tile = INVALID_TILE; ///< Tile of the last ramp preview, to update its tooltip only when needed.
+
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		if (this->last_started_action == WID_ROT_RAMP_UP || this->last_started_action == WID_ROT_RAMP_DOWN) {
+			PreviewRamp(this, {TransportType::Road, GetRoadTramType(this->roadtype), this->roadtype}, tile, this->last_started_action == WID_ROT_RAMP_UP, this->ramp_preview_tile);
+			return;
+		}
 		Command<Commands::BuildTunnel>::Do(DoCommandFlag::Auto, tile, TransportType::Road, INVALID_RAILTYPE, _cur_roadtype);
 		VpSetPresizeRange(tile, _build_tunnel_endtile == INVALID_TILE ? tile : _build_tunnel_endtile);
 	}
@@ -1027,6 +1063,14 @@ static constexpr std::initializer_list<NWidgetPart> _nested_build_road_widgets =
 		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_ROT_TOLL),
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_COMPANY_FINANCE, STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL),
 	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_RAMP_UP), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_UP, STR_UL_RAMP_UP_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_RAMP_DOWN), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_DOWN, STR_UL_RAMP_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_ROT_LEVEL_DOWN), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_DOWN, STR_LEVEL_TOOLS_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_ROT_LEVEL), SetFill(0, 1), SetMinimalSize(0, 16), SetToolTip(STR_LEVEL_TOOLS_LEVEL_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_ROT_LEVEL_UP), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_UP, STR_LEVEL_TOOLS_UP_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_ROT_LEVELS_WINDOW), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_MORE, STR_LEVEL_TOOLS_MORE_TOOLTIP),
+	EndContainer(),
 };
 
 /** Window definition for the road toolbar. */
@@ -1072,6 +1116,14 @@ static constexpr std::initializer_list<NWidgetPart> _nested_build_tramway_widget
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_REMOVE, STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS),
 		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_ROT_CONVERT_ROAD),
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_CONVERT_ROAD, STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_RAMP_UP), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_UP, STR_UL_RAMP_UP_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_RAMP_DOWN), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_DOWN, STR_UL_RAMP_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_ROT_LEVEL_DOWN), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_DOWN, STR_LEVEL_TOOLS_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_ROT_LEVEL), SetFill(0, 1), SetMinimalSize(0, 16), SetToolTip(STR_LEVEL_TOOLS_LEVEL_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_ROT_LEVEL_UP), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_UP, STR_LEVEL_TOOLS_UP_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_ROT_LEVELS_WINDOW), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_MORE, STR_LEVEL_TOOLS_MORE_TOOLTIP),
 	EndContainer(),
 };
 

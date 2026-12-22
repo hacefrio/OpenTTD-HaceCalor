@@ -46,6 +46,8 @@
 #include "network/network.h"
 
 #include "elevated.h"
+#include "ramp_tool.h"
+#include "core/geometry_func.hpp"
 #include "section_copy.h"
 #include "build_plan.h"
 #include "company_base.h"
@@ -125,6 +127,136 @@ static void UpdateUndergroundIndicator()
 	} else if (!underground && w != nullptr) {
 		w->Close();
 	}
+}
+
+/**
+ * Find what a ramp at \a tile would carry: the single rail, road or tram that leads to it.
+ * Rail is preferred; with nothing leading to it, it is rail, so the error asks for a rail.
+ * @param tile Where the ramp starts.
+ * @return What the ramp carries.
+ */
+static RampWay DetectRampWay(TileIndex tile)
+{
+	RampWay way;
+	if (IsValidDiagDirection(FindLayerTunnelDirection(tile, TransportType::Rail))) return way;
+	for (RoadTramType rtt : {RoadTramType::Road, RoadTramType::Tram}) {
+		DiagDirection dir = FindLayerTunnelDirection(tile, TransportType::Road, rtt);
+		if (!IsValidDiagDirection(dir)) continue;
+		way.transport = TransportType::Road;
+		way.rtt = rtt;
+		way.roadtype = GetRoadType(TileAddByDiagDir(tile, ReverseDiagDir(dir)), rtt);
+		if (way.roadtype == INVALID_ROADTYPE) way.roadtype = rtt == RoadTramType::Road ? _last_built_roadtype : _last_built_tramtype;
+		return way;
+	}
+	/* In the plan mode the ramp can continue road that is only planned. */
+	if (_build_plan_mode && !IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, false))) {
+		RoadType planned = INVALID_ROADTYPE;
+		if (IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, true, &planned)) && planned != INVALID_ROADTYPE) {
+			way.transport = TransportType::Road;
+			way.roadtype = planned;
+			way.rtt = GetRoadTramType(planned);
+		}
+	}
+	return way;
+}
+
+/** Find the upper end of a ramp up; in the plan mode planned rail and road can lead to it too. */
+static CommandCost FindRampUp(TileIndex tile, TileIndex &start, DiagDirection &direction, const RampWay &way)
+{
+	const DiagDirection planned = _build_plan_mode ? FindPlannedRampDirection(_local_company, tile, way.transport == TransportType::Road) : DiagDirection::Invalid;
+	return FindLayerRampUp(tile, start, direction, way.transport, way.rtt, planned);
+}
+
+/** Test building a ramp from its upper end. */
+static CommandCost TestRamp(const RampWay &way, TileIndex start, DiagDirection direction)
+{
+	if (way.transport == TransportType::Road) return Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Auto, start, way.roadtype, direction);
+	return Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, start, _last_built_railtype, direction);
+}
+
+/** Build a ramp from its upper end. */
+static void PostRamp(const RampWay &way, TileIndex start, DiagDirection direction)
+{
+	if (way.transport == TransportType::Road) {
+		Command<Commands::BuildLayerRoadTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, way.roadtype, direction);
+	} else {
+		Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, _last_built_railtype, direction);
+	}
+}
+
+/**
+ * Build a ramp that starts at a clicked tile.
+ * @param way What it carries.
+ * @param tile The tile right after the end of the rail or road.
+ * @param up Whether it goes up instead of down.
+ */
+void PlaceRamp(const RampWay &way, TileIndex tile, bool up)
+{
+	if (!up) {
+		PostRamp(way, tile, DiagDirection::Invalid);
+		return;
+	}
+	/* A ramp up is built from its upper end, one level up. */
+	TileIndex start;
+	DiagDirection direction;
+	CommandCost found = FindRampUp(tile, start, direction, way);
+	if (found.Failed()) {
+		ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE), TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, found);
+		return;
+	}
+	PostRamp(way, start, direction);
+}
+
+/**
+ * Mark where a ramp from the tile under the cursor comes out, and show its cost or why it cannot be built.
+ * @param w The window that shows the tooltip.
+ * @param way What it carries.
+ * @param tile The tile under the cursor.
+ * @param up Whether it goes up instead of down.
+ * @param[in,out] last_tile The tile of the tooltip shown last, so it is not shown again for the same tile.
+ */
+void PreviewRamp(Window *w, const RampWay &way, TileIndex tile, bool up, TileIndex &last_tile)
+{
+	if (!up) {
+		ShowLayerRampPreview(w, tile, TestRamp(way, tile, DiagDirection::Invalid), last_tile);
+		return;
+	}
+	/* Mark the clicked tile and the tile where the ramp comes out one level up. */
+	TileIndex start;
+	DiagDirection direction;
+	CommandCost cost = FindRampUp(tile, start, direction, way);
+	if (cost.Succeeded()) cost = TestRamp(way, start, direction);
+	const TileIndex shown_top = start == INVALID_TILE ? tile : TileOnLayer(start, GetTileLayer(tile));
+	VpSetPresizeRange(tile, cost.Succeeded() ? shown_top : tile);
+
+	if (tile == last_tile) return;
+	last_tile = tile;
+	if (cost.Succeeded()) {
+		const bool to_surface = GetTileLayer(start) == MAP_LAYER_SURFACE;
+		GuiShowTooltips(w, to_surface ? GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW_SURFACE, cost.GetCost()) : GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW, GetLayerLevel(GetTileLayer(start)), cost.GetCost()), TooltipCloseCondition::ExitViewport);
+	} else {
+		StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
+		GuiShowTooltips(w, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
+	}
+}
+
+/**
+ * Get the name of the level that is shown, for the construction toolbars.
+ * @return The surface, or the number of the level.
+ */
+std::string GetViewLevelText()
+{
+	if (_view_layer == MAP_LAYER_SURFACE) return GetString(STR_UL_SURFACE);
+	return GetString(STR_LEVEL_TOOLS_LEVEL, GetLayerLevel(_view_layer));
+}
+
+/**
+ * Get the room needed for any text of GetViewLevelText, so the toolbar keeps its size.
+ * @return The size.
+ */
+Dimension GetViewLevelTextSize()
+{
+	return maxdim(GetStringBoundingBox(GetString(STR_UL_SURFACE)), GetStringBoundingBox(GetString(STR_LEVEL_TOOLS_LEVEL, -888)));
 }
 
 /** Window to choose the shown height level and build entrances and ramps. */
@@ -774,68 +906,6 @@ struct UndergroundLayersWindow : Window {
 		return true;
 	}
 
-	/** What a ramp carries: it follows the rail, road or tram that leads to it. */
-	struct RampWay {
-		TransportType transport = TransportType::Rail; ///< Rail, or road and tram.
-		RoadTramType rtt = RoadTramType::Road; ///< Road or tram, for a road ramp.
-		RoadType roadtype = INVALID_ROADTYPE; ///< Road or tram type, for a road ramp.
-	};
-
-	/**
-	 * Find what a ramp at \a tile would carry: the single rail, road or tram that leads to it.
-	 * Rail is preferred; with nothing leading to it, it is rail, so the error asks for a rail.
-	 * @param tile Where the ramp starts.
-	 * @return What the ramp carries.
-	 */
-	static RampWay DetectRampWay(TileIndex tile)
-	{
-		RampWay way;
-		if (IsValidDiagDirection(FindLayerTunnelDirection(tile, TransportType::Rail))) return way;
-		for (RoadTramType rtt : {RoadTramType::Road, RoadTramType::Tram}) {
-			DiagDirection dir = FindLayerTunnelDirection(tile, TransportType::Road, rtt);
-			if (!IsValidDiagDirection(dir)) continue;
-			way.transport = TransportType::Road;
-			way.rtt = rtt;
-			way.roadtype = GetRoadType(TileAddByDiagDir(tile, ReverseDiagDir(dir)), rtt);
-			if (way.roadtype == INVALID_ROADTYPE) way.roadtype = rtt == RoadTramType::Road ? _last_built_roadtype : _last_built_tramtype;
-			return way;
-		}
-		/* In the plan mode the ramp can continue road that is only planned. */
-		if (_build_plan_mode && !IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, false))) {
-			RoadType planned = INVALID_ROADTYPE;
-			if (IsValidDiagDirection(FindPlannedRampDirection(_local_company, tile, true, &planned)) && planned != INVALID_ROADTYPE) {
-				way.transport = TransportType::Road;
-				way.roadtype = planned;
-				way.rtt = GetRoadTramType(planned);
-			}
-		}
-		return way;
-	}
-
-	/** Find the upper end of a ramp up; in the plan mode planned rail and road can lead to it too. */
-	static CommandCost FindRampUp(TileIndex tile, TileIndex &start, DiagDirection &direction, const RampWay &way)
-	{
-		const DiagDirection planned = _build_plan_mode ? FindPlannedRampDirection(_local_company, tile, way.transport == TransportType::Road) : DiagDirection::Invalid;
-		return FindLayerRampUp(tile, start, direction, way.transport, way.rtt, planned);
-	}
-
-	/** Test building a ramp from its upper end. */
-	static CommandCost TestRamp(const RampWay &way, TileIndex start, DiagDirection direction)
-	{
-		if (way.transport == TransportType::Road) return Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Auto, start, way.roadtype, direction);
-		return Command<Commands::BuildLayerTunnel>::Do(DoCommandFlag::Auto, start, _last_built_railtype, direction);
-	}
-
-	/** Build a ramp from its upper end. */
-	static void PostRamp(const RampWay &way, TileIndex start, DiagDirection direction)
-	{
-		if (way.transport == TransportType::Road) {
-			Command<Commands::BuildLayerRoadTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, way.roadtype, direction);
-		} else {
-			Command<Commands::BuildLayerTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, CcBuildRailTunnel, start, _last_built_railtype, direction);
-		}
-	}
-
 	void OnPlaceObject([[maybe_unused]] Point pt, TileIndex tile) override
 	{
 		if (this->IsWidgetLowered(WID_UL_VENT)) {
@@ -854,20 +924,7 @@ struct UndergroundLayersWindow : Window {
 			VpStartPlaceSizing(tile, VPM_X_OR_Y, DDSP_PLACE_RAIL);
 			return;
 		}
-		const RampWay way = DetectRampWay(tile);
-		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
-			PostRamp(way, tile, DiagDirection::Invalid);
-			return;
-		}
-		/* A ramp up is built from its upper end, one level up. */
-		TileIndex start;
-		DiagDirection direction;
-		CommandCost found = FindRampUp(tile, start, direction, way);
-		if (found.Failed()) {
-			ShowErrorMessage(GetEncodedString(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE), TileX(tile) * TILE_SIZE, TileY(tile) * TILE_SIZE, found);
-			return;
-		}
-		PostRamp(way, start, direction);
+		PlaceRamp(DetectRampWay(tile), tile, this->IsWidgetLowered(WID_UL_RAMP_UP));
 	}
 
 	void OnPlaceDrag(ViewportPlaceMethod select_method, [[maybe_unused]] ViewportDragDropSelectionProcess select_proc, Point pt) override
@@ -957,29 +1014,8 @@ struct UndergroundLayersWindow : Window {
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
-		if (this->IsWidgetLowered(WID_UL_DIG) || this->IsWidgetLowered(WID_UL_VENT) || this->IsWidgetLowered(WID_UL_AUTO_TUNNEL) || this->IsWidgetLowered(WID_UL_AUTO_VIADUCT) || this->IsWidgetLowered(WID_UL_COPY) || this->IsWidgetLowered(WID_UL_PASTE) || this->IsWidgetLowered(WID_UL_RENEW)) return;
-		const RampWay way = DetectRampWay(tile);
-		if (!this->IsWidgetLowered(WID_UL_RAMP_UP)) {
-			ShowLayerRampPreview(this, tile, TestRamp(way, tile, DiagDirection::Invalid), this->ramp_preview_tile);
-			return;
-		}
-		/* Mark the clicked tile and the tile where the ramp comes out one level up. */
-		TileIndex start;
-		DiagDirection direction;
-		CommandCost cost = FindRampUp(tile, start, direction, way);
-		if (cost.Succeeded()) cost = TestRamp(way, start, direction);
-		const TileIndex shown_top = start == INVALID_TILE ? tile : TileOnLayer(start, GetTileLayer(tile));
-		VpSetPresizeRange(tile, cost.Succeeded() ? shown_top : tile);
-
-		if (tile == this->ramp_preview_tile) return;
-		this->ramp_preview_tile = tile;
-		if (cost.Succeeded()) {
-			const bool to_surface = GetTileLayer(start) == MAP_LAYER_SURFACE;
-			GuiShowTooltips(this, to_surface ? GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW_SURFACE, cost.GetCost()) : GetEncodedString(STR_LAYER_RAMP_UP_PREVIEW, GetLayerLevel(GetTileLayer(start)), cost.GetCost()), TooltipCloseCondition::ExitViewport);
-		} else {
-			StringID error = cost.GetErrorMessage() == INVALID_STRING_ID ? STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL : cost.GetErrorMessage();
-			GuiShowTooltips(this, GetEncodedString(STR_LAYER_RAMP_PREVIEW_ERROR, error), TooltipCloseCondition::ExitViewport);
-		}
+		if (!this->IsWidgetLowered(WID_UL_RAMP) && !this->IsWidgetLowered(WID_UL_RAMP_UP)) return;
+		PreviewRamp(this, DetectRampWay(tile), tile, this->IsWidgetLowered(WID_UL_RAMP_UP), this->ramp_preview_tile);
 	}
 
 	void OnPlaceObjectAbort() override
@@ -993,7 +1029,10 @@ struct UndergroundLayersWindow : Window {
 	{
 		if (!gui_scope) return;
 		this->UpdateToggles();
-		this->SetWidgetsDisabledState(_view_layer == MAP_LAYER_SURFACE, WID_UL_UP, WID_UL_DIG);
+		/* The window may have been opened before there was a company: enable everything, then disable what can't be used. */
+		for (WidgetID w : BUILD_BUTTONS) this->EnableWidget(w);
+		this->SetWidgetDisabledState(WID_UL_UP, _view_layer != MAP_LAYER_SURFACE && GetLayerLevel(_view_layer) >= Map::TopLevel());
+		this->SetWidgetDisabledState(WID_UL_DIG, _view_layer == MAP_LAYER_SURFACE);
 		this->SetWidgetsDisabledState(_section_clipboard.Empty(), WID_UL_PASTE, WID_UL_ROTATE, WID_UL_MIRROR);
 		const bool has_plan = Company::IsValidID(_local_company) && GetBuildPlanPieces(_local_company) > 0;
 		this->SetWidgetsDisabledState(!has_plan, WID_UL_PLAN_BUILD, WID_UL_PLAN_CLEAR);

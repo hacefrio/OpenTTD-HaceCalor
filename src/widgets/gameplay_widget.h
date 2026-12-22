@@ -19,6 +19,7 @@ enum ContractsWidgets : WidgetID {
 	WID_CT_EVENTS, ///< Random events on or off.
 	WID_CT_WEAR, ///< Track wear on or off.
 	WID_CT_ALERTS, ///< Smart alerts on or off.
+	WID_CT_TOWN_STOPS, ///< Common stops of towns on or off.
 	WID_CT_INFO, ///< Explanation.
 };
 

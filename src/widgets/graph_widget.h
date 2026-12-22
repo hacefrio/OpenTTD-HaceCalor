@@ -30,6 +30,8 @@ enum GraphWidgets : WidgetID {
 	WID_GRAPH_RESIZE,     ///< Resize button.
 	WID_GRAPH_HEADER,     ///< Header.
 	WID_GRAPH_FOOTER,     ///< Footer.
+	WID_GRAPH_STYLE,      ///< How to draw the data.
+	WID_GRAPH_COMPARE,    ///< Compare the last half of the data with the half before.
 
 	WID_GRAPH_ENABLE_CARGOES,  ///< Enable cargoes button.
 	WID_GRAPH_DISABLE_CARGOES, ///< Disable cargoes button.

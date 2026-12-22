@@ -43,7 +43,7 @@ void UndergroundMonthlyLoop();
 static constexpr int TRANSFER_MAX_DISTANCE = 4; ///< Most tiles between two stations that a walkway can join.
 const Station *FindTransferCandidate(const Station *st, bool same_level_too);
 void AutoJoinTransferStation(Station *st);
-uint WalkTransferCargo(Station *to, CargoType cargo, uint amount);
+uint WalkTransferCargo(Station *to, CargoType cargo, uint amount, Owner company);
 void WalkwayDailyLoop();
 
 static constexpr int VENT_RADIUS = 6; ///< Tiles around a ventilation shaft, on every level below, that get fresh air.

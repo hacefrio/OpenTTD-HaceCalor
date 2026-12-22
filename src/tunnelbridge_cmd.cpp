@@ -832,6 +832,17 @@ DiagDirection FindLayerTunnelDirection(TileIndex tile, TransportType transport, 
 		if (found != DiagDirection::Invalid) return DiagDirection::Invalid; // More than one way in, ambiguous.
 		found = ReverseDiagDir(d);
 	}
+	if (found != DiagDirection::Invalid || transport != TransportType::Road) return found;
+
+	/* Dragging a road leaves its last tile half built, with only the piece that points back.
+	 * The ramp continues it; the toolbar builds the missing piece. */
+	for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+		TileIndex neighbour = TileAddByDiagDir(tile, d);
+		if (!IsValidTile(neighbour) || !IsNormalRoadTile(neighbour)) continue;
+		if (GetRoadBits(neighbour, rtt) != DiagDirToRoadBits(d)) continue;
+		if (found != DiagDirection::Invalid) return DiagDirection::Invalid;
+		found = ReverseDiagDir(d);
+	}
 	return found;
 }
 

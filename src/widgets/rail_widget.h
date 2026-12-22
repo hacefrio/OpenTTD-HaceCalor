@@ -28,6 +28,14 @@ enum RailToolbarWidgets : WidgetID {
 	WID_RAT_BUILD_TUNNEL,   ///< Build a tunnel.
 	WID_RAT_REMOVE,         ///< Bulldozer to remove rail.
 	WID_RAT_CONVERT_RAIL,   ///< Convert other rail to this type.
+	WID_RAT_RAMP_UP,        ///< Build a ramp up.
+	WID_RAT_RAMP_DOWN,      ///< Build a ramp down.
+	WID_RAT_AUTO_VIADUCT,   ///< Build a whole viaduct.
+	WID_RAT_AUTO_TUNNEL,    ///< Build a whole tunnel.
+	WID_RAT_LEVEL_DOWN,     ///< Show a deeper level.
+	WID_RAT_LEVEL,          ///< The shown level; click for the surface.
+	WID_RAT_LEVEL_UP,       ///< Show a higher level.
+	WID_RAT_LEVELS_WINDOW,  ///< Open the window of the levels.
 };
 
 /** Widgets of the #BuildRailStationWindow class. */

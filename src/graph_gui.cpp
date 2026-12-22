@@ -11,6 +11,11 @@
 #include <ranges>
 #include "misc/history_func.hpp"
 #include "graph_gui.h"
+#include "chart.h"
+#include "dropdown_func.h"
+#include "core/math_func.hpp"
+#include "string_func.h"
+#include <cmath>
 #include "road_toll.h"
 #include "window_gui.h"
 #include "company_base.h"
@@ -50,7 +55,6 @@ static CompanyMask _legend_excluded_companies;
 
 /* Apparently these don't play well with enums. */
 static const OverflowSafeInt64 INVALID_DATAPOINT(INT64_MAX); ///< Value used for a datapoint that shouldn't be drawn.
-static const uint INVALID_DATAPOINT_POS = UINT_MAX; ///< Used to determine if the previous point was drawn.
 
 constexpr double INT64_MAX_IN_DOUBLE = static_cast<double>(INT64_MAX - 512); ///< The biggest double that when cast to int64_t still fits in a int64_t.
 static_assert(static_cast<int64_t>(INT64_MAX_IN_DOUBLE) < INT64_MAX);
@@ -167,10 +171,6 @@ static void ShowGraphLegend()
 }
 
 /** Contains the interval of a graph's data. */
-struct ValuesInterval {
-	OverflowSafeInt64 highest; ///< Highest value of this interval. Must be zero or greater.
-	OverflowSafeInt64 lowest;  ///< Lowest value of this interval. Must be zero or less.
-};
 
 /******************/
 /* BASE OF GRAPHS */
@@ -294,110 +294,222 @@ protected:
 		inline void Fill(uint i, const auto &data) const { this->dataset.values[i] = transformer(std::invoke(this->proj, data)); }
 	};
 
+	/** What a pie of this graph shows. */
+	enum class PieValue : uint8_t {
+		None, ///< The values are no parts of a whole: no pie.
+		Sum, ///< The sum of the periods in view.
+		Last, ///< The last period in view.
+	};
+	PieValue pie_value = PieValue::None; ///< What a pie of this graph shows.
+
+	static inline bool compare = false; ///< Whether the last half of the data is drawn over the half before it.
+	uint8_t zoom_first = 0; ///< First period in view.
+	uint8_t zoom_count = 0; ///< Number of periods in view, or 0 for all.
+	int hover_slot = -1; ///< Period below the mouse, counted from the first in view; or -1.
+	static constexpr uint8_t MIN_ZOOM = 4; ///< Least number of periods in view.
+
+	/** Where the last drawn graph is, to find the period below the mouse. */
+	struct PlotArea {
+		int left = 0; ///< Left side in the window.
+		int right = -1; ///< Right side in the window.
+		int step = 0; ///< Width of a period.
+	};
+	mutable PlotArea plot{}; ///< Where the last drawn graph is.
+
 	/**
-	 * Get appropriate part of dataset values for the current number of horizontal points.
-	 * @param dataset Dataset to get values of
-	 * @returns span covering dataset's current valid range.
+	 * Can two halves of this graph be compared? Only when it goes back in time.
+	 * @return True when it can.
 	 */
-	std::span<const OverflowSafeInt64> GetDataSetRange(const DataSet &dataset) const
+	bool CanCompare() const { return this->x_values_reversed && this->num_vert_lines == GRAPH_NUM_MONTHS; }
+
+	/**
+	 * Is the graph now comparing?
+	 * @return True when it is.
+	 */
+	bool IsComparing() const { return BaseGraphWindow::compare && this->CanCompare(); }
+
+	/**
+	 * How this graph is drawn.
+	 * @return The style the player chose, or lines when it can't be a pie.
+	 */
+	ChartStyle GetStyle() const
 	{
-		return {std::begin(dataset.values), std::begin(dataset.values) + this->num_on_x_axis};
+		const ChartStyle style = static_cast<ChartStyle>(_settings_client.gui.graph_style);
+		if (style >= ChartStyle::End || (style == ChartStyle::Pie && this->pie_value == PieValue::None)) return ChartStyle::Lines;
+		return style;
+	}
+
+	/** Number of periods there are without zoom. @return The number. */
+	int GetSlotCount() const { return this->IsComparing() ? this->num_vert_lines / 2 : this->num_vert_lines; }
+
+	/** Number of periods in view. @return The number. */
+	int GetViewCount() const { return this->zoom_count == 0 ? this->GetSlotCount() : std::min<int>(this->zoom_count, this->GetSlotCount()); }
+
+	/** First period in view. @return Its number. */
+	int GetViewFirst() const { return Clamp<int>(this->zoom_count == 0 ? 0 : this->zoom_first, 0, this->GetSlotCount() - this->GetViewCount()); }
+
+	/**
+	 * Index in the data of a period in view.
+	 * @param slot The period, counted from the first in view.
+	 * @param before Whether the one in the half before is wanted, when comparing.
+	 * @return The index; negative or too high when there is no data.
+	 */
+	int GetValueIndex(int slot, bool before = false) const
+	{
+		/* If there are not enough datapoints to fill the graph, they are at the end. */
+		int i = this->GetViewFirst() + slot - (this->num_vert_lines - this->num_on_x_axis);
+		if (this->IsComparing() && !before) i += this->num_vert_lines / 2;
+		return i;
 	}
 
 	/**
-	 * Get the interval that contains the graph's data. Excluded data is ignored to show smaller values in
-	 * better detail when disabling higher ones.
-	 * @param num_hori_lines Number of horizontal lines to be drawn.
-	 * @return Highest and lowest values of the graph (ignoring disabled data).
+	 * A value of a dataset.
+	 * @param dataset The dataset.
+	 * @param index The index.
+	 * @return The value, or std::nullopt when there is none.
 	 */
-	ValuesInterval GetValuesInterval(int num_hori_lines) const
+	std::optional<OverflowSafeInt64> GetValue(const DataSet &dataset, int index) const
 	{
-		assert(num_hori_lines > 0);
+		if (index < 0 || index >= this->num_on_x_axis || dataset.values[index] == INVALID_DATAPOINT) return std::nullopt;
+		return dataset.values[index];
+	}
 
-		ValuesInterval current_interval;
-		current_interval.highest = INT64_MIN;
-		current_interval.lowest  = INT64_MAX;
+	/**
+	 * Is a dataset shown?
+	 * @param dataset The dataset.
+	 * @return True when it is.
+	 */
+	bool IsShown(const DataSet &dataset) const
+	{
+		return !HasBit(this->excluded_data, dataset.exclude_bit) && !HasBit(this->excluded_range, dataset.range_bit);
+	}
 
+	/**
+	 * Name of what a dataset is about, without its range.
+	 * @param dataset The dataset.
+	 * @return The name.
+	 */
+	virtual std::string GetDatasetName([[maybe_unused]] const DataSet &dataset) const { return {}; }
+
+	/**
+	 * Whole name of a dataset.
+	 * @param dataset The dataset.
+	 * @return The name.
+	 */
+	std::string GetFullName(const DataSet &dataset) const
+	{
+		std::string name = this->GetDatasetName(dataset);
+		if (this->ranges.empty()) return name;
+		const std::string range = StrMakeValid(GetString(this->ranges[dataset.range_bit].label), {});
+		return name.empty() ? range : fmt::format("{}: {}", name, range);
+	}
+
+	/**
+	 * The exact text of a value.
+	 * @param value The value.
+	 * @return The text.
+	 */
+	std::string GetValueText(OverflowSafeInt64 value) const
+	{
+		return GetString(this->format_str_y_axis == STR_JUST_CURRENCY_SHORT ? STR_JUST_CURRENCY_LONG : this->format_str_y_axis, value);
+	}
+
+	/**
+	 * Month and year of a value.
+	 * @param index Index of the value.
+	 * @return The month and the year.
+	 */
+	std::pair<TimerGameEconomy::Month, TimerGameEconomy::Year> GetValueDate(int index) const
+	{
+		const int months = this->month + index * this->month_increment;
+		const int years = (months - (months < 0 ? 11 : 0)) / 12;
+		return {static_cast<TimerGameEconomy::Month>(months - years * 12), this->year + years};
+	}
+
+	/**
+	 * Number below a value of a graph without dates.
+	 * @param index Index of the value.
+	 * @return The number.
+	 */
+	int GetValueLabel(int index) const { return this->x_values_increment * (this->x_values_reversed ? this->num_on_x_axis - index : index + 1); }
+
+	/** The grid of a graph: round numbers at every line. */
+	struct Grid {
+		int64_t step = 1; ///< Difference between two lines.
+		int above = 1; ///< Lines above zero.
+		int below = 0; ///< Lines below zero.
+		int Lines() const { return this->above + this->below; }
+	};
+
+	/**
+	 * Get the grid that holds all the data in view. Hidden data is ignored to show smaller values in better detail.
+	 * @param max_lines Most lines that fit.
+	 * @return The grid.
+	 */
+	Grid GetGrid(int max_lines) const
+	{
+		double high = 0, low = 0; // Always include zero in the shown range.
 		for (const DataSet &dataset : this->data) {
-			if (HasBit(this->excluded_data, dataset.exclude_bit)) continue;
-			if (HasBit(this->excluded_range, dataset.range_bit)) continue;
-
-			for (const OverflowSafeInt64 &datapoint : this->GetDataSetRange(dataset)) {
-				if (datapoint != INVALID_DATAPOINT) {
-					current_interval.highest = std::max(current_interval.highest, datapoint);
-					current_interval.lowest  = std::min(current_interval.lowest, datapoint);
+			if (!this->IsShown(dataset)) continue;
+			for (int slot = 0; slot < this->GetViewCount(); slot++) {
+				for (bool before : {false, true}) {
+					if (before && !this->IsComparing()) continue;
+					if (auto v = this->GetValue(dataset, this->GetValueIndex(slot, before)); v.has_value()) {
+						high = std::max(high, static_cast<double>(v->base()));
+						low = std::min(low, static_cast<double>(v->base()));
+					}
 				}
 			}
 		}
-
-		/* Always include zero in the shown range. */
-		double abs_lower = (current_interval.lowest > 0) ? 0 : static_cast<double>(abs(current_interval.lowest).base());
-		double abs_higher = (current_interval.highest < 0) ? 0 : static_cast<double>(current_interval.highest.base());
-
+		max_lines = std::max(2, max_lines);
+		if (high == 0 && low == 0) return {1, max_lines, 0};
 		/* Prevent showing values too close to the graph limits. */
-		abs_higher = (11.0 * abs_higher) / 10.0;
-		abs_lower = (11.0 * abs_lower) / 10.0;
-
-		int num_pos_grids;
-		OverflowSafeInt64 grid_size;
-
-		if (abs_lower != 0 || abs_higher != 0) {
-			/* The number of grids to reserve for the positive part is: */
-			num_pos_grids = (int)floor(0.5 + num_hori_lines * abs_higher / (abs_higher + abs_lower));
-
-			/* If there are any positive or negative values, force that they have at least one grid. */
-			if (num_pos_grids == 0 && abs_higher != 0) num_pos_grids++;
-			if (num_pos_grids == num_hori_lines && abs_lower != 0) num_pos_grids--;
-
-			/* Get the required grid size for each side and use the maximum one. */
-
-			OverflowSafeInt64 grid_size_higher = 0;
-			if (abs_higher > 0) {
-				grid_size_higher = abs_higher > INT64_MAX_IN_DOUBLE ? INT64_MAX : static_cast<int64_t>(abs_higher);
-				grid_size_higher = (grid_size_higher + num_pos_grids - 1) / num_pos_grids;
-			}
-
-			OverflowSafeInt64 grid_size_lower = 0;
-			if (abs_lower > 0) {
-				grid_size_lower = abs_lower > INT64_MAX_IN_DOUBLE ? INT64_MAX : static_cast<int64_t>(abs_lower);
-				grid_size_lower = (grid_size_lower + num_hori_lines - num_pos_grids - 1) / (num_hori_lines - num_pos_grids);
-			}
-
-			grid_size = std::max(grid_size_higher, grid_size_lower);
-		} else {
-			/* If both values are zero, show an empty graph. */
-			num_pos_grids = num_hori_lines / 2;
-			grid_size = 1;
-		}
-
-		current_interval.highest = num_pos_grids * grid_size;
-		current_interval.lowest = -(num_hori_lines - num_pos_grids) * grid_size;
-		return current_interval;
+		high *= 1.03;
+		low *= 1.03;
+		double step = GetNiceChartStep((high - low) / max_lines);
+		while (std::ceil(high / step) + std::ceil(-low / step) > max_lines) step = GetNiceChartStep(step * 1.01);
+		step = std::min(step, INT64_MAX_IN_DOUBLE / (max_lines + 1));
+		return {static_cast<int64_t>(step), static_cast<int>(std::ceil(high / step)), static_cast<int>(std::ceil(-low / step))};
 	}
 
 	/**
-	 * Get width for Y labels.
-	 * @param current_interval Interval that contains all of the graph data.
-	 * @param num_hori_lines Number of horizontal lines to be drawn.
-	 * @return The width in pixels.
+	 * Draw the graph as a pie.
+	 * @param r Where to draw it.
 	 */
-	uint GetYLabelWidth(ValuesInterval current_interval, int num_hori_lines) const
+	void DrawPie(const Rect &r) const
 	{
-		/* draw text strings on the y axis */
-		int64_t y_label = current_interval.highest.base();
-		int64_t y_label_separation = (current_interval.highest - current_interval.lowest).base() / num_hori_lines;
+		GfxFillRect(r, GRAPH_BASE_COLOUR);
 
-		uint max_width = 0;
+		/* The ranges are different measures of the same thing: only the first one shown. */
+		uint8_t range = UINT8_MAX;
+		for (const DataSet &dataset : this->data) if (!HasBit(this->excluded_range, dataset.range_bit)) range = std::min(range, dataset.range_bit);
 
-		for (int i = 0; i < (num_hori_lines + 1); i++) {
-			Dimension d = GetStringBoundingBox(GetString(STR_GRAPH_Y_LABEL, this->format_str_y_axis, y_label));
-			if (d.width > max_width) max_width = d.width;
-
-			y_label -= y_label_separation;
+		std::vector<ChartRow> rows;
+		for (const DataSet &dataset : this->data) {
+			if (dataset.range_bit != range || !this->IsInPie(dataset)) continue;
+			OverflowSafeInt64 sum = 0;
+			for (int slot = 0; slot < this->GetViewCount(); slot++) {
+				auto v = this->GetValue(dataset, this->GetValueIndex(slot));
+				if (!v.has_value()) continue;
+				sum = this->pie_value == PieValue::Last ? *v : sum + *v;
+			}
+			rows.push_back({dataset.colour, this->GetDatasetName(dataset), static_cast<double>(sum.base()), this->GetValueText(sum)});
 		}
 
-		return max_width;
+		std::string title = GetString(this->pie_value == PieValue::Last ? STR_CHART_PIE_LAST : STR_CHART_PIE_SUM, this->GetViewCount());
+		if (range != UINT8_MAX && !this->ranges.empty()) title = fmt::format("{}: {}", StrMakeValid(GetString(this->ranges[range].label), {}), title);
+		Rect rest = r;
+		DrawString(r.Shrink(ScaleGUITrad(4)), title, TextColour::White, AlignmentH::Centre, false, FontSize::Small);
+		rest.top += GetCharacterHeight(FontSize::Small) + ScaleGUITrad(4);
+		DrawChartPie(rest, std::move(rows), GetString(STR_CHART_PIE_OTHERS), GRAPH_BASE_COLOUR);
 	}
+
+	/**
+	 * Is a dataset a part of the pie?
+	 * @param dataset The dataset.
+	 * @return True when it is.
+	 */
+	virtual bool IsInPie(const DataSet &dataset) const { return !HasBit(this->excluded_data, dataset.exclude_bit); }
 
 	/**
 	 * Actually draw the graph.
@@ -405,16 +517,19 @@ protected:
 	 */
 	void DrawGraph(Rect r) const
 	{
-		uint x, y;               ///< Reused whenever x and y coordinates are needed.
-		ValuesInterval interval; ///< Interval that contains all of the graph data.
-		int x_axis_offset;       ///< Distance from the top of the graph to the x axis.
-
 		/* the colours and cost array of GraphDrawer must accommodate
 		 * both values for cargo and companies. So if any are higher, quit */
 		static_assert(GRAPH_MAX_DATASETS >= (int)NUM_CARGO && GRAPH_MAX_DATASETS >= (int)MAX_COMPANIES);
 		assert(this->num_vert_lines > 0);
 
-		bool rtl = _current_text_dir == TD_RTL;
+		const bool rtl = _current_text_dir == TD_RTL;
+		const ChartStyle style = this->GetStyle();
+		this->plot = {};
+
+		if (style == ChartStyle::Pie) {
+			this->DrawPie(r.Shrink(ScaleGUITrad(5)));
+			return;
+		}
 
 		/* Rect r will be adjusted to contain just the graph, with labels being
 		 * placed outside the area. */
@@ -429,238 +544,239 @@ protected:
 		int resize = (r.bottom - r.top - 160) / (2 * ScaleGUITrad(MIN_GRID_PIXEL_SIZE));
 		if (resize > 0) num_hori_lines += resize;
 
-		interval = GetValuesInterval(num_hori_lines);
+		const Grid grid = this->GetGrid(num_hori_lines);
+		num_hori_lines = grid.Lines();
+		auto y_label = [&](int line) { return GetString(STR_GRAPH_Y_LABEL, this->format_str_y_axis, (grid.above - line) * grid.step); };
 
-		int label_width = GetYLabelWidth(interval, num_hori_lines);
-
+		int label_width = 0;
+		for (int i = 0; i <= num_hori_lines; i++) label_width = std::max<int>(label_width, GetStringBoundingBox(y_label(i)).width);
 		if (rtl) {
 			r.right -= label_width;
 		} else {
 			r.left += label_width;
 		}
 
-		int x_sep = (r.right - r.left) / this->num_vert_lines;
-		int y_sep = (r.bottom - r.top) / num_hori_lines;
+		const int slots = this->GetViewCount();
+		const int x_step = (r.right - r.left) / slots;
+		const int y_sep = (r.bottom - r.top) / num_hori_lines;
+		if (x_step <= 0 || y_sep <= 0) return;
 
 		/* Redetermine right and bottom edge of graph to fit with the integer
 		 * separation values. */
 		if (rtl) {
-			r.left = r.right - x_sep * this->num_vert_lines;
+			r.left = r.right - x_step * slots;
 		} else {
-			r.right = r.left + x_sep * this->num_vert_lines;
+			r.right = r.left + x_step * slots;
 		}
 		r.bottom = r.top + y_sep * num_hori_lines;
+		this->plot = {r.left, r.right, x_step};
 
-		OverflowSafeInt64 interval_size = interval.highest + abs(interval.lowest);
-		/* Where to draw the X axis. Use floating point to avoid overflowing and results of zero. */
-		x_axis_offset = static_cast<int>((r.bottom - r.top) * static_cast<double>(interval.highest.base()) / static_cast<double>(interval_size.base()));
+		const int zero_y = r.top + y_sep * grid.above;
+		auto slot_left = [&](int slot) { return rtl ? r.right - (slot + 1) * x_step : r.left + slot * x_step; };
+		auto value_y = [&](OverflowSafeInt64 value) {
+			return Clamp(zero_y - static_cast<int>(std::lround(static_cast<double>(value.base()) / grid.step * y_sep)), r.top, r.bottom);
+		};
 
-		/* Draw the background of the graph itself. */
+		/* Draw the background of the graph itself, and the period below the mouse. */
 		GfxFillRect(r.left, r.top, r.right, r.bottom, GRAPH_BASE_COLOUR);
+		const bool hovering = this->hover_slot >= 0 && this->hover_slot < slots;
+		if (hovering) GfxFillRect(slot_left(this->hover_slot), r.top, slot_left(this->hover_slot) + x_step, r.bottom, GRAPH_GRID_COLOUR);
 
 		/* Draw the grid lines. */
-		int gridline_width = WidgetDimensions::scaled.bevel.top;
-		PixelColour grid_colour = GRAPH_GRID_COLOUR;
-
-		/* Don't draw the first line, as that's where the axis will be. */
-		if (rtl) {
-			x_sep = -x_sep;
-			x = r.right + x_sep;
-		} else {
-			x = r.left + x_sep;
-		}
-
-		for (int i = 1; i < this->num_vert_lines + 1; i++) {
-			/* If using wallclock units, we separate periods with a lighter line. */
-			if (TimerGameEconomy::UsingWallclockUnits()) {
-				grid_colour = (i % 4 == 0) ? GRAPH_YEAR_LINE_COLOUR : GRAPH_GRID_COLOUR;
+		const int gridline_width = WidgetDimensions::scaled.bevel.top;
+		for (int i = 1; i <= slots; i++) {
+			PixelColour grid_colour = GRAPH_GRID_COLOUR;
+			/* If using wallclock units, we separate periods with a lighter line; else the years. */
+			if (this->draw_dates) {
+				if (const int next = this->GetValueIndex(i); next > 0 && next <= this->num_on_x_axis && this->GetValueDate(next).first == 0) grid_colour = GRAPH_YEAR_LINE_COLOUR;
+			} else if (TimerGameEconomy::UsingWallclockUnits() && (this->GetViewFirst() + i) % 4 == 0) {
+				grid_colour = GRAPH_YEAR_LINE_COLOUR;
 			}
+			const int x = rtl ? r.right - i * x_step : r.left + i * x_step;
 			GfxFillRect(x, r.top, x + gridline_width - 1, r.bottom, grid_colour);
-			x += x_sep;
 		}
-
-		/* Draw the horizontal grid lines. */
-		y = r.bottom;
-
-		for (int i = 0; i < (num_hori_lines + 1); i++) {
+		for (int i = 0; i <= num_hori_lines; i++) {
+			const int y = r.top + i * y_sep;
 			if (rtl) {
 				GfxFillRect(r.right + 1, y, r.right + ScaleGUITrad(3), y + gridline_width - 1, GRAPH_AXIS_LINE_COLOUR);
 			} else {
 				GfxFillRect(r.left - ScaleGUITrad(3), y, r.left - 1, y + gridline_width - 1, GRAPH_AXIS_LINE_COLOUR);
 			}
 			GfxFillRect(r.left, y, r.right + gridline_width - 1, y + gridline_width - 1, GRAPH_GRID_COLOUR);
-			y -= y_sep;
 		}
 
-		/* Draw the y axis. */
+		/* Draw the y axis and the x axis. */
 		GfxFillRect(r.left, r.top, r.left + gridline_width - 1, r.bottom + gridline_width - 1, GRAPH_AXIS_LINE_COLOUR);
+		GfxFillRect(r.left, zero_y, r.right + gridline_width - 1, zero_y + gridline_width - 1, GRAPH_ZERO_LINE_COLOUR);
 
-		/* Draw the x axis. */
-		y = x_axis_offset + r.top;
-		GfxFillRect(r.left, y, r.right + gridline_width - 1, y + gridline_width - 1, GRAPH_ZERO_LINE_COLOUR);
-
-		/* Find the largest value that will be drawn. */
 		if (this->num_on_x_axis == 0) return;
 
-		assert(this->num_on_x_axis > 0);
-
 		/* draw text strings on the y axis */
-		int64_t y_label = interval.highest.base();
-		int64_t y_label_separation = abs(interval.highest - interval.lowest).base() / num_hori_lines;
-
-		y = r.top - GetCharacterHeight(FontSize::Small) / 2;
-
-		for (int i = 0; i < (num_hori_lines + 1); i++) {
+		for (int i = 0; i <= num_hori_lines; i++) {
+			const int y = r.top + i * y_sep - GetCharacterHeight(FontSize::Small) / 2;
 			if (rtl) {
-				DrawString(r.right + ScaleGUITrad(4), r.right + label_width + ScaleGUITrad(4), y,
-					GetString(STR_GRAPH_Y_LABEL, this->format_str_y_axis, y_label),
-					GRAPH_AXIS_LABEL_COLOUR, AlignmentH::ForceRight);
+				DrawString(r.right + ScaleGUITrad(4), r.right + label_width + ScaleGUITrad(4), y, y_label(i), GRAPH_AXIS_LABEL_COLOUR, AlignmentH::ForceRight);
 			} else {
-				DrawString(r.left - label_width - ScaleGUITrad(4), r.left - ScaleGUITrad(4), y,
-					GetString(STR_GRAPH_Y_LABEL, this->format_str_y_axis, y_label),
-					GRAPH_AXIS_LABEL_COLOUR, AlignmentH::ForceRight);
+				DrawString(r.left - label_width - ScaleGUITrad(4), r.left - ScaleGUITrad(4), y, y_label(i), GRAPH_AXIS_LABEL_COLOUR, AlignmentH::ForceRight);
 			}
-
-			y_label -= y_label_separation;
-			y += y_sep;
 		}
 
-		x = rtl ? r.right : r.left;
-		y = r.bottom + ScaleGUITrad(2);
+		/* Draw x-axis labels. */
+		for (int slot = 0; slot < slots; slot++) {
+			const int index = this->GetValueIndex(slot);
+			if (index < 0 || index >= this->num_on_x_axis) continue;
+			const int x = slot_left(slot), y = r.bottom + ScaleGUITrad(2);
+			if (this->draw_dates) {
+				const auto [mo, yr] = this->GetValueDate(index);
+				DrawStringMultiLineWithClipping(x, x + x_step, y, this->height,
+					GetString(mo == 0 ? STR_GRAPH_X_LABEL_MONTH_YEAR : STR_GRAPH_X_LABEL_MONTH, STR_MONTH_ABBREV_JAN + mo, yr),
+					GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Start);
+			} else {
+				DrawString(x + 1, x + x_step - 1, y, GetString(STR_GRAPH_Y_LABEL_NUMBER, this->GetValueLabel(index)), GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Centre);
+			}
+		}
 
-		/* if there are not enough datapoints to fill the graph, align to the right */
-		x += (this->num_vert_lines - this->num_on_x_axis) * x_sep;
+		/* The data in the order to draw it. Highlighted data goes after the rest so it appears on top. It is only
+		 * drawn when highlight_state is set, otherwise it is invisible. */
+		std::vector<std::pair<const DataSet *, PixelColour>> order;
+		uint shown = 0;
+		for (const DataSet &dataset : this->data) {
+			if (!this->IsShown(dataset)) continue;
+			shown++;
+			if (dataset.exclude_bit != this->highlight_data && dataset.range_bit != this->highlight_range) order.emplace_back(&dataset, dataset.colour);
+		}
+		if (this->highlight_state) {
+			for (const DataSet &dataset : this->data) {
+				if (this->IsShown(dataset) && (dataset.exclude_bit == this->highlight_data || dataset.range_bit == this->highlight_range)) order.emplace_back(&dataset, PC_WHITE);
+			}
+		}
 
-		/* Draw x-axis labels and markings for graphs based on financial quarters and years.  */
-		if (this->draw_dates) {
-			TimerGameEconomy::Month mo = this->month;
-			TimerGameEconomy::Year yr = this->year;
-			for (int i = 0; i < this->num_on_x_axis; i++) {
-				if (rtl) {
-					DrawStringMultiLineWithClipping(x + x_sep, x, y, this->height,
-						GetString(mo == 0 ? STR_GRAPH_X_LABEL_MONTH_YEAR : STR_GRAPH_X_LABEL_MONTH, STR_MONTH_ABBREV_JAN + mo, yr),
-						GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Start);
-				} else {
-					DrawStringMultiLineWithClipping(x, x + x_sep, y, this->height,
-						GetString(mo == 0 ? STR_GRAPH_X_LABEL_MONTH_YEAR : STR_GRAPH_X_LABEL_MONTH, STR_MONTH_ABBREV_JAN + mo, yr),
-						GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Start);
+		const int linewidth = ScaleGUITrad(_settings_client.gui.graph_line_thickness);
+		const int pointwidth = ScaleGUITrad(_settings_client.gui.graph_line_thickness + 1);
+
+		if (style == ChartStyle::Bars) {
+			/* Every dataset has its own place within the period, also while it blinks. */
+			const int per_set = this->IsComparing() ? 2 : 1;
+			const double bar = x_step * 0.84 / std::max(1U, shown * per_set);
+			const int gap = bar >= 4 ? 1 : 0;
+			for (const auto &[dataset, colour] : order) {
+				int place = 0;
+				for (const DataSet &other : this->data) {
+					if (&other == dataset) break;
+					if (this->IsShown(other)) place++;
 				}
-
-				mo += this->month_increment;
-				if (mo >= 12) {
-					mo = 0;
-					yr++;
-
-					/* Draw a lighter grid line between years. Top and bottom adjustments ensure we don't draw over top and bottom horizontal grid lines. */
-					GfxFillRect(x + x_sep, r.top + gridline_width, x + x_sep + gridline_width - 1, r.bottom - 1, GRAPH_YEAR_LINE_COLOUR);
+				for (int slot = 0; slot < slots; slot++) {
+					for (int part = 0; part < per_set; part++) {
+						const bool before = per_set == 2 && part == 0;
+						auto v = this->GetValue(*dataset, this->GetValueIndex(slot, before));
+						if (!v.has_value() || *v == 0) continue;
+						const double left = slot_left(slot) + x_step * 0.08 + (place * per_set + part) * bar;
+						DrawChartBar(static_cast<int>(left), static_cast<int>(left + bar) - 1 - gap, value_y(*v), zero_y, colour, before || dataset->dash != 0);
+					}
 				}
-				x += x_sep;
 			}
 		} else {
-			/* Draw x-axis labels for graphs not based on quarterly performance (cargo payment rates, and all graphs when using wallclock units). */
-			int16_t iterator;
-			uint16_t label;
-			if (this->x_values_reversed) {
-				label = this->x_values_increment * this->num_on_x_axis;
-				iterator = -this->x_values_increment;
-			} else {
-				label = this->x_values_increment;
-				iterator = this->x_values_increment;
-			}
-
-			for (int i = 0; i < this->num_on_x_axis; i++) {
-				if (rtl) {
-					DrawString(x + x_sep + 1, x - 1, y, GetString(STR_GRAPH_Y_LABEL_NUMBER, label), GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Centre);
-				} else {
-					DrawString(x + 1, x + x_sep - 1, y, GetString(STR_GRAPH_Y_LABEL_NUMBER, label), GRAPH_AXIS_LABEL_COLOUR, AlignmentH::Centre);
+			/* Pieces of data without holes. */
+			auto pieces = [&](const DataSet &dataset, bool before) {
+				std::vector<std::vector<Point>> result;
+				bool open = false;
+				for (int slot = 0; slot < slots; slot++) {
+					auto v = this->GetValue(dataset, this->GetValueIndex(slot, before));
+					if (v.has_value()) {
+						if (!open) result.emplace_back();
+						result.back().emplace_back(slot_left(slot) + x_step / 2, value_y(*v));
+					}
+					open = v.has_value();
 				}
-
-				label += iterator;
-				x += x_sep;
+				return result;
+			};
+			if (style == ChartStyle::Areas) {
+				/* The highest first, so that none is hidden behind another. */
+				auto top = order;
+				auto highest = [&](const DataSet *dataset) {
+					int64_t most = 0;
+					for (int slot = 0; slot < slots; slot++) {
+						if (auto v = this->GetValue(*dataset, this->GetValueIndex(slot)); v.has_value()) most = std::max<int64_t>(most, abs(*v).base());
+					}
+					return most;
+				};
+				std::vector<std::pair<int64_t, size_t>> heights;
+				for (size_t i = 0; i < top.size(); i++) heights.emplace_back(highest(top[i].first), i);
+				std::ranges::stable_sort(heights, std::greater{}, &std::pair<int64_t, size_t>::first);
+				for (const auto &[height, i] : heights) {
+					for (const auto &piece : pieces(*top[i].first, false)) DrawChartArea(SmoothChartCurve(piece), zero_y, top[i].second, GRAPH_BASE_COLOUR);
+				}
+			}
+			for (const auto &[dataset, colour] : order) {
+				if (this->IsComparing()) {
+					for (const auto &piece : pieces(*dataset, true)) DrawChartCurve(style == ChartStyle::Lines ? piece : SmoothChartCurve(piece), colour, std::max(1, linewidth / 2), ScaleGUITrad(3));
+				}
+				for (const auto &piece : pieces(*dataset, false)) {
+					DrawChartCurve(style == ChartStyle::Lines ? piece : SmoothChartCurve(piece), colour, linewidth, ScaleGUITrad(dataset->dash));
+					if (style != ChartStyle::Lines && piece.size() > 1) continue;
+					for (const Point &p : piece) GfxFillRect(p.x - pointwidth / 2, p.y - pointwidth / 2, p.x + pointwidth - pointwidth / 2, p.y + pointwidth - pointwidth / 2, colour);
+				}
 			}
 		}
 
-		/* Draw lines and dots. */
-		uint linewidth = ScaleGUITrad(_settings_client.gui.graph_line_thickness);
-		uint pointwidth = ScaleGUITrad(_settings_client.gui.graph_line_thickness + 1);
-		uint pointoffs1 = pointwidth / 2;
-		uint pointoffs2 = pointwidth - pointoffs1;
+		if (hovering) this->DrawHover(r, slot_left(this->hover_slot) + x_step / 2, value_y);
+	}
 
-		auto draw_dataset = [&](const DataSet &dataset, PixelColour colour) {
-			if (HasBit(this->excluded_data, dataset.exclude_bit)) return;
-			if (HasBit(this->excluded_range, dataset.range_bit)) return;
-
-			/* Centre the dot between the grid lines. */
-			if (rtl) {
-				x = r.right + (x_sep / 2);
-			} else {
-				x = r.left + (x_sep / 2);
-			}
-
-			/* if there are not enough datapoints to fill the graph, align to the right */
-			x += (this->num_vert_lines - this->num_on_x_axis) * x_sep;
-
-			uint prev_x = INVALID_DATAPOINT_POS;
-			uint prev_y = INVALID_DATAPOINT_POS;
-
-			const uint dash = ScaleGUITrad(dataset.dash);
-			for (OverflowSafeInt64 datapoint : this->GetDataSetRange(dataset)) {
-				if (datapoint != INVALID_DATAPOINT) {
-					/*
-					 * Check whether we need to reduce the 'accuracy' of the
-					 * datapoint value and the highest value to split overflows.
-					 * And when 'drawing' 'one million' or 'one million and one'
-					 * there is no significant difference, so the least
-					 * significant bits can just be removed.
-					 *
-					 * If there are more bits needed than would fit in a 32 bits
-					 * integer, so at about 31 bits because of the sign bit, the
-					 * least significant bits are removed.
-					 */
-					int mult_range = FindLastBit<uint32_t>(x_axis_offset) + FindLastBit<uint64_t>(abs(datapoint).base());
-					int reduce_range = std::max(mult_range - 31, 0);
-
-					/* Handle negative values differently (don't shift sign) */
-					if (datapoint < 0) {
-						datapoint = -(abs(datapoint) >> reduce_range);
-					} else {
-						datapoint >>= reduce_range;
-					}
-					y = (r.top + x_axis_offset - ((r.bottom - r.top) * datapoint) / (interval_size >> reduce_range)).base();
-
-					/* Draw the point. */
-					GfxFillRect(x - pointoffs1, y - pointoffs1, x + pointoffs2, y + pointoffs2, colour);
-
-					/* Draw the line connected to the previous point. */
-					if (prev_x != INVALID_DATAPOINT_POS) GfxDrawLine(prev_x, prev_y, x, y, colour, linewidth, dash);
-
-					prev_x = x;
-					prev_y = y;
-				} else {
-					prev_x = INVALID_DATAPOINT_POS;
-					prev_y = INVALID_DATAPOINT_POS;
-				}
-
-				x += x_sep;
-			}
+	/**
+	 * Draw the exact values of the period below the mouse.
+	 * @param r The graph.
+	 * @param x Middle of the period.
+	 * @param value_y Gives the height on the screen of a value.
+	 */
+	void DrawHover(const Rect &r, int x, auto value_y) const
+	{
+		static constexpr size_t MAX_ROWS = 12;
+		const int index = this->GetValueIndex(this->hover_slot);
+		const int index_before = this->GetValueIndex(this->hover_slot, true);
+		auto period = [this](int i) {
+			if (!this->draw_dates) return GetString(this->x_values_reversed ? STR_CHART_MINUTES_AGO : STR_JUST_COMMA, this->GetValueLabel(i));
+			const auto [mo, yr] = this->GetValueDate(i);
+			return this->month_increment >= 12 ? GetString(STR_JUST_INT, yr) : GetString(STR_CHART_MONTH, STR_MONTH_JAN + mo, yr);
 		};
 
-		/* Draw unhighlighted datasets. */
+		std::vector<ChartRow> rows;
 		for (const DataSet &dataset : this->data) {
-			if (dataset.exclude_bit != this->highlight_data && dataset.range_bit != this->highlight_range) {
-				draw_dataset(dataset, dataset.colour);
+			if (!this->IsShown(dataset)) continue;
+			const auto v = this->GetValue(dataset, index);
+			const auto before = this->IsComparing() ? this->GetValue(dataset, index_before) : std::nullopt;
+			if (!v.has_value() && !before.has_value()) continue;
+			std::string text = v.has_value() ? this->GetValueText(*v) : std::string{"-"};
+			if (before.has_value()) {
+				text = GetString(STR_CHART_VALUE_BEFORE, text, this->GetValueText(*before));
+				if (v.has_value() && *before > 0) text += fmt::format(" {:+.0f}%", (static_cast<double>(v->base()) / before->base() - 1) * 100);
 			}
+			rows.push_back({dataset.colour, this->GetFullName(dataset), v.has_value() ? static_cast<double>(v->base()) : 0, std::move(text)});
+			if (!v.has_value() || this->GetStyle() == ChartStyle::Bars) continue;
+			const int y = value_y(*v), size = ScaleGUITrad(3);
+			GfxFillRect(x - size, y - size, x + size, y + size, PC_WHITE);
+			GfxFillRect(x - size + ScaleGUITrad(1), y - size + ScaleGUITrad(1), x + size - ScaleGUITrad(1), y + size - ScaleGUITrad(1), dataset.colour);
 		}
+		if (rows.empty()) return;
+		std::ranges::stable_sort(rows, std::greater{}, &ChartRow::value);
+		std::string more;
+		if (rows.size() > MAX_ROWS) {
+			more = GetString(STR_CHART_MORE, rows.size() - MAX_ROWS);
+			rows.resize(MAX_ROWS);
+		}
+		std::string title = period(index);
+		if (this->IsComparing() && index_before >= 0) title = GetString(STR_CHART_VALUE_BEFORE, title, period(index_before));
+		DrawChartTooltip(r, x, title, rows, more);
+	}
 
-		/* If any dataset or range is highlighted, draw separately after the rest so they appear on top of all other
-		 * data. Highlighted data is only drawn when highlight_state is set, otherwise it is invisible. */
-		if (this->highlight_state && (this->highlight_data != UINT8_MAX || this->highlight_range != UINT8_MAX)) {
-			for (const DataSet &dataset : this->data) {
-				if (dataset.exclude_bit == this->highlight_data || dataset.range_bit == this->highlight_range) {
-					draw_dataset(dataset, PC_WHITE);
-				}
-			}
-		}
+	/**
+	 * Period below the mouse.
+	 * @param x Place in the window.
+	 * @return The period, counted from the first in view; or -1.
+	 */
+	int GetSlotAt(int x) const
+	{
+		if (this->plot.step <= 0 || !IsInsideMM(x, this->plot.left, this->plot.right)) return -1;
+		return (_current_text_dir == TD_RTL ? this->plot.right - 1 - x : x - this->plot.left) / this->plot.step;
 	}
 
 	BaseGraphWindow(WindowDesc &desc, StringID format_str_y_axis) :
@@ -826,12 +942,73 @@ public:
 				break;
 			}
 
+			case WID_GRAPH_STYLE: {
+				static constexpr StringID STYLES[] = {STR_CHART_STYLE_LINES, STR_CHART_STYLE_SMOOTH, STR_CHART_STYLE_AREAS, STR_CHART_STYLE_BARS, STR_CHART_STYLE_PIE};
+				static_assert(std::size(STYLES) == to_underlying(ChartStyle::End));
+				ShowDropDownMenu(this, STYLES, to_underlying(this->GetStyle()), WID_GRAPH_STYLE, this->pie_value == PieValue::None ? 1U << to_underlying(ChartStyle::Pie) : 0, 0);
+				break;
+			}
+
+			case WID_GRAPH_COMPARE:
+				if (!this->CanCompare()) break;
+				BaseGraphWindow::compare = !BaseGraphWindow::compare;
+				this->zoom_count = 0;
+				this->hover_slot = -1;
+				SndClickBeep();
+				MarkWholeScreenDirty();
+				break;
+
+			case WID_GRAPH_GRAPH:
+				if (click_count < 2) break;
+				this->zoom_count = 0;
+				this->hover_slot = -1;
+				this->SetDirty();
+				break;
+
 			default: break;
 		}
 	}
 
+	void OnDropdownSelect(WidgetID widget, int index, [[maybe_unused]] int click_result) override
+	{
+		if (widget != WID_GRAPH_STYLE || !IsInsideMM(index, 0, to_underlying(ChartStyle::End))) return;
+		_settings_client.gui.graph_style = static_cast<uint8_t>(index);
+		MarkWholeScreenDirty();
+	}
+
+	/** The wheel zooms in and out around the period below the mouse; with Ctrl it moves through time. */
+	void OnMouseWheel(int wheel, WidgetID widget) override
+	{
+		if (widget != WID_GRAPH_GRAPH) return;
+		const int all = this->GetSlotCount(), count = this->GetViewCount(), first = this->GetViewFirst();
+		if (IsCtrlPressed()) {
+			if (count == all) return;
+			this->zoom_first = static_cast<uint8_t>(Clamp(first + (wheel < 0 ? -1 : 1), 0, all - count));
+		} else {
+			const int wanted = Clamp(wheel < 0 ? count * 3 / 4 : count * 4 / 3 + 1, std::min<int>(MIN_ZOOM, all), all);
+			if (wanted == count) return;
+			const int at = this->hover_slot >= 0 && this->hover_slot < count ? this->hover_slot : count - 1;
+			this->zoom_count = static_cast<uint8_t>(wanted == all ? 0 : wanted);
+			this->zoom_first = static_cast<uint8_t>(Clamp(first + at - at * wanted / count, 0, all - wanted));
+			this->hover_slot = Clamp(first + at - this->GetViewFirst(), 0, wanted - 1);
+		}
+		this->SetDirty();
+	}
+
+	void OnPaint() override
+	{
+		this->SetWidgetDisabledState(WID_GRAPH_COMPARE, !this->CanCompare());
+		this->SetWidgetLoweredState(WID_GRAPH_COMPARE, this->IsComparing());
+		this->DrawWidgets();
+	}
+
 	void OnMouseOver(Point pt, WidgetID widget) override
 	{
+		if (const int slot = widget == WID_GRAPH_GRAPH ? this->GetSlotAt(pt.x) : -1; slot != this->hover_slot) {
+			this->hover_slot = slot;
+			this->SetWidgetDirty(WID_GRAPH_GRAPH);
+		}
+
 		/* Test if a range should be highlighted. */
 		uint8_t new_highlight_range = UINT8_MAX;
 		if (widget == WID_GRAPH_RANGE_MATRIX) {
@@ -900,6 +1077,11 @@ public:
 		wid->SetString(TimerGameEconomy::UsingWallclockUnits() ? STR_GRAPH_LAST_72_MINUTES_TIME_LABEL : STR_EMPTY);
 
 		this->FinishInitNested(number);
+	}
+
+	std::string GetDatasetName(const DataSet &dataset) const override
+	{
+		return GetString(STR_COMPANY_NAME, static_cast<CompanyID>(dataset.exclude_bit));
 	}
 
 	void UpdateStatistics(bool initialize) override
@@ -974,6 +1156,7 @@ struct OperatingProfitGraphWindow : BaseCompanyGraphWindow {
 	OperatingProfitGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCompanyGraphWindow(desc, STR_JUST_CURRENCY_SHORT)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
@@ -999,6 +1182,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_operating_profit_wid
 	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(576, 160), SetFill(1, 1), SetResize(1, 1),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1028,6 +1213,7 @@ struct IncomeGraphWindow : BaseCompanyGraphWindow {
 	IncomeGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCompanyGraphWindow(desc, STR_JUST_CURRENCY_SHORT)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
@@ -1053,6 +1239,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_income_graph_widgets
 	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(576, 128), SetFill(1, 1), SetResize(1, 1),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1080,6 +1268,7 @@ struct DeliveredCargoGraphWindow : BaseCompanyGraphWindow {
 	DeliveredCargoGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCompanyGraphWindow(desc, STR_JUST_COMMA)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
@@ -1105,6 +1294,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_delivered_cargo_grap
 	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(576, 128), SetFill(1, 1), SetResize(1, 1),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1164,6 +1355,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_performance_history_
 	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(576, 224), SetFill(1, 1), SetResize(1, 1),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1191,6 +1384,7 @@ struct CompanyValueGraphWindow : BaseCompanyGraphWindow {
 	CompanyValueGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCompanyGraphWindow(desc, STR_JUST_CURRENCY_SHORT)
 	{
+		this->pie_value = PieValue::Last;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->draw_dates = !TimerGameEconomy::UsingWallclockUnits();
@@ -1216,6 +1410,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_company_value_graph_
 	NWidget(WWT_PANEL, Colours::Brown, WID_GRAPH_BACKGROUND),
 		NWidget(WWT_EMPTY, Colours::Invalid, WID_GRAPH_GRAPH), SetMinimalSize(576, 224), SetFill(1, 1), SetResize(1, 1),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1275,6 +1471,11 @@ struct BaseCargoGraphWindow : BaseGraphWindow {
 	 * @return Reference to the cargo type mask to excluded from drawing.
 	 */
 	virtual CargoTypes &GetExcludedCargoTypes() const = 0;
+
+	std::string GetDatasetName(const DataSet &dataset) const override
+	{
+		return GetString(CargoSpec::Get(static_cast<CargoType>(dataset.exclude_bit))->name);
+	}
 
 	std::optional<uint8_t> GetDatasetIndex(int y) override
 	{
@@ -1518,6 +1719,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_cargo_payment_rates_
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1778,6 +1981,7 @@ struct IndustryProductionGraphWindow : BaseCargoGraphWindow {
 	IndustryProductionGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCargoGraphWindow(desc, STR_JUST_COMMA)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->month_increment = 1;
@@ -1923,6 +2127,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_industry_production_
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -1953,6 +2159,7 @@ struct TownCargoGraphWindow : BaseCargoGraphWindow {
 
 	TownCargoGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseCargoGraphWindow(desc, STR_JUST_COMMA)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->month_increment = 1;
@@ -2087,6 +2294,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_town_cargo_graph_wid
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -2125,6 +2334,7 @@ struct PopulationGraphWindow : BaseGraphWindow {
 
 	PopulationGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseGraphWindow(desc, STR_JUST_COMMA)
 	{
+		this->pie_value = PieValue::Last;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->month_increment = 1;
@@ -2204,6 +2414,19 @@ struct PopulationGraphWindow : BaseGraphWindow {
 		const Town *t = Town::GetIfValid(this->rows[row]);
 		if (t == nullptr) return {};
 		return GetString(STR_GRAPH_POPULATION_TOWN, t->index, t->cache.population);
+	}
+
+	std::string GetDatasetName(const DataSet &dataset) const override
+	{
+		if (dataset.exclude_bit == 0) return GetString(STR_GRAPH_POPULATION_TOTAL);
+		return dataset.exclude_bit < this->rows.size() && Town::IsValidID(this->rows[dataset.exclude_bit]) ? GetString(STR_TOWN_NAME, this->rows[dataset.exclude_bit]) : std::string{};
+	}
+
+	/** The map total is the whole pie. Without towns chosen all of them are parts. */
+	bool IsInPie(const DataSet &dataset) const override
+	{
+		if (dataset.exclude_bit == 0) return false;
+		return PopulationGraphWindow::shown_towns.empty() || this->BaseGraphWindow::IsInPie(dataset);
 	}
 
 	std::optional<uint8_t> GetDatasetIndex(int y) override
@@ -2380,6 +2603,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_population_graph_wid
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -2487,6 +2712,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_toll_graph_widgets =
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -2525,6 +2752,7 @@ struct LineProfitGraphWindow : BaseGraphWindow {
 
 	LineProfitGraphWindow(WindowDesc &desc, WindowNumber window_number) : BaseGraphWindow(desc, STR_JUST_CURRENCY_SHORT)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->month_increment = 1;
@@ -2595,6 +2823,11 @@ struct LineProfitGraphWindow : BaseGraphWindow {
 		const LineRow &r = this->rows[row];
 		if (GetLineVehicle(r) == nullptr) return {};
 		return GetString(STR_STATS_LINE_GRAPH_ROW, r.first, GetLineRouteText(r), GetLineLoadLastMonth(LineOf(r)));
+	}
+
+	std::string GetDatasetName(const DataSet &dataset) const override
+	{
+		return dataset.exclude_bit < this->rows.size() ? this->GetRowName(dataset.exclude_bit) : std::string{};
 	}
 
 	std::optional<uint8_t> GetDatasetIndex(int y) override
@@ -2781,6 +3014,8 @@ static constexpr std::initializer_list<NWidgetPart> _nested_line_profit_graph_wi
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),
@@ -2858,6 +3093,7 @@ struct StationGraphWindow : BaseCargoGraphWindow {
 	StationGraphWindow(WindowDesc &desc, WindowNumber window_number) :
 			BaseCargoGraphWindow(desc, STR_JUST_COMMA)
 	{
+		this->pie_value = PieValue::Sum;
 		this->num_on_x_axis = GRAPH_NUM_MONTHS;
 		this->num_vert_lines = GRAPH_NUM_MONTHS;
 		this->month_increment = 1;
@@ -2991,6 +3227,8 @@ static constexpr NWidgetPart _nested_station_graph_widgets[] = {
 			NWidget(NWID_SPACER), SetMinimalSize(5, 0), SetFill(0, 1), SetResize(0, 1),
 		EndContainer(),
 		NWidget(NWID_HORIZONTAL),
+			NWidget(WWT_DROPDOWN, Colours::Brown, WID_GRAPH_STYLE), SetStringTip(STR_CHART_STYLE, STR_CHART_STYLE_TOOLTIP),
+			NWidget(WWT_TEXTBTN, Colours::Brown, WID_GRAPH_COMPARE), SetStringTip(STR_CHART_COMPARE, STR_CHART_COMPARE_TOOLTIP),
 			NWidget(WWT_TEXT, Colours::Invalid, WID_GRAPH_FOOTER), SetFill(1, 0), SetResize(1, 0), SetPadding(2, 0, 2, 0), SetTextStyle(TextColour::Black, FontSize::Small), SetAlignment({AlignmentH::Centre, AlignmentV::Middle}),
 			NWidget(WWT_RESIZEBOX, Colours::Brown, WID_GRAPH_RESIZE), SetResizeWidgetTypeTip(ResizeWidgetType::HideBevel, STR_TOOLTIP_RESIZE),
 		EndContainer(),

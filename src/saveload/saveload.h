@@ -433,6 +433,7 @@ enum class SaveLoadVersion : uint16_t {
 	UndergroundExtras, ///< Saveload version: 376, underground fork\n Toll fees per kind of vehicle, ventilation shafts, mineral deposits, population history.
 	TrafficLines, ///< Saveload version: 377, underground fork\n Toll traffic history, line settings, open tracks.
 	GameplayFeatures, ///< Saveload version: 378, underground fork\n Target interval of lines.
+	TownStops, ///< Saveload version: 379, underground fork\n Common stops of towns.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

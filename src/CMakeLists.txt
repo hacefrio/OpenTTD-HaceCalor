@@ -106,6 +106,8 @@ add_files(
     cargopacket.h
     cargotype.cpp
     cargotype.h
+    chart.cpp
+    chart.h
     cheat.cpp
     cheat_func.h
     cheat_gui.cpp
@@ -601,6 +603,9 @@ add_files(
     tunnelbridge_map.h
     elevated.cpp
     elevated.h
+    ramp_tool.h
+    town_stops.cpp
+    town_stops.h
     lines.cpp
     rail_sharing.cpp
     rail_sharing.h

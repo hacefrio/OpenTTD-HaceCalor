@@ -187,6 +187,24 @@ public:
 	static SQInteger GetHouseCount(TownID town_id);
 
 	/**
+	 * Gets the number of common stops a town has. Every company may send road vehicles to them,
+	 * add stops beside them, and join its own stations to them with a walkway.
+	 * @param town_id The town.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of common stops.
+	 */
+	static SQInteger GetCommonStopCount(TownID town_id);
+
+	/**
+	 * Gets one of the common stops of a town.
+	 * @param town_id The town.
+	 * @param index Which one, from 0 to GetCommonStopCount() - 1.
+	 * @pre IsValidTown(town_id).
+	 * @return The station, or an invalid one. AIBaseStation.GetLocation() tells where it is.
+	 */
+	static StationID GetCommonStop(TownID town_id, SQInteger index);
+
+	/**
 	 * Gets the location of the town.
 	 * @param town_id The town to get the location of.
 	 * @pre IsValidTown(town_id).

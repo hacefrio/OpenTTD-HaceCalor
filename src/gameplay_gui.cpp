@@ -132,6 +132,7 @@ struct ContractsWindow : Window {
 		this->SetWidgetLoweredState(WID_CT_EVENTS, _gameplay_options.events);
 		this->SetWidgetLoweredState(WID_CT_WEAR, _gameplay_options.track_wear);
 		this->SetWidgetLoweredState(WID_CT_ALERTS, _gameplay_options.alerts);
+		this->SetWidgetLoweredState(WID_CT_TOWN_STOPS, _gameplay_options.town_stops);
 	}
 
 	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, Dimension &resize) override
@@ -197,6 +198,10 @@ struct ContractsWindow : Window {
 				Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts);
 				break;
 
+			case WID_CT_TOWN_STOPS:
+				Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownStops, !_gameplay_options.town_stops);
+				break;
+
 			default: break;
 		}
 	}
@@ -237,6 +242,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_contracts_widgets = 
 		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_EVENTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_EVENTS, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
 		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_WEAR), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_WEAR, STR_CONTRACTS_OPTION_WEAR_TOOLTIP),
 		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_ALERTS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_ALERTS, STR_CONTRACTS_OPTION_ALERTS_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::Brown, WID_CT_TOWN_STOPS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_OPTION_TOWN_STOPS, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
 		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 56), EndContainer(),

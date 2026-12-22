@@ -17,6 +17,7 @@
 
 #include "stdafx.h"
 #include "gameplay.h"
+#include "town_stops.h"
 #include "gameplay_cmd.h"
 #include "town.h"
 #include "industry.h"
@@ -355,6 +356,7 @@ CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, b
 			case GameplayOption::Events: _gameplay_options.events = value; break;
 			case GameplayOption::TrackWear: _gameplay_options.track_wear = value; break;
 			case GameplayOption::Alerts: _gameplay_options.alerts = value; break;
+			case GameplayOption::TownStops: _gameplay_options.town_stops = value; break;
 			default: break;
 		}
 		InvalidateWindowClassesData(WindowClass::Contracts);
@@ -369,6 +371,7 @@ void AlertsMonthlyLoop();
 void GameplayMonthlyLoop()
 {
 	if (_generating_world) return;
+	BuildTownStops();
 	UpdateEvents();
 	UpdateContracts();
 	TrackWearMonthlyLoop();

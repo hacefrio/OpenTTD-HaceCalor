@@ -33,6 +33,7 @@ inline uint ViewLayerTileOffsetY()
 
 void SetViewLayer(uint layer);
 TileIndex GetMainViewCentreTile();
+extern bool _view_shows_ground;
 void ViewLevelUp(uint levels);
 void ViewLevelDown(uint levels);
 

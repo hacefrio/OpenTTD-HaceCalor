@@ -133,11 +133,12 @@ static TrackBits GetGhostTracks(TileIndex tile)
 }
 
 /**
- * Draw the rails of another level as a blue ghost, raised for the level above, sunk for the level below.
- * @param tile The tile on the other level.
- * @param z_offset How far to raise (or sink, when negative) the ghost, in pixels.
+ * Draw the shape of the rails of a tile.
+ * @param tile The tile, on any level.
+ * @param pal The colour.
+ * @param z_offset How far to raise (or sink, when negative) them, in pixels.
  */
-static void DrawGhostTracks(TileIndex tile, int z_offset)
+static void DrawTracks(TileIndex tile, PaletteID pal, int z_offset)
 {
 	const TrackBits tracks = GetGhostTracks(tile);
 	if (tracks.None()) return;
@@ -151,9 +152,19 @@ static void DrawGhostTracks(TileIndex tile, int z_offset)
 	};
 	for (const auto &[track, sprite] : pieces) {
 		if (!tracks.Test(track)) continue;
-		/* Blue, unlike anything real underground: grey rock, grey rails, red marks. */
-		DrawGroundSpriteAt(sprite, PALETTE_SEL_TILE_BLUE, 0, 0, z_offset);
+		DrawGroundSpriteAt(sprite, pal, 0, 0, z_offset);
 	}
+}
+
+/**
+ * Draw the rails of another level as a blue ghost, raised for the level above, sunk for the level below.
+ * @param tile The tile on the other level.
+ * @param z_offset How far to raise (or sink, when negative) the ghost, in pixels.
+ */
+static void DrawGhostTracks(TileIndex tile, int z_offset)
+{
+	/* Blue, unlike anything real underground: grey rock, grey rails, red marks. */
+	DrawTracks(tile, PALETTE_SEL_TILE_BLUE, z_offset);
 }
 
 /**
@@ -180,6 +191,45 @@ bool IsUndergroundBuildToolActive()
 }
 
 /**
+ * Draw the land below a tile in the air, darkened, to find your way while building on pillars.
+ * Everything is drawn flat, on the tile that is right above it: brown where no pillar can stand.
+ * @param surface The surface tile.
+ */
+static void DrawGroundBelowAir(TileIndex surface)
+{
+	switch (GetTileType(surface)) {
+		case TileType::Water:
+			DrawGroundSprite(SPR_FLAT_WATER_TILE, PAL_NONE);
+			break;
+
+		case TileType::House:
+		case TileType::Industry:
+		case TileType::Object:
+		case TileType::Station:
+			DrawGroundSprite(SPR_FLAT_BARE_LAND, PAL_NONE);
+			break;
+
+		case TileType::Road:
+			if (IsNormalRoad(surface)) {
+				const RoadBits bits = GetAllRoadBits(surface);
+				/* The sprites of a road along Y, along X and a crossing. */
+				DrawGroundSprite(SPR_ROAD_Y + (bits == ROAD_X ? 1 : bits == ROAD_Y ? 0 : 2), PAL_NONE);
+			} else {
+				DrawGroundSprite(SPR_FLAT_BARE_LAND, PAL_NONE);
+			}
+			break;
+
+		default:
+			DrawGroundSprite(SPR_FLAT_GRASS_TILE, PAL_NONE);
+			break;
+	}
+	/* The shade; the same tile again, see-through. */
+	DrawGroundSprite(SPR_FLAT_BARE_LAND | (1U << PALETTE_MODIFIER_TRANSPARENT), PALETTE_TO_TRANSPARENT);
+	/* Rail after it, so it stands out. */
+	if (IsTileType(surface, TileType::Railway) || IsTileType(surface, TileType::TunnelBridge)) DrawTracks(surface, PAL_NONE, 0);
+}
+
+/**
  * Draw the ground of a rock tile. At a height level where the surface above is lower
  * than the tile, there is no earth: draw it black (open air), so the
  * outline of the hills at this height shows. Inside the earth, show the footprint of
@@ -192,7 +242,11 @@ static void DrawRockGround(TileInfo *ti, bool excavated)
 {
 	const TileIndex above = TileOnLayer(ti->tile, MAP_LAYER_SURFACE);
 	if (GetLayerLevel(GetTileLayer(ti->tile)) >= GetTileZ(above)) {
-		DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
+		if (_view_shows_ground) {
+			DrawGroundBelowAir(above);
+		} else {
+			DrawGroundSprite(SPR_FLAT_BARE_LAND, PALETTE_ALL_BLACK);
+		}
 		/* While building: the air where pillars can stand is outlined, the rest marked red. */
 		if (IsUndergroundBuildToolActive()) {
 			DrawGroundSprite(SPR_SELECT_TILE, CheckUndergroundSpace(ti->tile).Failed() ? PALETTE_SEL_TILE_RED : PALETTE_SEL_TILE_BLUE);

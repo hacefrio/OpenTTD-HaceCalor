@@ -27,6 +27,7 @@
 #include "saveload/saveload_func.h"
 #include "void_map.h"
 #include "town.h"
+#include "town_stops.h"
 #include "newgrf.h"
 #include "newgrf_house.h"
 #include "core/random_func.hpp"
@@ -152,6 +153,7 @@ static void _GenerateWorld()
 				}
 				GenerateIndustries();
 				GenerateObjects();
+				BuildTownStops();
 				GenerateTrees();
 				GenerateUndergroundDeposits();
 			}

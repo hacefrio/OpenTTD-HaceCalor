@@ -613,6 +613,7 @@ public:
 	StationID transfer_station = StationID::Invalid(); ///< Station on another level joined to this one by a walkway: passengers change between them.
 	bool transfer_refused = false; ///< The player took the walkway away; do not join the stations again by themselves.
 	bool shared = false; ///< A common station: every company may send road vehicles, ships and aircraft to it and extend it.
+	bool town_stop = false; ///< A common stop of a town: shared, without owner, and only with road stops. Walkways lead to it, but its own #transfer_station is not used.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;
 
@@ -748,6 +749,20 @@ void ForAllStationsAroundTiles(const TileArea &ta, Func func)
 inline bool CanCompanyUseStation(const Station *st, Owner company)
 {
 	return st->owner == company || st->owner == OWNER_NONE || st->shared;
+}
+
+/**
+ * Does a walkway of one station lead to another? Between two stations of a company it is noted
+ * at both ends; many stations can have one to the same town stop, noted only at their end.
+ * @param from The station.
+ * @param to The other station.
+ * @return True when cargo can walk between them.
+ */
+inline bool HasWalkwayTo(const Station *from, const Station *to)
+{
+	if (to->town_stop) return from->transfer_station == to->index;
+	if (from->town_stop) return to->transfer_station == from->index;
+	return from->transfer_station == to->index && to->transfer_station == from->index;
 }
 
 #endif /* STATION_BASE_H */

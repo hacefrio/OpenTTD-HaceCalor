@@ -281,6 +281,7 @@ struct GUISettings {
 	uint32_t last_newgrf_count; ///< the numbers of NewGRFs we found during the last scan
 	uint8_t missing_strings_threshold; ///< the number of missing strings before showing the warning
 	uint8_t graph_line_thickness; ///< the thickness of the lines in the various graph guis
+	uint8_t graph_style; ///< how the graphs are drawn, see ChartStyle
 	OskActivation osk_activation; ///< Mouse gesture to trigger the OSK.
 	Colours starting_colour; ///< default colour scheme for the company to start a new game with
 	Colours starting_colour_secondary; ///< default secondary colour scheme for the company to start a new game with

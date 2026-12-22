@@ -47,6 +47,8 @@
 
 #include "elevated.h"
 
+#include <tuple>
+
 #include "safeguards.h"
 
 uint _underground_leak_count = 0;
@@ -283,7 +285,7 @@ static int StationDistanceFromAbove(const Station *a, const Station *b)
  * The best station for a walkway from this station.
  * @param st The station.
  * @param same_level_too Also stations on the same level; else only stations on other levels.
- * @return A station of the same company, close by and without a walkway yet; or nullptr.
+ * @return A station of the same company without a walkway yet, or a town stop, close by; or nullptr.
  */
 const Station *FindTransferCandidate(const Station *st, bool same_level_too)
 {
@@ -293,7 +295,8 @@ const Station *FindTransferCandidate(const Station *st, bool same_level_too)
 	int best_distance = INT_MAX;
 	int best_layers = INT_MAX;
 	for (const Station *other : Station::Iterate()) {
-		if (other == st || other->owner != st->owner || other->spread.IsEmpty()) continue;
+		if (other == st || other->spread.IsEmpty()) continue;
+		if (other->owner != st->owner && !other->town_stop) continue;
 		if (other->transfer_station != StationID::Invalid()) continue;
 		const uint other_layer = GetTileLayer(other->spread.tile);
 		if (other_layer == layer && !same_level_too) continue;
@@ -301,7 +304,8 @@ const Station *FindTransferCandidate(const Station *st, bool same_level_too)
 		if (distance > TRANSFER_MAX_DISTANCE) continue;
 		/* Between two equally close stations, one on another level is the better pick. */
 		const int layers = other_layer == layer ? INT_MAX - 1 : std::abs(static_cast<int>(other_layer) - static_cast<int>(layer));
-		if (distance < best_distance || (distance == best_distance && layers < best_layers)) {
+		/* A station of the company goes before a town stop. */
+		if (best == nullptr || std::tie(other->town_stop, distance, layers) < std::tie(best->town_stop, best_distance, best_layers)) {
 			best = other;
 			best_distance = distance;
 			best_layers = layers;
@@ -318,7 +322,7 @@ const Station *FindTransferCandidate(const Station *st, bool same_level_too)
 static void JoinTransferStations(Station *a, Station *b)
 {
 	a->transfer_station = b->index;
-	b->transfer_station = a->index;
+	if (!b->town_stop) b->transfer_station = a->index;
 	a->transfer_refused = false;
 	b->transfer_refused = false;
 	SetWindowDirty(WindowClass::StationView, a->index);
@@ -331,27 +335,24 @@ static void JoinTransferStations(Station *a, Station *b)
  */
 void AutoJoinTransferStation(Station *st)
 {
-	if (st->transfer_station != StationID::Invalid() || st->transfer_refused) return;
+	if (st->town_stop || st->transfer_station != StationID::Invalid() || st->transfer_refused) return;
 	const Station *other = FindTransferCandidate(st, false);
 	if (other == nullptr || other->transfer_refused) return;
 	JoinTransferStations(st, Station::Get(other->index));
 }
 
 /**
- * Passengers and cargo walk over from the joined station to a vehicle loading here.
+ * Passengers and cargo walk over from one station to a vehicle loading at another.
  * Only cargo without destinations walks (manual cargo distribution); with destinations
  * the cargo already knows which station it wants.
+ * @param from The station where the cargo waits.
  * @param to The station where a vehicle is loading.
  * @param cargo The cargo it loads.
  * @param amount How much more it could take.
  * @return Amount that walked over.
  */
-uint WalkTransferCargo(Station *to, CargoType cargo, uint amount)
+static uint WalkTransferCargoFrom(Station *from, Station *to, CargoType cargo, uint amount)
 {
-	if (amount == 0) return 0;
-	Station *from = Station::GetIfValid(to->transfer_station);
-	if (from == nullptr || from->transfer_station != to->index) return 0;
-	if (_settings_game.linkgraph.GetDistributionType(cargo) != DistributionType::Manual) return 0;
 	GoodsEntry &src = from->goods[cargo];
 	if (!src.HasData() || src.AvailableCount() == 0) return 0;
 
@@ -369,6 +370,32 @@ uint WalkTransferCargo(Station *to, CargoType cargo, uint amount)
 	/* People are picked up at the other station too, so its rating does not drop. */
 	src.time_since_pickup = 0;
 	SetWindowDirty(WindowClass::StationView, from->index);
+	return moved;
+}
+
+/**
+ * Passengers and cargo walk over from the joined stations to a vehicle loading here.
+ * At a town stop they come from the stations of the company of the vehicle.
+ * @param to The station where a vehicle is loading.
+ * @param cargo The cargo it loads.
+ * @param amount How much more it could take.
+ * @param company The company of the vehicle.
+ * @return Amount that walked over.
+ */
+uint WalkTransferCargo(Station *to, CargoType cargo, uint amount, Owner company)
+{
+	if (amount == 0) return 0;
+	if (_settings_game.linkgraph.GetDistributionType(cargo) != DistributionType::Manual) return 0;
+	if (!to->town_stop) {
+		Station *from = Station::GetIfValid(to->transfer_station);
+		return from != nullptr && HasWalkwayTo(to, from) ? WalkTransferCargoFrom(from, to, cargo, amount) : 0;
+	}
+	uint moved = 0;
+	for (Station *from : Station::Iterate()) {
+		if (from->transfer_station != to->index || from->owner != company) continue;
+		moved += WalkTransferCargoFrom(from, to, cargo, amount - moved);
+		if (moved >= amount) break;
+	}
 	return moved;
 }
 
@@ -391,9 +418,11 @@ CommandCost CmdSetStationTransfer(DoCommandFlags flags, StationID station_id, bo
 		if (other == nullptr) return CommandCost(STR_ERROR_NO_TRANSFER_WALKWAY);
 		if (flags.Test(DoCommandFlag::Execute)) {
 			st->transfer_station = StationID::Invalid();
-			other->transfer_station = StationID::Invalid();
+			if (other->transfer_station == st->index) {
+				other->transfer_station = StationID::Invalid();
+				other->transfer_refused = true;
+			}
 			st->transfer_refused = true;
-			other->transfer_refused = true;
 			SetWindowDirty(WindowClass::StationView, st->index);
 			SetWindowDirty(WindowClass::StationView, other->index);
 		}
@@ -591,8 +620,9 @@ void WalkwayDailyLoop()
 {
 	for (Station *st : Station::Iterate()) {
 		Station *other = Station::GetIfValid(st->transfer_station);
-		if (other == nullptr || other->transfer_station != st->index) continue;
+		if (other == nullptr || !HasWalkwayTo(st, other)) continue;
 		WalkwayDay(st, other);
+		if (other->town_stop) WalkwayDay(other, st); // Only noted at this end.
 	}
 }
 

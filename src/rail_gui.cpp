@@ -35,6 +35,7 @@
 #include "vehicle_func.h"
 #include "zoom_func.h"
 #include "rail_gui.h"
+#include "ramp_tool.h"
 #include "widgets/road_widget.h"
 #include "road_map.h"
 #include "road_gui.h"
@@ -370,6 +371,9 @@ void CcBuildRailTunnel(Commands, const CommandCost &result, TileIndex tile)
 				RoadType rt = GetRoadTypeRoad(exit);
 				if (rt == INVALID_ROADTYPE) rt = GetRoadTypeTram(exit);
 				Window *w = ShowBuildRoadToolbar(rt);
+				/* Complete a half built road that leads to the ramp. */
+				ConnectRoadToStructure(tile, ReverseDiagDir(GetTunnelBridgeDirection(tile)));
+				ConnectRoadToStructure(other, ReverseDiagDir(GetTunnelBridgeDirection(other)));
 				if (w != nullptr && !w->IsWidgetLowered(WID_ROT_AUTOROAD)) w->OnClick({}, WID_ROT_AUTOROAD, 1);
 			} else {
 				Window *w = ShowBuildRailToolbar(_last_built_railtype);
@@ -532,6 +536,7 @@ struct BuildRailToolbarWindow : Window {
 		WID_RAT_BUILD_NS, WID_RAT_BUILD_X, WID_RAT_BUILD_EW, WID_RAT_BUILD_Y, WID_RAT_AUTORAIL,
 		WID_RAT_BUILD_DEPOT, WID_RAT_BUILD_WAYPOINT, WID_RAT_BUILD_STATION, WID_RAT_BUILD_SIGNALS,
 		WID_RAT_BUILD_BRIDGE, WID_RAT_BUILD_TUNNEL, WID_RAT_CONVERT_RAIL,
+		WID_RAT_RAMP_UP, WID_RAT_RAMP_DOWN, WID_RAT_AUTO_VIADUCT, WID_RAT_AUTO_TUNNEL,
 	};
 
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
@@ -600,6 +605,15 @@ struct BuildRailToolbarWindow : Window {
 		this->ReInit();
 	}
 
+	void UpdateWidgetSize(WidgetID widget, Dimension &size, const Dimension &padding, [[maybe_unused]] Dimension &fill, [[maybe_unused]] Dimension &resize) override
+	{
+		if (widget != WID_RAT_LEVEL) return;
+		Dimension d = GetViewLevelTextSize();
+		d.width += padding.width;
+		d.height += padding.height;
+		size = maxdim(size, d);
+	}
+
 	void UpdateRemoveWidgetStatus(WidgetID clicked_widget)
 	{
 		switch (clicked_widget) {
@@ -632,6 +646,7 @@ struct BuildRailToolbarWindow : Window {
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_RAT_LEVEL) return GetViewLevelText();
 		if (widget == WID_RAT_CAPTION) {
 			const RailTypeInfo *rti = GetRailTypeInfo(this->railtype);
 			if (rti->max_speed > 0) {
@@ -664,6 +679,10 @@ struct BuildRailToolbarWindow : Window {
 			case WID_RAT_BUILD_BRIDGE: return SPR_CURSOR_BRIDGE;
 			case WID_RAT_BUILD_TUNNEL: return GetRailTypeInfo(_cur_railtype)->cursor.tunnel;
 			case WID_RAT_CONVERT_RAIL: return GetRailTypeInfo(_cur_railtype)->cursor.convert;
+			case WID_RAT_RAMP_UP:
+			case WID_RAT_RAMP_DOWN:
+			case WID_RAT_AUTO_TUNNEL: return GetRailTypeInfo(_cur_railtype)->cursor.tunnel;
+			case WID_RAT_AUTO_VIADUCT: return SPR_CURSOR_BRIDGE;
 			default: NOT_REACHED();
 		}
 	}
@@ -689,6 +708,10 @@ struct BuildRailToolbarWindow : Window {
 			case WID_RAT_BUILD_BRIDGE: return HT_RECT;
 			case WID_RAT_BUILD_TUNNEL: return HT_SPECIAL;
 			case WID_RAT_CONVERT_RAIL: return HT_RECT | HT_DIAGONAL;
+			case WID_RAT_RAMP_UP:
+			case WID_RAT_RAMP_DOWN: return HT_SPECIAL;
+			case WID_RAT_AUTO_VIADUCT:
+			case WID_RAT_AUTO_TUNNEL: return HT_RECT;
 			default: NOT_REACHED();
 		}
 	}
@@ -698,6 +721,15 @@ struct BuildRailToolbarWindow : Window {
 	{
 		if (widget < WID_RAT_BUILD_NS) return;
 
+		switch (widget) {
+			case WID_RAT_LEVEL_UP: ViewLevelUp(1); return;
+			case WID_RAT_LEVEL_DOWN: ViewLevelDown(1); return;
+			case WID_RAT_LEVEL: SetViewLayer(MAP_LAYER_SURFACE); return;
+			case WID_RAT_LEVELS_WINDOW: ShowUndergroundLayersWindow(); return;
+			default: break;
+		}
+		this->ramp_preview_tile = INVALID_TILE;
+
 		_remove_button_clicked = false;
 
 		if (widget == WID_RAT_REMOVE) {
@@ -705,6 +737,9 @@ struct BuildRailToolbarWindow : Window {
 			if (IsCtrlPressed()) RailToolbar_CtrlChanged(this);
 			return;
 		}
+
+		/* Automatic viaducts and tunnels go from one place of the surface to another. */
+		if (widget == WID_RAT_AUTO_VIADUCT || widget == WID_RAT_AUTO_TUNNEL) SetViewLayer(MAP_LAYER_SURFACE);
 
 		this->last_user_action = widget;
 		bool started = HandlePlacePushButton(this, widget, this->GetCursorForWidget(widget), this->GetHighLightStyleForWidget(widget));
@@ -808,6 +843,16 @@ struct BuildRailToolbarWindow : Window {
 				VpStartPlaceSizing(tile, VPM_X_AND_Y, DDSP_CONVERT_RAIL);
 				break;
 
+			case WID_RAT_RAMP_UP:
+			case WID_RAT_RAMP_DOWN:
+				PlaceRamp({}, tile, this->last_user_action == WID_RAT_RAMP_UP);
+				break;
+
+			case WID_RAT_AUTO_VIADUCT:
+			case WID_RAT_AUTO_TUNNEL:
+				VpStartPlaceSizing(tile, VPM_X_OR_Y, DDSP_PLACE_RAIL);
+				break;
+
 			default: NOT_REACHED();
 		}
 	}
@@ -836,6 +881,16 @@ struct BuildRailToolbarWindow : Window {
 					break;
 
 				case DDSP_PLACE_RAIL:
+					if (this->last_user_action == WID_RAT_AUTO_VIADUCT) {
+						/* Just over the highest ground between both ends, or one level higher with Ctrl. */
+						Command<Commands::BuildAutoViaduct>::Post(STR_ERROR_CAN_T_BUILD_VIADUCT_HERE, TileOnLayer(start_tile, MAP_LAYER_SURFACE), TileOnLayer(end_tile, MAP_LAYER_SURFACE), _cur_railtype, IsCtrlPressed() ? 1 : 0);
+						break;
+					}
+					if (this->last_user_action == WID_RAT_AUTO_TUNNEL) {
+						/* Two levels below the lower end, or four with Ctrl. */
+						Command<Commands::BuildAutoTunnel>::Post(STR_ERROR_CAN_T_BUILD_TUNNEL_HERE, TileOnLayer(start_tile, MAP_LAYER_SURFACE), TileOnLayer(end_tile, MAP_LAYER_SURFACE), _cur_railtype, IsCtrlPressed() ? 4 : 2);
+						break;
+					}
 					HandleAutodirPlacement();
 					break;
 
@@ -908,6 +963,10 @@ struct BuildRailToolbarWindow : Window {
 
 	void OnPlacePresize([[maybe_unused]] Point pt, TileIndex tile) override
 	{
+		if (this->last_user_action == WID_RAT_RAMP_UP || this->last_user_action == WID_RAT_RAMP_DOWN) {
+			PreviewRamp(this, {}, tile, this->last_user_action == WID_RAT_RAMP_UP, this->ramp_preview_tile);
+			return;
+		}
 		if (IsCtrlPressed() || IsUndergroundTile(tile)) {
 			PreviewLayerRamp(this, tile, _cur_railtype, this->ramp_preview_tile);
 			return;
@@ -1027,6 +1086,18 @@ static constexpr std::initializer_list<NWidgetPart> _nested_build_rail_widgets =
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_REMOVE, STR_RAIL_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR),
 		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_RAT_CONVERT_RAIL),
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_CONVERT_RAIL, STR_RAIL_TOOLBAR_TOOLTIP_CONVERT_RAIL),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_RAT_RAMP_UP), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_UP, STR_UL_RAMP_UP_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_RAT_RAMP_DOWN), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_DOWN, STR_UL_RAMP_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_RAT_LEVEL_DOWN), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_DOWN, STR_LEVEL_TOOLS_DOWN_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_RAT_LEVEL), SetFill(0, 1), SetMinimalSize(0, 16), SetToolTip(STR_LEVEL_TOOLS_LEVEL_TOOLTIP),
+		NWidget(WWT_PUSHIMGBTN, Colours::DarkGreen, WID_RAT_LEVEL_UP), SetFill(0, 1), SetMinimalSize(16, 16), SetSpriteTip(SPR_ARROW_UP, STR_LEVEL_TOOLS_UP_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_RAT_AUTO_VIADUCT), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_UL_AUTO_VIADUCT, STR_UL_AUTO_VIADUCT_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_RAT_AUTO_TUNNEL), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_UL_AUTO_TUNNEL, STR_UL_AUTO_TUNNEL_TOOLTIP),
+		NWidget(WWT_PUSHTXTBTN, Colours::DarkGreen, WID_RAT_LEVELS_WINDOW), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_MORE, STR_LEVEL_TOOLS_MORE_TOOLTIP),
 	EndContainer(),
 };
 

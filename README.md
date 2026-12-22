@@ -28,11 +28,17 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 
 Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que en el OpenTTD normal. Hay una guía corta en [docs/underground/LEEME.txt](docs/underground/LEEME.txt).
 
-**¿Primera vez?** Pulsa el botón verde **"Tutorial"** de la ventana del subsuelo (también está en el menú de ayuda). Son 12 pasos dentro de tu propia partida: detecta lo que vas haciendo y "Muéstrame" marca el botón que hay que usar.
+**¿Primera vez?** Abre el menú de ayuda (?) > **"Tutorial del subsuelo"** (también está en la ventana del subsuelo). Son 12 pasos dentro de tu propia partida: detecta lo que vas haciendo y "Muéstrame" marca el botón que hay que usar.
 
 ## El subsuelo
 
-Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde donde se maneja todo. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
+Las barras normales de vías, carreteras y tranvías traen lo principal: **rampas** para subir y bajar, el **nivel** que ves con sus flechas y, en la de vías, **viaducto y túnel automáticos**.
+
+![Puente con curvas a dos alturas](docs/underground/img/puente-curvas.png)
+
+**Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
+
+El botón **"Más..."** de esas barras abre la ventana **"Subsuelo: nivel de corte"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
 
 **Niveles y vista**
 - Cada nivel de altura bajo el terreno se puede excavar, desde la cima de las montañas hasta 16 niveles bajo el mar.
@@ -93,6 +99,10 @@ Al empezar una partida aparece la ventana **"Subsuelo: nivel de corte"**, desde 
 - **Escaleras mecánicas:** a los pasajeros no les gusta bajar mucho, y las escaleras reducen ese efecto.
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
 - **Estaciones comunes:** cualquier empresa o IA puede usarlas.
+- **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
+  - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
+  - Nadie puede cerrarlo. Una parte se puede quitar solo si no lo usan vehículos de otra empresa.
+  - Los trenes y metros se conectan con un pasillo de transbordo; varias empresas pueden conectarse al mismo paradero.
 - Los pueblos cuentan las estaciones que tienen debajo para su valoración y su crecimiento.
 - Los pueblos grandes piden un metro; la primera empresa que lo construye recibe una bonificación.
 - **Destinos de pasajeros:** en la ventana del pueblo, adónde querrían ir sus habitantes y cuántos llevas.
@@ -143,16 +153,23 @@ Ventana **"Contratos y eventos"**, en el menú de gráficos:
   - vías muy gastadas;
   - contrato por vencer.
 
-Los eventos, el desgaste y los avisos se pueden apagar en esa misma ventana.
+Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pueden apagar en esa misma ventana.
 
 ## Estadísticas y mapas
 
-![Mapa del metro](docs/underground/img/metro.png)
+![Mapa de líneas](docs/underground/img/metro.png)
 
-- **Mapa del metro:** plano de tus líneas en colores, con sus estaciones, generado solo.
+- **Mapa de líneas:** plano de todas tus líneas en colores, con sus estaciones, generado solo.
   - "Esquema" lo ordena como un plano de metro; apagado, muestra las posiciones reales;
   - clic en una estación para ir a ella, clic en una línea para destacarla.
-- **Gráficos:**
+![Gráficos](docs/underground/img/graficos.png)
+
+- **Gráficos más claros,** los del mod y los originales:
+  - **Estilo:** líneas, líneas suaves, áreas, barras o torta.
+  - **Valores exactos:** aparecen al pasar el ratón.
+  - **Acercar:** con la rueda. Con Ctrl y la rueda se avanza o retrocede en el tiempo, y con doble clic se vuelve a ver todo.
+  - **Comparar:** muestra los últimos 12 períodos sobre los 12 anteriores.
+- **Gráficos nuevos:**
   - población (del mapa y de cada pueblo);
   - ganancia por línea;
   - tráfico de cada peaje.
@@ -173,6 +190,11 @@ Los eventos, el desgaste y los avisos se pueden apagar en esa misma ventana.
 
 ## Inteligencia artificial y multijugador
 
+- **MetroRival,** una IA rival hecha para este mod:
+  - une los paraderos comunes de los pueblos con buses;
+  - construye metros debajo de ellos y los conecta con un pasillo;
+  - agrega buses y vías donde espera mucha gente, renueva los vehículos viejos y cierra las líneas que pierden plata.
+- **Cómo jugar contra ella:** abre la consola (tecla º o ~) y escribe `start_ai MetroRival`. También puedes elegirla en la configuración de IA antes de empezar la partida.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
 
@@ -185,10 +207,11 @@ cmake --build build --config RelWithDebInfo --target openttd
 ```
 
 El juego trae una prueba automática que se lanza desde la consola con `underground_test <escenario>`. Cada escenario construye y revisa una parte del mod:
-- `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`: subsuelo, rampas y túneles;
-- `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa del metro y tutorial;
+- `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`, `curvebridge`: subsuelo, rampas y túneles;
+- `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa de líneas y tutorial;
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
-- `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado.
+- `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
+- `townstops`, `rival`: paraderos comunes de los pueblos y la IA rival jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;

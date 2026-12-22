@@ -485,6 +485,7 @@ struct GameplaySave {
 	bool events = true; ///< Random events.
 	bool track_wear = true; ///< Track wear.
 	bool alerts = true; ///< Smart alerts.
+	bool town_stops = true; ///< Common stops of towns.
 	uint32_t next_contract_id = 1; ///< Number of the next contract.
 };
 
@@ -492,6 +493,7 @@ static const SaveLoad _gameplay_desc[] = {
 	SaveLoad::Variable<VarFileType::Bool>("events", SLE_OBJECT_ADDRESS(GameplaySave, events)),
 	SaveLoad::Variable<VarFileType::Bool>("track_wear", SLE_OBJECT_ADDRESS(GameplaySave, track_wear)),
 	SaveLoad::Variable<VarFileType::Bool>("alerts", SLE_OBJECT_ADDRESS(GameplaySave, alerts)),
+	SaveLoad::Variable<VarFileType::Bool>("town_stops", SLE_OBJECT_ADDRESS(GameplaySave, town_stops), SaveLoadVersion::TownStops),
 	SaveLoad::Variable<VarFileType::U32>("next_contract_id", SLE_OBJECT_ADDRESS(GameplaySave, next_contract_id)),
 };
 
@@ -502,7 +504,7 @@ struct GPLOChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		SlTableHeader(_gameplay_desc);
-		GameplaySave s{_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts, _next_contract_id};
+		GameplaySave s{_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts, _gameplay_options.town_stops, _next_contract_id};
 		SlSetArrayIndex(0);
 		SlObject(&s, _gameplay_desc);
 	}
@@ -513,7 +515,7 @@ struct GPLOChunkHandler : ChunkHandler {
 		while (SlIterateArray() != -1) {
 			GameplaySave s;
 			SlObject(&s, _gameplay_desc);
-			_gameplay_options = {s.events, s.track_wear, s.alerts};
+			_gameplay_options = {s.events, s.track_wear, s.alerts, s.town_stops};
 			_next_contract_id = s.next_contract_id;
 		}
 	}
