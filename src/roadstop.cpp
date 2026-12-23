@@ -8,6 +8,7 @@
 /** @file roadstop.cpp Implementation of the roadstop base class. */
 
 #include "stdafx.h"
+#include "company_base.h"
 #include "roadveh.h"
 #include "core/pool_func.hpp"
 #include "core/container_func.hpp"
@@ -33,6 +34,36 @@ RoadStop::~RoadStop()
 }
 
 /**
+ * Whose stop is this? In the common station of another company that is whoever built it.
+ * @return The company; the owner of the station when the builder is not known.
+ */
+Owner RoadStop::GetBuilder() const
+{
+	return Company::IsValidID(this->builder) ? this->builder : Station::GetByTile(this->xy)->owner;
+}
+
+/**
+ * May vehicles of a company load and unload at this stop?
+ * @param company The company.
+ * @return False when the stop is reserved for another one.
+ */
+bool RoadStop::MayBeUsedBy(Owner company) const
+{
+	return !this->reserved || this->GetBuilder() == company;
+}
+
+/**
+ * May vehicles of a company load and unload at the road stop on a tile?
+ * @param tile The tile, with a bus or lorry stop.
+ * @param company The company.
+ * @return False when the station is private or the stop is reserved for another company.
+ */
+bool CanCompanyUseRoadStop(TileIndex tile, Owner company)
+{
+	return CanCompanyUseStation(Station::GetByTile(tile), company) && RoadStop::GetByTile(tile, GetRoadStopType(tile))->MayBeUsedBy(company);
+}
+
+/**
  * Get the next road stop accessible by this vehicle.
  * @param v the vehicle to get the next road stop for.
  * @return the next road stop accessible.
@@ -44,6 +75,7 @@ RoadStop *RoadStop::GetNextRoadStop(const RoadVehicle *v) const
 		if (!HasTileAnyRoadType(rs->xy, v->compatible_roadtypes)) continue;
 		/* The vehicle is articulated and can therefore not go to a standard road stop. */
 		if (IsBayRoadStopTile(rs->xy) && v->HasArticulatedPart()) continue;
+		if (!rs->MayBeUsedBy(v->owner)) continue;
 
 		/* The vehicle can actually go to this road stop. So, return it! */
 		return rs;

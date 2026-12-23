@@ -8,6 +8,7 @@
 /** @file road_gui.cpp GUI for building roads. */
 
 #include "stdafx.h"
+#include "gameplay_cmd.h"
 #include "gui.h"
 #include "window_gui.h"
 #include "station_gui.h"
@@ -187,6 +188,8 @@ void CcRoadDepot(Commands, const CommandCost &result, TileIndex tile, RoadType, 
 	ConnectRoadToStructure(tile, dir);
 }
 
+static bool _reserve_new_stops = false; ///< Reserve the bus and lorry stops the player builds.
+
 /**
  * Command callback for building road stops.
  * @param result Result of the build road stop command.
@@ -206,6 +209,9 @@ void CcRoadStop(Commands, const CommandCost &result, TileIndex tile, uint8_t wid
 
 	if (_settings_client.sound.confirm) SndPlayTileFx(SND_1F_CONSTRUCTION_OTHER, tile);
 	if (!_settings_client.gui.persistent_buildingtools) ResetObjectToPlace();
+	if (_reserve_new_stops && IsTileType(tile, TileType::Station)) {
+		Command<Commands::SetRoadStopReserved>::Post(STR_ERROR_CAN_T_RESERVE_ROAD_STOP, GetStationIndex(tile), tile, width, length, true);
+	}
 
 	bool connect_to_road = true;
 	if (spec_class.base() < RoadStopClass::GetClassCount() && spec_index < RoadStopClass::Get(spec_class)->GetSpecCount()) {
@@ -1505,6 +1511,7 @@ public:
 
 		this->LowerWidget(WID_BROS_STATION_NE + _roadstop_gui.orientation);
 		this->LowerWidget(WID_BROS_LT_OFF + _settings_client.gui.station_show_coverage);
+		this->LowerWidget(_reserve_new_stops ? WID_BROS_FOR_ME : WID_BROS_FOR_ALL);
 
 		this->window_class = (rs == RoadStopType::Bus) ? WindowClass::BuildBusStation : WindowClass::BuildTruckStation;
 	}
@@ -1656,6 +1663,15 @@ public:
 				SetViewportCatchmentStation(nullptr, true);
 				break;
 
+			case WID_BROS_FOR_ALL:
+			case WID_BROS_FOR_ME:
+				_reserve_new_stops = widget == WID_BROS_FOR_ME;
+				this->SetWidgetLoweredState(WID_BROS_FOR_ALL, !_reserve_new_stops);
+				this->SetWidgetLoweredState(WID_BROS_FOR_ME, _reserve_new_stops);
+				SndClickBeep();
+				this->SetDirty();
+				break;
+
 			default:
 				this->PickerWindow::OnClick(pt, widget, click_count);
 				break;
@@ -1722,6 +1738,11 @@ static constexpr std::initializer_list<NWidgetPart> _nested_road_station_picker_
 						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_LT_ON), SetMinimalSize(60, 12),
 								SetStringTip(STR_STATION_BUILD_COVERAGE_ON, STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP),
 					EndContainer(),
+					NWidget(WWT_LABEL, Colours::Invalid), SetStringTip(STR_ROAD_STOP_FOR_TITLE), SetFill(1, 0),
+					NWidget(NWID_HORIZONTAL), SetPIPRatio(1, 0, 1),
+						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_FOR_ALL), SetMinimalSize(60, 12), SetStringTip(STR_ROAD_STOP_FOR_ALL, STR_ROAD_STOP_FOR_ALL_TOOLTIP),
+						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_FOR_ME), SetMinimalSize(60, 12), SetStringTip(STR_ROAD_STOP_FOR_ME, STR_ROAD_STOP_FOR_ME_TOOLTIP),
+					EndContainer(),
 					NWidget(WWT_EMPTY, Colours::Invalid, WID_BROS_ACCEPTANCE), SetFill(1, 1), SetResize(1, 0), SetMinimalTextLines(2, 0),
 				EndContainer(),
 			EndContainer(),
@@ -1762,6 +1783,11 @@ static constexpr std::initializer_list<NWidgetPart> _nested_tram_station_picker_
 								SetStringTip(STR_STATION_BUILD_COVERAGE_OFF, STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP),
 						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_LT_ON), SetMinimalSize(60, 12),
 								SetStringTip(STR_STATION_BUILD_COVERAGE_ON, STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP),
+					EndContainer(),
+					NWidget(WWT_LABEL, Colours::Invalid), SetStringTip(STR_ROAD_STOP_FOR_TITLE), SetFill(1, 0),
+					NWidget(NWID_HORIZONTAL), SetPIPRatio(1, 0, 1),
+						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_FOR_ALL), SetMinimalSize(60, 12), SetStringTip(STR_ROAD_STOP_FOR_ALL, STR_ROAD_STOP_FOR_ALL_TOOLTIP),
+						NWidget(WWT_TEXTBTN, Colours::Grey, WID_BROS_FOR_ME), SetMinimalSize(60, 12), SetStringTip(STR_ROAD_STOP_FOR_ME, STR_ROAD_STOP_FOR_ME_TOOLTIP),
 					EndContainer(),
 					NWidget(WWT_EMPTY, Colours::Invalid, WID_BROS_ACCEPTANCE), SetFill(1, 1), SetResize(1, 0), SetMinimalTextLines(2, 0),
 				EndContainer(),

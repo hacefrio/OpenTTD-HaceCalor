@@ -297,12 +297,15 @@ bool CheckCompanyHasMoney(CommandCost &cost)
  */
 static void SubtractMoneyFromCompany(Company *c, const CommandCost &cost)
 {
-	using ExpensesTypes = EnumBitSet<ExpensesType, uint16_t>;
+	using ExpensesTypes = EnumBitSet<ExpensesType, uint32_t>;
 	static constexpr ExpensesTypes EXPENSESTYPES_INCOME{
 		ExpensesType::TrainRevenue,
 		ExpensesType::RoadVehRevenue,
 		ExpensesType::AircraftRevenue,
-		ExpensesType::ShipRevenue
+		ExpensesType::ShipRevenue,
+		ExpensesType::TollRevenue,
+		ExpensesType::TrackFeeRevenue,
+		ExpensesType::StationFeeRevenue,
 	};
 	static constexpr ExpensesTypes EXPENSESTYPES_EXPENSES{
 		ExpensesType::TrainRun,
@@ -310,7 +313,11 @@ static void SubtractMoneyFromCompany(Company *c, const CommandCost &cost)
 		ExpensesType::AircraftRun,
 		ExpensesType::ShipRun,
 		ExpensesType::Property,
-		ExpensesType::LoanInterest
+		ExpensesType::LoanInterest,
+		ExpensesType::TollCosts,
+		ExpensesType::TrackFeeCosts,
+		ExpensesType::StationFeeCosts,
+		ExpensesType::UndergroundCosts,
 	};
 
 	if (cost.GetCost() == 0) return;

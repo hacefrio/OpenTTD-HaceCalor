@@ -438,6 +438,7 @@ enum class SaveLoadVersion : uint16_t {
 	MultipleAirports, ///< Saveload version: 381, underground fork\n Stations with more than one airport.
 	LegPayment, ///< Saveload version: 382, underground fork\n Every vehicle is paid for its own leg.
 	Fares, ///< Saveload version: 383, underground fork\n Prices of tickets.
+	Concessions, ///< Saveload version: 384, underground fork\n Fees of stations, and more kinds of income and costs.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

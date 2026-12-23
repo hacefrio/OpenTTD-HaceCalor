@@ -583,7 +583,8 @@ static const SaveLoad _company_desc[] = {
 
 	/* yearly expenses was changed to 64-bit in savegame version 2. */
 	SaveLoad::Array<VarFileType::I32, 3 * 13>("yearly_expenses", SLE_OBJECT_ADDRESS(CompanyProperties, yearly_expenses), SaveLoadVersion::MinVersion, SaveLoadVersion::VehicleCurrencyStationChanges),
-	SaveLoad::Array<VarFileType::I64, 3 * 13>("yearly_expenses", SLE_OBJECT_ADDRESS(CompanyProperties, yearly_expenses), SaveLoadVersion::VehicleCurrencyStationChanges),
+	SaveLoad::Array<VarFileType::I64, 3 * 13>("yearly_expenses", SLE_OBJECT_ADDRESS(CompanyProperties, yearly_expenses), SaveLoadVersion::VehicleCurrencyStationChanges, SaveLoadVersion::Concessions),
+	SaveLoad::Array<VarFileType::I64, 3 * to_underlying(ExpensesType::End)>("yearly_expenses", SLE_OBJECT_ADDRESS(CompanyProperties, yearly_expenses), SaveLoadVersion::Concessions),
 
 	SaveLoad::Variable<VarFileType::Bool>("is_ai", SLE_OBJECT_ADDRESS(CompanyProperties, is_ai), SaveLoadVersion::VehicleCurrencyStationChanges),
 
@@ -598,6 +599,21 @@ static const SaveLoad _company_desc[] = {
 	SaveLoad::StructList<SlCompanyEngineRenewsAll>("all_engine_renew_list", SaveLoadVersion::EngineRenewsOwnership),
 	SaveLoad::StructList<SlCompanyEngineRenewsUngrouped>("ungrouped_engine_renew_list", SaveLoadVersion::EngineRenewsOwnership),
 };
+
+/**
+ * Older games have fewer kinds of expenses. Their three years were read one right after the other: put each year in its place.
+ * @param cprops The company that was read.
+ */
+static void SpreadOldExpenses(CompanyProperties &cprops)
+{
+	static constexpr size_t OLD_KINDS = to_underlying(ExpensesType::TollRevenue), KINDS = to_underlying(ExpensesType::End);
+	if (!IsSavegameVersionBefore(SaveLoadVersion::Concessions)) return;
+	static_assert(sizeof(cprops.yearly_expenses) == 3 * KINDS * sizeof(Money));
+	std::array<Money, 3 * OLD_KINDS> old;
+	for (size_t i = 0; i < old.size(); i++) old[i] = cprops.yearly_expenses[i / KINDS][static_cast<ExpensesType>(i % KINDS)];
+	for (Expenses &year : cprops.yearly_expenses) year.fill(0);
+	for (size_t i = 0; i < old.size(); i++) cprops.yearly_expenses[i / OLD_KINDS][static_cast<ExpensesType>(i % OLD_KINDS)] = old[i];
+}
 
 struct PLYRChunkHandler : ChunkHandler {
 	PLYRChunkHandler() : ChunkHandler("PLYR", ChunkType::Table) {}
@@ -620,6 +636,7 @@ struct PLYRChunkHandler : ChunkHandler {
 		while ((index = SlIterateArray()) != -1) {
 			Company *c = Company::CreateAtIndex(CompanyID(index));
 			SlObject(c, slt);
+			SpreadOldExpenses(*c);
 			_company_colours[c->index] = c->colour;
 		}
 	}
@@ -633,6 +650,7 @@ struct PLYRChunkHandler : ChunkHandler {
 		while ((index = SlIterateArray()) != -1) {
 			std::unique_ptr<CompanyProperties> cprops = std::make_unique<CompanyProperties>();
 			SlObject(cprops.get(), slt);
+			SpreadOldExpenses(*cprops);
 
 			/* We do not load old custom names */
 			if (IsSavegameVersionBefore(SaveLoadVersion::ReplaceCustomNameArray)) {

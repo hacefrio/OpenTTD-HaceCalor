@@ -162,6 +162,8 @@ static const SaveLoad _roadstop_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("xy", SLE_OBJECT_ADDRESS(RoadStop, xy)),
 	SaveLoad::Variable<VarFileType::U8>("status", SLE_OBJECT_ADDRESS(RoadStop, status)),
 	SaveLoad::Reference<SLRefType::RoadStop>("next", SLE_OBJECT_ADDRESS(RoadStop, next)),
+	SaveLoad::Variable<VarFileType::U8>("builder", SLE_OBJECT_ADDRESS(RoadStop, builder), SaveLoadVersion::Concessions),
+	SaveLoad::Variable<VarFileType::Bool>("reserved", SLE_OBJECT_ADDRESS(RoadStop, reserved), SaveLoadVersion::Concessions),
 };
 
 static uint16_t _waiting_acceptance;
@@ -759,6 +761,11 @@ public:
 		SaveLoad::Variable<VarFileType::Bool>("shared", SLE_OBJECT_ADDRESS(Station, shared), SaveLoadVersion::UndergroundExtras),
 		SaveLoad::Variable<VarFileType::Bool>("town_stop", SLE_OBJECT_ADDRESS(Station, town_stop), SaveLoadVersion::TownStops),
 		SaveLoad::Variable<VarFileType::U16>("fare_appeal", SLE_OBJECT_ADDRESS(Station, fare_appeal), SaveLoadVersion::Fares),
+		SaveLoad::Variable<VarFileType::U8>("visit_fee", SLE_OBJECT_ADDRESS(Station, visit_fee), SaveLoadVersion::Concessions),
+		SaveLoad::Variable<VarFileType::U32>("visits_this_year", SLE_OBJECT_ADDRESS(Station, visits_this_year), SaveLoadVersion::Concessions),
+		SaveLoad::Variable<VarFileType::U32>("visits_last_year", SLE_OBJECT_ADDRESS(Station, visits_last_year), SaveLoadVersion::Concessions),
+		SaveLoad::Variable<VarFileType::I64>("visit_income_this_year", SLE_OBJECT_ADDRESS(Station, visit_income_this_year), SaveLoadVersion::Concessions),
+		SaveLoad::Variable<VarFileType::I64>("visit_income_last_year", SLE_OBJECT_ADDRESS(Station, visit_income_last_year), SaveLoadVersion::Concessions),
 		SaveLoad::StructList<SlStationAirports>("more_airports", SaveLoadVersion::MultipleAirports),
 	};
 	static inline const SaveLoadCompatTable compat_description = _station_normal_sl_compat;

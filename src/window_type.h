@@ -688,6 +688,12 @@ enum class WindowClass : uint16_t {
 	Fares,
 
 	/**
+	 * Works of a company that earn money from others; %Window numbers:
+	 *   - #CompanyID = #ConcessionsWidgets
+	 */
+	Concessions,
+
+	/**
 	 * Metro map of a company; %Window numbers:
 	 *   - #CompanyID = #MetroMapWidgets
 	 */

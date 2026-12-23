@@ -8,6 +8,8 @@
 /** @file station_cmd.cpp Handling of station tiles. */
 
 #include "stdafx.h"
+#include "window_gui.h"
+#include "gameplay_cmd.h"
 #include "rock_map.h"
 #include "core/flatset_type.hpp"
 #include "aircraft.h"
@@ -2187,7 +2189,13 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 			Owner road_owner = road_rt != INVALID_ROADTYPE ? GetRoadOwner(cur_tile, RoadTramType::Road) : _current_company;
 			Owner tram_owner = tram_rt != INVALID_ROADTYPE ? GetRoadOwner(cur_tile, RoadTramType::Tram) : _current_company;
 
+			Owner builder = _current_company;
+			bool reserved = false;
 			if (IsTileType(cur_tile, TileType::Station) && IsStationRoadStop(cur_tile)) {
+				/* Another look for the same stop: it stays with whoever built it. */
+				const RoadStop *old = RoadStop::GetByTile(cur_tile, GetRoadStopType(cur_tile));
+				builder = old->GetBuilder();
+				reserved = old->reserved;
 				RemoveRoadStop(cur_tile, flags, *specindex);
 			}
 
@@ -2198,6 +2206,8 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
 			}
 
 			RoadStop *road_stop = RoadStop::Create(cur_tile);
+			road_stop->builder = builder;
+			road_stop->reserved = reserved;
 			/* Insert into linked list of RoadStops. */
 			RoadStop **currstop = FindRoadStopSpot(is_truck_stop, st);
 			*currstop = road_stop;
@@ -2260,12 +2270,15 @@ CommandCost CmdBuildRoadStop(DoCommandFlags flags, TileIndex tile, uint8_t width
  * @param is_truck Whether the piece is a lorry stop.
  * @return Success, or the reason it cannot.
  */
-static CommandCost CheckRemoveFromTownStop(const Station *st, bool is_truck)
+static CommandCost CheckRemoveFromTownStop(const Station *st, bool is_truck, const RoadStop *removed)
 {
 	if (!Company::IsValidID(_current_company)) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
-	uint pieces = 0;
-	for (const RoadStop *rs = is_truck ? st->truck_stops : st->bus_stops; rs != nullptr; rs = rs->next) pieces++;
-	if (pieces <= 1) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
+	/* A stop for everybody has to stay. */
+	bool open = false;
+	for (const RoadStop *rs = is_truck ? st->truck_stops : st->bus_stops; rs != nullptr; rs = rs->next) open |= rs != removed && !rs->reserved;
+	if (!open) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
+	/* What a company built and reserved is only its own. */
+	if (removed->reserved) return CheckOwnership(removed->GetBuilder());
 	for (const OrderList *list : OrderList::Iterate()) {
 		const Vehicle *v = list->GetFirstSharedVehicle();
 		if (v == nullptr || v->owner == _current_company || v->type != VehicleType::Road) continue;
@@ -2335,6 +2348,61 @@ bool MakeTownLorryStop(Station *st, TileIndex tile)
 }
 
 /**
+ * Reserve stops for the vehicles of the company that built them, or open them to everybody who may use the station.
+ * @param flags What to do.
+ * @param station_id The station.
+ * @param tile The first tile of an area with stops.
+ * @param width Width of the area; 0 for all stops the company built in the station.
+ * @param height Height of the area.
+ * @param reserved True to reserve them.
+ * @return The cost, or an error.
+ */
+CommandCost CmdSetRoadStopReserved(DoCommandFlags flags, StationID station_id, TileIndex tile, uint8_t width, uint8_t height, bool reserved)
+{
+	Station *st = Station::GetIfValid(station_id);
+	if (st == nullptr || !Company::IsValidID(_current_company)) return CMD_ERROR;
+	if (width > 0 && (!IsValidTile(tile) || height == 0 || TileAddWrap(tile, width - 1, height - 1) == INVALID_TILE)) return CMD_ERROR;
+	const TileArea area = width > 0 ? TileArea(tile, width, height) : TileArea{};
+
+	bool mine = false;
+	for (RoadStop *first : {st->bus_stops, st->truck_stops}) {
+		bool open = false, changes = false;
+		auto is_meant = [&](const RoadStop *rs) { return (width == 0 || area.Contains(rs->xy)) && rs->GetBuilder() == _current_company; };
+		for (const RoadStop *rs = first; rs != nullptr; rs = rs->next) {
+			if (is_meant(rs)) {
+				mine = changes = true;
+				open |= !reserved;
+			} else {
+				open |= !rs->reserved;
+			}
+		}
+		/* The stop of a town is for everybody: one of each kind stays open. */
+		if (changes && reserved && st->town_stop && !open) return CommandCost(STR_ERROR_TOWN_STOP_CAN_T_CLOSE);
+		if (!flags.Test(DoCommandFlag::Execute)) continue;
+		for (RoadStop *rs = first; rs != nullptr; rs = rs->next) {
+			if (!is_meant(rs)) continue;
+			rs->reserved = reserved;
+			MarkTileDirtyByTile(rs->xy);
+		}
+	}
+	if (!mine) return CommandCost(STR_ERROR_ROAD_STOP_NOT_YOURS);
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		/* Whoever was on the way looks for another stop. */
+		FindVehiclesWithOrder(
+			[](const Vehicle *v) { return v->type == VehicleType::Road; },
+			[station_id](const Order *order) { return order->IsType(OT_GOTO_STATION) && order->GetDestination() == station_id; },
+			[station_id](Vehicle *v) {
+				RoadVehicle::From(v)->path.clear();
+				if (v->current_order.IsType(OT_GOTO_STATION) && v->current_order.GetDestination() == station_id) v->SetDestTile(v->GetOrderStationLocation(station_id));
+			}
+		);
+		SetWindowDirty(WindowClass::StationView, st->index);
+	}
+	return CommandCost();
+}
+
+/**
  * Remove a bus station/truck stop
  * @param tile TileIndex been queried
  * @param flags operation to perform
@@ -2346,7 +2414,9 @@ static CommandCost RemoveRoadStop(TileIndex tile, DoCommandFlags flags, int repl
 	Station *st = Station::GetByTile(tile);
 
 	if (_current_company != OWNER_WATER) {
-		CommandCost ret = st->town_stop ? CheckRemoveFromTownStop(st, IsTruckStop(tile)) : CheckOwnership(st->owner);
+		const RoadStop *rs = RoadStop::GetByTile(tile, GetRoadStopType(tile));
+		/* In a common station of another company, its own stops. */
+		CommandCost ret = st->town_stop ? CheckRemoveFromTownStop(st, IsTruckStop(tile), rs) : rs->GetBuilder() == _current_company ? CommandCost() : CheckOwnership(st->owner);
 		if (ret.Failed()) return ret;
 	}
 
@@ -3488,6 +3558,11 @@ static void DrawTile_Station(TileInfo *ti)
 		/* Some stations are not owner by a company, namely oil rigs */
 		palette = PALETTE_TO_GREY;
 	}
+	if (IsStationRoadStop(ti->tile)) {
+		/* A reserved stop shows the colour of its company. */
+		const RoadStop *rs = RoadStop::GetByTile(ti->tile, GetRoadStopType(ti->tile));
+		if (rs->reserved && Company::IsValidID(rs->GetBuilder())) palette = GetCompanyPalette(rs->GetBuilder());
+	}
 
 	/* Stations in the rock have their own look, unless the player chose one from a NewGRF. */
 	if (IsRailStation(ti->tile) && IsUndergroundTile(ti->tile) && !IsAirTile(ti->tile) && !IsCustomStationSpecIndex(ti->tile)) {
@@ -3792,6 +3867,10 @@ static void GetTileDesc_Station(TileIndex tile, TileDesc &td)
 	td.build_date = BaseStation::GetByTile(tile)->build_date;
 
 	if (IsAnyRoadStop(tile)) FillTileDescRoadStop(tile, td);
+	if (IsStationRoadStop(tile)) {
+		const RoadStop *rs = RoadStop::GetByTile(tile, GetRoadStopType(tile));
+		if (rs->reserved) td.stop_reserved = rs->GetBuilder();
+	}
 	if (HasStationRail(tile)) FillTileDescRailStation(tile, td);
 	if (IsAirport(tile)) FillTileDescAirport(tile, td);
 
@@ -3970,6 +4049,9 @@ static bool ClickTile_Station(TileIndex tile)
 	} else if (IsHangar(tile)) {
 		const Airport &airport = Station::From(bst)->GetAirportAt(tile);
 		ShowDepotWindow(airport.GetHangarTile(airport.GetHangarNum(tile)), VehicleType::Aircraft);
+	} else if (IsCtrlPressed() && IsStationRoadStop(tile) && RoadStop::GetByTile(tile, GetRoadStopType(tile))->GetBuilder() == _local_company && Company::IsValidID(_local_company)) {
+		/* Reserve only this stop, or open it. */
+		Command<Commands::SetRoadStopReserved>::Post(STR_ERROR_CAN_T_RESERVE_ROAD_STOP, bst->index, tile, 1, 1, !RoadStop::GetByTile(tile, GetRoadStopType(tile))->reserved);
 	} else {
 		ShowStationViewWindow(bst->index);
 	}

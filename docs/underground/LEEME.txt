@@ -60,8 +60,8 @@ vías o calles. Entre dos puentes, uno encima del otro, queda un nivel libre.
 Dónde está cada cosa
 --------------------
 - Botón "Mi red" de la barra principal (el mapa con tres líneas de colores):
-  líneas, pasajeros esperando, mapa de líneas, subsuelo y puentes, lista de
-  obras, corte lateral, contratos, alertas, mantenimiento de vías y opciones
+  líneas, pasajeros esperando, mapa de líneas, precios de pasajes,
+  concesiones, subsuelo y puentes, lista de obras, corte lateral, contratos, alertas, mantenimiento de vías y opciones
   del mod.
 - Menú de gráficos: todos los gráficos, el informe anual y las estadísticas.
 - Barras de vías, carreteras y tranvías: rampas, niveles, túnel y viaducto
@@ -181,6 +181,9 @@ Estaciones
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
   y descargar, y unirle su propia estación con un pasillo de transbordo.
+- Paradas reservadas: al construir una parada de bus o camión eliges "Todos" o
+  "Solo yo", también dentro de una estación común. Después lo cambias con el
+  botón "Reservadas" de la estación, o con Ctrl+clic en una sola parada.
 - Varios aeropuertos: una estación puede tener hasta 8. Construye uno pegado
   a la estación y se une solo, o con Ctrl+clic elige a cuál unirlo. Cada avión
   va al menos ocupado que le sirva. Si dice que la estación queda demasiado
@@ -203,6 +206,13 @@ Calles y peajes
 - Peaje: botón en la barra de carreteras (tecla P), en calles de tu empresa.
   Tiene tres tarifas: autos, buses y camiones. La competencia rodea los
   peajes caros, y el pueblo se molesta si la tarifa es muy alta.
+- Concesiones: "Mi red" > "Concesiones: peajes y tarifas..." muestra cuánto
+  deja cada peaje, estación común y tus vías abiertas, y en cuántos años se
+  pagan. Ahí cambias las tarifas. Los vehículos de otras empresas pagan al
+  parar en tus estaciones comunes. No pagan en las paradas que construyeron
+  ellos, ni en los paraderos de los pueblos.
+- Finanzas: peajes, uso de vías y estaciones, contratos y subsuelo aparecen
+  en líneas separadas, lo que cobras y lo que pagas.
 - Cada mes circulan autos particulares simulados dentro de los pueblos y
   entre pueblos vecinos. Con mucho tráfico hay atascos y los vehículos van
   más lento.

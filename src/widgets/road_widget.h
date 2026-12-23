@@ -60,6 +60,8 @@ enum BuildRoadStationWidgets : WidgetID {
 	WID_BROS_LT_ON,                  ///< Turn on area highlight.
 	WID_BROS_ACCEPTANCE,             ///< Station acceptance info.
 	WID_BROS_AVAILABLE_ORIENTATIONS, ///< Selection for selecting 6 or 2 orientations.
+	WID_BROS_FOR_ALL,                ///< New stops are for everybody who may use the station.
+	WID_BROS_FOR_ME,                 ///< New stops are reserved for the player.
 };
 
 #endif /* WIDGETS_ROAD_WIDGET_H */

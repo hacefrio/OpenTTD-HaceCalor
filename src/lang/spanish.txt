@@ -485,6 +485,7 @@ STR_MAP_MENU_LAYERS_WINDOW                                      :Subsuelo y puen
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
 STR_NETWORK_MENU_FARES                                          :Precios de pasajes...
 STR_NETWORK_MENU_CONNECTIONS                                    :Trasbordos con otras empresas...
+STR_NETWORK_MENU_CONCESSIONS                                    :Concesiones: peajes y tarifas...
 STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
 STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
 STR_NETWORK_MENU_RIVALS                                         :Rivales...
@@ -846,6 +847,40 @@ STR_CONNECTIONS_NONE                                            :Todavía ningun
 STR_CONNECTIONS_FROM                                            :{BLACK}Te trajo {GOLD}{COMMA}{BLACK}, ganaste {GOLD}{CURRENCY_LONG}{BLACK} (el año pasado {COMMA}, {CURRENCY_LONG})
 STR_CONNECTIONS_TO                                              :{BLACK}Le llevaste {GOLD}{COMMA}{BLACK}, ganó {GOLD}{CURRENCY_LONG}{BLACK} (el año pasado {COMMA}, {CURRENCY_LONG})
 
+STR_CONCESSIONS_CAPTION                                         :{WHITE}Concesiones de {COMPANY}
+STR_CONCESSIONS_EARNED                                          :Este año te pagaron {CURRENCY_LONG} por usar tus obras (el año pasado {CURRENCY_LONG})
+STR_CONCESSIONS_EARNED_KINDS                                    :   Peajes {CURRENCY_LONG}, vías {CURRENCY_LONG}, estaciones {CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :Tú pagaste {CURRENCY_LONG} a otras empresas (el año pasado {CURRENCY_LONG})
+STR_CONCESSIONS_NO_CLIENTS                                      :Ninguna otra empresa te ha pagado todavía
+STR_CONCESSIONS_CLIENT                                          :{COMPANY} ({CURRENCY_LONG})
+STR_CONCESSIONS_CLIENTS                                         :Mejores clientes, este año y el pasado: {STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :Vías abiertas (tarifa por casilla)
+STR_CONCESSIONS_TOLL                                            :Peaje cerca de {TOWN}
+STR_CONCESSIONS_FREE                                            :gratis
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA} año{P "" s}
+STR_CONCESSIONS_HEADER_NAME                                     :Obra
+STR_CONCESSIONS_HEADER_FEE                                      :Tarifa
+STR_CONCESSIONS_HEADER_USES                                     :Usos
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :Este año
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :Año pasado
+STR_CONCESSIONS_HEADER_PAYBACK                                  :Se paga en
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}Tus peajes, estaciones comunes y vías abiertas, y lo que otros pagan por usarlos. La tarifa que se ve es la de un bus. "Se paga en" compara lo que costaría hoy la obra con un año de sus ingresos. Doble clic: verla en el mapa
+STR_CONCESSIONS_NONE                                            :Todavía no hay nada que cobrar. Pon un peaje en una calle tuya, haz común una estación desde su ventana, o abre tus vías en la ventana de infraestructura
+STR_CONCESSIONS_INFO_TRACKS                                     :Los trenes de otras empresas pagan por casilla. Los rivales controlados por el juego todavía no buscan vías abiertas
+STR_CONCESSIONS_INFO_STATION                                    :Por cada parada: bus o camión {CURRENCY_LONG}, barco {CURRENCY_LONG}, avión {CURRENCY_LONG}. Tus vehículos no pagan
+STR_CONCESSIONS_INFO_TOLL                                       :Cada vez: auto particular {CURRENCY_LONG}, bus {CURRENCY_LONG}, camión {CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :Construirla hoy costaría unos {CURRENCY_LONG}. El año pasado la usaron {COMMA} veces
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}Baja la tarifa un 10% de la normal. Ctrl+clic: un 50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}Sube la tarifa un 10% de la normal. Ctrl+clic: un 50%. Si es muy cara, los demás se van a otra parte
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}Pone la tarifa normal
+STR_CONCESSIONS_GOTO                                            :{BLACK}Ver en el mapa
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}Centra la vista en la obra
+STR_CONCESSIONS_OPEN                                            :{BLACK}Abrir
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}Abre la ventana del peaje o de la estación, o la infraestructura si son las vías
+
 # Window of the rivals
 STR_RIVALS_CAPTION                                              :{WHITE}Rivales
 STR_RIVALS_NONE                                                 :No hay rivales jugando. Elige uno abajo
@@ -1017,7 +1052,7 @@ STR_STATS_COMPARE_QUARTERS                                      :Se cuentan los 
 STR_STATS_INCOME_CAPTION                                        :{WHITE}Ingresos y gastos de {COMPANY}
 STR_STATS_INCOME_THIS_YEAR                                      :Este año (clic para ver el año pasado)
 STR_STATS_INCOME_LAST_YEAR                                      :Año pasado (clic para ver este año)
-STR_STATS_INCOME_BY_VEHICLE                                     :Ingresos por tipo de vehículo: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_VEHICLE                                     :Ingresos por tipo: {CURRENCY_LONG}
 STR_STATS_INCOME_BY_CARGO                                       :Ingresos por carga
 STR_STATS_COSTS                                                 :Gastos: {CURRENCY_LONG}
 STR_STATS_RESULT_PROFIT                                         :Resultado: ganancia de {CURRENCY_LONG}
@@ -1035,6 +1070,14 @@ STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :Aviones
 STR_STATS_EXPENSE_SHIP_REVENUE                                  :Barcos
 STR_STATS_EXPENSE_LOAN_INTEREST                                 :Intereses del préstamo
 STR_STATS_EXPENSE_OTHER                                         :Otros
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :Peajes cobrados
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :Uso de tus vías
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :Uso de tus estaciones
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :Contratos y premios
+STR_STATS_EXPENSE_TOLL_COSTS                                    :Peajes pagados
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :Uso de vías ajenas
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :Uso de estaciones ajenas
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :Mantención y reparaciones del subsuelo
 STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}Subsuelo de {COMPANY}
 STR_STATS_UNDERGROUND_TOTAL                                     :Obras en {COMMA} nivel{P "" es}; mantención {CURRENCY_LONG} al mes
 STR_STATS_UNDERGROUND_DETAIL                                    :Vías {COMMA}, caminos {COMMA}, casillas de estación {COMMA}, rampas {COMMA}, depósitos {COMMA}, vehículos ahí ahora {COMMA}
@@ -1069,7 +1112,7 @@ STR_REPORT_CAPTION                                              :{WHITE}Informe 
 STR_REPORT_RESULT                                               :{BLACK}Resultado del año (ingresos menos todos los costos): {CURRENCY_LONG}
 STR_REPORT_VEHICLES                                             :{BLACK}Vehículos: {COMMA}, ganaron {CURRENCY_LONG}; {COMMA} perdieron dinero
 STR_REPORT_CARGO                                                :{BLACK}Pasajeros entregados: {COMMA}, otra carga: {COMMA}
-STR_REPORT_TOLLS                                                :{BLACK}Ingresos de peajes: {CURRENCY_LONG}, tarifas de vías de otras empresas: {CURRENCY_LONG}
+STR_REPORT_TOLLS                                                :{BLACK}Lo que pagaron otros: peajes {CURRENCY_LONG}, vías {CURRENCY_LONG}, estaciones {CURRENCY_LONG}
 STR_REPORT_BEST                                                 :{BLACK}Mejores líneas:
 STR_REPORT_WORST                                                :{BLACK}Líneas que menos ganaron:
 STR_REPORT_LINE                                                 :- {VEHICLE}: {STRING} | {COMMA} veh. | {CURRENCY_LONG}
@@ -3521,6 +3564,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}Desactiv
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}Activado
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}Oculta el área de cobertura del lugar propuesto
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}Muestra área de cobertura del lugar propuesto
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}Quién la puede usar
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}Todos
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}Solo yo
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}Las paradas nuevas son para todos los que puedan usar la estación
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}Solo tus vehículos cargan y descargan en las paradas nuevas, también dentro de una estación común. Los demás pueden pasar de largo. Después lo cambias en la ventana de la estación, o con Ctrl+clic en la parada
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}Acepta: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}Suministra: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}Coste de operación: {GOLD}{CURRENCY_SHORT}/año
@@ -3932,6 +3980,7 @@ STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}El munic
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}El municipio puede reemplazarlo: {LTBLUE}No
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Tráfico: {LTBLUE}{COMMA} vehículo{P "" s} al mes
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Tráfico: {RED}{COMMA} vehículos al mes - atasco, vehículos al {NUM}% de velocidad
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}Parada reservada para: {LTBLUE}{COMPANY}
 STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Desgaste de la vía: {LTBLUE}{NUM}%
 STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Desgaste de la vía: {RED}{NUM}% - trenes al {NUM}% de velocidad, renuévala
 STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Vehículos detenidos aquí el mes pasado: {ORANGE}{COMMA} día{P "" s}
@@ -4722,6 +4771,8 @@ STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo 
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privada
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Común
 STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla o unirle sus propias estaciones con un pasillo de transbordo. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Reservadas {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                               :{BLACK}Las paradas de bus y camión que construiste aquí, y cuántas son solo para tus vehículos. Haz clic para reservarlas todas, o para abrirlas a quien pueda usar la estación. Ctrl+clic en una parada del mapa cambia solo esa. En las paradas que construiste no pagas tarifa, aunque la estación sea de otra empresa
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Paradero común de {TOWN}
 STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Estaciones conectadas: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
@@ -4763,6 +4814,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}Aeronaves
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}Barcos
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}Intereses de Préstamo
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}Otros
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}Peajes
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}Uso de vías
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}Uso de estaciones
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}Contratos y premios
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}Peajes pagados
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}Vías ajenas
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}Estaciones ajenas
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}Subsuelo
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}Total
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -6170,9 +6229,13 @@ STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... el p
 STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... aquí ya hay una parada común: manda tus vehículos a ella o construye más al lado
 STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nadie puede cerrar el paradero común de un pueblo
 STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... hay vehículos de otras empresas que usan este paradero común
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}No se puede cambiar quién usa la parada...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}... no construiste ninguna parada aquí
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}Las paradas de esta estación están reservadas para otras empresas. Si la estación es común, construye la tuya adentro
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}No se puede construir un peaje aquí...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}No se puede quitar el peaje...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}No se puede cambiar la tarifa...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}No se puede cambiar la tarifa de la estación...
 STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... solo en calles de tu empresa, no en calles de pueblos ni de otras empresas
 STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... aquí ya hay un peaje
 STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... aquí no hay una calle normal

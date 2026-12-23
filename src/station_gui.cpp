@@ -8,6 +8,8 @@
 /** @file station_gui.cpp The GUI for stations. */
 
 #include "stdafx.h"
+#include "roadstop_base.h"
+#include "gameplay_cmd.h"
 #include "debug.h"
 #include "gui.h"
 #include "graph_gui.h"
@@ -877,6 +879,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_station_view_widgets
 				SetStringTip(STR_STATION_VIEW_TRANSFER_NONE, STR_STATION_VIEW_TRANSFER_TOOLTIP),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_SV_SHARED), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
 				SetStringTip(STR_STATION_VIEW_SHARED_NO, STR_STATION_VIEW_SHARED_TOOLTIP),
+		NWidget(NWID_SELECTION, Colours::Invalid, WID_SV_RESERVED_SEL),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_RESERVED), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1),
+					SetStringTip(STR_STATION_VIEW_OWN_STOPS, STR_STATION_VIEW_OWN_STOPS_TOOLTIP),
+		EndContainer(),
 		NWidget(WWT_TEXTBTN, Colours::Grey, WID_SV_CATCHMENT), SetMinimalSize(45, 12), SetResize(1, 0), SetFill(1, 1), SetStringTip(STR_BUTTON_CATCHMENT, STR_TOOLTIP_CATCHMENT),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_GRAPH), SetResize(1, 0), SetFill(1, 0), SetStringTip(STR_STATION_VIEW_GRAPH, STR_STATION_VIEW_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_SV_TRAINS), SetAspect(WidgetDimensions::ASPECT_VEHICLE_ICON), SetFill(0, 1), SetStringTip(STR_TRAIN, STR_STATION_VIEW_SCHEDULED_TRAINS_TOOLTIP),
@@ -1367,11 +1373,31 @@ struct StationViewWindow : public Window {
 	CargoDataEntry cached_destinations{}; ///< Cache for the flows passing through this station.
 	CargoDataVector displayed_rows{}; ///< Parent entry of currently displayed rows (including collapsed ones).
 
+	/**
+	 * Count the bus and lorry stops the player built in a station.
+	 * @param st The station.
+	 * @return How many, and how many of them are reserved.
+	 */
+	static std::pair<uint, uint> CountOwnStops(const Station *st)
+	{
+		uint own = 0, reserved = 0;
+		if (!Company::IsValidID(_local_company)) return {0, 0};
+		for (const RoadStop *first : {st->bus_stops, st->truck_stops}) {
+			for (const RoadStop *rs = first; rs != nullptr; rs = rs->next) {
+				if (rs->GetBuilder() != _local_company) continue;
+				own++;
+				if (rs->reserved) reserved++;
+			}
+		}
+		return {own, reserved};
+	}
+
 	StationViewWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
 	{
 		this->CreateNestedTree();
 		this->GetWidget<NWidgetStacked>(WID_SV_CLOSE_AIRPORT_SEL)->SetDisplayedPlane(Station::Get(window_number)->facilities.Test(StationFacility::Airport) ? 0 : SZSP_NONE);
 		this->GetWidget<NWidgetStacked>(WID_SV_ESCALATORS_SEL)->SetDisplayedPlane(GetStationDepth(Station::Get(window_number)) > 0 ? 0 : SZSP_NONE);
+		this->GetWidget<NWidgetStacked>(WID_SV_RESERVED_SEL)->SetDisplayedPlane(Station::Get(window_number)->facilities.Any({StationFacility::BusStop, StationFacility::TruckStop}) ? 0 : SZSP_NONE);
 		this->vscroll = this->GetScrollbar(WID_SV_SCROLLBAR);
 		/* Nested widget tree creation is done in two steps to ensure that this->GetWidget<NWidgetCore>(WID_SV_ACCEPTS_RATINGS) exists in UpdateWidgetSize(). */
 		this->FinishInitNested(window_number);
@@ -1475,6 +1501,7 @@ struct StationViewWindow : public Window {
 		this->SetWidgetDisabledState(WID_SV_RENAME,   st->owner != _local_company);
 		this->SetWidgetDisabledState(WID_SV_SHARED,   st->owner != _local_company || st->owner == OWNER_NONE);
 		this->SetWidgetLoweredState(WID_SV_SHARED,    st->shared);
+		this->SetWidgetDisabledState(WID_SV_RESERVED, CountOwnStops(st).first == 0);
 		this->SetWidgetDisabledState(WID_SV_TRAINS,   !st->facilities.Test(StationFacility::Train));
 		this->SetWidgetDisabledState(WID_SV_ROADVEHS, !st->facilities.Test(StationFacility::TruckStop) && !st->facilities.Test(StationFacility::BusStop));
 		this->SetWidgetDisabledState(WID_SV_SHIPS,    !st->facilities.Test(StationFacility::Dock));
@@ -1535,6 +1562,10 @@ struct StationViewWindow : public Window {
 			const Station *st = Station::Get(this->window_number);
 			if (st->town_stop) return GetString(STR_STATION_VIEW_TOWN_STOP, st->town->index);
 			return GetString(st->shared ? STR_STATION_VIEW_SHARED_YES : STR_STATION_VIEW_SHARED_NO);
+		}
+		if (widget == WID_SV_RESERVED) {
+			const auto [own, reserved] = CountOwnStops(Station::Get(this->window_number));
+			return GetString(STR_STATION_VIEW_OWN_STOPS, reserved, own);
 		}
 		if (widget == WID_SV_TRANSFER) {
 			const Station *st = Station::Get(this->window_number);
@@ -2081,6 +2112,13 @@ struct StationViewWindow : public Window {
 			case WID_SV_SHARED: {
 				const Station *st = Station::Get(this->window_number);
 				Command<Commands::SetStationShared>::Post(STR_ERROR_CAN_T_CHANGE_STATION_SHARED, st->index, !st->shared);
+				break;
+			}
+
+			case WID_SV_RESERVED: {
+				const Station *st = Station::Get(this->window_number);
+				const auto [own, reserved] = CountOwnStops(st);
+				Command<Commands::SetRoadStopReserved>::Post(STR_ERROR_CAN_T_RESERVE_ROAD_STOP, st->index, TileIndex{}, 0, 0, reserved < own);
 				break;
 			}
 

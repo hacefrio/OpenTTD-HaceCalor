@@ -13,6 +13,7 @@
 #include "../road_toll.h"
 #include "../town.h"
 #include "../passenger_map.h"
+#include "../concessions.h"
 #include "../game_stats.h"
 #include "../gameplay.h"
 #include "../build_plan.h"
@@ -363,6 +364,47 @@ struct CONNChunkHandler : ChunkHandler {
 			ConnectionSave s;
 			SlObject(&s, _connection_desc);
 			_connections[{CompanyID(s.company), CompanyID(s.from)}] = s.c;
+		}
+	}
+};
+
+/** What one company paid another one, for saving. */
+struct InfraAccountSave {
+	uint8_t receiver = 0; ///< Who got it.
+	uint8_t payer = 0; ///< Who paid.
+	InfraAccount a{}; ///< The numbers.
+};
+
+static const SaveLoad _infra_account_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("receiver", SLE_OBJECT_ADDRESS(InfraAccountSave, receiver)),
+	SaveLoad::Variable<VarFileType::U8>("payer", SLE_OBJECT_ADDRESS(InfraAccountSave, payer)),
+	SaveLoad::Variable<VarFileType::I64>("this_year", SLE_OBJECT_ADDRESS(InfraAccountSave, a.this_year)),
+	SaveLoad::Variable<VarFileType::I64>("last_year", SLE_OBJECT_ADDRESS(InfraAccountSave, a.last_year)),
+};
+
+/** What companies paid each other for their roads, tracks and stations. */
+struct INFAChunkHandler : ChunkHandler {
+	INFAChunkHandler() : ChunkHandler("INFA", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_infra_account_desc);
+		int index = 0;
+		for (const auto &[companies, a] : _infra_accounts) {
+			InfraAccountSave s{companies.first.base(), companies.second.base(), a};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _infra_account_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_infra_account_desc);
+		_infra_accounts.clear();
+		while (SlIterateArray() != -1) {
+			InfraAccountSave s;
+			SlObject(&s, _infra_account_desc);
+			_infra_accounts[{CompanyID(s.receiver), CompanyID(s.payer)}] = s.a;
 		}
 	}
 };
@@ -928,6 +970,7 @@ static const GEVTChunkHandler GEVT;
 static const CNTRChunkHandler CNTR;
 static const TWEAChunkHandler TWEA;
 static const JAMSChunkHandler JAMS;
+static const INFAChunkHandler INFA;
 static const LSELChunkHandler LSEL;
 static const PLANChunkHandler PLAN;
 static const PLNOChunkHandler PLNO;
@@ -950,6 +993,7 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	CNTR,
 	TWEA,
 	JAMS,
+	INFA,
 	LSEL,
 	PLAN,
 	PLNO,

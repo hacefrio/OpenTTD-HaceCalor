@@ -173,11 +173,12 @@ struct StatsPanelWindow : Window {
 		const auto &expenses = c->yearly_expenses[year];
 
 		/* Income: revenue is stored as a negative cost. */
-		static constexpr ExpensesType REVENUE[] = {ExpensesType::TrainRevenue, ExpensesType::RoadVehRevenue, ExpensesType::AircraftRevenue, ExpensesType::ShipRevenue};
+		static constexpr ExpensesType REVENUE[] = {ExpensesType::TrainRevenue, ExpensesType::RoadVehRevenue, ExpensesType::AircraftRevenue, ExpensesType::ShipRevenue,
+				ExpensesType::TollRevenue, ExpensesType::TrackFeeRevenue, ExpensesType::StationFeeRevenue, ExpensesType::ContractRevenue};
 		Money total_income = 0;
 		for (ExpensesType et : REVENUE) total_income -= expenses[et];
 		this->Heading(GetString(STR_STATS_INCOME_BY_VEHICLE, total_income));
-		static constexpr PixelColour VEHICLE_COLOURS[] = {PC_LIGHT_BLUE, PC_ORANGE, PC_YELLOW, PC_DARK_BLUE};
+		static constexpr PixelColour VEHICLE_COLOURS[] = {PC_LIGHT_BLUE, PC_ORANGE, PC_YELLOW, PC_DARK_BLUE, PC_GREEN, PC_GREEN, PC_GREEN, PC_WHITE};
 		for (uint i = 0; i < std::size(REVENUE); i++) {
 			const Money income = -expenses[REVENUE[i]];
 			if (income == 0) continue;

@@ -285,7 +285,8 @@ public:
 			return IsTileType(tile, TileType::Station) &&
 				GetStationIndex(tile) == this->dest_station &&
 				(this->station_type == GetStationType(tile)) &&
-				(this->non_artic || IsDriveThroughStopTile(tile));
+				(this->non_artic || IsDriveThroughStopTile(tile)) &&
+				CanCompanyUseRoadStop(tile, Yapf().GetVehicle()->owner);
 		}
 
 		return tile == this->dest_tile && this->dest_trackdirs.Test(td);

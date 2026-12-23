@@ -8,6 +8,7 @@
 /** @file game_stats.cpp Statistics of a game: profit and load of each line, income of each cargo and station, and the milestones of the game. */
 
 #include "stdafx.h"
+#include "concessions.h"
 #include "game_stats.h"
 #include "vehicle_base.h"
 #include "order_base.h"
@@ -55,6 +56,7 @@ void ClearGameStats()
 	_cargo_income.clear();
 	_station_income.clear();
 	_connections.clear();
+	_infra_accounts.clear();
 	_milestones.clear();
 	_company_milestones.clear();
 	_town_milestones.clear();

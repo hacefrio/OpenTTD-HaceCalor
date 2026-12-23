@@ -185,9 +185,9 @@ function MetroRival::HubTile(town)
 	local best = null, best_score = 0;
 	for (local i = 0; i < AITown.GetSharedStationCount(town); i++) {
 		local station = AITown.GetSharedStation(town, i);
-		if (!AIStation.HasStationType(station, AIStation.STATION_BUS_STOP)) continue;
+		if (!AIStation.HasStationType(station, AIStation.STATION_BUS_STOP) || !this.IsStopWorthIt(station)) continue;
 		local tile = null;
-		foreach (bay, _ in AITileList_StationType(station, AIStation.STATION_BUS_STOP)) if (tile == null && AIRoad.IsDriveThroughRoadStationTile(bay) && this.StopSides(bay).len() > 0) tile = bay;
+		foreach (bay, _ in AITileList_StationType(station, AIStation.STATION_BUS_STOP)) if (tile == null && AIRoad.IsDriveThroughRoadStationTile(bay) && AIRoad.CanUseRoadStop(bay) && this.StopSides(bay).len() > 0) tile = bay;
 		if (tile == null) continue;
 		local used = false;
 		foreach (line in this.lines) if (line.kind == "bus" && !line.closing && (AIStation.GetStationID(line.ta) == station || AIStation.GetStationID(line.tb) == station)) used = true;
@@ -207,7 +207,7 @@ function MetroRival::OpenAirportOf(town)
 	for (local i = 0; i < AITown.GetSharedStationCount(town); i++) {
 		local station = AITown.GetSharedStation(town, i);
 		if (AIStation.IsValidStation(station) || !AIStation.HasStationType(station, AIStation.STATION_AIRPORT)) continue;
-		if (AIStation.GetConnectingVehicleCount(station, AIVehicle.VT_AIR, false) >= 8) continue;
+		if (AIStation.GetConnectingVehicleCount(station, AIVehicle.VT_AIR, false) >= 8 || !this.IsAirportWorthIt(station)) continue;
 		foreach (tile, _ in AITileList_StationType(station, AIStation.STATION_AIRPORT)) {
 			local type = AIAirport.GetAirportType(tile);
 			if (type != AIAirport.AT_INVALID && AIAirport.GetNumHangars(tile) != 0 && !AIAirport.IsHangarTile(tile)) return tile;

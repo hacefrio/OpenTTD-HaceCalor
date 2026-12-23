@@ -8,6 +8,7 @@
 /** @file vehicle.cpp Base implementations of all vehicles. */
 
 #include "stdafx.h"
+#include "concessions.h"
 #include "underground_draw.h"
 #include "elevated.h"
 #include "error.h"
@@ -2387,6 +2388,7 @@ void Vehicle::BeginLoading()
 	}
 
 	PrepareUnload(this);
+	ChargeStationFee(this, Station::Get(this->last_station_visited));
 	this->fare_leave = GetPassengersForOthers(this);
 
 	SetWindowDirty(GetWindowClassForVehicleType(this->type), this->owner);
@@ -3226,6 +3228,10 @@ StringID GetVehicleCannotUseStationReason(const Vehicle *v, const Station *st)
 			RoadStop *rs = st->GetPrimaryRoadStop(rv->IsBus() ? RoadStopType::Bus : RoadStopType::Truck);
 
 			StringID err = rv->IsBus() ? STR_ERROR_NO_BUS_STATION : STR_ERROR_NO_TRUCK_STATION;
+			for (const RoadStop *stop = rs; stop != nullptr; stop = stop->next) {
+				/* It would fit, but it is not for this company. */
+				if (HasTileAnyRoadType(stop->xy, rv->compatible_roadtypes) && !(IsBayRoadStopTile(stop->xy) && rv->HasArticulatedPart()) && !stop->MayBeUsedBy(rv->owner)) return STR_ERROR_ROAD_STOPS_RESERVED;
+			}
 
 			for (; rs != nullptr; rs = rs->next) {
 				/* Articulated vehicles cannot use bay road stops, only drive-through. Make sure the vehicle can actually use this bay stop */

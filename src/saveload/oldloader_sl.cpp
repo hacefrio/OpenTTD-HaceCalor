@@ -906,7 +906,7 @@ static bool LoadOldCompanyYearly(LoadgameState &ls, int num)
 {
 	Company *c = Company::Get(_current_company_id);
 
-	for (ExpensesType i : EnumRange(ExpensesType::End)) {
+	for (ExpensesType i : EnumRange(ExpensesType::TollRevenue)) {
 		if (_savegame_type == SavegameType::TTO && i == ExpensesType::Property) {
 			_old_yearly = 0; // property maintenance
 		} else {

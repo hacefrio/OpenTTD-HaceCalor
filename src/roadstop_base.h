@@ -10,6 +10,7 @@
 #ifndef ROADSTOP_BASE_H
 #define ROADSTOP_BASE_H
 
+#include "company_type.h"
 #include "station_type.h"
 #include "core/pool_type.hpp"
 #include "vehicle_type.h"
@@ -72,6 +73,11 @@ struct RoadStop : RoadStopPool::PoolItem<&_roadstop_pool> {
 	RoadStopStatusFlags status{RoadStopStatusFlag::Bay0Free, RoadStopStatusFlag::Bay1Free}; ///< Current status of the Stop. Access using *Bay and *Busy functions.
 	TileIndex xy = INVALID_TILE; ///< Position on the map
 	RoadStop *next = nullptr; ///< Next stop of the given type at this station
+	Owner builder = INVALID_OWNER; ///< The company that built it, also in the common station of another one; see #GetBuilder.
+	bool reserved = false; ///< Only vehicles of the builder load and unload here, even when the station is common.
+
+	Owner GetBuilder() const;
+	bool MayBeUsedBy(Owner company) const;
 
 	/**
 	 * Initializes a RoadStop.

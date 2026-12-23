@@ -98,6 +98,40 @@ public:
 	static bool BuildWalkway(StationID station_id);
 
 	/**
+	 * Gets what one of your vehicles pays each time it stops at a common station of another company.
+	 * @param station_id The station.
+	 * @param vehicle_type The kind of vehicle.
+	 * @return The fee; 0 at your own stations, stops of towns and stations that are free or not common.
+	 */
+	static Money GetUseFee(StationID station_id, ScriptVehicle::VehicleType vehicle_type);
+
+	/**
+	 * Gets the fee of a station in percent of the normal one.
+	 * @param station_id The station.
+	 * @pre IsValidStation(station_id).
+	 * @return The percentage, or -1.
+	 */
+	static SQInteger GetUseFeePercent(StationID station_id);
+
+	/**
+	 * Changes what vehicles of other companies pay to stop at one of your stations.
+	 * @param station_id The station.
+	 * @param percent The fee in percent of the normal one, 0 to 1000, in steps of 10.
+	 * @pre IsValidStation(station_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if it was changed.
+	 */
+	static bool SetUseFeePercent(StationID station_id, SQInteger percent);
+
+	/**
+	 * Gets how often vehicles of other companies stopped at one of your stations, this year and last year.
+	 * @param station_id The station.
+	 * @pre IsValidStation(station_id).
+	 * @return The number, or -1.
+	 */
+	static SQInteger GetUseCount(StationID station_id);
+
+	/**
 	 * Gets how many vehicles of other companies a passenger can change to at a station:
 	 * those that stop there, and those at stations a walkway leads to.
 	 * @param station_id The station.

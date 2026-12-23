@@ -36,7 +36,7 @@ Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tre
 
 | Dónde | Qué hay |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes y trasbordos con otras empresas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
+| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes, trasbordos con otras empresas y concesiones; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
 | **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
 | **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
 | **Ayuda (?)** | tutorial del subsuelo |
@@ -142,6 +142,10 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
 - **Estaciones comunes:** con el botón "Privada / Común" de la estación la abres a todas las empresas. Pueden usarla con buses, camiones, barcos y aviones, ampliarla, y unirle sus propias estaciones con un pasillo de transbordo, también si están bajo tierra o en viaducto. Si la vuelves privada, esos pasillos se cierran.
+- **Paradas reservadas:** cada empresa decide si las paradas de bus y camión que construye son para todos o solo para sus vehículos, también dentro de una estación común o del paradero de un pueblo.
+  - Al construir, elige "Todos" o "Solo yo". Después lo cambias con el botón "Reservadas" de la estación, o con Ctrl+clic en una parada para cambiar solo esa.
+  - Los vehículos de otras empresas pasan de largo por una parada reservada, que se ve del color de su dueña. En un paradero de pueblo siempre queda al menos una parada para todos.
+  - En las paradas que tú construiste no pagas tarifa, aunque la estación sea de otra empresa, y puedes quitarlas cuando quieras.
 - **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
   - Cada uno trae una parada de buses para pasajeros y otra de camiones para correo y carga.
   - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
@@ -165,6 +169,18 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 - Tres tarifas: autos, buses y camiones.
 - La competencia rodea los peajes caros, y el pueblo se molesta si la tarifa es muy alta.
 - Cada peaje tiene ventana propia y gráfico de recaudación.
+
+**Vivir de la infraestructura**
+
+Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estaciones, y los demás pagan por usarlas.
+
+- **Tarifa por usar estaciones:** cada vehículo ajeno paga al parar en tus estaciones comunes. Un tren, barco o avión paga más que un bus. Los paraderos de los pueblos son gratis.
+- **Ventana de concesiones:** en "Mi red" > **"Concesiones: peajes y tarifas..."** ves cuánto deja cada obra, cuántos la usan, en cuántos años se paga y qué empresas te pagan más. Ahí mismo subes o bajas cada tarifa.
+- **Finanzas con detalle:** los peajes, el uso de vías y estaciones, los contratos y el subsuelo tienen su propia línea, tanto lo que cobras como lo que pagas.
+- **Los rivales hacen cuentas:** antes de usar un peaje, una estación o un aeropuerto ajeno miran si les conviene. También cobran por los suyos y ajustan la tarifa cada tres meses. Todavía no usan vías de tren ajenas.
+- En partidas guardadas con versiones anteriores, las estaciones que ya eran comunes siguen gratis hasta que les pongas tarifa.
+
+![Finanzas con detalle](docs/underground/img/finanzas.png)
 
 **Tráfico**
 - **Autos particulares simulados** dentro de cada pueblo y entre pueblos vecinos.
@@ -288,10 +304,10 @@ cmake --build build --config RelWithDebInfo --target openttd
 El juego trae una prueba automática que se lanza desde la consola con `underground_test <escenario>`. Cada escenario construye y revisa una parte del mod:
 - `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`, `curvebridge`: subsuelo, rampas y túneles;
 - `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa de líneas y tutorial;
-- `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
+- `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, tarifas y paradas reservadas, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
-- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, pago por tramo, precios de pasajes, y la IA rival y sus ocho personajes jugando varios años.
+- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, paradas reservadas, pago por tramo, precios de pasajes, y la IA rival y sus ocho personajes jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;

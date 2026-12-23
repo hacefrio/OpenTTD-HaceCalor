@@ -484,6 +484,7 @@ STR_MAP_MENU_LAYERS_WINDOW                                      :Underground and
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
 STR_NETWORK_MENU_FARES                                          :Ticket prices...
 STR_NETWORK_MENU_CONNECTIONS                                    :Connections with other companies...
+STR_NETWORK_MENU_CONCESSIONS                                    :Concessions: tolls and fees...
 STR_NETWORK_MENU_WORKS                                          :List of underground works...
 STR_NETWORK_MENU_SECTION                                        :Side cut of the ground...
 STR_NETWORK_MENU_RIVALS                                         :Rivals...
@@ -845,6 +846,40 @@ STR_CONNECTIONS_NONE                                            :No other compan
 STR_CONNECTIONS_FROM                                            :{BLACK}Brought you {GOLD}{COMMA}{BLACK}, you earned {GOLD}{CURRENCY_LONG}{BLACK} (last year {COMMA}, {CURRENCY_LONG})
 STR_CONNECTIONS_TO                                              :{BLACK}You brought it {GOLD}{COMMA}{BLACK}, it earned {GOLD}{CURRENCY_LONG}{BLACK} (last year {COMMA}, {CURRENCY_LONG})
 
+STR_CONCESSIONS_CAPTION                                         :{WHITE}Concessions of {COMPANY}
+STR_CONCESSIONS_EARNED                                          :This year others paid you {CURRENCY_LONG} for using your works (last year {CURRENCY_LONG})
+STR_CONCESSIONS_EARNED_KINDS                                    :   Tolls {CURRENCY_LONG}, tracks {CURRENCY_LONG}, stations {CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :You paid other companies {CURRENCY_LONG} (last year {CURRENCY_LONG})
+STR_CONCESSIONS_NO_CLIENTS                                      :No other company has paid you yet
+STR_CONCESSIONS_CLIENT                                          :{COMPANY} ({CURRENCY_LONG})
+STR_CONCESSIONS_CLIENTS                                         :Best clients, this year and last: {RAW_STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :Open tracks (fee for each tile)
+STR_CONCESSIONS_TOLL                                            :Toll booth near {TOWN}
+STR_CONCESSIONS_FREE                                            :free
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA} year{P "" s}
+STR_CONCESSIONS_HEADER_NAME                                     :Work
+STR_CONCESSIONS_HEADER_FEE                                      :Fee
+STR_CONCESSIONS_HEADER_USES                                     :Uses
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :This year
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :Last year
+STR_CONCESSIONS_HEADER_PAYBACK                                  :Pays off in
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}Your toll booths, common stations and open tracks, and what others pay for them. The fee shown is that of a bus. "Pays off in" compares what the work would cost today with a year of its income. Double-click to look at it
+STR_CONCESSIONS_NONE                                            :Nothing to charge for yet. Put a toll booth on one of your roads, make a station common in its window, or open your tracks in the infrastructure window
+STR_CONCESSIONS_INFO_TRACKS                                     :Trains of other companies pay for each tile. The computer players do not look for open tracks yet
+STR_CONCESSIONS_INFO_STATION                                    :For each stop: bus or truck {CURRENCY_LONG}, ship {CURRENCY_LONG}, aircraft {CURRENCY_LONG}. Your own vehicles do not pay
+STR_CONCESSIONS_INFO_TOLL                                       :Each time: private car {CURRENCY_LONG}, bus {CURRENCY_LONG}, truck {CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :It would cost about {CURRENCY_LONG} to build today. Last year it was used {COMMA} times
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}Lower the fee by 10% of the normal one. Ctrl+Click: by 50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}Raise the fee by 10% of the normal one. Ctrl+Click: by 50%. If it is too dear, others go somewhere else
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}Use the normal fee
+STR_CONCESSIONS_GOTO                                            :{BLACK}Look at it
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}Centre the main view on the work
+STR_CONCESSIONS_OPEN                                            :{BLACK}Open
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}Open the window of the toll booth or station, or the infrastructure for the tracks
+
 # Window of the rivals
 STR_RIVALS_CAPTION                                              :{WHITE}Rivals
 STR_RIVALS_NONE                                                 :No rivals are playing. Choose one below
@@ -1016,7 +1051,7 @@ STR_STATS_COMPARE_QUARTERS                                      :Counted over th
 STR_STATS_INCOME_CAPTION                                        :{WHITE}Income and costs of {COMPANY}
 STR_STATS_INCOME_THIS_YEAR                                      :This year (click for last year)
 STR_STATS_INCOME_LAST_YEAR                                      :Last year (click for this year)
-STR_STATS_INCOME_BY_VEHICLE                                     :Income by kind of vehicle: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_VEHICLE                                     :Income by kind: {CURRENCY_LONG}
 STR_STATS_INCOME_BY_CARGO                                       :Income by cargo
 STR_STATS_COSTS                                                 :Costs: {CURRENCY_LONG}
 STR_STATS_RESULT_PROFIT                                         :Result: profit of {CURRENCY_LONG}
@@ -1034,6 +1069,14 @@ STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :Aircraft
 STR_STATS_EXPENSE_SHIP_REVENUE                                  :Ships
 STR_STATS_EXPENSE_LOAN_INTEREST                                 :Loan interest
 STR_STATS_EXPENSE_OTHER                                         :Other
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :Tolls
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :Use of tracks
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :Use of stations
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :Contracts and rewards
+STR_STATS_EXPENSE_TOLL_COSTS                                    :Tolls paid
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :Use of tracks of others
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :Use of stations of others
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :Upkeep and repairs of the underground
 STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}Underground of {COMPANY}
 STR_STATS_UNDERGROUND_TOTAL                                     :Constructions on {COMMA} level{P "" s}; upkeep {CURRENCY_LONG} a month
 STR_STATS_UNDERGROUND_DETAIL                                    :Rail {COMMA}, road {COMMA}, station tiles {COMMA}, ramps {COMMA}, depots {COMMA}, vehicles there now {COMMA}
@@ -1068,7 +1111,7 @@ STR_REPORT_CAPTION                                              :{WHITE}Annual r
 STR_REPORT_RESULT                                               :{BLACK}Result of the year (income minus all costs): {CURRENCY_LONG}
 STR_REPORT_VEHICLES                                             :{BLACK}Vehicles: {COMMA}, they earned {CURRENCY_LONG}; {COMMA} lost money
 STR_REPORT_CARGO                                                :{BLACK}Passengers delivered: {COMMA}, other cargo: {COMMA}
-STR_REPORT_TOLLS                                                :{BLACK}Toll income: {CURRENCY_LONG}, track fees from other companies: {CURRENCY_LONG}
+STR_REPORT_TOLLS                                                :{BLACK}Paid by others: tolls {CURRENCY_LONG}, tracks {CURRENCY_LONG}, stations {CURRENCY_LONG}
 STR_REPORT_BEST                                                 :{BLACK}Best lines:
 STR_REPORT_WORST                                                :{BLACK}Lines that earned least:
 STR_REPORT_LINE                                                 :- {VEHICLE}: {RAW_STRING} | {COMMA} veh. | {CURRENCY_LONG}
@@ -3520,6 +3563,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}Off
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}On
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}Don't highlight coverage area of proposed site
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}Highlight coverage area of proposed site
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}Who may use it
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}Everybody
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}Only me
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}The new stops are for everybody who may use the station
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}Only your vehicles load and unload at the new stops, also inside a common station. Others can still drive through. You can change it later in the station window, or with Ctrl+Click on the stop
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}Accepts: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}Supplies: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}Maintenance cost: {GOLD}{CURRENCY_SHORT}/year
@@ -3931,6 +3979,7 @@ STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}Town can
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}Town can upgrade: {LTBLUE}No
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Road traffic: {LTBLUE}{COMMA} vehicle{P "" s} a month
 STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Road traffic: {RED}{COMMA} vehicles a month - jam, road vehicles at {NUM}% speed
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}Stop reserved for: {LTBLUE}{COMPANY}
 STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Rail wear: {LTBLUE}{NUM}%
 STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Rail wear: {RED}{NUM}% - trains at {NUM}% speed, renew it
 STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Vehicles stood still here last month: {ORANGE}{COMMA} day{P "" s}
@@ -4721,6 +4770,8 @@ STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway 
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Private
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Common
 STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their buses, lorries, ships and aircraft load and unload here, and they can build more parts of it, or join their own stations to it with a walkway. Trains still need tracks of their own company. Click to switch
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Reserved {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                               :{BLACK}Bus and lorry stops you built here, and how many are only for your vehicles. Click to reserve them all, or to open them to everybody who may use the station. Ctrl+Click on a stop on the map changes only that one. In stops you built you pay no fee, even if the station belongs to another company
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Common stop of {TOWN}
 STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Joined stations: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escalators ({NUM} lvl): {CURRENCY_SHORT}
@@ -4762,6 +4813,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}Aircraft
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}Ships
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}Loan Interest
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}Other
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}Tolls
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}Use of tracks
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}Use of stations
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}Contracts and rewards
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}Tolls paid
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}Tracks of others
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}Stations of others
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}Underground
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}Total
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -6169,9 +6228,13 @@ STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... the 
 STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... here is already a common stop: send your vehicles to it, or build more beside it
 STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nobody can close the common stop of a town
 STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... vehicles of other companies use this common stop
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}Can't change who may use the stop...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}... you built no stop here
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}The stops of this station are reserved for other companies. Build your own one in it, if the station is common
 STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Can't build a toll booth here...
 STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Can't remove the toll booth...
 STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Can't change the fee...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}Can't change the fee of the station...
 STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... only on roads of your company, not on town roads or roads of other companies
 STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... there is a toll booth here already
 STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... there is no plain road here

@@ -15,6 +15,7 @@
  */
 
 #include "stdafx.h"
+#include "concessions.h"
 #include "command_func.h"
 #include "company_base.h"
 #include "company_func.h"
@@ -606,6 +607,11 @@ struct TollTestState {
 	uint32_t paid_high = 0; ///< Vehicles that paid with a very high fee.
 	uint32_t paid_low = 0; ///< Vehicles that paid with a very low fee.
 	StationID common_station = StationID::Invalid(); ///< Common station of company A used by a vehicle of company B.
+	TileIndex stop_a = INVALID_TILE; ///< Stop of company A in it.
+	TileIndex stop_b = INVALID_TILE; ///< Stop of company B in it.
+	VehicleID guest = VehicleID::Invalid(); ///< The vehicle of company B.
+	RoadStopType stop_type = RoadStopType::Bus; ///< Kind of the stops.
+	std::map<TileIndex, uint> stopped; ///< Ticks the vehicle stood loading, by tile.
 	bool ok = true; ///< Have all checks passed so far?
 
 	void Log(const std::string &message)
@@ -619,6 +625,23 @@ struct TollTestState {
 };
 static std::unique_ptr<TollTestState> _toll_test; ///< The running toll test, if any.
 static std::unique_ptr<IntervalTimer<TimerGameTick>> _toll_timer; ///< Timer that watches the toll test.
+
+/**
+ * What companies paid each other, their fees and reserved stops in one line, to compare a game with its saved copy.
+ * @return The text.
+ */
+static std::string GetInfraState()
+{
+	std::string s = "STATE";
+	for (const auto &[companies, a] : _infra_accounts) s += fmt::format(" {}<{}:{}/{}", companies.first, companies.second, a.this_year, a.last_year);
+	for (const Company *c : Company::Iterate()) {
+		s += fmt::format(" c{}", c->index);
+		for (const Money &m : c->yearly_expenses[0]) s += fmt::format(",{}", m);
+	}
+	for (const Station *st : Station::Iterate()) if (st->visits_this_year > 0 || st->visit_fee != STATION_FEE_NORMAL_LEVEL) s += fmt::format(" s{}:{}/{}/{}", st->index, st->visit_fee, st->visits_this_year, st->visit_income_this_year);
+	for (const RoadStop *rs : RoadStop::Iterate()) if (rs->reserved || Company::IsValidID(rs->builder)) s += fmt::format(" r{}:{}{}", rs->index, rs->builder, rs->reserved ? "!" : "");
+	return s;
+}
 
 /** Per tick check of the toll test. */
 static void WatchTollTest()
@@ -636,6 +659,8 @@ static void WatchTollTest()
 	}
 	test.tick++;
 
+	if (const Vehicle *guest = Vehicle::GetIfValid(test.guest); guest != nullptr && guest->current_order.IsType(OT_LOADING) && guest->last_station_visited == test.common_station) test.stopped[guest->tile]++;
+
 	auto set_fee = [&](uint8_t level) {
 		Backup<CompanyID> cur_company(_current_company, test.owner);
 		CommandCost c = Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, test.booth, TollFeeKind::All, level);
@@ -649,6 +674,34 @@ static void WatchTollTest()
 		test.Log(fmt::format("INFO with a low fee (20% of normal) {} vehicles paid", test.paid_normal));
 		test.paid_at_phase_start = tb->vehicles_this_year;
 		set_fee(TOLL_MAX_LEVEL);
+
+		/* Now the other way round: company A builds a reserved stop where that of company B was, and opens its first one. */
+		if (Station *st = Station::GetIfValid(test.common_station); st != nullptr) {
+			auto expect = [&](bool good, const std::string &what) {
+				test.Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+				test.ok &= good;
+			};
+			expect(test.stopped[test.stop_b] > 0 && test.stopped[test.stop_a] == 0, fmt::format("with the stop of company A reserved, the vehicle of company B loads only at its own ({} ticks there, {} at the other)", test.stopped[test.stop_b], test.stopped[test.stop_a]));
+			expect(st->visits_this_year == 0 && st->visit_income_this_year == 0, "company B pays nothing at the stop it built");
+			const CompanyID b = Vehicle::Get(test.guest)->owner;
+			/* Nobody may be on the tiles. */
+			for (Vehicle *v : Vehicle::Iterate()) {
+				if (v->index == test.guest && v->tile == test.stop_b) test.Log("INFO the vehicle is at the stop, waiting for it to go");
+			}
+			if (Vehicle::Get(test.guest)->tile == test.stop_b || Vehicle::Get(test.guest)->tile == test.stop_a) {
+				test.tick--;
+				test.paid_at_phase_start -= test.paid_normal;
+				return;
+			}
+			Backup<CompanyID> cur_company(_current_company, b);
+			expect(Command<Commands::RemoveRoadStop>::Do(DoCommandFlag::Execute, test.stop_b, 1, 1, test.stop_type, false).Succeeded(), "company B removes the stop it built in the station of company A");
+			cur_company.Change(test.owner);
+			expect(Command<Commands::BuildRoadStop>::Do(DoCommandFlag::Execute, test.stop_b, 1, 1, test.stop_type, true, DiagDirection::NE, ROADTYPE_ROAD, ROADSTOP_CLASS_DFLT, 0, test.common_station, false).Succeeded(), "company A builds one there");
+			expect(Command<Commands::SetRoadStopReserved>::Do(DoCommandFlag::Execute, test.common_station, test.stop_b, 1, 1, true).Succeeded(), "and reserves it");
+			expect(Command<Commands::SetRoadStopReserved>::Do(DoCommandFlag::Execute, test.common_station, test.stop_a, 1, 1, false).Succeeded(), "company A opens its first stop");
+			cur_company.Restore();
+			test.stopped.clear();
+		}
 		return;
 	}
 	if (tb != nullptr && test.tick == test.phase_ticks * 2) {
@@ -736,6 +789,29 @@ static void WatchTollTest()
 		}
 		if (const Station *common = Station::GetIfValid(test.common_station); common != nullptr) {
 			const bool visited = common->had_vehicle_of_type.Test(StationVehicleType::Bus) || common->had_vehicle_of_type.Test(StationVehicleType::Truck);
+			expect(test.stopped[test.stop_a] > 0 && test.stopped[test.stop_b] == 0, fmt::format("the vehicle of company B loads at the open stop and drives through the reserved one ({} ticks, {} at the reserved one)", test.stopped[test.stop_a], test.stopped[test.stop_b]));
+			const Money fee = GetStationFee(common->visit_fee, VehicleType::Road);
+			const CompanyID b = Vehicle::Get(test.guest)->owner;
+			expect(common->visits_this_year > 0 && fee > 0 && common->visit_income_this_year == fee * common->visits_this_year, fmt::format("each of the {} visits paid {}: {} in all", common->visits_this_year, fee, common->visit_income_this_year));
+			const Company *ca = Company::Get(test.owner), *cb = Company::Get(b);
+			auto year = [](const Company *c, ExpensesType type) { return c->yearly_expenses[0][type]; };
+			expect(year(ca, ExpensesType::StationFeeRevenue) == -common->visit_income_this_year && year(cb, ExpensesType::StationFeeCosts) == common->visit_income_this_year, fmt::format("the finances show it apart: income {} for company A, cost {} for company B", -year(ca, ExpensesType::StationFeeRevenue), year(cb, ExpensesType::StationFeeCosts)));
+			Money booths = 0, cars = 0;
+			for (const auto &[t, booth] : _toll_booths) {
+				if (booth.owner != test.owner) continue;
+				booths += booth.vehicle_income_this_year;
+				cars += booth.car_income_this_year + booth.car_income_last_year; // The test starts new months itself, one of them a January.
+			}
+			expect(year(ca, ExpensesType::TollRevenue) == -(booths + cars) && year(cb, ExpensesType::TollCosts) == booths, fmt::format("and the tolls: income {}, of which company B paid {}", -year(ca, ExpensesType::TollRevenue), year(cb, ExpensesType::TollCosts)));
+			const InfraAccount account = _infra_accounts[{test.owner, b}];
+			expect(account.this_year == booths + common->visit_income_this_year, fmt::format("company B paid company A {} for tolls and stops", account.this_year));
+			const std::vector<ConcessionRow> rows = CollectConcessions(test.owner);
+			bool listed = false;
+			for (const ConcessionRow &r : rows) {
+				test.Log(fmt::format("INFO concession {}: {} uses, income {}, value {}, {} years", to_underlying(r.kind), r.uses_this_year, r.income_this_year, r.value, r.years));
+				listed |= r.kind == InfraKind::Station && r.station == common->index && r.income_this_year == common->visit_income_this_year && r.value > 0 && r.years > 0;
+			}
+			expect(listed, "the panel lists the station with what it earns and when it pays off");
 			expect(visited, fmt::format("a vehicle of company B loaded at the common stop of company A ({}, owner {})", visited ? "it stopped there" : "it never stopped", common->owner.base()));
 		} else {
 			expect(false, "the common stop is still there");
@@ -818,6 +894,7 @@ static void WatchTollTest()
 		expect(v != nullptr && !v->vehstatus.Test(VehState::Crashed), "the bus is still running");
 		test.Log(fmt::format("{} screenshot of the toll booth", MakeTileScreenshot(test.booth, 640, 400, "ug_toll") ? "OK  " : "FAIL"));
 	}
+	test.Log(GetInfraState());
 	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 	test.Log(fmt::format("{} saved the game as ug_test.sav with {} toll booths", saved ? "OK  " : "FAIL", _toll_booths.size()));
 	test.Log(fmt::format("RESULT {}: toll test", test.ok && saved ? "PASS" : "FAIL"));
@@ -2024,6 +2101,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return start();
 	}
 
+	if (argv.size() > 1 && argv[1] == "infrastate") {
+		log(GetInfraState());
+		log("RESULT PASS: state");
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "townstops") {
 		/* Common stops of towns: two companies use one, extend it, and join it to an underground station. */
 		Company *comp_a = DoStartupNewCompany(false);
@@ -2145,6 +2228,21 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		CommandCost gone = remove(b, extension);
 		expect(gone.Succeeded() && IsNormalRoadTile(extension) && IsRoadOwner(extension, RoadTramType::Road, OWNER_TOWN), fmt::format("company B may take the new piece away while nobody else comes, and the road stays with the town ({})", why(gone)));
 		expect(build(a, extension, StationID::Invalid(), false, DoCommandFlag::Execute).Succeeded(), "company A builds it again");
+		{
+			/* Company A keeps its piece for itself; those of the town are for everybody. */
+			auto reserve = [&](CompanyID c, TileIndex t, bool on) { return as(c, [&] { return Command<Commands::SetRoadStopReserved>::Do(DoCommandFlag::Execute, first->index, t, 1, 1, on); }); };
+			expect(reserve(a, extension, true).Succeeded() && !CanCompanyUseRoadStop(extension, b) && CanCompanyUseRoadStop(extension, a), "company A reserves the piece it built in the stop of the town");
+			expect(remove(b, extension).Failed(), "company B can't take away what is reserved for company A");
+			const TileIndex town_piece = first->bus_stops->xy == extension ? first->truck_stops->xy : first->bus_stops->xy;
+			refused(reserve(a, town_piece, true), STR_ERROR_ROAD_STOP_NOT_YOURS, "nobody reserves a piece of the town");
+			RoadStop *piece = RoadStop::GetByTile(town_piece, GetRoadStopType(town_piece));
+			if (GetRoadStopType(town_piece) == GetRoadStopType(extension) || piece->next == nullptr) {
+				piece->builder = a;
+				refused(reserve(a, town_piece, true), STR_ERROR_TOWN_STOP_CAN_T_CLOSE, "one stop for everybody has to stay");
+				piece->builder = INVALID_OWNER;
+			}
+			expect(reserve(a, extension, false).Succeeded() && CanCompanyUseRoadStop(extension, b), "company A opens it again");
+		}
 		expect(as(a, [&] { return Command<Commands::SetStationShared>::Do({}, first->index, false); }).Failed(), "nobody makes it private");
 
 		/* A bus of each company between the two stops. */
@@ -2771,6 +2869,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 
 		/* Common stations: a stop of company A that company B may use and extend once A makes it common. */
 		StationID common = StationID::Invalid();
+		TileIndex stop_a = INVALID_TILE, stop_b = INVALID_TILE;
+		VehicleID guest = VehicleID::Invalid();
 		TileIndex base2 = INVALID_TILE;
 		for (TileIndex tile : Map::Iterate()) {
 			if (DistanceFromEdge(tile) < 30) continue;
@@ -2810,6 +2910,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			common = GetStationIndex(at(16, 10));
 			auto [cost3, vehicle3, rc3, rm3, cc3] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(19, 8), engine, true, INVALID_CARGO, ClientID::Invalid);
 			if (check("road vehicle of company B for the common station", cost3)) {
+				stop_a = at(16, 10);
+				stop_b = at(17, 10);
+				guest = vehicle3;
 				Order own; own.MakeGoToStation(GetStationIndex(at(16, 8))); own.SetStopLocation(OrderStopLocation::FarEnd);
 				Order other; other.MakeGoToStation(common); other.SetStopLocation(OrderStopLocation::FarEnd);
 				ok &= check("order to its own stop", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle3, 0, own));
@@ -2825,6 +2928,27 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 						extend.Succeeded() ? "ok" : GetString(extend.GetErrorMessage()), is_station ? GetStationIndex(at(17, 10)).base() : 9999, is_station ? GetTileOwner(at(17, 10)).base() : 99, common.base(), a.base()));
 				CommandCost remove = Command<Commands::RemoveRoadStop>::Do({}, at(16, 10), 1, 1, stop_type, false);
 				expect(remove.Failed(), fmt::format("company B can't remove parts of the common stop (current company {}, tile owner {})", _current_company.base(), GetTileOwner(at(16, 10)).base()));
+				{
+					/* Stops reserved for whoever built them. */
+					auto reserve = [&](CompanyID c, TileIndex t, bool on, DoCommandFlags flags = DoCommandFlag::Execute) {
+						return as(c, [&] { return Command<Commands::SetRoadStopReserved>::Do(flags, common, t, 1, 1, on); }).Succeeded();
+					};
+					expect(!reserve(b, at(16, 10), true) && !reserve(a, at(17, 10), true), "nobody reserves a stop another company built");
+					expect(reserve(b, at(17, 10), true) && !CanCompanyUseRoadStop(at(17, 10), a) && CanCompanyUseRoadStop(at(17, 10), b), "company B reserves its stop in the station of company A, which can't use it");
+					expect(reserve(b, at(17, 10), false) && CanCompanyUseRoadStop(at(17, 10), a), "company B opens it again");
+					expect(Command<Commands::RemoveRoadStop>::Do({}, at(17, 10), 1, 1, stop_type, false).Succeeded(), "company B may remove the stop it built");
+					expect(reserve(a, at(16, 10), true) && Command<Commands::InsertOrder>::Do({}, vehicle3, 2, other).Succeeded(), "with one stop reserved for company A, company B still has its own");
+					as(a, [&] { return Command<Commands::SetRoadStopReserved>::Do(DoCommandFlag::Execute, common, TileIndex{}, 0, 0, true); });
+					RoadStop *mine = RoadStop::GetByTile(at(17, 10), stop_type);
+					expect(!mine->reserved && mine->builder == b, "reserving all stops of company A leaves that of company B alone");
+					mine->builder = a;
+					mine->reserved = true;
+					expect(Command<Commands::InsertOrder>::Do({}, vehicle3, 2, other).Failed(), "no orders to a station with all stops reserved for others");
+					mine->builder = b;
+					mine->reserved = false;
+					expect(as(b, [&] { return Command<Commands::SetStationFee>::Do({}, common, 5); }).Failed() && as(a, [&] { return Command<Commands::SetStationFee>::Do({}, common, STATION_FEE_MAX_LEVEL + 1); }).Failed(), "company B can't change the fee of the station, and it has a limit");
+					expect(as(a, [&] { return Command<Commands::SetStationFee>::Do(DoCommandFlag::Execute, common, 15); }).Succeeded() && GetStationFeeFor(Station::Get(common), b, VehicleType::Road) == GetStationFee(15, VehicleType::Road) && GetStationFeeFor(Station::Get(common), a, VehicleType::Road) == 0, fmt::format("one and a half times the normal fee is {} for each stop, nothing for the owner", GetStationFee(15, VehicleType::Road)));
+				}
 				CommandCost priv = as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, common, false); });
 				CommandCost order_after = Command<Commands::InsertOrder>::Do({}, vehicle3, 2, other);
 				expect(priv.Succeeded() && order_after.Failed(), fmt::format("private again: no new orders of company B (private {}, order {})", priv.Succeeded(), order_after.Succeeded()));
@@ -2841,6 +2965,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_toll_test->owner = a;
 		_toll_test->bus = vehicle;
 		_toll_test->common_station = common;
+		_toll_test->stop_a = stop_a;
+		_toll_test->stop_b = stop_b;
+		_toll_test->guest = guest;
+		_toll_test->stop_type = stop_type;
 		_toll_test->ok = ok;
 		_toll_test->phase_ticks = static_cast<int>(std::max<uint>(ticks, 1500));
 		_toll_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchTollTest(); });
@@ -5250,6 +5378,49 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			n++;
 		}
 		ShowConnectionsWindow(_local_company);
+	} else if (v.action == "concessions") {
+		/* Some of the stations of the player are open and earn money. */
+		uint n = 0;
+		for (Station *st : Station::Iterate()) {
+			if (st->owner != _local_company || st->town_stop || n >= 5) continue;
+			n++;
+			st->shared = true;
+			st->visits_this_year = 120 * n;
+			st->visits_last_year = 100 * n;
+			st->visit_income_this_year = 960 * n;
+			st->visit_income_last_year = 800 * n;
+		}
+		Company *c = Company::Get(_local_company);
+		c->yearly_expenses[0][ExpensesType::StationFeeRevenue] = -14400;
+		c->yearly_expenses[1][ExpensesType::StationFeeRevenue] = -12000;
+		c->yearly_expenses[0][ExpensesType::TollRevenue] = -5230;
+		c->yearly_expenses[0][ExpensesType::StationFeeCosts] = 1240;
+		n = 1;
+		for (const Company *other : Company::Iterate()) if (other->index != _local_company) _infra_accounts[{_local_company, other->index}] = {1500 * n++, 900};
+		ShowConcessionsWindow(_local_company);
+		ShowCompanyFinances(_local_company);
+		if (Window *w = FindWindowById(WindowClass::Finances, _local_company); w != nullptr) {
+			w->left = 5;
+			w->top = 40;
+		}
+		if (Window *w = FindWindowById(WindowClass::Concessions, _local_company); w != nullptr) {
+			w->left = 480;
+			w->top = 40;
+		}
+	} else if (v.action == "reserved") {
+		/* The window that builds stops, and a station with a reserved one. */
+		Window *bar = ShowBuildRoadToolbar(ROADTYPE_ROAD);
+		if (bar != nullptr) bar->OnClick({}, WID_ROT_BUS_STATION, 1);
+		if (Window *w = FindWindowByClass(WindowClass::BuildBusStation); w != nullptr) w->OnClick({}, WID_BROS_FOR_ME, 1);
+		for (const RoadStop *rs : RoadStop::Iterate()) {
+			if (rs->GetBuilder() != _local_company) continue;
+			const Station *st = Station::GetByTile(rs->xy);
+			Command<Commands::SetRoadStopReserved>::Post(st->index, rs->xy, 1, 1, true);
+			ShowStationViewWindow(st->index);
+			ShowLandInfo(rs->xy);
+			ScrollMainWindowToTile(rs->xy, true);
+			break;
+		}
 	} else if (v.action == "fares") {
 		/* Of the company with the most lines. */
 		CompanyID most = _local_company;

@@ -8,6 +8,7 @@
 /** @file script_road.cpp Implementation of ScriptRoad. */
 
 #include "../../stdafx.h"
+#include "../../road_toll.h"
 #include "script_map.hpp"
 #include "script_station.hpp"
 #include "script_cargo.hpp"
@@ -651,6 +652,17 @@ static bool NeighbourHasReachableRoad(::RoadType rt, TileIndex start_tile, DiagD
 	if (!ScriptRoad::IsRoadTypeAvailable(road_type)) return -1;
 
 	return GetRoadTypeInfo((::RoadType)road_type)->max_speed;
+}
+
+/* static */ bool ScriptRoad::CanUseRoadStop(TileIndex tile)
+{
+	return ::IsValidTile(tile) && ::IsStationRoadStopTile(tile) && ::CanCompanyUseRoadStop(tile, ScriptObject::GetCompany());
+}
+
+/* static */ Money ScriptRoad::GetToll(TileIndex tile)
+{
+	const TollBooth *tb = ::GetTollBooth(tile);
+	return tb == nullptr || tb->owner == ScriptObject::GetCompany() ? Money(0) : ::GetTollFee(tb->bus_fee_level);
 }
 
 /* static */ SQInteger ScriptRoad::GetMaintenanceCostFactor(RoadType roadtype)

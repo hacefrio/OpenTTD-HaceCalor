@@ -8,6 +8,7 @@
 /** @file economy.cpp Handling of the economy. */
 
 #include "stdafx.h"
+#include "roadstop_base.h"
 #include <ranges>
 #include "company_base.h"
 #include "company_func.h"
@@ -402,6 +403,13 @@ void ChangeOwnershipOfCompanyItems(Owner old_owner, Owner new_owner)
 				}
 			}
 		}
+	}
+
+	/* The stops it built, also in common stations of others. */
+	for (RoadStop *rs : RoadStop::Iterate()) {
+		if (rs->builder != old_owner) continue;
+		rs->builder = new_owner;
+		if (new_owner == INVALID_OWNER) rs->reserved = false;
 	}
 
 	/* In all cases clear replace engine rules.

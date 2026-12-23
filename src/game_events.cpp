@@ -261,7 +261,7 @@ static void AddContractProgress(Contract &c, uint amount)
 	/* Done: the reward, and the town likes the company. */
 	const CompanyID company = c.company;
 	Backup<CompanyID> cur_company(_current_company, company);
-	SubtractMoneyFromCompany(company, CommandCost(ExpensesType::Other, -c.reward));
+	SubtractMoneyFromCompany(company, CommandCost(ExpensesType::ContractRevenue, -c.reward));
 	if (Town::IsValidID(c.town)) ChangeTownRating(Town::Get(c.town), 200, RATING_MAXIMUM, DoCommandFlag::Execute);
 	cur_company.Restore();
 	AddNewsItem(GetEncodedString(STR_NEWS_CONTRACT_DONE, GetString(STR_COMPANY_NAME, company), GetContractText(c), c.reward),

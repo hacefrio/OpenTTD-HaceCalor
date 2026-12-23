@@ -37,7 +37,7 @@ inline bool RailOwnersShare(Owner a, Owner b)
 }
 
 Money GetTrackFee(uint8_t level);
-void ChargeTrackFee(const Train *front, TileIndex tile);
+void ChargeTrackFee(Train *front, TileIndex tile);
 void RailSharingMonthlyLoop();
 
 CommandCost CmdSetOpenTracks(DoCommandFlags flags, bool open, uint8_t fee_level);

@@ -8,6 +8,7 @@
 /** @file toolbar_gui.cpp Code related to the (main) toolbar. */
 
 #include "stdafx.h"
+#include "concessions.h"
 #include "core/geometry_func.hpp"
 #include "gui.h"
 #include "spritecache.h"
@@ -462,6 +463,7 @@ enum class NetworkMenuEntries : uint8_t {
 	ShowRivals, ///< Open the rivals.
 	ShowConnections, ///< Open the connections with other companies.
 	ShowFares, ///< Open the prices of the tickets.
+	ShowConcessions, ///< Open the works that others pay for.
 };
 
 /**
@@ -487,6 +489,7 @@ static void AddNetworkMenuEntries(DropDownList &list)
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, NetworkMenuEntries::ShowContracts));
 	list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_RIVALS, NetworkMenuEntries::ShowRivals));
 	if (company) {
+		list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_CONCESSIONS, NetworkMenuEntries::ShowConcessions));
 		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_ALERTS, NetworkMenuEntries::ShowAlerts));
 		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_TRACK_MAINTENANCE, NetworkMenuEntries::ShowTrackMaintenance));
 	}
@@ -525,6 +528,7 @@ static CallBackFunction MenuClickNetwork(int index)
 		case NetworkMenuEntries::ShowRivals: ShowRivalsWindow(); break;
 		case NetworkMenuEntries::ShowConnections: if (Company::IsValidID(_local_company)) ShowConnectionsWindow(_local_company); break;
 		case NetworkMenuEntries::ShowFares: if (Company::IsValidID(_local_company)) ShowFaresWindow(_local_company); break;
+		case NetworkMenuEntries::ShowConcessions: if (Company::IsValidID(_local_company)) ShowConcessionsWindow(_local_company); break;
 	}
 	return CallBackFunction::None;
 }

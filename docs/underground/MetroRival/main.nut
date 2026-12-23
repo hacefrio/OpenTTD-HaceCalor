@@ -34,6 +34,8 @@ class MetroRival extends AIController {
 	links = null;      // Con cuánto servicio de otras empresas se combina en cada paradero, para esta ronda.
 	broke = false; ///< El último camino existía, pero no alcanzó la plata.
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
+	used = null;       // Cuántas veces habían parado otros en cada estación, la última vez que miró.
+	fees_date = 0;     // Cuándo toca revisar lo que cobra por sus estaciones.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
@@ -42,6 +44,8 @@ class MetroRival extends AIController {
 		this.blocked = {};
 		this.prey = {};
 		this.links = {};
+		this.used = {};
+		this.fees_date = 0;
 	}
 }
 
@@ -51,6 +55,7 @@ require("aviones.nut");
 require("expreso.nut");
 require("precios.nut");
 require("intercambio.nut");
+require("tarifas.nut");
 
 function MetroRival::Save()
 {
@@ -90,6 +95,7 @@ function MetroRival::Start()
 		this.ManageLines();
 		this.ManageFares();
 		this.ManageHubs();
+		this.ManageUseFees();
 		this.ManageContracts();
 		this.prey = {};
 		this.links = {};
@@ -233,6 +239,8 @@ function MetroRival::StopTile(town, to)
 	local best = null, best_distance = 0;
 	for (local i = 0; i < AITown.GetCommonStopCount(town); i++) {
 		local stop = AITown.GetCommonStop(town, i), tile = AIBaseStation.GetLocation(stop);
+		/* Puede que alguien se haya reservado esa parada. */
+		if (!AIRoad.CanUseRoadStop(tile)) foreach (bay, _ in AITileList_StationType(stop, AIStation.STATION_BUS_STOP)) if (AIRoad.CanUseRoadStop(bay)) tile = bay;
 		if (!AIRoad.IsDriveThroughRoadStationTile(tile)) continue;
 		local distance = AIMap.DistanceManhattan(tile, to);
 		/* En pueblos grandes conviene el centro, no el borde. */
@@ -638,6 +646,7 @@ function MetroRival::FindRoad(from, to)
 				cost = 160 + (AITile.GetSlope(next) == AITile.SLOPE_FLAT ? 0 : 60);
 			}
 			if (tile - before != step) cost += 25;
+			cost += this.TollDetour(next);
 			local total = node[1] + cost;
 			open.Insert([next, total, node], total + AIMap.DistanceManhattan(next, to) * 60);
 		}

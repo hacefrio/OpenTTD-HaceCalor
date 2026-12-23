@@ -104,6 +104,7 @@ extern TollBoothMap _toll_booths;
 Money GetTollUnitFee();
 Money GetTollFee(uint8_t fee_level);
 Money GetTollBoothCost();
+Money GetTollRoadValue(TileIndex tile, uint &booths);
 bool IsTollBoothSite(TileIndex tile, Owner owner);
 TollBooth *GetTollBooth(TileIndex tile);
 bool HasValidTollBooth(TileIndex tile);

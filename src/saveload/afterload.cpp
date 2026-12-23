@@ -3423,6 +3423,11 @@ bool AfterLoadGame()
 		}
 	}
 
+	if (IsSavegameVersionBefore(SaveLoadVersion::Concessions)) {
+		/* Stations that are already common stay free. */
+		for (Station *st : Station::Iterate()) if (st->shared) st->visit_fee = 0;
+	}
+
 	if (!IsSavegameVersionBefore(SaveLoadVersion::IncreaseHouseLimit) && IsSavegameVersionBeforeOrAt(SaveLoadVersion::ScriptSaveInstances)) {
 		/* Between these two versions (actually from f8b1e303 to 77236258) EngineFlags had an off-by-one. Depending
 		 * on when the save was started, this may or may not affect existing engines. Here we try to detect invalid flags

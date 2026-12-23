@@ -407,6 +407,8 @@ enum class Commands : uint8_t {
 	AnnounceLine, ///< tell the other companies about a new line
 	SetFare, ///< change the price of the tickets of a company, or of a type of transport
 	SetLineFare, ///< change the price of the tickets of a line
+	SetStationFee, ///< change what other companies pay to stop at a station
+	SetRoadStopReserved, ///< reserve bus and lorry stops for the company that built them
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

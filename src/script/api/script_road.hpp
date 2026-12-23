@@ -570,6 +570,21 @@ public:
 	static SQInteger GetMaxSpeed(RoadType road_type);
 
 	/**
+	 * Gets the toll one of your buses pays on a tile.
+	 * @param tile The tile.
+	 * @return The toll; 0 if there is no toll booth, or it is yours.
+	 */
+	static Money GetToll(TileIndex tile);
+
+	/**
+	 * Checks whether your vehicles may load and unload at a bus or lorry stop.
+	 * @param tile The tile of the stop.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return False without a stop, at private stations of others and at stops another company reserved for itself.
+	 */
+	static bool CanUseRoadStop(TileIndex tile);
+
+	/**
 	 * Get the maintenance cost factor of a road type.
 	 * @param roadtype The road type to get the maintenance factor of.
 	 * @pre IsRoadTypeAvailable(roadtype)

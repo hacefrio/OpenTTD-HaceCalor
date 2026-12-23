@@ -256,6 +256,7 @@ public:
 		}
 
 		/* Road traffic */
+		if (td.stop_reserved.has_value()) this->landinfo_data.push_back(GetString(STR_LAND_AREA_INFORMATION_STOP_RESERVED, td.stop_reserved.value()));
 		if (td.road_traffic.has_value()) {
 			uint traffic = td.road_traffic.value();
 			if (traffic >= ROAD_JAM_TRAFFIC) {

@@ -56,6 +56,7 @@ struct TileDesc {
 	StringID tramtype{}; ///< Type of tram on the tile.
 	uint16_t tram_speed = 0; ///< Speed limit of tram (bridges and track)
 	std::optional<bool> town_can_upgrade = std::nullopt; ///< Whether the town can upgrade this house during town growth.
+	std::optional<Owner> stop_reserved = std::nullopt; ///< The only company that may use this road stop.
 	std::optional<uint32_t> road_traffic = std::nullopt; ///< Road vehicles a month on this tile.
 };
 

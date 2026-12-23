@@ -186,7 +186,7 @@ static void UndergroundUpkeep()
 
 	for (auto &[company, m] : months) {
 		Backup<CompanyID> cur_company(_current_company, company);
-		SubtractMoneyFromCompany(company, CommandCost(ExpensesType::Property, m.maintenance + m.repairs));
+		SubtractMoneyFromCompany(company, CommandCost(ExpensesType::UndergroundCosts, m.maintenance + m.repairs));
 		cur_company.Restore();
 
 		if (m.leak != INVALID_TILE) {
@@ -240,7 +240,7 @@ static void TownMetroRequests()
 				t->metro_state = TownMetroState::Opened;
 				const Money bonus = static_cast<Money>(t->cache.population) * 25 * _price[Price::ClearRocks] / 150;
 				Backup<CompanyID> cur_company(_current_company, st->owner);
-				SubtractMoneyFromCompany(st->owner, CommandCost(ExpensesType::Other, -bonus));
+				SubtractMoneyFromCompany(st->owner, CommandCost(ExpensesType::ContractRevenue, -bonus));
 				ChangeTownRating(t, 300, RATING_MAXIMUM, DoCommandFlag::Execute);
 				cur_company.Restore();
 				AddNewsItem(GetEncodedString(STR_NEWS_TOWN_METRO_OPENED, GetString(STR_COMPANY_NAME, st->owner), t->index, bonus),

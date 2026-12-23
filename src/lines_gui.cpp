@@ -411,6 +411,7 @@ AnnualReport MakeAnnualReport(CompanyID company)
 		if (tb.owner == company) report.tolls += tb.vehicle_income_last_year + tb.car_income_last_year;
 	}
 	report.track_fees = c->track_fees_last_year;
+	report.station_fees = -c->yearly_expenses[1][ExpensesType::StationFeeRevenue];
 
 	report.lines = CollectLines(company);
 	std::ranges::sort(report.lines, [](const LineRow &a, const LineRow &b) {
@@ -450,7 +451,7 @@ struct AnnualReportWindow : Window {
 		this->text.emplace_back(GetString(STR_REPORT_RESULT, r.result), r.result < 0 ? TextColour::Red : TextColour::Black);
 		this->text.emplace_back(GetString(STR_REPORT_VEHICLES, r.vehicles, r.vehicle_profit, r.losing), TextColour::Black);
 		this->text.emplace_back(GetString(STR_REPORT_CARGO, r.passengers, r.other_cargo), TextColour::Black);
-		this->text.emplace_back(GetString(STR_REPORT_TOLLS, r.tolls, r.track_fees), TextColour::Black);
+		this->text.emplace_back(GetString(STR_REPORT_TOLLS, r.tolls, r.track_fees, r.station_fees), TextColour::Black);
 		this->text.emplace_back(std::string{}, TextColour::Black);
 
 		this->text.emplace_back(GetString(STR_REPORT_BEST), TextColour::Black);

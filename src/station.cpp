@@ -226,6 +226,7 @@ RoadStop *Station::GetPrimaryRoadStop(const RoadVehicle *v) const
 		if (!HasTileAnyRoadType(rs->xy, v->compatible_roadtypes)) continue;
 		/* The vehicle is articulated and can therefore not go to a standard road stop. */
 		if (IsBayRoadStopTile(rs->xy) && v->HasArticulatedPart()) continue;
+		if (!rs->MayBeUsedBy(v->owner)) continue;
 
 		/* The vehicle can actually go to this road stop. So, return it! */
 		break;

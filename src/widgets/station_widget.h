@@ -35,6 +35,8 @@ enum StationViewWidgets : WidgetID {
 	WID_SV_ESCALATORS_SEL,     ///< Container for the escalators button, hidden on the surface.
 	WID_SV_TRANSFER,           ///< Join the station to a station on another level with a walkway, or take the walkway away.
 	WID_SV_SHARED,             ///< Make the station common to every company, or private.
+	WID_SV_RESERVED,           ///< Reserve the stops you built, or open them.
+	WID_SV_RESERVED_SEL,       ///< Container for that button, hidden without bus and lorry stops.
 };
 
 /** Widgets of the #CompanyStationsWindow class. */

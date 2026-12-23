@@ -211,6 +211,9 @@ add_files(
     line_kind_type.h
     line_waiting_gui.cpp
     connections_gui.cpp
+    concessions.cpp
+    concessions.h
+    concessions_gui.cpp
     fares.cpp
     fares.h
     fares_gui.cpp

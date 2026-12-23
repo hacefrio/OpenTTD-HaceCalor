@@ -86,6 +86,7 @@ struct AnnualReport {
 	uint64_t passengers = 0; ///< Passengers delivered last year.
 	uint64_t other_cargo = 0; ///< Other cargo delivered last year.
 	Money tolls = 0; ///< Money other companies and private cars paid at the toll booths last year.
+	Money station_fees = 0; ///< Money other companies paid for stopping at the stations last year.
 	Money track_fees = 0; ///< Money other companies paid for using the tracks last year.
 	std::vector<LineRow> lines; ///< The lines, the best first.
 };

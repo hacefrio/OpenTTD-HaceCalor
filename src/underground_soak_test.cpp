@@ -8,6 +8,7 @@
 /** @file underground_soak_test.cpp Tests of the interface of the underground fork: windows while things disappear, playing in a network, and speed. */
 
 #include "stdafx.h"
+#include "concessions.h"
 #include "build_plan.h"
 #include "command_func.h"
 #include "company_base.h"
@@ -119,6 +120,8 @@ static void OpenSoakWindows()
 	ShowRivalsWindow();
 	ShowConnectionsWindow(_local_company);
 	ShowFaresWindow(_local_company);
+	ShowConcessionsWindow(_local_company);
+	ShowCompanyFinances(_local_company);
 	ShowStatisticsWindow();
 	if (Window *w = FindWindowById(WindowClass::Statistics, 0); w != nullptr) {
 		for (WidgetID b : {WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) w->OnClick({}, b, 1);

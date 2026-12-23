@@ -677,6 +677,11 @@ public:
 	bool transfer_refused = false; ///< The player took the walkway away; do not join the stations again by themselves.
 	bool shared = false; ///< A common station: every company may send road vehicles, ships and aircraft to it and extend it.
 	uint16_t fare_appeal = 100; ///< Passengers that come here because of the prices and the rivals, in percent, see #UpdateFareAppeal.
+	uint8_t visit_fee = 10; ///< What vehicles of other companies pay to stop here, in tenths of the normal fee; only when it is common.
+	uint32_t visits_this_year = 0; ///< Times that vehicles of other companies stopped here this year.
+	uint32_t visits_last_year = 0; ///< Last year.
+	Money visit_income_this_year = 0; ///< What they paid this year.
+	Money visit_income_last_year = 0; ///< Last year.
 	bool town_stop = false; ///< A common stop of a town: shared, without owner, and only with road stops. Walkways lead to it, but its own #transfer_station is not used.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;
@@ -814,6 +819,8 @@ inline bool CanCompanyUseStation(const Station *st, Owner company)
 {
 	return st->owner == company || st->owner == OWNER_NONE || st->shared;
 }
+
+bool CanCompanyUseRoadStop(TileIndex tile, Owner company);
 
 /**
  * Does a walkway of one station lead to another? Between two stations of a company it is noted

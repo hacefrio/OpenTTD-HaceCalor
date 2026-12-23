@@ -9,6 +9,9 @@
 
 #include "stdafx.h"
 #include "road_toll.h"
+#include "concessions.h"
+#include "rock_map.h"
+#include "tunnelbridge.h"
 #include "passenger_map.h"
 #include "road_func.h"
 #include "cargotype.h"
@@ -237,25 +240,6 @@ TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level)
 }
 
 /**
- * Pay one amount from one company to another.
- * @param payer Who pays, or #INVALID_OWNER for private cars.
- * @param receiver Who gets the money.
- * @param amount How much.
- */
-static void PayToll(Owner payer, Owner receiver, Money amount)
-{
-	if (amount <= 0 || !Company::IsValidID(receiver)) return;
-	if (Company::IsValidID(payer)) {
-		Backup<CompanyID> cur_company(_current_company, payer);
-		SubtractMoneyFromCompany(payer, CommandCost(ExpensesType::RoadVehRun, amount));
-		cur_company.Restore();
-	}
-	Backup<CompanyID> cur_company(_current_company, receiver);
-	SubtractMoneyFromCompany(receiver, CommandCost(ExpensesType::RoadVehRevenue, -amount));
-	cur_company.Restore();
-}
-
-/**
  * A road vehicle drives onto a tile: if there is a toll booth of another company, it pays.
  * @param v The front of the vehicle.
  * @param tile The tile it enters.
@@ -274,7 +258,7 @@ void ChargeRoadToll(RoadVehicle *v, TileIndex tile)
 	if (v->owner == tb->owner || level == 0) return;
 
 	Money fee = GetTollFee(level);
-	PayToll(v->owner, tb->owner, fee);
+	PayInfraFee(InfraKind::Toll, v, tb->owner, fee);
 	tb->vehicles_this_year++;
 	tb->paid_this_month++;
 	tb->vehicle_income_this_year += fee;
@@ -394,6 +378,43 @@ static void ForEachRoadNeighbour(TileIndex t, F &&f)
 		if (!GetAnyRoadBits(n, RoadTramType::Road).Any(DiagDirToRoadBits(ReverseDiagDir(d)))) continue;
 		f(n);
 	}
+}
+
+/**
+ * What it would cost today to build the road of a company around a toll booth, as far as it reaches without other roads between.
+ * @param tile The tile of the booth.
+ * @param booths[out] The booths of the company on that road.
+ * @return The cost, more or less.
+ */
+Money GetTollRoadValue(TileIndex tile, uint &booths)
+{
+	booths = 0;
+	const TollBooth *tb = GetTollBooth(tile);
+	if (tb == nullptr) return 0;
+	const Money road = 2 * GetPrice(Price::BuildRoad, 1, nullptr);
+	Money value = 0;
+	std::set<TileIndex> seen{tile};
+	std::vector<TileIndex> queue{tile};
+	for (size_t i = 0; i < queue.size() && queue.size() < TOLL_SEARCH_TILES; i++) {
+		const TileIndex t = queue[i];
+		if (_toll_booths.contains(t)) {
+			booths++;
+			value += GetTollBoothCost();
+		}
+		if (IsTileType(t, TileType::TunnelBridge)) {
+			/* Both ends are seen: each counts half. */
+			const uint length = GetTunnelBridgeLength(t, GetOtherTunnelBridgeEnd(t)) + 2;
+			value += length * GetPrice(IsTunnel(t) ? Price::BuildTunnel : Price::BuildBridge, 1, nullptr) / 2;
+		} else {
+			value += road;
+			if (IsUndergroundTile(t)) value += GetExcavationCost(t);
+		}
+		ForEachRoadNeighbour(t, [&](TileIndex n) {
+			if (IsTileType(n, TileType::Station) || GetRoadOwner(n, RoadTramType::Road) != tb->owner || !seen.insert(n).second) return;
+			queue.push_back(n);
+		});
+	}
+	return value;
 }
 
 /** Whether a car can drive on a tile. */
@@ -544,7 +565,7 @@ void TollMonthlyLoop()
 			TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
 			if (traffic.cars != 0) {
 				Money income = GetTollFee(tb.fee_level) * traffic.cars;
-				PayToll(INVALID_OWNER, tb.owner, income);
+				PayInfraFee(InfraKind::Toll, nullptr, tb.owner, income);
 				tb.cars_this_year += traffic.cars;
 				tb.car_income_this_year += income;
 				tb.paid_this_month += traffic.cars;

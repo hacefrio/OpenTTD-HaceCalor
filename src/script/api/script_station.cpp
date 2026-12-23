@@ -9,6 +9,8 @@
 
 #include "../../stdafx.h"
 #include "script_station.hpp"
+#include "../../concessions.h"
+#include "../../gameplay_cmd.h"
 #include "script_map.hpp"
 #include "script_town.hpp"
 #include "script_cargo.hpp"
@@ -33,6 +35,32 @@
 	EnforceCompanyModeValid(false);
 	EnforcePrecondition(false, IsValidStation(station_id));
 	return ScriptObject::Command<Commands::SetStationShared>::Do(station_id, common);
+}
+
+/* static */ Money ScriptStation::GetUseFee(StationID station_id, ScriptVehicle::VehicleType vehicle_type)
+{
+	const Station *st = ::Station::GetIfValid(station_id);
+	return st == nullptr ? Money(0) : ::GetStationFeeFor(st, ScriptObject::GetCompany(), static_cast<::VehicleType>(vehicle_type));
+}
+
+/* static */ SQInteger ScriptStation::GetUseFeePercent(StationID station_id)
+{
+	return IsValidStation(station_id) ? ::Station::Get(station_id)->visit_fee * 10 : -1;
+}
+
+/* static */ bool ScriptStation::SetUseFeePercent(StationID station_id, SQInteger percent)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsValidStation(station_id));
+	EnforcePrecondition(false, percent >= 0 && percent <= STATION_FEE_MAX_LEVEL * 10);
+	return ScriptObject::Command<Commands::SetStationFee>::Do(station_id, static_cast<uint8_t>(percent / 10));
+}
+
+/* static */ SQInteger ScriptStation::GetUseCount(StationID station_id)
+{
+	if (!IsValidStation(station_id)) return -1;
+	const Station *st = ::Station::Get(station_id);
+	return SQInteger{st->visits_this_year} + st->visits_last_year;
 }
 
 /* static */ StationID ScriptStation::GetWalkway(StationID station_id)

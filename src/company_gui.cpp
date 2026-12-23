@@ -65,6 +65,10 @@ static const std::initializer_list<ExpensesType> _expenses_list_revenue = {
 	ExpensesType::RoadVehRevenue,
 	ExpensesType::AircraftRevenue,
 	ExpensesType::ShipRevenue,
+	ExpensesType::TollRevenue,
+	ExpensesType::TrackFeeRevenue,
+	ExpensesType::StationFeeRevenue,
+	ExpensesType::ContractRevenue,
 };
 
 /** List of operating expenses. */
@@ -74,6 +78,10 @@ static const std::initializer_list<ExpensesType> _expenses_list_operating_costs 
 	ExpensesType::AircraftRun,
 	ExpensesType::ShipRun,
 	ExpensesType::Property,
+	ExpensesType::UndergroundCosts,
+	ExpensesType::TollCosts,
+	ExpensesType::TrackFeeCosts,
+	ExpensesType::StationFeeCosts,
 	ExpensesType::LoanInterest,
 };
 

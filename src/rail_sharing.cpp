@@ -15,6 +15,7 @@
 #include "train.h"
 #include "tile_map.h"
 #include "road_toll.h"
+#include "concessions.h"
 #include "window_func.h"
 #include "timer/timer_game_economy.h"
 #include "core/backup_type.hpp"
@@ -60,7 +61,7 @@ Money GetTrackFee(uint8_t level)
  * @param front The front of the train.
  * @param tile The tile it drives onto.
  */
-void ChargeTrackFee(const Train *front, TileIndex tile)
+void ChargeTrackFee(Train *front, TileIndex tile)
 {
 	if (!AnyOpenTracks()) return;
 	if (!IsTileType(tile, TileType::Railway) && !IsTileType(tile, TileType::Station) && !IsTileType(tile, TileType::TunnelBridge) && !IsTileType(tile, TileType::Road)) return;
@@ -70,14 +71,7 @@ void ChargeTrackFee(const Train *front, TileIndex tile)
 	if (c == nullptr || !Company::IsValidID(front->owner)) return;
 	const Money fee = GetTrackFee(c->track_fee_level);
 	if (fee <= 0) return;
-	{
-		Backup<CompanyID> cur_company(_current_company, front->owner);
-		SubtractMoneyFromCompany(front->owner, CommandCost(ExpensesType::TrainRun, fee));
-		cur_company.Restore();
-	}
-	Backup<CompanyID> cur_company(_current_company, owner);
-	SubtractMoneyFromCompany(owner, CommandCost(ExpensesType::TrainRevenue, -fee));
-	cur_company.Restore();
+	PayInfraFee(InfraKind::Track, front, owner, fee);
 	c->track_fees_this_year += fee;
 }
 

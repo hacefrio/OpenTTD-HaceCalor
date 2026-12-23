@@ -184,6 +184,14 @@ enum class ExpensesType : uint8_t {
 	ShipRevenue, ///< Revenue from ships.
 	LoanInterest, ///< Interest payments over the loan.
 	Other, ///< Other expenses.
+	TollRevenue, ///< Tolls that other companies and private cars paid.
+	TrackFeeRevenue, ///< What other companies paid for using the tracks.
+	StationFeeRevenue, ///< What other companies paid for stopping at the stations.
+	ContractRevenue, ///< Rewards of contracts and of towns.
+	TollCosts, ///< Tolls paid to other companies.
+	TrackFeeCosts, ///< Paid for using the tracks of other companies.
+	StationFeeCosts, ///< Paid for stopping at stations of other companies.
+	UndergroundCosts, ///< Maintenance and repairs of the underground.
 	End, ///< End marker.
 	Begin = ExpensesType::Construction, ///< Begin marker.
 	Invalid = 0xFF, ///< Invalid expense type.
