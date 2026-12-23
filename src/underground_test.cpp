@@ -1866,6 +1866,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		const uint auto_over = between->goods[pax].HasData() ? between->goods[pax].GetData().cargo.TotalCount() : 0;
 		expect(auto_left == 25 && auto_over == 40, fmt::format("automatic distribution: the 40 sent to the other station walk over, the 25 going anywhere stay ({} stay, {} walked)", auto_left, auto_over));
 		expect(mine->goods[pax].link_graph != LinkGraphID::Invalid() && mine->goods[pax].link_graph == between->goods[pax].link_graph, "the link graph knows the walkway");
+		[[maybe_unused]] const bool can4 = CargoPacket::CanAllocateItem();
+		mine->goods[pax].GetOrCreateData().cargo.Append(CargoPacket::Create(mine->index, 900, Source{Source::Invalid, SourceType::Industry}), between->index);
+		WalkwayDailyLoop();
+		expect(mine->goods[pax].GetData().cargo.TotalCount() == 25 && between->goods[pax].GetData().cargo.TotalCount() == 940, "on a busy day 900 walk over");
 		mine->goods[pax].GetOrCreateData().cargo.Truncate();
 		between->goods[pax].GetOrCreateData().cargo.Truncate();
 		_settings_game.linkgraph.distribution_pax = DistributionType::Manual;

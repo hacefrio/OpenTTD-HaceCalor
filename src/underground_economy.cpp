@@ -581,7 +581,7 @@ CommandCost CmdBuildVentShaft(DoCommandFlags flags, TileIndex tile)
 
 /* ---- Walkways with automatic cargo distribution ---- */
 
-static constexpr uint WALKWAY_DAILY_CAPACITY = 200; ///< Cargo a walkway can take each way each day, for the link graph.
+static constexpr uint WALKWAY_DAILY_CAPACITY = 200; ///< Cargo a walkway takes each way each day at least, for the link graph.
 
 /**
  * One day of a walkway with automatic cargo distribution, one way: cargo that the distribution sends to the
@@ -616,7 +616,8 @@ static void WalkwayDay(Station *from, Station *to)
 				SetWindowDirty(WindowClass::StationView, to->index);
 			}
 		}
-		IncreaseStats(from, cargo, to->index, WALKWAY_DAILY_CAPACITY, moved, Ticks::DAY_TICKS, EdgeUpdateMode::Increase);
+		/* Everybody that waits walks over, also on a busy day; the link graph does not take more use than capacity. */
+		IncreaseStats(from, cargo, to->index, std::max(WALKWAY_DAILY_CAPACITY, moved), moved, Ticks::DAY_TICKS, EdgeUpdateMode::Increase);
 	}
 }
 
