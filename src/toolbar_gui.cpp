@@ -2223,7 +2223,7 @@ struct MainToolbarWindow : Window {
 				break;
 
 			case CallBackFunction::PlaceLandInfo:
-				ShowLandInfo(tile);
+				ShowLandInfo(GetTileSeenBelowCursor(tile));
 				break;
 
 			default: NOT_REACHED();
@@ -2594,7 +2594,7 @@ struct ScenarioEditorToolbarWindow : Window {
 				break;
 
 			case CallBackFunction::PlaceLandInfo:
-				ShowLandInfo(tile);
+				ShowLandInfo(GetTileSeenBelowCursor(tile));
 				break;
 
 			default: NOT_REACHED();

@@ -1,9 +1,10 @@
 ﻿/*
  * MetroRival: rivales que juegan con las reglas del mod subterráneo.
- * Son seis personajes (personajes.nut) con el mismo cerebro; cada uno construye a su manera.
+ * Son varios personajes (personajes.nut) con el mismo cerebro; cada uno construye a su manera.
  *  - Buses entre los paraderos comunes de dos pueblos, por las calles que ya hay o construyendo las que faltan.
  *  - Metros debajo de los paraderos comunes; el juego los une solo con un pasillo de transbordo.
  *  - Metros en viaducto, donde el subsuelo no sirve o de vez en cuando para variar.
+ *  - Trenes largos por la superficie, que pasan por muchas ciudades (expreso.nut).
  *  - Compite por los contratos: pasajeros a un pueblo, o camiones con carga para una industria.
  *  - Agrega vehículos (o una segunda vía de metro) donde espera mucha gente, renueva los viejos
  *    y cierra las líneas que pierden plata.
@@ -28,6 +29,7 @@ class MetroRival extends AIController {
 	who = 7;           // Qué personaje es; 7 es el de siempre, también en partidas viejas.
 	me = null;         // Sus gustos, de PERSONAJES.
 	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
+	links = null;      // Con cuánto servicio de otras empresas se combina en cada paradero, para esta ronda.
 	broke = false; ///< El último camino existía, pero no alcanzó la plata.
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
@@ -37,12 +39,14 @@ class MetroRival extends AIController {
 		this.lines = [];
 		this.blocked = {};
 		this.prey = {};
+		this.links = {};
 	}
 }
 
 require("personajes.nut");
 require("carga.nut");
 require("aviones.nut");
+require("expreso.nut");
 
 function MetroRival::Save()
 {
@@ -81,6 +85,7 @@ function MetroRival::Start()
 		this.ManageLines();
 		this.ManageContracts();
 		this.prey = {};
+		this.links = {};
 		if (round % [9, 3, 1][this.level - 1] == 0) {
 			for (local i = 0; i < this.me.pace && this.Expand(); i++);
 		}
@@ -148,7 +153,10 @@ function MetroRival::CountLines(kind, town)
 /** Abre una línea nueva, según el personaje; true si lo hizo. */
 function MetroRival::Expand()
 {
-	if (this.saving || this.lines.len() >= this.max_lines) return false;
+	if (this.saving) return false;
+	/* Con plata de sobra y un negocio andando, varios se animan con una línea larga. */
+	if ((this.who == 5 || this.who == 6 || this.who == 7) && this.level > 1 && this.lines.len() >= 8 && this.Budget() > 250000 && this.ExpandExpress(1 + this.lines.len() / 15)) return true;
+	if (this.lines.len() >= this.max_lines) return false;
 	if (this.me.kinds != null) return this.ExpandInStyle();
 	/* El de siempre: un metro si alcanza la plata y ya hay buses, o buses. */
 	local buses = this.CountLines("bus", null), metros = this.CountLines("metro", null);
@@ -212,16 +220,18 @@ function MetroRival::OpenLine(kind, only = null)
 	return false;
 }
 
-/** Paradero común de un pueblo que queda más cerca de una casilla. */
+/** Paradero común de un pueblo que queda más cerca de una casilla, o donde se combina con otras empresas. */
 function MetroRival::StopTile(town, to)
 {
 	local best = null, best_distance = 0;
 	for (local i = 0; i < AITown.GetCommonStopCount(town); i++) {
-		local tile = AIBaseStation.GetLocation(AITown.GetCommonStop(town, i));
+		local stop = AITown.GetCommonStop(town, i), tile = AIBaseStation.GetLocation(stop);
 		if (!AIRoad.IsDriveThroughRoadStationTile(tile)) continue;
 		local distance = AIMap.DistanceManhattan(tile, to);
 		/* En pueblos grandes conviene el centro, no el borde. */
 		distance += AIMap.DistanceManhattan(tile, AITown.GetLocation(town)) * 3;
+		/* Mejor donde la gente puede seguir viaje con otra empresa. */
+		distance -= this.Links(stop) * (this.who == 1 || this.who == 8 ? 3 : 1);
 		if (best == null || distance < best_distance) {
 			best = tile;
 			best_distance = distance;
@@ -249,7 +259,7 @@ function MetroRival::IsFreight(line)
 
 function MetroRival::IsTrain(line)
 {
-	return line.kind == "metro" || line.kind == "rail";
+	return line.kind == "metro" || line.kind == "rail" || line.kind == "express";
 }
 
 /** Le cuenta al mundo que abrió una línea. */
@@ -987,7 +997,11 @@ function MetroRival::AddVehicle(line, depot)
 		}
 	}
 	/* Las órdenes se comparten: así el juego los ve como una sola línea. */
-	if (others.Count() == 0 || !AIOrder.ShareOrders(vehicle, others.Begin())) {
+	if (others.Count() > 0 && AIOrder.ShareOrders(vehicle, others.Begin())) {
+		/* Listo. */
+	} else if (line.kind == "express") {
+		this.OrderExpress(vehicle, line);
+	} else {
 		local base = line.kind == "air" ? AIOrder.OF_NONE : AIOrder.OF_NON_STOP_INTERMEDIATE;
 		AIOrder.AppendOrder(vehicle, line.ta, base | (this.IsFreight(line) ? AIOrder.OF_FULL_LOAD_ANY : 0));
 		AIOrder.AppendOrder(vehicle, line.tb, base | (this.IsFreight(line) ? AIOrder.OF_NO_LOAD : 0));
@@ -1051,7 +1065,7 @@ function MetroRival::ManageLines()
 			this.AddVehicle(line, line.depots[0]);
 			continue;
 		}
-		if (this.IsTrain(line) && count < line.paths.len()) {
+		if (this.IsTrain(line) && line.kind != "express" && count < line.paths.len()) {
 			/* Falta el tren de una vía: cada una tiene su depósito. */
 			this.FillTracks(line, vehicles);
 			continue;
@@ -1060,9 +1074,11 @@ function MetroRival::ManageLines()
 		/* Más vehículos donde espera mucha gente. */
 		local contract = this.HelpsContract(line);
 		if (this.saving && !contract) continue;
-		if (today - line.added < (this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract)) continue;
+		if (today - line.added < (line.kind == "express" ? 60 : this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract && line.kind != "express")) continue;
 		local waiting = AIStation.GetCargoWaiting(AIStation.GetStationID(line.ta), this.Cargo(line)) + (this.IsFreight(line) ? 0 : AIStation.GetCargoWaiting(AIStation.GetStationID(line.tb), this.passengers));
-		if (line.kind == "air") {
+		if (line.kind == "express") {
+			this.ManageExpress(line, count, capacity);
+		} else if (line.kind == "air") {
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
 			if (count < (this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
@@ -1092,6 +1108,7 @@ function MetroRival::CloseLine(index)
 {
 	local line = this.lines[index];
 	foreach (path in line.paths) this.ClearTrack(path);
+	if (line.kind == "express") foreach (site in line.sites) this.ClearExpress(site);
 	if (line.kind == "air") {
 		this.CloseAir(index);
 	} else if (!this.IsTrain(line)) {

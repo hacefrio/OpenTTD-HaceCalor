@@ -42,7 +42,10 @@ void SetSelectionRed(bool);
 void InitializeWindowViewport(Window *w, int x, int y, int width, int height, std::variant<TileIndex, VehicleID> focus, ZoomLevel zoom);
 Viewport *IsPtInWindowViewport(const Window *w, int x, int y);
 Point TranslateXYToTileCoord(const Viewport &vp, int x, int y, bool clamp_to_map = true);
+void MarkStationNameSeenFromSurfaceDirty(const struct BaseStation *st);
 Point GetTileBelowCursor();
+TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y);
+TileIndex GetTileSeenBelowCursor(TileIndex tile);
 void UpdateViewportPosition(Window *w, uint32_t delta_ms);
 
 bool MarkAllViewportsDirty(int left, int top, int right, int bottom);

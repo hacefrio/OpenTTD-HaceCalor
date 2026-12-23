@@ -18,6 +18,7 @@ enum class LineKind : uint8_t {
 	Air, ///< Aircraft between towns.
 	Truck, ///< Lorries between industries.
 	FreightTrain, ///< Trains between industries.
+	Express, ///< Trains along many towns.
 	End, ///< End marker.
 };
 

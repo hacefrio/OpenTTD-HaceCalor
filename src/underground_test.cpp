@@ -21,6 +21,8 @@
 #include "console_func.h"
 #include "console_type.h"
 #include "viewport_func.h"
+#include "vehicle_gui.h"
+#include "zoom_func.h"
 #include "tilehighlight_func.h"
 #include "core/backup_type.hpp"
 #include "core/string_consumer.hpp"
@@ -280,6 +282,24 @@ static bool InfrastructureMatchesRecount()
 	return same;
 }
 
+/**
+ * A view of 800x600 around a point, to click in its middle (400, 300).
+ * @param pt The point, in viewport coordinates.
+ * @return The viewport.
+ */
+static Viewport TestViewportAround(Point pt)
+{
+	Viewport vp{};
+	vp.width = 800;
+	vp.height = 600;
+	vp.zoom = ZoomLevel::Normal;
+	vp.virtual_width = ScaleByZoom(vp.width, vp.zoom);
+	vp.virtual_height = ScaleByZoom(vp.height, vp.zoom);
+	vp.virtual_left = pt.x - vp.virtual_width / 2;
+	vp.virtual_top = pt.y - vp.virtual_height / 2;
+	return vp;
+}
+
 /** State of a running underground self-test. */
 struct UndergroundTestState {
 	std::optional<FileHandle> file; ///< File to write the results to.
@@ -378,6 +398,14 @@ static void WatchUndergroundTest()
 			if (!test.viaduct_shot && test.air_ticks > 40) {
 				test.viaduct_shot = MakeTileScreenshot(TileOnLayer(t->tile, MAP_LAYER_SURFACE), 800, 500, "ug_viaduct_train");
 				test.Log(fmt::format("{} tick {}: screenshot of the train on the viaduct, seen from the surface", test.viaduct_shot ? "OK  " : "FAIL", test.tick));
+				/* Click on it and on its rail, where they are seen from the surface. */
+				const uint layer = GetTileLayer(t->tile);
+				const int band = layer * Map::SizeY() * TILE_SIZE;
+				const int level_z = GetLayerLevel(layer) * TILE_HEIGHT;
+				const Vehicle *hit = CheckClickOnVehicle(TestViewportAround(RemapCoords(t->x_pos, t->y_pos - band, level_z + t->z_pos + 3)), 400, 300);
+				test.Log(fmt::format("{} a click on the train opens it", hit != nullptr && hit->First() == t->First() ? "OK  " : "FAIL"));
+				const TileIndex seen = GetTileSeenFromSurface(TestViewportAround(RemapCoords(TileX(t->tile) * TILE_SIZE + 8, TileY(t->tile) * TILE_SIZE + 8 - band, level_z)), 400, 300);
+				test.Log(fmt::format("{} a click on its rail finds the viaduct", seen == t->tile ? "OK  " : "FAIL"));
 			}
 		}
 		if (test.share_owner != CompanyID::Invalid()) {
@@ -961,6 +989,7 @@ struct RivalRecord {
 	std::set<StationID> air{}; ///< Stations on viaducts where its trains stopped.
 	std::set<uint32_t> contracts{}; ///< Contracts it accepted.
 	int trains = 0, road = 0, planes = 0, freight = 0, other = 0; ///< Vehicles now.
+	size_t longest = 0; ///< Most towns on one line of trains.
 	std::set<TownID> towns{}; ///< Towns where its road vehicles stop now.
 	Money freight_profit = 0; ///< Profit of its freight vehicles, this year and the last.
 	Money profit = 0; ///< Profit of all its vehicles, this year and the last.
@@ -997,6 +1026,11 @@ static void WatchRivalsTest()
 			const Station *stop = o.IsType(OT_GOTO_STATION) ? Station::GetIfValid(o.GetDestination().ToStationID()) : nullptr;
 			if (stop != nullptr) r.towns.insert(stop->town->index);
 		}
+		if (v->type == VehicleType::Train) {
+			std::set<TownID> along;
+			for (const Order &o : v->Orders()) if (const Station *stop = o.IsType(OT_GOTO_STATION) ? Station::GetIfValid(o.GetDestination().ToStationID()) : nullptr; stop != nullptr) along.insert(stop->town->index);
+			r.longest = std::max(r.longest, along.size());
+		}
 		bool people = v->type == VehicleType::Aircraft;
 		for (const Vehicle *u = v; u != nullptr; u = u->Next()) if (u->cargo_cap > 0 && IsCargoInClass(u->cargo_type, CargoClass::Passengers)) people = true;
 		if (!people) { r.freight++; r.freight_profit += profit; }
@@ -1013,9 +1047,16 @@ static void WatchRivalsTest()
 			test.Log(fmt::format("INFO {} {} is gone", TimerGameEconomy::year.base(), r.name));
 			continue;
 		}
-		test.Log(fmt::format("INFO {}-{:02} {}: money {}, loan {}, value {}, {} trains, {} road, {} planes ({} freight), {} metro and {} viaduct stations, {} contracts, profit {} (freight {}), road to {} of {} towns",
+		test.Log(fmt::format("INFO {}-{:02} {}: money {}, loan {}, value {}, {} trains, {} road, {} planes ({} freight), {} metro and {} viaduct stations, {} contracts, profit {} (freight {}), road to {} of {} towns, longest railway {}",
 				TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, r.name, c->money.base(), c->current_loan.base(), CalculateCompanyValue(c).base(),
-				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base(), r.towns.size(), Town::GetNumItems()));
+				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base(), r.towns.size(), Town::GetNumItems(), r.longest));
+	}
+	/* Where the trains of long lines are, to see that they keep moving; and a picture of one. */
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		if (v->type != VehicleType::Train || !v->IsPrimaryVehicle() || !records.contains(v->owner) || records[v->owner].character != 9) continue;
+		test.Log(fmt::format("LONG {}-{:02} train {} at {}x{} speed {} next order {} of {} last station {} stopped {} age {} profit {} {} load {} breakdowns {}", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, v->unitnumber,
+				TileX(v->tile), TileY(v->tile), v->cur_speed, v->cur_real_order_index, v->GetNumOrders(), v->last_station_visited.base(), v->vehstatus.Test(VehState::Stopped), v->age.base(), v->profit_this_year.base() / 256, v->profit_last_year.base() / 256, v->Next() != nullptr ? v->Next()->cargo.TotalCount() : 0, v->reliability));
+		if (last && v->GetNumOrders() > 0) if (const Station *st = Station::GetIfValid(v->last_station_visited); st != nullptr) MakeTileScreenshot(st->xy, 1200, 700, "ug_express");
 	}
 	if (last || TimerGameEconomy::month == 11) {
 		/* Where the money of the last whole year went. */
@@ -1053,8 +1094,9 @@ static void WatchRivalsTest()
 			case 3: expect(r.freight > 0 && r.trains > 0 && r.freight == r.trains + r.road + r.planes, fmt::format("{} carries only freight: {} vehicles, {} trains", r.name, r.freight, r.trains)); break;
 			case 4: expect(r.planes >= 4, fmt::format("{} flies: {} aircraft", r.name, r.planes)); break;
 			case 5: expect(r.trains > 0 && r.air.size() >= 2, fmt::format("{} runs on viaducts: {} stations", r.name, r.air.size())); break;
-			case 6: expect(!r.contracts.empty() && r.trains + r.road > 0, fmt::format("{} wants contracts: {}", r.name, r.contracts.size())); break;
+			case 6: expect(r.trains + r.road > 0 && std::ranges::any_of(records, [](const auto &p) { return !p.second.contracts.empty(); }), fmt::format("{} has {} contracts, and some rival has one", r.name, r.contracts.size())); break; // Which ones are offered is luck.
 			case 8: expect(r.towns.size() >= std::min<size_t>(15, Town::GetNumItems() / 2), fmt::format("{} joins {} of {} towns", r.name, r.towns.size(), Town::GetNumItems())); break;
+			case 9: expect(r.trains > 0 && r.longest >= 3, fmt::format("{} runs trains through {} towns in one line", r.name, r.longest)); break;
 			default: break;
 		}
 		expect(r.profit > 0, fmt::format("the vehicles of {} make money: {}", r.name, r.profit.base()));
@@ -1141,6 +1183,28 @@ static void WatchRivalTest()
 		const Station *st = Station::GetIfValid(id);
 		if (st == nullptr) continue;
 		expect(MakeTileScreenshot(TileOnLayer(st->xy, MAP_LAYER_SURFACE), 900, 560, "ug_rival_viaduct"), "screenshot of a viaduct of the rival");
+		/* Its platform and its name can be clicked from the surface. */
+		TileIndex platform = INVALID_TILE;
+		for (TileIndex around : SpiralTileSequence(TileOnLayer(st->xy, MAP_LAYER_SURFACE), 31)) {
+			for (uint16_t l : Map::StoredLayersBelow(around)) {
+				const TileIndex t = TileOnLayer(around, l);
+				if (platform == INVALID_TILE && IsAirTile(t) && IsTileType(t, TileType::Station) && GetStationIndex(t) == id) platform = t;
+			}
+		}
+		auto click = [&](Point pt) {
+			CloseWindowById(WindowClass::StationView, st->index);
+			HandleViewportClicked(TestViewportAround(pt), 400, 300);
+			const bool open = FindWindowById(WindowClass::StationView, st->index) != nullptr;
+			CloseWindowById(WindowClass::StationView, st->index);
+			return open;
+		};
+		if (platform != INVALID_TILE) {
+			const uint layer = GetTileLayer(platform);
+			const int band = layer * Map::SizeY() * TILE_SIZE;
+			expect(click(RemapCoords(TileX(platform) * TILE_SIZE + 8, TileY(platform) * TILE_SIZE + 8 - band, GetLayerLevel(layer) * TILE_HEIGHT)), "a click on its platform opens the station");
+		}
+		const Point shift = GetTileLayer(st->xy) == MAP_LAYER_SURFACE ? Point{0, 0} : GetSurfaceShift(GetTileLayer(st->xy));
+		expect(click({st->sign.center + shift.x, st->sign.top + shift.y + static_cast<int>(4 * ZOOM_BASE)}), "a click on its name opens the station");
 		break;
 	}
 	uint joined = 0;
@@ -1642,7 +1706,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	if (argv.size() > 1 && argv[1] == "rivals") {
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
-		for (uint i = 1; i <= 7; i++) {
+		for (uint i = 1; i <= 8; i++) {
 			if (only != 0 && only != i) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
 		}

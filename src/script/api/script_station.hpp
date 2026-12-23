@@ -12,6 +12,7 @@
 
 #include "script_road.hpp"
 #include "script_basestation.hpp"
+#include "script_vehicle.hpp"
 #include "../../station_type.h"
 
 /**
@@ -66,6 +67,17 @@ public:
 	 * @return True if and only if the station exists and is common.
 	 */
 	static bool IsCommonStation(StationID station_id);
+
+	/**
+	 * Gets how many vehicles of other companies a passenger can change to at a station:
+	 * those that stop there, and those at stations a walkway leads to.
+	 * @param station_id The station.
+	 * @param vehicle_type Count only this kind of vehicle, or VT_INVALID for all kinds.
+	 * @param people_only Count only companies of people, not those of AIs.
+	 * @pre IsValidStation(station_id) || IsCommonStation(station_id).
+	 * @return The number of vehicles.
+	 */
+	static SQInteger GetConnectingVehicleCount(StationID station_id, ScriptVehicle::VehicleType vehicle_type, bool people_only);
 
 	/**
 	 * Get the StationID of a tile, if there is a station.

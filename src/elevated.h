@@ -29,6 +29,8 @@ CommandCost CheckElevatedClearance(TileIndex surface, int new_max_z);
 int GetElevatedPixelRise(TileIndex surface);
 
 Axis GetElevatedAxis(TileIndex tile);
+Point GetSurfaceShift(uint layer);
+bool IsSeenFromSurface(TileIndex tile);
 void ViewportAddElevatedVehicles(DrawPixelInfo *dpi);
 
 #endif /* ELEVATED_H */

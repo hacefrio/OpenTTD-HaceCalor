@@ -215,8 +215,28 @@ Axis GetElevatedAxis(TileIndex tile)
 	}
 }
 
-/** Vehicles on elevated constructions, collected once a tick for drawing them from the surface. */
-static std::vector<const Vehicle *> _elevated_vehicles;
+/**
+ * How far to move something of a layer, in viewport coordinates, to get to where it is seen from the surface.
+ * @param layer The layer it is on.
+ * @return The shift to add to its own viewport coordinates.
+ */
+Point GetSurfaceShift(uint layer)
+{
+	return RemapCoords(0, -static_cast<int>(layer * Map::SizeY() * TILE_SIZE), GetLayerLevel(layer) * static_cast<int>(TILE_HEIGHT));
+}
+
+/**
+ * Is what stands on this tile of a layer drawn in the view of the surface?
+ * @param tile The tile, on any layer.
+ * @return True in the air, and also in the rock while the surface is see-through; false for the surface itself.
+ */
+bool IsSeenFromSurface(TileIndex tile)
+{
+	return IsUndergroundTile(tile) && (_underground_see_through || IsAirTile(tile));
+}
+
+/** Vehicles on elevated constructions, collected once a tick for drawing them from the surface. By number: they may be gone while the game is paused. */
+static std::vector<VehicleID> _elevated_vehicles;
 static uint64_t _elevated_vehicles_tick = UINT64_MAX; ///< Tick the list was made at.
 static bool _elevated_vehicles_all = false; ///< Whether the vehicles in the rock are in the list too.
 
@@ -230,9 +250,8 @@ static void CollectElevatedVehicles()
 	for (const Vehicle *v : Vehicle::Iterate()) {
 		if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
 		if (v->vehstatus.Test(VehState::Hidden)) continue;
-		if (!IsUndergroundTile(v->tile)) continue;
-		if (!_underground_see_through && !IsAirTile(v->tile)) continue;
-		_elevated_vehicles.push_back(v);
+		if (!IsSeenFromSurface(v->tile)) continue;
+		_elevated_vehicles.push_back(v->index);
 	}
 }
 
@@ -247,7 +266,9 @@ void ViewportAddElevatedVehicles(DrawPixelInfo *dpi)
 	if (_elevated_vehicles.empty()) return;
 	const int band = static_cast<int>(Map::SizeY() * TILE_SIZE);
 	const int margin = 64 * ZOOM_BASE;
-	for (const Vehicle *v : _elevated_vehicles) {
+	for (VehicleID id : _elevated_vehicles) {
+		const Vehicle *v = Vehicle::GetIfValid(id);
+		if (v == nullptr || (v->type != VehicleType::Train && v->type != VehicleType::Road) || !IsUndergroundTile(v->tile)) continue;
 		if (!v->sprite_cache.sprite_seq.IsValid()) continue;
 		const uint layer = GetTileLayer(v->tile);
 		const int x = v->x_pos;

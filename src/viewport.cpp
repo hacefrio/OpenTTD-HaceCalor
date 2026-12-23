@@ -468,6 +468,57 @@ Point GetTileBelowCursor()
 	return GetTileFromScreenXY(_cursor.pos.x, _cursor.pos.y, _cursor.pos.x, _cursor.pos.y);
 }
 
+/**
+ * Find the construction of another level that is seen at a place of the view of the surface: viaducts,
+ * and also what is in the rock while the surface is see-through.
+ * @param vp The viewport.
+ * @param x Horizontal position on the screen.
+ * @param y Vertical position on the screen.
+ * @return The tile on its own layer, or INVALID_TILE when there is only the surface. Stations and depots go first.
+ */
+TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y)
+{
+	if (_view_layer != MAP_LAYER_SURFACE || _game_mode == GameMode::Menu) return INVALID_TILE;
+	const Point ground = TranslateXYToTileCoord(vp, x, y);
+	if (ground.x == -1) return INVALID_TILE;
+	const Point flat = InverseRemapCoords(ScaleByZoom(x - vp.left, vp.zoom) + vp.virtual_left, ScaleByZoom(y - vp.top, vp.zoom) + vp.virtual_top);
+
+	/* A click on the walls or the roof of a building is on the floor of a tile further back, so try again a bit higher. */
+	auto is_building = [](TileIndex t) { return IsTileType(t, TileType::Station) || IsRailDepotTile(t) || IsRoadDepotTile(t); };
+	TileIndex track = INVALID_TILE;
+	for (int rise : {0, 4, 8, 12}) {
+		for (uint layer = 1; layer < Map::LayerCount(); layer++) { // Highest first: it is in front of the others.
+			const int half_z = (GetLayerLevel(layer) * static_cast<int>(TILE_HEIGHT) + rise) / 2;
+			const int px = flat.x + half_z;
+			const int py = flat.y + half_z;
+			if (!IsInsideMM(px, TILE_SIZE, Map::MaxX() * TILE_SIZE) || !IsInsideMM(py, TILE_SIZE, Map::MaxY() * TILE_SIZE)) continue;
+			const TileIndex t = TileOnLayer(TileVirtXY(px, py), layer);
+			if (!IsElevatedTileUsed(t) || !IsSeenFromSurface(t)) continue;
+			/* Behind a hill it is not seen. */
+			if (!_underground_see_through && px + py + static_cast<int>(TILE_SIZE) < ground.x + ground.y) continue;
+			if (is_building(t)) return t;
+			if (rise == 0 && track == INVALID_TILE) track = t;
+		}
+	}
+	return track;
+}
+
+/**
+ * The tile the player points at, when asked about a tile rather than building on it.
+ * @param tile The tile of the shown level below the cursor.
+ * @return The tile of a viaduct seen there, or else the same tile.
+ */
+TileIndex GetTileSeenBelowCursor(TileIndex tile)
+{
+	if (Window *w = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y); w != nullptr) {
+		if (Viewport *vp = IsPtInWindowViewport(w, _cursor.pos.x, _cursor.pos.y); vp != nullptr) {
+			const TileIndex seen = GetTileSeenFromSurface(*vp, _cursor.pos.x, _cursor.pos.y);
+			if (seen != INVALID_TILE) return seen;
+		}
+	}
+	return tile;
+}
+
 
 Point GetTileZoomCenterWindow(bool in, Window * w)
 {
@@ -1585,6 +1636,47 @@ static void ViewportAddSignStrings(DrawPixelInfo *dpi, const std::vector<const S
  * @param stations List of stations to add.
  * @param small Add small versions of strings.
  */
+/**
+ * Is the name of this station shown in the view of the surface, though the station is on another level?
+ * @param st The station or waypoint.
+ * @return True for those on viaducts that the player did not hide.
+ */
+static bool IsStationNameSeenFromSurface(const BaseStation *st)
+{
+	if (!st->sign.kdtree_valid || !IsSeenFromSurface(st->xy)) return false;
+	if (IsInvisibilitySet(TransparencyOption::Signs) || _game_mode == GameMode::Menu) return false;
+	if (!_display_opt.Test(DisplayOption::ShowCompetitorSigns) && _local_company != st->owner && st->owner != OWNER_NONE) return false;
+	if (!Station::IsExpected(st)) return _display_opt.Test(DisplayOption::ShowWaypointNames);
+	if (!_display_opt.Test(DisplayOption::ShowStationNames)) return false;
+	const StationFacilities facilities = st->facilities.None() ? STATION_FACILITY_GHOST : st->facilities;
+	return facilities.Any(_facility_display_opt);
+}
+
+/**
+ * Where the name of a station is drawn in the current view.
+ * @param st The station or waypoint.
+ * @return Its sign; moved to its viaduct when that is seen from the surface.
+ */
+static ViewportSign GetShownStationSign(const BaseStation *st)
+{
+	ViewportSign sign = st->sign;
+	if (_view_layer == MAP_LAYER_SURFACE && IsUndergroundTile(st->xy)) {
+		const Point shift = GetSurfaceShift(GetTileLayer(st->xy));
+		sign.center += shift.x;
+		sign.top += shift.y;
+	}
+	return sign;
+}
+
+/**
+ * Repaint the name of a station on a viaduct where it is seen from the surface.
+ * @param st The station or waypoint.
+ */
+void MarkStationNameSeenFromSurfaceDirty(const BaseStation *st)
+{
+	if (_view_layer == MAP_LAYER_SURFACE && IsUndergroundTile(st->xy)) GetShownStationSign(st).MarkDirty();
+}
+
 static void ViewportAddStationStrings(DrawPixelInfo *dpi, const std::vector<const BaseStation *> &stations, bool small)
 {
 	/* Transparent station signs have colour text instead of a colour panel. */
@@ -1592,7 +1684,8 @@ static void ViewportAddStationStrings(DrawPixelInfo *dpi, const std::vector<cons
 	if (small) flags.Set(ViewportStringFlag::Small);
 
 	for (const BaseStation *st : stations) {
-		std::string *str = ViewportAddString(dpi, &st->sign, flags, (st->owner == OWNER_NONE || !st->IsInUse()) ? Colours::Grey : _company_colours[st->owner]);
+		const ViewportSign sign = GetShownStationSign(st);
+		std::string *str = ViewportAddString(dpi, &sign, flags, (st->owner == OWNER_NONE || !st->IsInUse()) ? Colours::Grey : _company_colours[st->owner]);
 		if (str == nullptr) continue;
 
 		if (Station::IsExpected(st)) { /* Station */
@@ -1674,6 +1767,15 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 				NOT_REACHED();
 		}
 	});
+
+	/* The names of the stations on viaducts, seen from the surface. */
+	if (_view_layer == MAP_LAYER_SURFACE) {
+		for (const BaseStation *st : BaseStation::Iterate()) {
+			if (!IsStationNameSeenFromSurface(st)) continue;
+			const ViewportSign sign = GetShownStationSign(st);
+			if (IsInsideMM(sign.center, search_rect.left, search_rect.right + 1) && IsInsideMM(sign.top, search_rect.top, search_rect.bottom + 1)) stations.push_back(st);
+		}
+	}
 
 	/* Small versions of signs are used zoom level 4X and higher. */
 	bool small = dpi->zoom >= ZoomLevel::Out4x;
@@ -2558,6 +2660,14 @@ static bool CheckClickOnViewportSign(const Viewport &vp, int x, int y)
 		}
 	});
 
+	if (_view_layer == MAP_LAYER_SURFACE) {
+		for (BaseStation *bst : BaseStation::Iterate()) {
+			if (!IsStationNameSeenFromSurface(bst)) continue;
+			const ViewportSign sign = GetShownStationSign(bst);
+			if (CheckClickOnViewportSign(vp, x, y, &sign)) last_st = bst;
+		}
+	}
+
 	/* Select which hit to handle based on priority */
 	if (last_st != nullptr) {
 		if (Station::IsExpected(last_st)) {
@@ -2674,8 +2784,13 @@ void RebuildViewportKdtree()
 }
 
 
-static bool CheckClickOnLandscape(const Viewport &vp, int x, int y)
+static bool CheckClickOnLandscape(const Viewport &vp, int x, int y, bool on_viaduct)
 {
+	/* What is on a viaduct is in front of what is below it. */
+	const TileIndex seen = GetTileSeenFromSurface(vp, x, y);
+	if (seen != INVALID_TILE && ClickTile(seen)) return true;
+	if (on_viaduct) return true; // A vehicle up there: not the station or depot under it.
+
 	Point pt = TranslateXYToTileCoord(vp, x, y);
 
 	if (pt.x != -1) return ClickTile(TileVirtXY(pt.x, pt.y));
@@ -2718,7 +2833,7 @@ bool HandleViewportClicked(const Viewport &vp, int x, int y)
 	}
 
 	if (CheckClickOnViewportSign(vp, x, y)) return true;
-	bool result = CheckClickOnLandscape(vp, x, y);
+	bool result = CheckClickOnLandscape(vp, x, y, v != nullptr && _view_layer == MAP_LAYER_SURFACE && IsUndergroundTile(v->tile));
 
 	if (v != nullptr) {
 		Debug(Facility::Misc, Severity::Warning, "Vehicle {} (index {}) at {}", v->unitnumber, v->index, fmt::ptr(v));

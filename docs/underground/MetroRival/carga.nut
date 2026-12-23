@@ -154,7 +154,7 @@ function MetroRival::BuildRailBridge(from, to)
  * Busca el camino de una vía entre dos estaciones (A*), por terreno libre, con puentes donde algo estorba.
  * Cada nodo es [casilla, dirección, último giro, costo, nodo anterior, viene de un puente].
  */
-function MetroRival::FindRail(from, to)
+function MetroRival::FindRail(from, to, avoid = null)
 {
 	local steps = [AIMap.GetTileIndex(1, 0), AIMap.GetTileIndex(0, 1), AIMap.GetTileIndex(-1, 0), AIMap.GetTileIndex(0, -1)];
 	local length = this.PLATFORM;
@@ -165,16 +165,19 @@ function MetroRival::FindRail(from, to)
 		taken[from[i]] <- true;
 		taken[to[i]] <- true;
 	}
+	if (avoid != null) taken = avoid;
 	if (start in taken || goal in taken) return null;
 	local dir = 0;
 	foreach (i, step in steps) if (start - before_start == step) dir = i;
 
+	/* En las líneas largas importa más encontrar un camino que el más corto. */
+	local guess = avoid == null ? 100 : 140;
 	local open = AIPriorityQueue(), closed = {};
-	open.Insert([start, dir, 0, 0, null, false], AIMap.DistanceManhattan(start, goal) * 100);
+	open.Insert([start, dir, 0, 0, null, false], AIMap.DistanceManhattan(start, goal) * guess);
 	local test = AITestMode();
 	local count = 0;
 	while (!open.IsEmpty()) {
-		if (count++ > 9000) return null;
+		if (count++ > (avoid == null ? 9000 : 16000)) return null;
 		local node = open.Pop();
 		local tile = node[0], d = node[1], turned = node[2];
 		local key = tile * 12 + d * 3 + turned + 1;
@@ -207,7 +210,7 @@ function MetroRival::FindRail(from, to)
 				if (!node[5] && !AIRail.BuildRail(before, tile, next) && AIError.GetLastError() != AIError.ERR_VEHICLE_IN_THE_WAY && AIError.GetLastError() != AIError.ERR_NOT_ENOUGH_CASH) continue;
 				local cost = 100 + (turn != 0 ? 40 : 0) + (AITile.GetSlope(next) != AITile.SLOPE_FLAT ? 90 : 0) + (AIRoad.IsRoadTile(next) ? 150 : 0);
 				local total = node[3] + cost;
-				open.Insert([next, nd, turn, total, node, false], total + AIMap.DistanceManhattan(next, goal) * 100);
+				open.Insert([next, nd, turn, total, node, false], total + AIMap.DistanceManhattan(next, goal) * guess);
 			} else if (turn == 0 && !node[5] && node[4] != null && AITile.IsBuildable(tile)) {
 				/* Agua, otra vía o algo así: por encima. */
 				for (local size = 2; size <= 12; size++) {
@@ -215,7 +218,7 @@ function MetroRival::FindRail(from, to)
 					if (!AIMap.IsValidTile(beyond) || AIMap.DistanceManhattan(tile, beyond) != size + 1) break;
 					if (end in taken || end == goal || !AITile.IsBuildable(end) || !AITile.IsBuildable(beyond) || !this.BuildRailBridge(tile, end)) continue;
 					local total = node[3] + 100 * size + 700;
-					open.Insert([end, d, 0, total, node, true], total + AIMap.DistanceManhattan(end, goal) * 100);
+					open.Insert([end, d, 0, total, node, true], total + AIMap.DistanceManhattan(end, goal) * guess);
 					break;
 				}
 			}

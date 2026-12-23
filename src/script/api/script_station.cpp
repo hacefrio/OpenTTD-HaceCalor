@@ -16,6 +16,9 @@
 #include "../../roadstop_base.h"
 #include "../../town.h"
 #include "../../station_cmd.h"
+#include "../../company_base.h"
+#include "../../order_base.h"
+#include "../../vehicle_base.h"
 
 #include "../../safeguards.h"
 
@@ -30,6 +33,26 @@
 	EnforceDeityOrCompanyModeValid(false);
 	const Station *st = ::Station::GetIfValid(station_id);
 	return st != nullptr && (st->owner == ScriptObject::GetCompany() || ScriptCompanyMode::IsDeity() || st->owner == OWNER_NONE);
+}
+
+/* static */ SQInteger ScriptStation::GetConnectingVehicleCount(StationID station_id, ScriptVehicle::VehicleType vehicle_type, bool people_only)
+{
+	const Station *here = ::Station::GetIfValid(station_id);
+	if (here == nullptr || (!IsValidStation(station_id) && !IsCommonStation(station_id))) return -1;
+	SQInteger count = 0;
+	for (const OrderList *list : ::OrderList::Iterate()) {
+		const Vehicle *v = list->GetFirstSharedVehicle();
+		if (v == nullptr || v->owner == ScriptObject::GetCompany() || !::Company::IsValidID(v->owner)) continue;
+		if (vehicle_type != ScriptVehicle::VT_INVALID && to_underlying(v->type) != static_cast<uint8_t>(vehicle_type)) continue;
+		if (people_only && ::Company::IsValidAiID(v->owner)) continue;
+		const bool stops = std::ranges::any_of(list->GetOrders(), [here](const Order &o) {
+			if (!o.IsType(OT_GOTO_STATION)) return false;
+			const Station *st = ::Station::GetIfValid(o.GetDestination().ToStationID());
+			return st != nullptr && (st == here || HasWalkwayTo(here, st) || HasWalkwayTo(st, here));
+		});
+		if (stops) count += list->GetNumVehicles();
+	}
+	return count;
 }
 
 /* static */ StationID ScriptStation::GetStationID(TileIndex tile)

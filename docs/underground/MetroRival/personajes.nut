@@ -48,11 +48,16 @@ PERSONAJES <- [
 		name = "La Conectora", president = "Carmen Rutas", female = true, colour = AICompany.COLOUR_GREEN,
 		kinds = ["bus"], fallback = "bus", lines = 100, buses = 6, tracks = 1, loan = 100, contracts = 1, pace = 2, per_town = 8,
 		motto = "Ningún pueblo sin su bus"
+	},
+	{
+		name = "El Expreso", president = "Ernesto Rieles", female = false, colour = AICompany.COLOUR_WHITE,
+		kinds = ["express"], fallback = "bus", lines = 60, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 4,
+		motto = "Una sola línea, todas las ciudades"
 	}
 ];
 
 /** Los personajes que entran solos; el 7 es para partidas antiguas y para quien lo pida. */
-ELENCO <- [1, 2, 3, 4, 5, 6, 8];
+ELENCO <- [1, 2, 3, 4, 5, 6, 8, 9];
 
 /** Elige un personaje que no esté jugando; si están todos, uno al azar. Le pone nombre, presidente y color a la empresa. */
 function MetroRival::BecomeSomeone()
@@ -108,7 +113,16 @@ function MetroRival::ExpandInStyle()
 		if (this.CountLines("metro", null) < this.CountLines("bus", null) / 3 && this.OpenLine("metro")) return true;
 		return this.OpenLine("bus");
 	}
+	/* El subsuelo se paga todos los años, ande o no: cada metro necesita buses que lo acompañen. */
+	if (this.who == 1 && own > 0 && other < 2 * own && this.Budget() < 400000 && this.OpenLine("bus")) return true;
+	if (this.who == 1 && own > 1 && other < own) return false;
 	if (this.who == 8) return this.ConnectNext();
+	if (this.who == 9) {
+		this.broke = false;
+		if (this.ExpandExpress()) return true;
+		if (this.broke && other >= 4) return false;
+		return other < 3 + own * 2 && this.OpenLine("bus");
+	}
 	foreach (kind in this.me.kinds) if (this.OpenLine(kind)) return true;
 	if (this.me.fallback != this.me.kinds[0] && other < 3 + own / 2) return this.OpenLine(this.me.fallback);
 	return false;
@@ -142,6 +156,8 @@ function MetroRival::ConnectNext()
 		local place = AITown.GetLocation(town), best = null, best_distance = 121;
 		foreach (other, _ in joined) {
 			local distance = AITown.GetDistanceManhattanToTile(other, place);
+			/* Vale la pena ir un poco más lejos si ahí se puede seguir viaje en el tren de otra empresa. */
+			distance -= this.LinksOf(other);
 			if (distance >= best_distance || this.IsBlocked("bus", other, town)) continue;
 			best = other;
 			best_distance = distance;
@@ -175,11 +191,35 @@ function MetroRival::PairScore(kind, a, b, pop_a, pop_b, distance)
 {
 	local people = (pop_a < pop_b ? pop_a : pop_b) + (pop_a + pop_b) / 4;
 	switch (this.who) {
-		case 1: return people * 40; // Las ciudades grandes, sin importar tanto la distancia.
+		case 1: return people * 4 * (10 + this.LinksOf(a) + this.LinksOf(b)); // Las ciudades grandes, y donde los buses de otros le llevan gente.
 		case 2: return people * (60 - (distance > 50 ? 50 : distance)); // Cerca es más barato.
 		case 6: return people * (distance + 20) / 4 * (1 + this.Prey(a)) * (1 + this.Prey(b)); // Donde ya hay otros, y más si es una persona.
+		case 8: return people * (distance + 20) / 10 * (10 + this.LinksOf(a) + this.LinksOf(b)); // Donde la gente sigue viaje con otros.
 	}
-	return people * (distance + 20);
+	return people * (distance + 20) / 20 * (20 + this.LinksOf(a) + this.LinksOf(b));
+}
+
+/** Con cuánto servicio de otras empresas se combina en un paradero, de 0 a 10. Los trenes y las personas cuentan más. */
+function MetroRival::Links(stop)
+{
+	if (!(stop in this.links)) {
+		local n = AIStation.GetConnectingVehicleCount(stop, AIVehicle.VT_INVALID, false)
+			+ 3 * AIStation.GetConnectingVehicleCount(stop, AIVehicle.VT_RAIL, false)
+			+ 3 * AIStation.GetConnectingVehicleCount(stop, AIVehicle.VT_INVALID, true);
+		this.links[stop] <- n > 20 ? 10 : n / 2;
+	}
+	return this.links[stop];
+}
+
+/** Lo mismo para un pueblo: su mejor paradero. */
+function MetroRival::LinksOf(town)
+{
+	local best = 0;
+	for (local i = 0; i < AITown.GetCommonStopCount(town); i++) {
+		local n = this.Links(AITown.GetCommonStop(town, i));
+		if (n > best) best = n;
+	}
+	return best;
 }
 
 /** Cuánto servicio de otros hay en un pueblo, de 0 a 10. */

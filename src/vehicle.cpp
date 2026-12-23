@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "underground_draw.h"
+#include "elevated.h"
 #include "error.h"
 #include "roadveh.h"
 #include "ship.h"
@@ -1294,6 +1295,23 @@ Vehicle *CheckClickOnVehicle(const Viewport &vp, int x, int y)
 			if (hx == xu) break;
 		}
 		if (hy == yu) break;
+	}
+
+	if (_view_layer == MAP_LAYER_SURFACE) {
+		/* Those on viaducts are seen from here, but their coordinates are on their own layer. */
+		for (Vehicle *v : Vehicle::Iterate()) {
+			if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
+			if (v->vehstatus.Any({VehState::Hidden, VehState::Unclickable}) || !IsSeenFromSurface(v->tile)) continue;
+			const Point shift = GetSurfaceShift(GetTileLayer(v->tile));
+			const int vx = x - shift.x;
+			const int vy = y - shift.y;
+			if (vx < v->coord.left || vx > v->coord.right || vy < v->coord.top || vy > v->coord.bottom) continue;
+			dist = std::max(abs(((v->coord.left + v->coord.right) >> 1) - vx), abs(((v->coord.top + v->coord.bottom) >> 1) - vy));
+			if (dist < best_dist) {
+				found = v;
+				best_dist = dist;
+			}
+		}
 	}
 
 	return found;

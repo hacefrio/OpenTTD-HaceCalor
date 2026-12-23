@@ -845,6 +845,7 @@ STR_RIVAL_NAME_4                                                :La Aerolínea
 STR_RIVAL_NAME_5                                                :El Puentero
 STR_RIVAL_NAME_6                                                :El Tiburón
 STR_RIVAL_NAME_7                                                :La Conectora
+STR_RIVAL_NAME_8                                                :El Expreso
 STR_RIVAL_STYLE_1                                               :Few lines, deep and expensive, in the large towns
 STR_RIVAL_STYLE_2                                               :Fills the towns with buses and grows fast
 STR_RIVAL_STYLE_3                                               :Coal, oil and factories, by train and lorry; no passengers
@@ -852,6 +853,7 @@ STR_RIVAL_STYLE_4                                               :Joins far towns
 STR_RIVAL_STYLE_5                                               :Trains on viaducts, over the sea and the valleys
 STR_RIVAL_STYLE_6                                               :Goes where you already are, and wants every contract
 STR_RIVAL_STYLE_7                                               :Joins every town of the map by bus, one after another
+STR_RIVAL_STYLE_8                                               :Trains through many towns, in one line that keeps growing
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{RAW_STRING} comes after your passengers!{}{}It opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {INDUSTRY} and {INDUSTRY}
@@ -862,6 +864,7 @@ STR_NEWS_RIVAL_VIADUCT                                          :a line on a via
 STR_NEWS_RIVAL_AIR                                              :an air line
 STR_NEWS_RIVAL_TRUCK                                            :a lorry line
 STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :a freight train
+STR_NEWS_RIVAL_EXPRESS                                          :a long railway line
 STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}Can't start this rival...
 STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... only the server can, and only when it allows computer players
 STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... there are already 15 companies

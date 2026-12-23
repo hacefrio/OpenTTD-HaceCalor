@@ -156,6 +156,7 @@ public:
 		LK_AIR = to_underlying(::LineKind::Air), ///< Aircraft between towns.
 		LK_TRUCK = to_underlying(::LineKind::Truck), ///< Lorries between industries.
 		LK_FREIGHT_TRAIN = to_underlying(::LineKind::FreightTrain), ///< Trains between industries.
+		LK_EXPRESS = to_underlying(::LineKind::Express), ///< Trains along many towns.
 	};
 
 	/**
