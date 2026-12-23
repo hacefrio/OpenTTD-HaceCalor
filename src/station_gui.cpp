@@ -2016,6 +2016,8 @@ struct StationViewWindow : public Window {
 			} else {
 				this->HandleCargoWaitingClick<StationID>(display.filter, display.next_station);
 			}
+			/* The rows below may point to what was just removed; painting the window lists them again. */
+			this->displayed_rows.clear();
 		}
 		this->SetWidgetDirty(WID_SV_WAITING);
 		this->SetWidgetDirty(WID_SV_SCROLLBAR);
