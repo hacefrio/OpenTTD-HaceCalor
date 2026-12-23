@@ -21,6 +21,8 @@ CommandCost CmdRenewAllTrack(DoCommandFlags flags, uint8_t percent);
 CommandCost CmdSetTrackRenewal(DoCommandFlags flags, bool enabled, uint8_t percent, Money budget);
 CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, uint16_t to);
 CommandCost CmdSetLineTargetInterval(DoCommandFlags flags, VehicleID veh, uint16_t days);
+CommandCost CmdSetFare(DoCommandFlags flags, uint8_t target, uint16_t percent);
+CommandCost CmdSetLineFare(DoCommandFlags flags, VehicleID veh, uint16_t percent);
 
 DEF_CMD_TRAIT(Commands::UndoBuild, CmdUndoBuild, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RenewTrack, CmdRenewTrack, {}, CommandType::LandscapeConstruction)
@@ -30,5 +32,7 @@ DEF_CMD_TRAIT(Commands::SetLineTargetInterval, CmdSetLineTargetInterval, {}, Com
 DEF_CMD_TRAIT(Commands::RenewAllTrack, CmdRenewAllTrack, {}, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::SetTrackRenewal, CmdSetTrackRenewal, {}, CommandType::OtherManagement)
 DEF_CMD_TRAIT(Commands::AnnounceLine, CmdAnnounceLine, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::SetFare, CmdSetFare, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::SetLineFare, CmdSetLineFare, {}, CommandType::RouteManagement)
 
 #endif /* GAMEPLAY_CMD_H */

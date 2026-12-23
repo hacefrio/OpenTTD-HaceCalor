@@ -129,8 +129,8 @@ nivel que las alcance recibe la carga.
 
 Construir más cómodo
 --------------------
-Esto está en las pestañas Copiar y Plan de la ventana "Subsuelo: nivel de
-corte":
+Esto está en las pestañas Copiar y Plan de la ventana "Subsuelo y
+puentes":
 
 - Copiar / Pegar: copia un área (vías, señales, depósitos, caminos, rampas,
   estaciones, paradas y puentes) y pégala en el mismo nivel o en otro.
@@ -173,6 +173,10 @@ Estaciones
   su propio tramo cuando baja a los pasajeros o la carga, según lo que los hizo
   avanzar y su propio tiempo. "Mi red" > "Trasbordos con otras empresas" muestra
   cuántos te trajo cada una y cuánto ganaste.
+- Precios de pasajes: en "Mi red" > "Precios de pasajes..." cambias lo que
+  cobras: para todas tus líneas, por tipo de transporte o por línea.
+  Más barato trae más gente. Si varias empresas hacen el mismo viaje, unos
+  pasajeros eligen la más barata y otros la más rápida.
 - Transbordo: une con un pasillo dos estaciones cercanas (de distinto nivel o
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
@@ -276,7 +280,7 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
-Hay siete rivales, cada uno con su manera de jugar:
+Hay ocho rivales, cada uno con su manera de jugar:
 - El Metro: pocas líneas, caras y profundas, en las ciudades grandes.
 - Buses Baratos: llena los pueblos de buses y crece rápido.
 - El Carguero: carbón, petróleo y fábricas, en tren y camión.
@@ -284,6 +288,9 @@ Hay siete rivales, cada uno con su manera de jugar:
 - El Puentero: trenes en viaducto, por encima del mar y los valles.
 - El Tiburón: se mete donde tú ya estás y quiere todos los contratos.
 - La Conectora: une con buses todos los pueblos del mapa, uno tras otro.
+- El Expreso: una línea de tren muy larga, que va sumando ciudades.
+Cada tres meses revisan el precio de sus pasajes, y prefieren parar donde
+ya paran otras empresas, también la tuya.
 Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,
 y presiona "Que juegue". Ahí también puedes sacarlos del juego y elegir
 cuántos habrá en las partidas nuevas (entre 4 y 6 es buen número).

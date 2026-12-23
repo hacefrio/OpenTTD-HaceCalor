@@ -24,6 +24,9 @@
 #include "../../roadveh_cmd.h"
 #include "../../train_cmd.h"
 #include "../../vehicle_cmd.h"
+#include "../../fares.h"
+#include "../../order_base.h"
+#include "../../gameplay_cmd.h"
 
 #include "table/strings.h"
 
@@ -381,6 +384,34 @@
 	if (!IsPrimaryVehicle(vehicle_id)) return -1;
 
 	return ::Vehicle::Get(vehicle_id)->GetDisplayProfitThisYear();
+}
+
+/* static */ bool ScriptVehicle::SetCompanyFare(VehicleType vehicle_type, SQInteger percent)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, vehicle_type == VT_INVALID || (vehicle_type >= VT_RAIL && vehicle_type <= VT_AIR));
+	EnforcePrecondition(false, (percent >= FARE_MIN && percent <= FARE_MAX) || (percent == 0 && vehicle_type != VT_INVALID));
+	return ScriptObject::Command<Commands::SetFare>::Do(static_cast<uint8_t>(vehicle_type == VT_INVALID ? 0 : 1 + vehicle_type), static_cast<uint16_t>(percent));
+}
+
+/* static */ bool ScriptVehicle::SetLineFare(VehicleID vehicle_id, SQInteger percent)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsPrimaryVehicle(vehicle_id));
+	EnforcePrecondition(false, (percent >= FARE_MIN && percent <= FARE_MAX) || percent == 0);
+	return ScriptObject::Command<Commands::SetLineFare>::Do(vehicle_id, static_cast<uint16_t>(percent));
+}
+
+/* static */ SQInteger ScriptVehicle::GetLineFare(VehicleID vehicle_id)
+{
+	return IsPrimaryVehicle(vehicle_id) ? ::GetVehicleFare(::Vehicle::Get(vehicle_id)) : -1;
+}
+
+/* static */ SQInteger ScriptVehicle::GetRivalFare(VehicleID vehicle_id)
+{
+	if (!IsPrimaryVehicle(vehicle_id) || ::Vehicle::Get(vehicle_id)->orders == nullptr) return -1;
+	const auto rivals = ::GetRivalServices(::Vehicle::Get(vehicle_id)->orders, ::CollectFareServices());
+	return rivals.empty() ? -1 : static_cast<SQInteger>(rivals.front().fare);
 }
 
 /* static */ Money ScriptVehicle::GetProfitLastYear(VehicleID vehicle_id)

@@ -5,6 +5,7 @@
  *  - Metros debajo de los paraderos comunes; el juego los une solo con un pasillo de transbordo.
  *  - Metros en viaducto, donde el subsuelo no sirve o de vez en cuando para variar.
  *  - Trenes largos por la superficie, que pasan por muchas ciudades (expreso.nut).
+ *  - Cambia el precio de sus pasajes según la gente que espera y lo que cobran los demás (precios.nut).
  *  - Compite por los contratos: pasajeros a un pueblo, o camiones con carga para una industria.
  *  - Agrega vehículos (o una segunda vía de metro) donde espera mucha gente, renueva los viejos
  *    y cierra las líneas que pierden plata.
@@ -47,6 +48,7 @@ require("personajes.nut");
 require("carga.nut");
 require("aviones.nut");
 require("expreso.nut");
+require("precios.nut");
 
 function MetroRival::Save()
 {
@@ -79,10 +81,12 @@ function MetroRival::Start()
 	AIRail.SetCurrentRailType(AIRailTypeList().Begin());
 	AIRoad.SetCurrentRoadType(AIRoadTypeList(AIRoad.ROADTRAMTYPES_ROAD).Begin());
 
+	AIVehicle.SetCompanyFare(AIVehicle.VT_INVALID, this.me.fare);
 	local round = 0;
 	while (true) {
 		while (AIEventController.IsEventWaiting()) AIEventController.GetNextEvent();
 		this.ManageLines();
+		this.ManageFares();
 		this.ManageContracts();
 		this.prey = {};
 		this.links = {};

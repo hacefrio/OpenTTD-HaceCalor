@@ -482,6 +482,7 @@ STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow lege
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
 STR_MAP_MENU_LAYERS_WINDOW                                      :Underground and bridges...
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
+STR_NETWORK_MENU_FARES                                          :Ticket prices...
 STR_NETWORK_MENU_CONNECTIONS                                    :Connections with other companies...
 STR_NETWORK_MENU_WORKS                                          :List of underground works...
 STR_NETWORK_MENU_SECTION                                        :Side cut of the ground...
@@ -708,6 +709,7 @@ STR_LINES_ROUTE                                                 :{STATION} - {ST
 STR_LINES_FLAG_SPREAD                                           : [spread]
 STR_LINES_FLAG_AUTO_ADD                                         : [adds]
 STR_LINES_FLAG_FREQUENCY                                        : [every {COMMA} day{P "" s}]
+STR_LINES_FLAG_FARE                                             : [tickets at {COMMA}%]
 STR_LINES_ROW                                                   :{VEHICLE}: {RAW_STRING} | {COMMA} veh. | {COMMA} cargo last month | {CURRENCY_LONG} last year{RAW_STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Your lines: vehicles that share their orders. Click to choose one, double click to see its vehicles
 STR_LINES_INFO_NONE                                             :{BLACK}Choose a line in the list
@@ -808,6 +810,35 @@ STR_MOD_OPTIONS_FADE                                            :Fade when chang
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
 
 # Window of the connections with other companies
+STR_FARES_CAPTION                                               :{WHITE}Ticket prices of {COMPANY}
+STR_FARES_ALL                                                   :All my lines
+STR_FARES_TRAINS                                                :   Trains and metros
+STR_FARES_ROAD                                                  :   Buses and trams
+STR_FARES_SHIPS                                                 :   Ships
+STR_FARES_AIRCRAFT                                              :   Aircraft
+STR_FARES_LINE                                                  :{VEHICLE}: {RAW_STRING}
+STR_FARES_PERCENT                                               :{COMMA}%
+STR_FARES_PERCENT_GENERAL                                       :({COMMA}%)
+STR_FARES_HEADER_NAME                                           :Line
+STR_FARES_HEADER_FARE                                           :Price
+STR_FARES_HEADER_RIVAL                                          :Cheapest rival
+STR_FARES_HEADER_APPEAL                                         :Passengers
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}Choose what to change. A price in brackets comes from a more general one. Only passengers pay it; cargo pays the normal price
+STR_FARES_HELP_ALL                                              :100% is the normal price for each tile travelled. If you ask less, more people come but each one pays less; if you ask more, fewer come. This price is used by everything that has none of its own.
+STR_FARES_HELP_TYPE                                             :This price is used by the lines of this type of transport that have none of their own. Without one, the price of all your lines is used.
+STR_FARES_INFO_LINE                                             :Your line: {COMMA}% of the normal price, up to {VELOCITY}. It attracts {COMMA}% of the usual passengers.
+STR_FARES_INFO_ALONE                                            :No other company makes this trip: only your price decides how many people come.
+STR_FARES_INFO_CHEAPEST                                         :Cheapest rival: {COMPANY}, {COMMA}%, up to {VELOCITY}. Half of the people look at the price; the other half pay more for speed.
+STR_FARES_INFO_FASTEST                                          :Fastest rival: {COMPANY}, {COMMA}%, up to {VELOCITY}.
+STR_FARES_DOWN                                                  :{BLACK}Cheaper
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}Lower the price by 10 points. Ctrl+Click for 1 point
+STR_FARES_UP                                                    :{BLACK}Dearer
+STR_FARES_UP_TOOLTIP                                            :{BLACK}Raise the price by 10 points. Ctrl+Click for 1 point
+STR_FARES_DEFAULT                                               :{BLACK}Use the general price
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}Remove its own price. For all lines, go back to 100%
+STR_FARES_UNDERCUT                                              :{BLACK}Beat the rival
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}Ask 5 points less than the cheapest rival of this line
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}Can't change this price...
 STR_CONNECTIONS_CAPTION                                         :{WHITE}Connections with other companies
 STR_CONNECTIONS_HELP                                            :Every company is paid for its own leg of the trip, when its vehicle drops the passengers or the cargo
 STR_CONNECTIONS_NONE                                            :No other company shares passengers or cargo with you yet

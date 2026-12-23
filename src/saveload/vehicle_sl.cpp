@@ -685,6 +685,7 @@ public:
 		SaveLoad::Variable<VarFileType::U8>("last_station_visited", SLE_OBJECT_ADDRESS(Vehicle, last_station_visited), SaveLoadVersion::MinVersion, SaveLoadVersion::BigMap),
 		SaveLoad::Variable<VarFileType::U16>("last_station_visited", SLE_OBJECT_ADDRESS(Vehicle, last_station_visited), SaveLoadVersion::BigMap),
 		SaveLoad::Variable<VarFileType::U16>("last_loading_station", SLE_OBJECT_ADDRESS(Vehicle, last_loading_station), SaveLoadVersion::GoalProgressPlaneAcceleration),
+		SaveLoad::Variable<VarFileType::U16>("fare_leave", SLE_OBJECT_ADDRESS(Vehicle, fare_leave), SaveLoadVersion::Fares),
 
 		SaveLoad::Variable<VarFileType::U8>("cargo_type", SLE_OBJECT_ADDRESS(Vehicle, cargo_type)),
 		SaveLoad::Variable<VarFileType::U8>("cargo_subtype", SLE_OBJECT_ADDRESS(Vehicle, cargo_subtype), SaveLoadVersion::LiveryRefit),

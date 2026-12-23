@@ -758,6 +758,7 @@ public:
 		SaveLoad::Variable<VarFileType::Bool>("transfer_refused", SLE_OBJECT_ADDRESS(Station, transfer_refused), SaveLoadVersion::StationTransfers),
 		SaveLoad::Variable<VarFileType::Bool>("shared", SLE_OBJECT_ADDRESS(Station, shared), SaveLoadVersion::UndergroundExtras),
 		SaveLoad::Variable<VarFileType::Bool>("town_stop", SLE_OBJECT_ADDRESS(Station, town_stop), SaveLoadVersion::TownStops),
+		SaveLoad::Variable<VarFileType::U16>("fare_appeal", SLE_OBJECT_ADDRESS(Station, fare_appeal), SaveLoadVersion::Fares),
 		SaveLoad::StructList<SlStationAirports>("more_airports", SaveLoadVersion::MultipleAirports),
 	};
 	static inline const SaveLoadCompatTable compat_description = _station_normal_sl_compat;

@@ -483,6 +483,7 @@ STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de fluj
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
 STR_MAP_MENU_LAYERS_WINDOW                                      :Subsuelo y puentes...
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
+STR_NETWORK_MENU_FARES                                          :Precios de pasajes...
 STR_NETWORK_MENU_CONNECTIONS                                    :Trasbordos con otras empresas...
 STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
 STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
@@ -709,6 +710,7 @@ STR_LINES_ROUTE                                                 :{STATION} - {ST
 STR_LINES_FLAG_SPREAD                                           : [reparte]
 STR_LINES_FLAG_AUTO_ADD                                         : [agrega]
 STR_LINES_FLAG_FREQUENCY                                        : [cada {COMMA} día{P "" s}]
+STR_LINES_FLAG_FARE                                             : [pasaje al {COMMA} %]
 STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veh. | {COMMA} carga el mes pasado | {CURRENCY_LONG} el año pasado{STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Tus líneas: vehículos que comparten órdenes. Clic para elegir una, doble clic para ver sus vehículos
 STR_LINES_INFO_NONE                                             :{BLACK}Elige una línea de la lista
@@ -809,6 +811,35 @@ STR_MOD_OPTIONS_FADE                                            :Fundido al camb
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 
 # Window of the connections with other companies
+STR_FARES_CAPTION                                               :{WHITE}Precios de pasajes de {COMPANY}
+STR_FARES_ALL                                                   :Todas mis líneas
+STR_FARES_TRAINS                                                :   Trenes y metros
+STR_FARES_ROAD                                                  :   Buses y tranvías
+STR_FARES_SHIPS                                                 :   Barcos
+STR_FARES_AIRCRAFT                                              :   Aviones
+STR_FARES_LINE                                                  :{VEHICLE}: {STRING}
+STR_FARES_PERCENT                                               :{COMMA} %
+STR_FARES_PERCENT_GENERAL                                       :({COMMA} %)
+STR_FARES_HEADER_NAME                                           :Línea
+STR_FARES_HEADER_FARE                                           :Precio
+STR_FARES_HEADER_RIVAL                                          :Rival más barato
+STR_FARES_HEADER_APPEAL                                         :Pasajeros
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}Elige qué cambiar. Un precio entre paréntesis viene de uno más general. Solo lo pagan los pasajeros; la carga paga el precio normal
+STR_FARES_HELP_ALL                                              :100 % es el precio normal por casilla viajada. Si cobras menos, viene más gente pero cada uno paga menos; si cobras más, viene menos. Este precio lo usa todo lo que no tiene uno propio.
+STR_FARES_HELP_TYPE                                             :Este precio lo usan las líneas de este tipo de transporte que no tienen uno propio. Si no pones ninguno, se usa el de todas tus líneas.
+STR_FARES_INFO_LINE                                             :Tu línea: {COMMA} % del precio normal, hasta {VELOCITY}. Atrae al {COMMA} % de los pasajeros de siempre.
+STR_FARES_INFO_ALONE                                            :Ninguna otra empresa hace este viaje: solo tu precio decide cuánta gente viene.
+STR_FARES_INFO_CHEAPEST                                         :Rival más barato: {COMPANY}, {COMMA} %, hasta {VELOCITY}. La mitad de la gente mira el precio; la otra mitad paga más por llegar antes.
+STR_FARES_INFO_FASTEST                                          :Rival más rápido: {COMPANY}, {COMMA} %, hasta {VELOCITY}.
+STR_FARES_DOWN                                                  :{BLACK}Más barato
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}Baja el precio 10 puntos. Ctrl+clic para 1 punto
+STR_FARES_UP                                                    :{BLACK}Más caro
+STR_FARES_UP_TOOLTIP                                            :{BLACK}Sube el precio 10 puntos. Ctrl+clic para 1 punto
+STR_FARES_DEFAULT                                               :{BLACK}Usar el general
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}Le quita su precio propio. En todas las líneas, vuelve al 100 %
+STR_FARES_UNDERCUT                                              :{BLACK}Ganarle al rival
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}Cobra 5 puntos menos que el rival más barato de esta línea
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}No se puede cambiar este precio...
 STR_CONNECTIONS_CAPTION                                         :{WHITE}Trasbordos con otras empresas
 STR_CONNECTIONS_HELP                                            :Cada empresa cobra por su propio tramo del viaje, cuando su vehículo baja a los pasajeros o la carga
 STR_CONNECTIONS_NONE                                            :Todavía ninguna empresa comparte pasajeros ni carga contigo

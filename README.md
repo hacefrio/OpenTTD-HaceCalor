@@ -36,7 +36,7 @@ Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tre
 
 | Dónde | Qué hay |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando, mapa de líneas y trasbordos con otras empresas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
+| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes y trasbordos con otras empresas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
 | **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
 | **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
 | **Ayuda (?)** | tutorial del subsuelo |
@@ -53,7 +53,7 @@ Las barras normales de vías, carreteras y tranvías traen lo principal: **rampa
 
 ![Puente con curvas a dos alturas](docs/underground/img/puente-curvas.png)
 
-**Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
+**Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Desde la superficie puedes hacer clic en los trenes, estaciones y nombres que están en altura, y elegirlos para las órdenes. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
 
 Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pestaña **Construir** eliges el **estilo de tus viaductos**: hormigón, acero o ladrillo.
 
@@ -131,6 +131,15 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 - Estaciones de tren, bus y tranvía a cualquier profundidad.
 - **Escaleras mecánicas:** a los pasajeros no les gusta bajar mucho, y las escaleras reducen ese efecto.
 - **Pago por tramo:** si un viaje usa varios vehículos o empresas, cada una cobra su propio tramo cuando baja a los pasajeros o la carga, según lo que los hizo avanzar y su propio tiempo. Vale también entre tus vehículos. En "Mi red" > **"Trasbordos con otras empresas"** ves cuántos te trajo cada empresa y cuánto ganaste.
+- **Precios de pasajes:** en "Mi red" > **"Precios de pasajes..."** cambias lo que cobras, entre 50 % y 300 % del precio normal por casilla.
+  - Puedes fijarlo para todas tus líneas, por tipo de transporte o línea por línea. Manda siempre el más específico.
+  - Si cobras menos viene más gente, y si cobras más, menos. Las líneas de otras empresas entre las mismas ciudades también cuentan.
+  - Cuando varias empresas hacen el mismo viaje, la mitad de los pasajeros mira solo el precio; la otra mitad paga más por llegar antes. En un paradero común, quienes prefieren a la otra empresa la esperan unos 3 días y después suben al que haya.
+  - La ventana muestra, por línea, al rival más barato y cuánta gente atraes. "Ganarle al rival" cobra 5 puntos menos que él.
+  - Solo lo pagan los pasajeros; el correo y la carga siguen al precio normal.
+
+![Precios de pasajes](docs/underground/img/precios.png)
+
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
 - **Estaciones comunes:** cualquier empresa o IA puede usarlas.
 - **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
@@ -241,7 +250,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 ## Inteligencia artificial y multijugador
 
-**Siete rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+**Ocho rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
 
 | Rival | Cómo juega |
 |---|---|
@@ -252,11 +261,14 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 | **El Puentero** | trenes en viaducto, por encima del mar y los valles |
 | **El Tiburón** | se mete donde tú ya estás y quiere todos los contratos |
 | **La Conectora** | une con buses todos los pueblos del mapa, uno tras otro |
+| **El Expreso** | líneas de tren muy largas por la superficie: una sola que va sumando ciudades |
 
 ![Ventana de rivales](docs/underground/img/rivales.png)
 
 - **Cómo jugar contra ellos:** en "Mi red" > **"Rivales..."** eliges el personaje y la dificultad, y presionas "Que juegue". Ahí mismo puedes ver cuánto vale cada empresa o sacarla del juego.
 - **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
+- **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
+- **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
 - **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
 - Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
@@ -276,7 +288,7 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
-- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, y la IA rival y sus siete personajes jugando varios años.
+- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, pago por tramo, precios de pasajes, y la IA rival y sus ocho personajes jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;

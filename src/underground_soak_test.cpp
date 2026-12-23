@@ -73,6 +73,7 @@
 #include <chrono>
 #include <thread>
 
+#include "fares.h"
 #include "safeguards.h"
 
 /** The log of a test: a file in the personal folder, written at once so a crash does not lose it. */
@@ -92,7 +93,7 @@ struct SoakLog {
 
 /** Windows of the fork, and windows of the game it changed. */
 static constexpr WindowClass _soak_classes[] = {
-	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Rivals, WindowClass::Connections, WindowClass::Alerts,
+	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Rivals, WindowClass::Connections, WindowClass::Fares, WindowClass::Alerts,
 	WindowClass::TrackMaintenance, WindowClass::Contracts, WindowClass::StatsPanel, WindowClass::Milestones, WindowClass::Statistics,
 	WindowClass::TollBooth, WindowClass::TollGraph, WindowClass::UndergroundLayers, WindowClass::UndergroundWorks,
 	WindowClass::UndergroundSection, WindowClass::UndergroundTutorial, WindowClass::SmallMap, WindowClass::StationView,
@@ -117,6 +118,7 @@ static void OpenSoakWindows()
 	ShowModOptionsWindow();
 	ShowRivalsWindow();
 	ShowConnectionsWindow(_local_company);
+	ShowFaresWindow(_local_company);
 	ShowStatisticsWindow();
 	if (Window *w = FindWindowById(WindowClass::Statistics, 0); w != nullptr) {
 		for (WidgetID b : {WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) w->OnClick({}, b, 1);
@@ -688,6 +690,8 @@ static const IntervalTimer<TimerWindow> _net_play_interval = {std::chrono::milli
 			}
 			Command<Commands::SetLineOptions>::Post(v->index, true, true);
 			Command<Commands::SetLineTargetInterval>::Post(v->index, static_cast<uint16_t>(10));
+			Command<Commands::SetLineFare>::Post(v->index, static_cast<uint16_t>(130));
+			Command<Commands::SetFare>::Post(static_cast<uint8_t>(0), static_cast<uint16_t>(90));
 			p.Expect(GetTrackRenewal(me).enabled, "automatic renewal is on");
 			const auto it = std::ranges::find(_contracts, p.contract, &Contract::id);
 			if (p.contract == 0) {
@@ -703,7 +707,7 @@ static const IntervalTimer<TimerWindow> _net_play_interval = {std::chrono::milli
 		}
 		case 5: {
 			const Vehicle *v = GetNetTrain();
-			p.Expect(v != nullptr && v->orders != nullptr && v->orders->spread && v->orders->auto_add && v->orders->target_interval == 10, "the options of the line changed");
+			p.Expect(v != nullptr && v->orders != nullptr && v->orders->spread && v->orders->auto_add && v->orders->target_interval == 10 && v->orders->fare == 130 && Company::Get(me)->fares[0] == 90, "the options of the line changed");
 			const size_t count = copy(0, GetLevelLayer(GetTileZ(p.origin) - 3)).pieces.size();
 			p.Expect(count == p.section.pieces.size(), fmt::format("pasted {} of {} pieces underground", count, p.section.pieces.size()));
 			p.Expect(IsTutorialStepDone(TutorialStep::SurfaceRail), "the tutorial saw the rail");

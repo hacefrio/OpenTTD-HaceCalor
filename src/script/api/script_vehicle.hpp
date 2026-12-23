@@ -570,6 +570,41 @@ public:
 	static SQInteger GetCargoLoad(VehicleID vehicle_id, CargoType cargo);
 
 	/**
+	 * Set the price of the tickets of your company, for all its lines or for one type of transport.
+	 * @param vehicle_type The type of transport, or VT_INVALID for all lines without a more specific price.
+	 * @param percent The price, in percent of the normal one, from 50 to 300. For a type of transport, 0 to use that of all lines.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if the price was changed.
+	 */
+	static bool SetCompanyFare(VehicleType vehicle_type, SQInteger percent);
+
+	/**
+	 * Set the price of the tickets of a line: a vehicle and all that share its orders.
+	 * @param vehicle_id A vehicle of the line.
+	 * @param percent The price, in percent of the normal one, from 50 to 300; 0 to use that of the company.
+	 * @pre IsPrimaryVehicle(vehicle_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if the price was changed.
+	 */
+	static bool SetLineFare(VehicleID vehicle_id, SQInteger percent);
+
+	/**
+	 * Get the price passengers of a vehicle pay.
+	 * @param vehicle_id The vehicle.
+	 * @pre IsPrimaryVehicle(vehicle_id).
+	 * @return The price, in percent of the normal one.
+	 */
+	static SQInteger GetLineFare(VehicleID vehicle_id);
+
+	/**
+	 * Get the lowest price another company asks for the trips between the towns of a line.
+	 * @param vehicle_id A vehicle of the line.
+	 * @pre IsPrimaryVehicle(vehicle_id).
+	 * @return The price, in percent of the normal one, or -1 when nobody else makes the trip.
+	 */
+	static SQInteger GetRivalFare(VehicleID vehicle_id);
+
+	/**
 	 * Get the group of a given vehicle.
 	 * @param vehicle_id The vehicle to get the group from.
 	 * @pre IsPrimaryVehicle(vehicle_id).

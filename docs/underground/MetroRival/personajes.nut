@@ -5,53 +5,54 @@
  *  loan: parte del préstamo máximo que se atreve a pedir después de su primera línea, en porcentaje.
  *  contracts: 0 no le interesan, 1 toma los que cumple con lo que ya tiene, 2 construye para cumplirlos.
  *  pace: rondas de más que abre líneas cuando le va bien.
+ *  fare: precio normal de sus pasajes, en porcentaje.
  */
 PERSONAJES <- [
 	null,
 	{
 		name = "El Metro", president = "Doña Rosa Túnez", female = true, colour = AICompany.COLOUR_PURPLE,
-		kinds = ["metro"], fallback = "bus", lines = 40, buses = 12, tracks = 4, loan = 100, contracts = 1, pace = 1, per_town = 3,
+		kinds = ["metro"], fallback = "bus", lines = 40, buses = 12, tracks = 4, loan = 100, contracts = 1, pace = 1, per_town = 3, fare = 110,
 		motto = "Pocas líneas, profundas y en las ciudades grandes"
 	},
 	{
 		name = "Buses Baratos", president = "Lucho Micro", female = false, colour = AICompany.COLOUR_YELLOW,
-		kinds = ["bus"], fallback = "bus", lines = 200, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 3, per_town = 6,
+		kinds = ["bus"], fallback = "bus", lines = 200, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 3, per_town = 6, fare = 70,
 		motto = "Un bus en cada esquina"
 	},
 	{
 		name = "El Carguero", president = "Ramón Carbón", female = false, colour = AICompany.COLOUR_BROWN,
-		kinds = ["rail", "truck"], fallback = "truck", lines = 100, buses = 14, tracks = 1, loan = 60, contracts = 2, pace = 1, per_town = 3,
+		kinds = ["rail", "truck"], fallback = "truck", lines = 100, buses = 14, tracks = 1, loan = 60, contracts = 2, pace = 1, per_town = 3, fare = 100,
 		motto = "Los pasajeros reclaman, el carbón no"
 	},
 	{
 		name = "La Aerolínea", president = "Amelia Vuelo", female = true, colour = AICompany.COLOUR_LIGHT_BLUE,
-		kinds = ["air"], fallback = "bus", lines = 60, buses = 6, tracks = 1, loan = 100, contracts = 0, pace = 1, per_town = 4,
+		kinds = ["air"], fallback = "bus", lines = 60, buses = 6, tracks = 1, loan = 100, contracts = 0, pace = 1, per_town = 4, fare = 140,
 		motto = "Lejos y rápido"
 	},
 	{
 		name = "El Puentero", president = "Gustavo Pilares", female = false, colour = AICompany.COLOUR_ORANGE,
-		kinds = ["viaduct"], fallback = "bus", lines = 50, buses = 10, tracks = 3, loan = 80, contracts = 1, pace = 1, per_town = 3,
+		kinds = ["viaduct"], fallback = "bus", lines = 50, buses = 10, tracks = 3, loan = 80, contracts = 1, pace = 1, per_town = 3, fare = 110,
 		motto = "Por encima de todo, también del mar"
 	},
 	{
 		name = "El Tiburón", president = "Max Colmillo", female = false, colour = AICompany.COLOUR_RED,
-		kinds = ["metro", "bus"], fallback = "bus", lines = 130, buses = 16, tracks = 3, loan = 100, contracts = 2, pace = 2, per_town = 5,
+		kinds = ["metro", "bus"], fallback = "bus", lines = 130, buses = 16, tracks = 3, loan = 100, contracts = 2, pace = 2, per_town = 5, fare = 90,
 		motto = "Tu mejor ruta también es mía"
 	},
 	{
 		/* El de siempre: hace de todo un poco. */
 		name = "Metro Rival", president = null, female = false, colour = null,
-		kinds = null, fallback = "bus", lines = 100, buses = 12, tracks = 3, loan = 100, contracts = 2, pace = 1, per_town = 3,
+		kinds = null, fallback = "bus", lines = 100, buses = 12, tracks = 3, loan = 100, contracts = 2, pace = 1, per_town = 3, fare = 100,
 		motto = "De todo un poco"
 	},
 	{
 		name = "La Conectora", president = "Carmen Rutas", female = true, colour = AICompany.COLOUR_GREEN,
-		kinds = ["bus"], fallback = "bus", lines = 100, buses = 6, tracks = 1, loan = 100, contracts = 1, pace = 2, per_town = 8,
+		kinds = ["bus"], fallback = "bus", lines = 100, buses = 6, tracks = 1, loan = 100, contracts = 1, pace = 2, per_town = 8, fare = 90,
 		motto = "Ningún pueblo sin su bus"
 	},
 	{
 		name = "El Expreso", president = "Ernesto Rieles", female = false, colour = AICompany.COLOUR_WHITE,
-		kinds = ["express"], fallback = "bus", lines = 60, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 4,
+		kinds = ["express"], fallback = "bus", lines = 60, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 4, fare = 100,
 		motto = "Una sola línea, todas las ciudades"
 	}
 ];

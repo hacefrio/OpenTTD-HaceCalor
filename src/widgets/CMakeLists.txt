@@ -56,6 +56,7 @@ add_files(
     toolbar_widget.h
     town_widget.h
     transparency_widget.h
+    fares_widget.h
     lines_widget.h
     game_stats_widget.h
     gameplay_widget.h

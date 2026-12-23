@@ -405,6 +405,8 @@ enum class Commands : uint8_t {
 	RenewAllTrack, ///< renew all rail of a company that is worn enough
 	SetTrackRenewal, ///< change the automatic renewal of worn rail
 	AnnounceLine, ///< tell the other companies about a new line
+	SetFare, ///< change the price of the tickets of a company, or of a type of transport
+	SetLineFare, ///< change the price of the tickets of a line
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

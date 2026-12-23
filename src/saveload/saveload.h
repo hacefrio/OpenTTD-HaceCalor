@@ -437,6 +437,7 @@ enum class SaveLoadVersion : uint16_t {
 	ViaductStyle, ///< Saveload version: 380, underground fork\n What the viaducts of a company look like.
 	MultipleAirports, ///< Saveload version: 381, underground fork\n Stations with more than one airport.
 	LegPayment, ///< Saveload version: 382, underground fork\n Every vehicle is paid for its own leg.
+	Fares, ///< Saveload version: 383, underground fork\n Prices of tickets.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

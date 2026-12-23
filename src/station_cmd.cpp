@@ -4826,6 +4826,12 @@ static bool CanMoveGoodsToStation(const Station *st, CargoType cargo)
 
 uint MoveGoodsToStation(CargoType cargo, uint amount, Source source, const StationList &all_stations, Owner exclusivity)
 {
+	/* Cheap tickets bring more passengers to a station, dear ones and better rivals fewer. */
+	auto rating_of = [cargo, passengers = IsCargoInClass(cargo, CargoClass::Passengers)](const Station *st) -> uint8_t {
+		const uint rating = st->goods[cargo].rating;
+		return ClampTo<uint8_t>(passengers ? rating * st->fare_appeal / 100 : rating);
+	};
+
 	/* Return if nothing to do. Also the rounding below fails for 0. */
 	if (all_stations.empty()) return 0;
 	if (amount == 0) return 0;
@@ -4856,7 +4862,7 @@ uint MoveGoodsToStation(CargoType cargo, uint amount, Source source, const Stati
 
 	if (used_stations.empty()) {
 		/* only one station around */
-		amount *= first_station->goods[cargo].rating + 1;
+		amount *= rating_of(first_station) + 1;
 		return UpdateStationWaiting(first_station, cargo, amount, source);
 	}
 
@@ -4867,7 +4873,7 @@ uint MoveGoodsToStation(CargoType cargo, uint amount, Source source, const Stati
 
 	for (auto &p : used_stations) {
 		auto owner = p.first->owner;
-		auto rating = p.first->goods[cargo].rating;
+		auto rating = rating_of(p.first);
 		if (rating > company_best[owner]) {
 			best_sum += rating - company_best[owner];  // it's usually faster than iterating companies later
 			company_best[owner] = rating;
@@ -4885,14 +4891,14 @@ uint MoveGoodsToStation(CargoType cargo, uint amount, Source source, const Stati
 		Owner owner = p.first->owner;
 		/* Multiply the amount by (company best / sum of best for each company) to get cargo allocated to a company
 		 * and by (station rating / sum of ratings in a company) to get the result for a single station. */
-		p.second = amount * company_best[owner] * p.first->goods[cargo].rating / best_sum / company_sum[owner];
+		p.second = amount * company_best[owner] * rating_of(p.first) / best_sum / company_sum[owner];
 		moving += p.second;
 	}
 
 	/* If there is some cargo left due to rounding issues distribute it among the best rated stations. */
 	if (amount > moving) {
-		std::stable_sort(used_stations.begin(), used_stations.end(), [cargo](const StationInfo &a, const StationInfo &b) {
-			return b.first->goods[cargo].rating < a.first->goods[cargo].rating;
+		std::stable_sort(used_stations.begin(), used_stations.end(), [&rating_of](const StationInfo &a, const StationInfo &b) {
+			return rating_of(b.first) < rating_of(a.first);
 		});
 
 		assert(amount - moving <= used_stations.size());

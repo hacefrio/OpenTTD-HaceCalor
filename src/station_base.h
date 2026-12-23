@@ -676,6 +676,7 @@ public:
 	StationID transfer_station = StationID::Invalid(); ///< Station on another level joined to this one by a walkway: passengers change between them.
 	bool transfer_refused = false; ///< The player took the walkway away; do not join the stations again by themselves.
 	bool shared = false; ///< A common station: every company may send road vehicles, ships and aircraft to it and extend it.
+	uint16_t fare_appeal = 100; ///< Passengers that come here because of the prices and the rivals, in percent, see #UpdateFareAppeal.
 	bool town_stop = false; ///< A common stop of a town: shared, without owner, and only with road stops. Walkways lead to it, but its own #transfer_station is not used.
 	uint8_t time_since_load = 0;
 	uint8_t time_since_unload = 0;

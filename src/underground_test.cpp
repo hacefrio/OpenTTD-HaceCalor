@@ -135,6 +135,7 @@
 #include "effectvehicle_base.h"
 #include <chrono>
 
+#include "fares.h"
 #include "safeguards.h"
 
 extern uint64_t _underground_tile_loop_count;
@@ -2278,6 +2279,61 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				expect(comp_a->money - before == fare(40, 30, 0) && waiting.AvailableCount() == 40, "cargo that is not taken any more is paid as a leg and waits");
 				waiting.Truncate();
 			}
+			/* Prices: who asks what, what is paid, and which bus the people take. */
+			auto set = [&](CompanyID c, uint8_t target, uint16_t percent) { return as(c, [&] { return Command<Commands::SetFare>::Do(DoCommandFlag::Execute, target, percent); }).Succeeded(); };
+			auto set_line = [&](CompanyID c, Vehicle *v, uint16_t percent) { return as(c, [&] { return Command<Commands::SetLineFare>::Do(DoCommandFlag::Execute, v->index, percent); }).Succeeded(); };
+			OrderList *line = bus[0]->orders;
+			expect(GetLineFare(line) == 100 && GetLineAppeal(line, CollectFareServices()) == 100 && second->fare_appeal == 100, "without changes tickets cost the normal price, and as many people come as always");
+			bool order = set(a, 0, 80) && GetLineFare(line) == 80;
+			order &= set(a, 2, 120) && GetLineFare(line) == 120 && GetCompanyFare(a, VehicleType::Train) == 80;
+			order &= set_line(a, bus[0], 150) && GetLineFare(line) == 150 && GetLineFare(bus[1]->orders) == 100;
+			order &= set_line(a, bus[0], 0) && GetLineFare(line) == 120 && set(a, 2, 0) && GetLineFare(line) == 80 && set(a, 0, 100);
+			expect(order, "the price of the line comes first, then that of the type of transport, then that of the company");
+			expect(!set(a, 0, 0) && !set(a, 0, FARE_MAX + 1) && !set(a, 2, FARE_MIN - 1) && !set(a, 5, 100) && !set_line(b, bus[0], 90), "wrong prices, and lines of others, are refused");
+			set_line(a, bus[0], 150);
+			set_line(b, bus[1], 70);
+			auto pay = [&](uint who, bool final) {
+				StationCargoList &waiting = ge.GetOrCreateData().cargo;
+				waiting.Truncate();
+				if (!CargoPacket::CanAllocateItem()) NOT_REACHED();
+				waiting.Append(CargoPacket::Create(first->index, 40, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+				waiting.Load(UINT_MAX, &bus[who]->cargo, {}, at(20, 20));
+				const Money before = comp[who]->money;
+				if (!CargoPayment::CanAllocateItem()) NOT_REACHED();
+				CargoPayment *payment = CargoPayment::Create(bus[who]);
+				bus[who]->cargo_payment = payment;
+				bus[who]->cargo.Stage(final, second->index, {}, final ? OrderUnloadType::Unload : OrderUnloadType::Transfer, &ge, pax, payment, at(80, 20));
+				bus[who]->cargo.Unload(UINT_MAX, &waiting, pax, payment, at(80, 20));
+				delete payment;
+				waiting.Truncate();
+				return comp[who]->money - before;
+			};
+			const Money normal = fare(40, 60, 0);
+			const Money dear = pay(0, true), dear_leg = pay(0, false), cheap = pay(1, true);
+			expect(dear == normal * 150 / 100 && dear_leg == dear && cheap == normal * 70 / 100, fmt::format("a trip of {} pays {} at 150%, {} as a leg, and {} at 70%", normal.base(), dear.base(), dear_leg.base(), cheap.base()));
+
+			const FareService slow{a, 70, 56}, fast{b, 100, 200}, same{b, 70, 56};
+			expect(GetFareShare(slow, {}) == 100 && GetFareShare(slow, {&same, 1}) == 50, "alone it gets everybody; between equals, half");
+			expect(GetFareShare({a, 70, 56}, {{FareService{b, 100, 56}}}) > 55 && GetFareShare({a, 100, 200}, {{slow}}) > 45 && GetFareShare({a, 300, 200}, {{slow}}) < 40, fmt::format("the cheap one gets {}%, a dearer but faster one {}%, and one that asks too much {}%", GetFareShare({a, 70, 56}, {{FareService{b, 100, 56}}}), GetFareShare({a, 100, 200}, {{slow}}), GetFareShare({a, 300, 200}, {{slow}})));
+			const uint appeal_a = GetLineAppeal(line, CollectFareServices()), appeal_b = GetLineAppeal(bus[1]->orders, CollectFareServices());
+			expect(appeal_a < 70 && appeal_b > 118, fmt::format("the dear line attracts {}% and the cheap one {}%", appeal_a, appeal_b));
+			expect(second->fare_appeal == std::max(appeal_a, appeal_b), fmt::format("the stop they share is as good as the best of them ({})", second->fare_appeal));
+			const auto rivals = GetRivalServices(line, CollectFareServices());
+			expect(rivals.size() == 1 && rivals[0].company == b && rivals[0].fare == 70, "company A sees the price of company B");
+			{
+				/* 100 people wait: those who prefer the other one stay. */
+				StationCargoList &waiting = first->goods[pax].GetOrCreateData().cargo;
+				waiting.Truncate();
+				if (!CargoPacket::CanAllocateItem()) NOT_REACHED();
+				waiting.Append(CargoPacket::Create(first->index, 100, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+				for (Vehicle *v : bus) v->last_station_visited = first->index;
+				const uint leave_a = GetPassengersForOthers(bus[0]), leave_b = GetPassengersForOthers(bus[1]);
+				expect(leave_a > 60 && leave_b < 40 && leave_a + leave_b >= 98 && leave_a + leave_b <= 102, fmt::format("of 100 people {} let the dear bus go, and {} the cheap one", leave_a, leave_b));
+				waiting.Truncate();
+			}
+			set_line(a, bus[0], 0);
+			set_line(b, bus[1], 0);
+			expect(second->fare_appeal == 100, "with normal prices all is as before");
 			_connections.clear();
 			if (!always) second->always_accepted.Reset(pax);
 			for (Vehicle *v : bus) { v->last_station_visited = StationID::Invalid(); v->profit_this_year = 0; }
@@ -5120,6 +5176,17 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			n++;
 		}
 		ShowConnectionsWindow(_local_company);
+	} else if (v.action == "fares") {
+		/* Of the company with the most lines. */
+		CompanyID most = _local_company;
+		size_t lines = 0;
+		for (const Company *c : Company::Iterate()) {
+			if (const size_t n = CollectLines(c->index).size(); n > lines) {
+				lines = n;
+				most = c->index;
+			}
+		}
+		ShowFaresWindow(most);
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
 	} else if (v.action == "waiting") {
@@ -5349,7 +5416,8 @@ static void WatchNetCheck()
 	for (const auto &[company, r] : _track_renewal) NetHash(h, company.base() | (uint64_t{r.enabled} << 8) | (uint64_t{r.percent} << 16) | (static_cast<uint64_t>(r.budget.base()) << 24));
 	for (const Contract &c : _contracts) NetHash(h, c.id | (uint64_t{c.company.base()} << 32) | (uint64_t{c.progress} << 40));
 	for (const GameEvent &e : _game_events) NetHash(h, to_underlying(e.kind) | (uint64_t{e.town.base()} << 8) | (uint64_t{e.industry.base()} << 24));
-	for (const OrderList *ol : OrderList::Iterate()) NetHash(h, ol->index.base() | (uint64_t{ol->spread} << 32) | (uint64_t{ol->auto_add} << 33) | (uint64_t{ol->target_interval} << 34));
+	for (const OrderList *ol : OrderList::Iterate()) NetHash(h, ol->index.base() | (uint64_t{ol->spread} << 32) | (uint64_t{ol->auto_add} << 33) | (uint64_t{ol->target_interval} << 34) | (uint64_t{ol->fare} << 50));
+	for (const Station *st : Station::Iterate()) NetHash(h, st->index.base() | (uint64_t{st->fare_appeal} << 32));
 	for (VehicleID v : _line_vehicles_to_sell) NetHash(h, v.base());
 	for (const auto &[tile, booth] : _toll_booths) NetHash(h, tile.base() | (static_cast<uint64_t>(booth.vehicle_income_this_year.base()) << 32));
 

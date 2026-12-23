@@ -72,6 +72,7 @@
 
 #include "gameplay.h"
 
+#include "fares.h"
 #include "safeguards.h"
 
 
@@ -1216,6 +1217,13 @@ CargoPayment::~CargoPayment()
 	}
 }
 
+/** What passengers pay, with the price of the line; other cargo always pays the normal one. */
+static Money ApplyFare(Money income, CargoType cargo, const Vehicle *front)
+{
+	if (!IsCargoInClass(cargo, CargoClass::Passengers)) return income;
+	return income * static_cast<int64_t>(GetVehicleFare(front)) / 100;
+}
+
 /**
  * Handle payment for final delivery of the given cargo packet.
  * @param cargo The cargo type of the cargo.
@@ -1227,6 +1235,7 @@ void CargoPayment::PayFinalDelivery(CargoType cargo, const CargoPacket *cp, uint
 {
 	/* Handle end of route payment */
 	Money profit = DeliverGoods(count, cargo, this->current_station, cp->GetLegDistance(current_tile), cp->GetLegPeriods(), cp->GetDistance(current_tile), cp->GetPeriodsInTransit(), Company::Get(this->front->owner), cp->GetSource());
+	profit = ApplyFare(profit, cargo, this->front);
 	this->route_profit += profit;
 	LineCargoMoved(this->front, count);
 	NoteDeliveryIncome(this->front->owner, cargo, this->current_station, profit);
@@ -1248,7 +1257,7 @@ void CargoPayment::PayFinalDelivery(CargoType cargo, const CargoPacket *cp, uint
 Money CargoPayment::PayTransfer(CargoType cargo, const CargoPacket *cp, uint count, TileIndex current_tile)
 {
 	/* Every vehicle is paid for its own leg, when it drops the cargo: by its distance and its own time. */
-	const Money profit = GetTransportedGoodsIncome(count, cp->GetLegDistance(current_tile), cp->GetLegPeriods(), cargo);
+	const Money profit = ApplyFare(GetTransportedGoodsIncome(count, cp->GetLegDistance(current_tile), cp->GetLegPeriods(), cargo), cargo, this->front);
 
 	this->route_profit += profit;
 	this->visual_transfer += profit; // accumulate transfer profits for whole vehicle
@@ -1554,6 +1563,8 @@ struct ReserveCargoAction {
 
 	bool operator()(Vehicle *v)
 	{
+		/* Passengers that may prefer another company are not promised to this vehicle. */
+		if (v->First()->fare_leave > 0 && IsCargoInClass(v->cargo_type, CargoClass::Passengers)) return true;
 		if (v->cargo_cap > v->cargo.RemainingCount() && MayLoadUnderExclusiveRights(st, v)) {
 			st->goods[v->cargo_type].GetOrCreateData().cargo.Reserve(v->cargo_cap - v->cargo.RemainingCount(),
 					&v->cargo, next_station, v->GetCargoTile());
@@ -1787,9 +1798,19 @@ static void LoadUnloadVehicle(Vehicle *front)
 				WalkTransferCargo(st, v->cargo_type, cap_left - ge->AvailableCount(), front->owner);
 			}
 
+			/* Some passengers let it go, because they prefer another company. After some days they give in. */
+			if (front->fare_leave > 0 && IsCargoInClass(v->cargo_type, CargoClass::Passengers) && v->cargo.ActionCount(VehicleCargoList::MoveToAction::Load) == 0) {
+				if (front->current_order_time > static_cast<TimerGameTick::Ticks>(FARE_GIVE_IN_DAYS * Ticks::DAY_TICKS)) {
+					front->fare_leave = 0;
+				} else {
+					const uint here = CountPassengersTowards(front);
+					cap_left = std::min<uint>(cap_left, here > front->fare_leave ? here - front->fare_leave : 0);
+				}
+			}
+
 			/* If there's goods waiting at the station, and the vehicle
 			 * has capacity for it, load it on the vehicle. */
-			if ((v->cargo.ActionCount(VehicleCargoList::MoveToAction::Load) > 0 || ge->AvailableCount() > 0) && MayLoadUnderExclusiveRights(st, v)) {
+			if (cap_left > 0 && (v->cargo.ActionCount(VehicleCargoList::MoveToAction::Load) > 0 || ge->AvailableCount() > 0) && MayLoadUnderExclusiveRights(st, v)) {
 				if (v->cargo.StoredCount() == 0) TriggerVehicleRandomisation(v, VehicleRandomTrigger::NewCargo);
 				if (_settings_game.order.gradual_loading) cap_left = std::min(cap_left, GetLoadAmount(v));
 

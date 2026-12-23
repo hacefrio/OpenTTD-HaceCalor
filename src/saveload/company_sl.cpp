@@ -572,6 +572,7 @@ static const SaveLoad _company_desc[] = {
 	SaveLoad::Variable<VarFileType::U8>("months_of_bankruptcy", SLE_OBJECT_ADDRESS(CompanyProperties, months_of_bankruptcy)),
 	SaveLoad::Variable<VarFileType::Bool>("open_tracks", SLE_OBJECT_ADDRESS(CompanyProperties, open_tracks), SaveLoadVersion::TrafficLines),
 	SaveLoad::Variable<VarFileType::U8>("track_fee_level", SLE_OBJECT_ADDRESS(CompanyProperties, track_fee_level), SaveLoadVersion::TrafficLines),
+	SaveLoad::Array<VarFileType::U16, 5>("fares", SLE_OBJECT_ADDRESS(CompanyProperties, fares), SaveLoadVersion::Fares),
 	SaveLoad::Variable<VarFileType::I64>("track_fees_this_year", SLE_OBJECT_ADDRESS(CompanyProperties, track_fees_this_year), SaveLoadVersion::TrafficLines),
 	SaveLoad::Variable<VarFileType::I64>("track_fees_last_year", SLE_OBJECT_ADDRESS(CompanyProperties, track_fees_last_year), SaveLoadVersion::TrafficLines),
 	SaveLoad::Variable<VarFileType::U8>("bankrupt_asked", SLE_OBJECT_ADDRESS(CompanyProperties, bankrupt_asked), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),

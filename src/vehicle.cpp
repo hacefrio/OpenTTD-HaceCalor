@@ -69,6 +69,7 @@
 
 #include "table/strings.h"
 
+#include "fares.h"
 #include "safeguards.h"
 
 /** @{
@@ -2386,6 +2387,7 @@ void Vehicle::BeginLoading()
 	}
 
 	PrepareUnload(this);
+	this->fare_leave = GetPassengersForOthers(this);
 
 	SetWindowDirty(GetWindowClassForVehicleType(this->type), this->owner);
 	SetWindowWidgetDirty(WindowClass::VehicleView, this->index, WID_VV_START_STOP);
