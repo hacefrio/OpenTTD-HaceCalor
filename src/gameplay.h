@@ -189,6 +189,7 @@ void GameplayMonthlyLoop();
 void ShowContractsWindow();
 void ShowModOptionsWindow();
 void ShowRivalsWindow();
+void ShowConnectionsWindow(CompanyID company);
 StringID StartRival(uint character, uint difficulty);
 
 

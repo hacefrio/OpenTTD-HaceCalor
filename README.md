@@ -36,7 +36,7 @@ Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tre
 
 | Dónde | Qué hay |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando y mapa de líneas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
+| **Mi red** | líneas, pasajeros esperando, mapa de líneas y trasbordos con otras empresas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
 | **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
 | **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
 | **Ayuda (?)** | tutorial del subsuelo |
@@ -130,6 +130,7 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 
 - Estaciones de tren, bus y tranvía a cualquier profundidad.
 - **Escaleras mecánicas:** a los pasajeros no les gusta bajar mucho, y las escaleras reducen ese efecto.
+- **Pago por tramo:** si un viaje usa varios vehículos o empresas, cada una cobra su propio tramo cuando baja a los pasajeros o la carga, según lo que los hizo avanzar y su propio tiempo. Vale también entre tus vehículos. En "Mi red" > **"Trasbordos con otras empresas"** ves cuántos te trajo cada empresa y cuánto ganaste.
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
 - **Estaciones comunes:** cualquier empresa o IA puede usarlas.
 - **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).

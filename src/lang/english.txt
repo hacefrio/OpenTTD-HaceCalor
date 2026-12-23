@@ -482,6 +482,7 @@ STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow lege
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
 STR_MAP_MENU_LAYERS_WINDOW                                      :Underground and bridges...
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
+STR_NETWORK_MENU_CONNECTIONS                                    :Connections with other companies...
 STR_NETWORK_MENU_WORKS                                          :List of underground works...
 STR_NETWORK_MENU_SECTION                                        :Side cut of the ground...
 STR_NETWORK_MENU_RIVALS                                         :Rivals...
@@ -805,6 +806,13 @@ STR_MOD_OPTIONS_GAME                                            :For the whole g
 STR_MOD_OPTIONS_SCREEN                                          :Only on your screen
 STR_MOD_OPTIONS_FADE                                            :Fade when changing level
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
+
+# Window of the connections with other companies
+STR_CONNECTIONS_CAPTION                                         :{WHITE}Connections with other companies
+STR_CONNECTIONS_HELP                                            :Every company is paid for its own leg of the trip, when its vehicle drops the passengers or the cargo
+STR_CONNECTIONS_NONE                                            :No other company shares passengers or cargo with you yet
+STR_CONNECTIONS_FROM                                            :{BLACK}Brought you {GOLD}{COMMA}{BLACK}, you earned {GOLD}{CURRENCY_LONG}{BLACK} (last year {COMMA}, {CURRENCY_LONG})
+STR_CONNECTIONS_TO                                              :{BLACK}You brought it {GOLD}{COMMA}{BLACK}, it earned {GOLD}{CURRENCY_LONG}{BLACK} (last year {COMMA}, {CURRENCY_LONG})
 
 # Window of the rivals
 STR_RIVALS_CAPTION                                              :{WHITE}Rivals
@@ -5337,7 +5345,7 @@ STR_VEHICLE_INFO_BUILT_VALUE                                    :{LTBLUE}{ENGINE
 STR_VEHICLE_INFO_CAPACITY                                       :{BLACK}Capacity: {LTBLUE}{CARGO_LONG}{STRING}
 STR_VEHICLE_INFO_CAPACITY_CAPACITY                              :{BLACK}Capacity: {LTBLUE}{CARGO_LONG}, {CARGO_LONG}{STRING}
 
-STR_VEHICLE_INFO_FEEDER_CARGO_VALUE                             :{BLACK}Transfer Credits: {LTBLUE}{CURRENCY_LONG}
+STR_VEHICLE_INFO_FEEDER_CARGO_VALUE                             :{BLACK}Already paid for earlier legs: {LTBLUE}{CURRENCY_LONG}
 
 STR_VEHICLE_DETAILS_SERVICING_INTERVAL_DAYS                     :{BLACK}Servicing interval: {LTBLUE}{COMMA}{NBSP}days{BLACK}   {STRING1}
 STR_VEHICLE_DETAILS_SERVICING_INTERVAL_MINUTES                  :{BLACK}Servicing interval: {LTBLUE}{COMMA}{NBSP}minute{P "" s}{BLACK}   {STRING1}

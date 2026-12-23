@@ -42,7 +42,12 @@ private:
 	uint16_t count = 0; ///< The amount of cargo in this packet.
 	uint16_t periods_in_transit = 0; ///< Amount of cargo aging periods this packet has been in transit.
 
-	Money feeder_share = 0; ///< Value of feeder pickup to be paid for on delivery of cargo.
+	Money feeder_share = 0; ///< What earlier vehicles were paid for this cargo; only to show it.
+
+	uint16_t paid_distance = 0; ///< How far from its origin the cargo was when the last leg was paid.
+	uint16_t leg_periods = 0; ///< Value of #periods_in_transit when this leg started.
+	TileIndex leg_xy = INVALID_TILE; ///< Where this leg started; invalid at a station.
+	CompanyID carrier = CompanyID::Invalid(); ///< Company of the last leg that was paid.
 
 	TileIndex source_xy = INVALID_TILE; ///< The origin of the cargo.
 	Coord2D<int16_t> travelled{0, 0}; ///< If cargo is in station: the vector from the unload tile to the source tile. If in vehicle: an intermediate value.
@@ -65,6 +70,8 @@ private:
 public:
 	/** Maximum number of items in a single cargo packet. */
 	static const uint16_t MAX_COUNT = UINT16_MAX;
+	/** A leg is paid for at least this distance, unless the vehicle went less far. */
+	static constexpr uint MIN_LEG_DISTANCE = 5;
 
 	CargoPacket(CargoPacketID index);
 	CargoPacket(CargoPacketID index, StationID first_station, uint16_t count, Source source);
@@ -100,6 +107,9 @@ public:
 	 */
 	void UpdateLoadingTile(TileIndex tile)
 	{
+		tile = TileOnLayer(tile, MAP_LAYER_SURFACE); // The level does not count for the distance.
+		this->leg_xy = tile;
+		this->leg_periods = this->periods_in_transit;
 		if (this->source_xy == INVALID_TILE) {
 			this->source_xy = tile;
 		}
@@ -123,6 +133,9 @@ public:
 	 */
 	void UpdateUnloadingTile(TileIndex tile)
 	{
+		tile = TileOnLayer(tile, MAP_LAYER_SURFACE);
+		this->leg_xy = INVALID_TILE;
+		this->leg_periods = 0;
 #ifdef WITH_ASSERT
 		assert(this->in_vehicle);
 		this->in_vehicle = false;
@@ -130,6 +143,52 @@ public:
 
 		this->travelled.x -= TileX(tile);
 		this->travelled.y -= TileY(tile);
+	}
+
+	/**
+	 * Distance to pay the vehicle for that brought the cargo here: how much farther from its origin it is
+	 * than when the last leg was paid. So the legs of a trip add up to the direct distance, however many
+	 * vehicles or companies took part. A leg that does not bring it farther is paid as a very short one.
+	 * @param current_tile Where the cargo is now.
+	 * @return The distance in tiles.
+	 */
+	inline uint GetLegDistance(TileIndex current_tile) const
+	{
+		const uint distance = this->GetDistance(current_tile);
+		const uint progress = distance > this->paid_distance ? distance - this->paid_distance : 0;
+		if (this->leg_xy == INVALID_TILE) return progress;
+		return std::max(progress, std::min(MIN_LEG_DISTANCE, DistanceManhattan(this->leg_xy, TileOnLayer(current_tile, MAP_LAYER_SURFACE))));
+	}
+
+	/**
+	 * Cargo aging periods of this leg only.
+	 * @return The number of periods.
+	 */
+	inline uint16_t GetLegPeriods() const
+	{
+		return this->periods_in_transit - std::min(this->leg_periods, this->periods_in_transit);
+	}
+
+	/**
+	 * Which company was paid for the leg before.
+	 * @return The company, or invalid for cargo that comes straight from its origin.
+	 */
+	inline CompanyID GetCarrier() const
+	{
+		return this->carrier;
+	}
+
+	/**
+	 * A leg was paid: the next one starts here.
+	 * @param current_tile Where the cargo is now.
+	 * @param company The company that was paid.
+	 */
+	void LegPaid(TileIndex current_tile, CompanyID company)
+	{
+		this->paid_distance = std::max(this->paid_distance, ClampTo<uint16_t>(this->GetDistance(current_tile)));
+		this->leg_xy = TileOnLayer(current_tile, MAP_LAYER_SURFACE);
+		this->leg_periods = this->periods_in_transit;
+		this->carrier = company;
 	}
 
 	/**
@@ -210,6 +269,7 @@ public:
 	inline uint GetDistance(TileIndex current_tile) const
 	{
 		assert(this->source_xy != INVALID_TILE);
+		current_tile = TileOnLayer(current_tile, MAP_LAYER_SURFACE);
 #ifdef WITH_ASSERT
 		assert(this->in_vehicle);
 #endif /* WITH_ASSERT */
@@ -262,6 +322,10 @@ public:
 		return cp1->source_xy == cp2->source_xy &&
 				cp1->periods_in_transit == cp2->periods_in_transit &&
 				cp1->first_station == cp2->first_station &&
+				cp1->paid_distance == cp2->paid_distance &&
+				cp1->leg_xy == cp2->leg_xy &&
+				cp1->leg_periods == cp2->leg_periods &&
+				cp1->carrier == cp2->carrier &&
 				cp1->source == cp2->source;
 	}
 
@@ -495,6 +559,7 @@ public:
 	uint Reassign(uint max_move);
 	uint Return(uint max_move, StationCargoList *dest, StationID next_station, TileIndex current_tile);
 	uint Unload(uint max_move, StationCargoList *dest, CargoType cargo, CargoPayment *payment, TileIndex current_tile);
+	void PayUndelivered(CargoType cargo, CargoPayment *payment, TileIndex current_tile);
 	uint Shift(uint max_move, VehicleCargoList *dest);
 	uint Truncate(uint max_move = UINT_MAX);
 	uint Reroute(uint max_move, VehicleCargoList *dest, StationID avoid, StationID avoid2, const GoodsEntry *ge);

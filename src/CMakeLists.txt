@@ -210,6 +210,7 @@ add_files(
     metro_map.h
     line_kind_type.h
     line_waiting_gui.cpp
+    connections_gui.cpp
     rivals_gui.cpp
     metro_map_gui.cpp
     underground_tutorial.h

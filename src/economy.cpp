@@ -1083,12 +1083,14 @@ static uint DeliverGoodsToIndustry(const Station *st, CargoType cargo_type, uint
  * @param dest Station the cargo has been unloaded
  * @param distance The distance the cargo has traveled.
  * @param periods_in_transit Travel time in cargo aging periods
+ * @param trip_distance The distance of the whole trip, for the subsidy.
+ * @param trip_periods The number of cargo aging periods of the whole trip, for the subsidy.
  * @param company The company delivering the cargo
  * @param src Source of cargo
  * @return Revenue for delivering cargo
  * @note The cargo is just added to the stockpile of the industry. It is due to the caller to trigger the industry's production machinery
  */
-static Money DeliverGoods(int num_pieces, CargoType cargo_type, StationID dest, uint distance, uint16_t periods_in_transit, Company *company, Source src)
+static Money DeliverGoods(int num_pieces, CargoType cargo_type, StationID dest, uint distance, uint16_t periods_in_transit, uint trip_distance, uint16_t trip_periods, Company *company, Source src)
 {
 	assert(num_pieces > 0);
 
@@ -1126,11 +1128,13 @@ static Money DeliverGoods(int num_pieces, CargoType cargo_type, StationID dest, 
 
 	/* Modify profit if a subsidy is in effect */
 	if (CheckSubsidised(cargo_type, company->index, src, st))  {
+		/* The subsidy is for the whole trip, also when earlier legs were paid already. */
+		const Money trip = GetTransportedGoodsIncome(accepted_total, trip_distance, trip_periods, cargo_type);
 		switch (_settings_game.difficulty.subsidy_multiplier) {
-			case 0:  profit += profit >> 1; break;
-			case 1:  profit *= 2; break;
-			case 2:  profit *= 3; break;
-			default: profit *= 4; break;
+			case 0:  profit += trip >> 1; break;
+			case 1:  profit += trip; break;
+			case 2:  profit += trip * 2; break;
+			default: profit += trip * 3; break;
 		}
 	}
 
@@ -1222,39 +1226,36 @@ CargoPayment::~CargoPayment()
 void CargoPayment::PayFinalDelivery(CargoType cargo, const CargoPacket *cp, uint count, TileIndex current_tile)
 {
 	/* Handle end of route payment */
-	Money profit = DeliverGoods(count, cargo, this->current_station, cp->GetDistance(current_tile), cp->GetPeriodsInTransit(), Company::Get(this->front->owner), cp->GetSource());
+	Money profit = DeliverGoods(count, cargo, this->current_station, cp->GetLegDistance(current_tile), cp->GetLegPeriods(), cp->GetDistance(current_tile), cp->GetPeriodsInTransit(), Company::Get(this->front->owner), cp->GetSource());
 	this->route_profit += profit;
 	LineCargoMoved(this->front, count);
 	NoteDeliveryIncome(this->front->owner, cargo, this->current_station, profit);
+	NoteConnection(this->front->owner, cp->GetCarrier(), count, profit);
 	NoteContractTownDelivery(this->front->owner, cargo, this->current_station, count);
 
-	/* The vehicle's profit is whatever route profit there is minus feeder shares. */
-	this->visual_profit += profit - cp->GetFeederShare(count);
+	/* Earlier vehicles were paid for their own legs already. */
+	this->visual_profit += profit;
 }
 
 /**
  * Handle payment for transfer of the given cargo packet.
  * @param cargo The cargo type of the cargo.
- * @param cp The cargo packet to pay for; actual payment won't be made!.
+ * @param cp The cargo packet to pay for.
  * @param count The number of packets to pay for.
  * @param current_tile Current tile the payment is happening on.
  * @return The amount of money paid for the transfer.
  */
 Money CargoPayment::PayTransfer(CargoType cargo, const CargoPacket *cp, uint count, TileIndex current_tile)
 {
-	/* Pay transfer vehicle the difference between the payment for the journey from
-	 * the source to the current point, and the sum of the previous transfer payments */
-	Money profit = -cp->GetFeederShare(count) + GetTransportedGoodsIncome(
-			count,
-			cp->GetDistance(current_tile),
-			cp->GetPeriodsInTransit(),
-			cargo);
+	/* Every vehicle is paid for its own leg, when it drops the cargo: by its distance and its own time. */
+	const Money profit = GetTransportedGoodsIncome(count, cp->GetLegDistance(current_tile), cp->GetLegPeriods(), cargo);
 
-	profit = profit * _settings_game.economy.feeder_payment_share / 100;
-
+	this->route_profit += profit;
 	this->visual_transfer += profit; // accumulate transfer profits for whole vehicle
+	NoteDeliveryIncome(this->front->owner, cargo, this->current_station, profit);
+	NoteConnection(this->front->owner, cp->GetCarrier(), count, profit);
 	LineCargoMoved(this->front, count);
-	return profit; // account for the (virtual) profit already made for the cargo packet
+	return profit;
 }
 
 /**
@@ -1682,6 +1683,7 @@ static void LoadUnloadVehicle(Vehicle *front)
 				/* The station does not accept our goods anymore. */
 				if (front->current_order.GetUnloadType() == OrderUnloadType::Transfer || front->current_order.GetUnloadType() == OrderUnloadType::Unload) {
 					/* Transfer instead of delivering. */
+					v->cargo.PayUndelivered(v->cargo_type, payment, v->GetCargoTile());
 					v->cargo.Reassign<VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Transfer>(
 							v->cargo.ActionCount(VehicleCargoList::MoveToAction::Deliver));
 				} else {

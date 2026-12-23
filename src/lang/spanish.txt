@@ -483,6 +483,7 @@ STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de fluj
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
 STR_MAP_MENU_LAYERS_WINDOW                                      :Subsuelo y puentes...
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
+STR_NETWORK_MENU_CONNECTIONS                                    :Trasbordos con otras empresas...
 STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
 STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
 STR_NETWORK_MENU_RIVALS                                         :Rivales...
@@ -806,6 +807,13 @@ STR_MOD_OPTIONS_GAME                                            :Para toda la pa
 STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
 STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
+
+# Window of the connections with other companies
+STR_CONNECTIONS_CAPTION                                         :{WHITE}Trasbordos con otras empresas
+STR_CONNECTIONS_HELP                                            :Cada empresa cobra por su propio tramo del viaje, cuando su vehículo baja a los pasajeros o la carga
+STR_CONNECTIONS_NONE                                            :Todavía ninguna empresa comparte pasajeros ni carga contigo
+STR_CONNECTIONS_FROM                                            :{BLACK}Te trajo {GOLD}{COMMA}{BLACK}, ganaste {GOLD}{CURRENCY_LONG}{BLACK} (el año pasado {COMMA}, {CURRENCY_LONG})
+STR_CONNECTIONS_TO                                              :{BLACK}Le llevaste {GOLD}{COMMA}{BLACK}, ganó {GOLD}{CURRENCY_LONG}{BLACK} (el año pasado {COMMA}, {CURRENCY_LONG})
 
 # Window of the rivals
 STR_RIVALS_CAPTION                                              :{WHITE}Rivales
@@ -5338,7 +5346,7 @@ STR_VEHICLE_INFO_BUILT_VALUE                                    :{LTBLUE}{ENGINE
 STR_VEHICLE_INFO_CAPACITY                                       :{BLACK}Capacidad: {LTBLUE}{CARGO_LONG}{STRING}
 STR_VEHICLE_INFO_CAPACITY_CAPACITY                              :{BLACK}Capacidad: {LTBLUE}{CARGO_LONG}, {CARGO_LONG}{STRING}
 
-STR_VEHICLE_INFO_FEEDER_CARGO_VALUE                             :{BLACK}Créditos de Transferencia: {LTBLUE}{CURRENCY_LONG}
+STR_VEHICLE_INFO_FEEDER_CARGO_VALUE                             :{BLACK}Ya pagado por tramos anteriores: {LTBLUE}{CURRENCY_LONG}
 
 STR_VEHICLE_DETAILS_SERVICING_INTERVAL_DAYS                     :{BLACK}Intervalo de mantenimiento: {LTBLUE}{COMMA}{NBSP}días{BLACK} {STRING}
 STR_VEHICLE_DETAILS_SERVICING_INTERVAL_MINUTES                  :{BLACK}Intervalo de mantenimiento: {LTBLUE}{COMMA}{NBSP}minuto{P "" s}{BLACK}   {STRING}

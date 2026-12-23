@@ -42,6 +42,7 @@ std::map<OrderListID, LineStats> _line_stats; ///< Statistics of each line.
 std::map<VehicleID, VehicleProfitMark> _vehicle_profit_marks; ///< Profit of each vehicle at the end of the last month.
 std::map<CompanyID, CargoIncome> _cargo_income; ///< Income of each company from each cargo.
 std::map<StationID, StationIncome> _station_income; ///< Income of the cargo delivered at each station.
+std::map<std::pair<CompanyID, CompanyID>, Connection> _connections; ///< Cargo that companies pass on to each other.
 std::vector<Milestone> _milestones; ///< Milestones of the game, oldest first.
 std::map<CompanyID, CompanyMilestones> _company_milestones; ///< Milestones each company has reached.
 std::map<TownID, uint8_t> _town_milestones; ///< Population marks each town has reached.
@@ -53,6 +54,7 @@ void ClearGameStats()
 	_vehicle_profit_marks.clear();
 	_cargo_income.clear();
 	_station_income.clear();
+	_connections.clear();
 	_milestones.clear();
 	_company_milestones.clear();
 	_town_milestones.clear();
@@ -86,6 +88,21 @@ void NoteDeliveryIncome(CompanyID company, CargoType cargo, StationID station, M
 {
 	if (Company::IsValidID(company) && IsValidCargoType(cargo)) _cargo_income[company].this_year[cargo] += income;
 	if (station != StationID::Invalid()) _station_income[station].this_month += income;
+}
+
+/**
+ * A company was paid for a leg: count it if another company brought the cargo.
+ * @param company The company that was paid.
+ * @param from The company of the leg before.
+ * @param amount How much cargo.
+ * @param income What it was paid.
+ */
+void NoteConnection(CompanyID company, CompanyID from, uint amount, Money income)
+{
+	if (company == from || !Company::IsValidID(company) || !Company::IsValidID(from)) return;
+	Connection &c = _connections[{company, from}];
+	c.amount_this_year += amount;
+	c.income_this_year += income;
 }
 
 /** Add a milestone of now. */
@@ -248,10 +265,13 @@ void GameStatsMonthlyLoop()
 			ci.last_year = ci.this_year;
 			ci.this_year = {};
 		}
+		for (auto &[companies, c] : _connections) c = {0, c.amount_this_year, 0, c.income_this_year};
 	}
 	for (auto it = _cargo_income.begin(); it != _cargo_income.end();) {
 		it = Company::IsValidID(it->first) ? std::next(it) : _cargo_income.erase(it);
 	}
+
+	std::erase_if(_connections, [](const auto &p) { return !Company::IsValidID(p.first.first) || !Company::IsValidID(p.first.second); });
 
 	CheckMilestones();
 	InvalidateWindowClassesData(WindowClass::LineProfitGraph);

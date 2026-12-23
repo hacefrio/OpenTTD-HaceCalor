@@ -459,6 +459,7 @@ enum class NetworkMenuEntries : uint8_t {
 	ShowTrackMaintenance, ///< Open the wear and renewal of the rail.
 	ShowOptions, ///< Open the options of the mod.
 	ShowRivals, ///< Open the rivals.
+	ShowConnections, ///< Open the connections with other companies.
 };
 
 /**
@@ -472,6 +473,7 @@ static void AddNetworkMenuEntries(DropDownList &list)
 		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINES, NetworkMenuEntries::ShowLines));
 		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_LINE_WAITING, NetworkMenuEntries::ShowLineWaiting));
 		list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_METRO_MAP, NetworkMenuEntries::ShowLineMap));
+		list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_CONNECTIONS, NetworkMenuEntries::ShowConnections));
 		list.push_back(MakeDropDownListDividerItem());
 	}
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LAYERS_WINDOW, NetworkMenuEntries::ShowLevels));
@@ -518,6 +520,7 @@ static CallBackFunction MenuClickNetwork(int index)
 		case NetworkMenuEntries::ShowTrackMaintenance: ShowTrackMaintenanceWindow(); break;
 		case NetworkMenuEntries::ShowOptions: ShowModOptionsWindow(); break;
 		case NetworkMenuEntries::ShowRivals: ShowRivalsWindow(); break;
+		case NetworkMenuEntries::ShowConnections: if (Company::IsValidID(_local_company)) ShowConnectionsWindow(_local_company); break;
 	}
 	return CallBackFunction::None;
 }

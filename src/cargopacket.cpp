@@ -12,6 +12,7 @@
 #include "core/pool_func.hpp"
 #include "core/random_func.hpp"
 #include "economy_base.h"
+#include "vehicle_base.h"
 #include "cargoaction.h"
 #include "order_type.h"
 
@@ -81,6 +82,10 @@ CargoPacket::CargoPacket(CargoPacketID index, uint16_t count, Money feeder_share
 		count(count),
 		periods_in_transit(original.periods_in_transit),
 		feeder_share(feeder_share),
+		paid_distance(original.paid_distance),
+		leg_periods(original.leg_periods),
+		leg_xy(original.leg_xy),
+		carrier(original.carrier),
 		source_xy(original.source_xy),
 		travelled(original.travelled),
 		source(original.source),
@@ -534,6 +539,7 @@ bool VehicleCargoList::Stage(bool accepted, StationID current_station, std::span
 				share = payment->PayTransfer(cargo, cp, cp->count, current_tile);
 				cp->AddFeederShare(share);
 				this->feeder_share += share;
+				cp->LegPaid(current_tile, payment->front->owner);
 				cp->next_hop = cargo_next;
 				break;
 			default:
@@ -544,6 +550,28 @@ bool VehicleCargoList::Stage(bool accepted, StationID current_station, std::span
 	}
 	this->AssertCountConsistency();
 	return this->action_counts[MoveToAction::Deliver] > 0 || this->action_counts[MoveToAction::Transfer] > 0;
+}
+
+/**
+ * The station stopped taking cargo that was to be delivered, so it will be transferred: pay its leg.
+ * @param cargo The cargo type of the cargo.
+ * @param payment Payment object of the vehicle.
+ * @param current_tile Current tile the cargo handling is happening on.
+ */
+void VehicleCargoList::PayUndelivered(CargoType cargo, CargoPayment *payment, TileIndex current_tile)
+{
+	uint sum = 0;
+	const uint first = this->action_counts[MoveToAction::Transfer], last = first + this->action_counts[MoveToAction::Deliver];
+	for (CargoPacket *cp : this->packets) {
+		if (sum >= last) break;
+		if (sum >= first) {
+			const Money share = payment->PayTransfer(cargo, cp, cp->count, current_tile);
+			cp->AddFeederShare(share);
+			this->feeder_share += share;
+			cp->LegPaid(current_tile, payment->front->owner);
+		}
+		sum += cp->count;
+	}
 }
 
 /** Invalidates the cached data and rebuild it. */

@@ -676,6 +676,12 @@ enum class WindowClass : uint16_t {
 	Rivals,
 
 	/**
+	 * Connections with other companies; %Window numbers:
+	 *   - #CompanyID = #ConnectionsWidgets
+	 */
+	Connections,
+
+	/**
 	 * Metro map of a company; %Window numbers:
 	 *   - #CompanyID = #MetroMapWidgets
 	 */

@@ -324,6 +324,49 @@ struct CINCChunkHandler : ChunkHandler {
 	}
 };
 
+/** Cargo passed on between two companies, for saving. */
+struct ConnectionSave {
+	uint8_t company = 0; ///< Company that carried it on.
+	uint8_t from = 0; ///< Company that brought it.
+	Connection c{}; ///< The numbers.
+};
+
+static const SaveLoad _connection_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(ConnectionSave, company)),
+	SaveLoad::Variable<VarFileType::U8>("from", SLE_OBJECT_ADDRESS(ConnectionSave, from)),
+	SaveLoad::Variable<VarFileType::U64>("amount_this_year", SLE_OBJECT_ADDRESS(ConnectionSave, c.amount_this_year)),
+	SaveLoad::Variable<VarFileType::U64>("amount_last_year", SLE_OBJECT_ADDRESS(ConnectionSave, c.amount_last_year)),
+	SaveLoad::Variable<VarFileType::I64>("income_this_year", SLE_OBJECT_ADDRESS(ConnectionSave, c.income_this_year)),
+	SaveLoad::Variable<VarFileType::I64>("income_last_year", SLE_OBJECT_ADDRESS(ConnectionSave, c.income_last_year)),
+};
+
+/** Cargo passed on between companies. */
+struct CONNChunkHandler : ChunkHandler {
+	CONNChunkHandler() : ChunkHandler("CONN", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_connection_desc);
+		int index = 0;
+		for (const auto &[companies, c] : _connections) {
+			ConnectionSave s{companies.first.base(), companies.second.base(), c};
+			SlSetArrayIndex(index++);
+			SlObject(&s, _connection_desc);
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_connection_desc);
+		_connections.clear();
+		while (SlIterateArray() != -1) {
+			ConnectionSave s;
+			SlObject(&s, _connection_desc);
+			_connections[{CompanyID(s.company), CompanyID(s.from)}] = s.c;
+		}
+	}
+};
+
 /** Income of one station, for saving. */
 struct StationIncomeSave {
 	uint16_t station = 0; ///< The station.
@@ -876,6 +919,7 @@ static const LNSTChunkHandler LNST;
 static const VPMKChunkHandler VPMK;
 static const CINCChunkHandler CINC;
 static const SINCChunkHandler SINC;
+static const CONNChunkHandler CONN;
 static const MILEChunkHandler MILE;
 static const CMILChunkHandler CMIL;
 static const TMILChunkHandler TMIL;
@@ -897,6 +941,7 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VPMK,
 	CINC,
 	SINC,
+	CONN,
 	MILE,
 	CMIL,
 	TMIL,

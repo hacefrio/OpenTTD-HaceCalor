@@ -107,6 +107,37 @@
 		}
 	}
 
+	if (IsSavegameVersionBefore(SaveLoadVersion::LegPayment)) {
+		/* Earlier legs were only promised money, never paid: the vehicle that delivers gets all of it, as before.
+		 * The levels of the map used to count as distance; start again from the origin. */
+		auto convert = [](CargoPacket *cp, TileIndex here) {
+			cp->feeder_share = 0;
+			if (cp->source_xy == INVALID_TILE) return;
+			cp->source_xy = TileOnLayer(cp->source_xy, MAP_LAYER_SURFACE);
+			cp->travelled.x = TileX(cp->source_xy);
+			cp->travelled.y = TileY(cp->source_xy);
+			if (here == INVALID_TILE) {
+				cp->leg_xy = cp->source_xy; // In a vehicle.
+			} else {
+				cp->travelled.x -= TileX(here);
+				cp->travelled.y -= TileLayerY(here);
+			}
+		};
+		for (Vehicle *v : Vehicle::Iterate()) {
+			for (CargoPacket *cp : *v->cargo.Packets()) convert(cp, INVALID_TILE);
+			v->cargo.InvalidateCache();
+		}
+		for (Station *st : Station::Iterate()) {
+			for (GoodsEntry &ge : st->goods) {
+				if (!ge.HasData()) continue;
+				StationCargoList &cargo_list = ge.GetData().cargo;
+				for (auto it = cargo_list.Packets()->begin(); it != cargo_list.Packets()->end(); ++it) {
+					for (CargoPacket *cp : it->second) convert(cp, st->xy);
+				}
+			}
+		}
+	}
+
 #ifdef WITH_ASSERT
 	/* in_vehicle is a NOSAVE; it tells if cargo is in a vehicle or not. Restore the value in here. */
 	for (Vehicle *v : Vehicle::Iterate()) {
@@ -134,6 +165,10 @@ SaveLoadTable GetCargoPacketDesc()
 		SaveLoad::Variable<VarFileType::U16>("days_in_transit", SLE_OBJECT_ADDRESS(CargoPacket, periods_in_transit), SaveLoadVersion::MoreCargoAge, SaveLoadVersion::PeriodsInTransitRename),
 		SaveLoad::Variable<VarFileType::U16>("periods_in_transit", SLE_OBJECT_ADDRESS(CargoPacket, periods_in_transit), SaveLoadVersion::PeriodsInTransitRename),
 		SaveLoad::Variable<VarFileType::I64>("feeder_share", SLE_OBJECT_ADDRESS(CargoPacket, feeder_share)),
+		SaveLoad::Variable<VarFileType::U16>("paid_distance", SLE_OBJECT_ADDRESS(CargoPacket, paid_distance), SaveLoadVersion::LegPayment),
+		SaveLoad::Variable<VarFileType::U16>("leg_periods", SLE_OBJECT_ADDRESS(CargoPacket, leg_periods), SaveLoadVersion::LegPayment),
+		SaveLoad::Variable<VarFileType::U32>("leg_xy", SLE_OBJECT_ADDRESS(CargoPacket, leg_xy), SaveLoadVersion::LegPayment),
+		SaveLoad::Variable<VarFileType::U8>("carrier", SLE_OBJECT_ADDRESS(CargoPacket, carrier), SaveLoadVersion::LegPayment),
 		SaveLoad::Variable<VarFileType::U8>("source_type", SLE_OBJECT_ADDRESS(CargoPacket, source.type), SaveLoadVersion::RemoveSubsidyStationBinding),
 		SaveLoad::Variable<VarFileType::U16>("source_id", SLE_OBJECT_ADDRESS(CargoPacket, source.id), SaveLoadVersion::RemoveSubsidyStationBinding),
 		SaveLoad::Variable<VarFileType::I16>("travelled.x", SLE_OBJECT_ADDRESS(CargoPacket, travelled.x), SaveLoadVersion::CargoTravelled),

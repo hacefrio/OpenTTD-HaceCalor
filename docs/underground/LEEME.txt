@@ -169,6 +169,10 @@ Reglas
 
 Estaciones
 ----------
+- Pago por tramo: si un viaje usa varios vehículos o empresas, cada una cobra
+  su propio tramo cuando baja a los pasajeros o la carga, según lo que los hizo
+  avanzar y su propio tiempo. "Mi red" > "Trasbordos con otras empresas" muestra
+  cuántos te trajo cada una y cuánto ganaste.
 - Transbordo: une con un pasillo dos estaciones cercanas (de distinto nivel o
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar

@@ -85,6 +85,7 @@
 #include "waypoint_cmd.h"
 #include "ai/ai.hpp"
 #include "ai/ai_config.hpp"
+#include "economy_base.h"
 #include "ai/ai_instance.hpp"
 #include "window_func.h"
 #include "widgets/underground_layers_widget.h"
@@ -1034,6 +1035,7 @@ static void WatchRivalsTest()
 		test.Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
 		ok &= good;
 	};
+	for (const auto &[companies, c] : _connections) test.Log(fmt::format("INFO {} carried on {} of {} this year for {}", records[companies.first].name, c.amount_this_year, records[companies.second].name, c.income_this_year.base()));
 	std::set<std::string> names;
 	std::set<Colours> colours;
 	for (const auto &[id, r] : records) {
@@ -2133,6 +2135,88 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			expect(as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, metro_b->index, false); }).Succeeded() && metro_b->transfer_station == StationID::Invalid() && metro_a->transfer_station == first->index, "company B takes its walkway away, that of company A stays");
 			expect(as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, metro_b->index, true); }).Succeeded() && metro_b->transfer_station == first->index, "and builds it again");
 			refused(as(a, [&] { return Command<Commands::BuildRailStation>::Do({}, TileOnLayer(extension, GetLevelLayer(z - 2)), RAILTYPE_RAIL, Axis::X, 1, 1, STAT_CLASS_DFLT, 0, first->index, true); }), STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS, "rails can't be part of the common stop");
+		}
+
+		/* Payment of each leg of a trip, by hand: the buses of both companies take turns. */
+		if (new_stress->vehicles.size() >= 2) {
+			CargoType pax = INVALID_CARGO;
+			for (const CargoSpec *cs : CargoSpec::Iterate()) if (IsCargoInClass(cs->Index(), CargoClass::Passengers)) { pax = cs->Index(); break; }
+			Vehicle *bus[2] = {Vehicle::Get(new_stress->vehicles[0].id), Vehicle::Get(new_stress->vehicles[1].id)};
+			Company *comp[2] = {comp_a, comp_b};
+			GoodsEntry &ge = second->goods[pax];
+			const bool always = second->always_accepted.Test(pax);
+			second->always_accepted.Set(pax);
+			auto at = [](uint x, uint y, uint layer = MAP_LAYER_SURFACE) { return TileOnLayer(TileXY(x, y), layer); };
+			auto fare = [&](uint n, uint distance, uint16_t periods) { return GetTransportedGoodsIncome(n, distance, periods, pax); };
+			/** One leg: the company, where it ends, how long it takes, and the distance that should be paid. */
+			struct Leg { uint who; TileIndex to; uint16_t periods; uint distance; };
+			auto trip = [&](const std::string &what, TileIndex start, std::vector<Leg> legs, bool stage_twice = false) {
+				_connections.clear();
+				StationCargoList &waiting = ge.GetOrCreateData().cargo;
+				waiting.Truncate();
+				if (!CargoPacket::CanAllocateItem()) NOT_REACHED();
+				waiting.Append(CargoPacket::Create(first->index, 40, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+				TileIndex here = start;
+				Money total = 0;
+				bool good = true;
+				std::string text;
+				for (size_t i = 0; i < legs.size(); i++) {
+					const Leg &leg = legs[i];
+					const bool final = i + 1 == legs.size();
+					Vehicle *v = bus[leg.who];
+					const Money before = comp[leg.who]->money, other = comp[1 - leg.who]->money, profit = v->profit_this_year;
+					good &= waiting.Load(UINT_MAX, &v->cargo, {}, here) == 40;
+					for (uint n = 0; n < leg.periods; n++) v->cargo.AgeCargo();
+					v->last_station_visited = second->index;
+					for (int times = 0; times < (stage_twice && !final ? 2 : 1); times++) {
+						if (!CargoPayment::CanAllocateItem()) NOT_REACHED();
+						CargoPayment *payment = CargoPayment::Create(v);
+						v->cargo_payment = payment;
+						v->cargo.Stage(final, second->index, {}, final ? OrderUnloadType::Unload : OrderUnloadType::Transfer, &ge, pax, payment, leg.to);
+						if (!stage_twice || final || times == 1) v->cargo.Unload(UINT_MAX, &waiting, pax, payment, leg.to);
+						delete payment;
+					}
+					const Money paid = comp[leg.who]->money - before, expected = fare(40, leg.distance, leg.periods);
+					good &= paid == expected && comp[1 - leg.who]->money == other && (v->profit_this_year - profit) == paid * 256 && v->cargo.TotalCount() == 0;
+					total += paid;
+					text += fmt::format(" {}{}", leg.who == 0 ? "A" : "B", paid.base());
+					if (paid != expected) text += fmt::format("(not {})", expected.base());
+					here = leg.to;
+				}
+				expect(good, fmt::format("{}: paid{}, {} in all", what, text, total.base()));
+				return total;
+			};
+			const Money whole = trip("one bus all the way", at(20, 20), {{0, at(80, 40), 0, 80}});
+			const Money three = trip("three legs in a line", at(20, 20), {{0, at(30, 20), 0, 10}, {1, at(60, 20), 0, 30}, {0, at(80, 40), 0, 40}});
+			expect(three <= whole && three >= whole - 3, "the legs add up to the whole trip");
+			expect(_connections[{b, a}].amount_this_year == 40 && _connections[{a, b}].amount_this_year == 40 && _connections[{a, b}].income_this_year == fare(40, 40, 0), "the statistics know who brought them");
+			trip("company B is slow, company A does not lose", at(20, 20), {{0, at(50, 20), 2, 30}, {1, at(80, 20), 200, 30}, {0, at(110, 20), 2, 30}});
+			trip("away from the origin and back", at(20, 20), {{0, at(60, 20), 0, 40}, {1, at(30, 20), 0, 5}, {0, at(70, 20), 0, 10}});
+			trip("three tiles in the wrong direction", at(20, 20), {{0, at(60, 20), 0, 40}, {1, at(57, 20), 0, 3}});
+			trip("in a circle", at(20, 20), {{0, at(40, 20), 0, 20}, {1, at(40, 40), 0, 20}, {0, at(20, 40), 0, 5}, {1, at(20, 20), 0, 5}});
+			trip("the level does not count", at(20, 20, GetLevelLayer(z - 4)), {{0, at(50, 20), 0, 30}, {1, at(80, 20, GetLevelLayer(z - 2)), 0, 30}});
+			trip("nothing is paid twice at the same station", at(20, 20), {{0, at(50, 20), 3, 30}, {1, at(80, 20), 3, 30}}, true);
+			{
+				/* The station stops taking the cargo while the bus is there. */
+				StationCargoList &waiting = ge.GetOrCreateData().cargo;
+				if (!CargoPacket::CanAllocateItem()) NOT_REACHED();
+				waiting.Append(CargoPacket::Create(first->index, 40, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+				waiting.Load(UINT_MAX, &bus[0]->cargo, {}, at(20, 20));
+				const Money before = comp_a->money;
+				if (!CargoPayment::CanAllocateItem()) NOT_REACHED();
+				CargoPayment *payment = CargoPayment::Create(bus[0]);
+				bus[0]->cargo_payment = payment;
+				bus[0]->cargo.Stage(true, second->index, {}, OrderUnloadType::Unload, &ge, pax, payment, at(50, 20));
+				bus[0]->cargo.PayUndelivered(pax, payment, at(50, 20));
+				bus[0]->cargo.Reassign<VehicleCargoList::MoveToAction::Deliver, VehicleCargoList::MoveToAction::Transfer>(40);
+				bus[0]->cargo.Unload(UINT_MAX, &waiting, pax, payment, at(50, 20));
+				delete payment;
+				expect(comp_a->money - before == fare(40, 30, 0) && waiting.AvailableCount() == 40, "cargo that is not taken any more is paid as a leg and waits");
+				waiting.Truncate();
+			}
+			_connections.clear();
+			if (!always) second->always_accepted.Reset(pax);
+			for (Vehicle *v : bus) { v->last_station_visited = StationID::Invalid(); v->profit_this_year = 0; }
 		}
 
 		/* The windows, the option, and more stops as the towns grow. */
@@ -4963,6 +5047,15 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 	} else if (v.action == "rivals") {
 		for (uint i = 2; i <= 6; i += 2) StartRival(i, 2);
 		ShowRivalsWindow();
+	} else if (v.action == "connections") {
+		uint n = 1;
+		for (const Company *c : Company::Iterate()) {
+			if (c->index == _local_company) continue;
+			_connections[{_local_company, c->index}] = {1234 * n, 890, 5678 * n, 4321};
+			_connections[{c->index, _local_company}] = {321 * n, 55, 1500 * n, 250};
+			n++;
+		}
+		ShowConnectionsWindow(_local_company);
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
 	} else if (v.action == "waiting") {

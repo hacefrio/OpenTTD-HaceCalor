@@ -93,6 +93,16 @@ extern std::map<OrderListID, LineStats> _line_stats;
 extern std::map<VehicleID, VehicleProfitMark> _vehicle_profit_marks;
 extern std::map<CompanyID, CargoIncome> _cargo_income;
 extern std::map<StationID, StationIncome> _station_income;
+
+/** Cargo that one company carried on after another one brought it. */
+struct Connection {
+	uint64_t amount_this_year = 0; ///< Passengers and cargo this year.
+	uint64_t amount_last_year = 0; ///< Last year.
+	Money income_this_year = 0; ///< What the company that carried it on was paid for its legs this year.
+	Money income_last_year = 0; ///< Last year.
+};
+extern std::map<std::pair<CompanyID, CompanyID>, Connection> _connections; ///< By the company that carries on, and the one that brought it.
+void NoteConnection(CompanyID company, CompanyID from, uint amount, Money income);
 extern std::vector<Milestone> _milestones;
 extern std::map<CompanyID, CompanyMilestones> _company_milestones;
 extern std::map<TownID, uint8_t> _town_milestones;
