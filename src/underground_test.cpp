@@ -960,6 +960,7 @@ struct RivalRecord {
 	std::set<StationID> air{}; ///< Stations on viaducts where its trains stopped.
 	std::set<uint32_t> contracts{}; ///< Contracts it accepted.
 	int trains = 0, road = 0, planes = 0, freight = 0, other = 0; ///< Vehicles now.
+	std::set<TownID> towns{}; ///< Towns where its road vehicles stop now.
 	Money freight_profit = 0; ///< Profit of its freight vehicles, this year and the last.
 	Money profit = 0; ///< Profit of all its vehicles, this year and the last.
 };
@@ -982,6 +983,7 @@ static void WatchRivalsTest()
 		if (c->ai_config != nullptr) r.character = c->ai_config->GetSetting("personality");
 		r.trains = r.road = r.planes = r.freight = r.other = 0;
 		r.freight_profit = r.profit = 0;
+		r.towns.clear();
 	}
 	for (const Contract &c : _contracts) if (records.contains(c.company)) records[c.company].contracts.insert(c.id);
 	for (const Vehicle *v : Vehicle::Iterate()) {
@@ -990,6 +992,10 @@ static void WatchRivalsTest()
 		(v->type == VehicleType::Train ? r.trains : v->type == VehicleType::Road ? r.road : v->type == VehicleType::Aircraft ? r.planes : r.other)++;
 		const Money profit = v->profit_this_year + v->profit_last_year;
 		r.profit += profit;
+		if (v->type == VehicleType::Road) for (const Order &o : v->Orders()) {
+			const Station *stop = o.IsType(OT_GOTO_STATION) ? Station::GetIfValid(o.GetDestination().ToStationID()) : nullptr;
+			if (stop != nullptr) r.towns.insert(stop->town->index);
+		}
 		bool people = v->type == VehicleType::Aircraft;
 		for (const Vehicle *u = v; u != nullptr; u = u->Next()) if (u->cargo_cap > 0 && IsCargoInClass(u->cargo_type, CargoClass::Passengers)) people = true;
 		if (!people) { r.freight++; r.freight_profit += profit; }
@@ -1006,9 +1012,9 @@ static void WatchRivalsTest()
 			test.Log(fmt::format("INFO {} {} is gone", TimerGameEconomy::year.base(), r.name));
 			continue;
 		}
-		test.Log(fmt::format("INFO {}-{:02} {}: money {}, loan {}, value {}, {} trains, {} road, {} planes ({} freight), {} metro and {} viaduct stations, {} contracts, profit {} (freight {})",
+		test.Log(fmt::format("INFO {}-{:02} {}: money {}, loan {}, value {}, {} trains, {} road, {} planes ({} freight), {} metro and {} viaduct stations, {} contracts, profit {} (freight {}), road to {} of {} towns",
 				TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, r.name, c->money.base(), c->current_loan.base(), CalculateCompanyValue(c).base(),
-				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base()));
+				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base(), r.towns.size(), Town::GetNumItems()));
 	}
 	if (last || TimerGameEconomy::month == 11) {
 		/* Where the money of the last whole year went. */
@@ -1046,6 +1052,7 @@ static void WatchRivalsTest()
 			case 4: expect(r.planes >= 4, fmt::format("{} flies: {} aircraft", r.name, r.planes)); break;
 			case 5: expect(r.trains > 0 && r.air.size() >= 2, fmt::format("{} runs on viaducts: {} stations", r.name, r.air.size())); break;
 			case 6: expect(!r.contracts.empty() && r.trains + r.road > 0, fmt::format("{} wants contracts: {}", r.name, r.contracts.size())); break;
+			case 8: expect(r.towns.size() >= std::min<size_t>(15, Town::GetNumItems() / 2), fmt::format("{} joins {} of {} towns", r.name, r.towns.size(), Town::GetNumItems())); break;
 			default: break;
 		}
 		expect(r.profit > 0, fmt::format("the vehicles of {} make money: {}", r.name, r.profit.base()));
@@ -1633,7 +1640,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	if (argv.size() > 1 && argv[1] == "rivals") {
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
-		for (uint i = 1; i <= 6; i++) {
+		for (uint i = 1; i <= 7; i++) {
 			if (only != 0 && only != i) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
 		}

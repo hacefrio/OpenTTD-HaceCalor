@@ -28,6 +28,8 @@ class MetroRival extends AIController {
 	who = 7;           // Qué personaje es; 7 es el de siempre, también en partidas viejas.
 	me = null;         // Sus gustos, de PERSONAJES.
 	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
+	broke = false; ///< El último camino existía, pero no alcanzó la plata.
+	complete = false; ///< Si La Conectora ya unió todos los pueblos.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
@@ -67,6 +69,8 @@ function MetroRival::Start()
 	this.max_buses = this.me.buses * this.level / 2;
 	this.max_lines = (this.level == 1 ? (this.GetSetting("max_lines") + 2) / 3 : this.GetSetting("max_lines")) * this.me.lines / 100;
 	if (this.max_lines < 2) this.max_lines = 2;
+	/* Una línea por pueblo, y algunas para reforzar. */
+	if (this.who == 8) this.max_lines = AITown.GetTownCount() * this.level / 2 + 5;
 	AILog.Info(this.me.name + ": " + this.me.motto + ". Dificultad " + this.level);
 	AIRail.SetCurrentRailType(AIRailTypeList().Begin());
 	AIRoad.SetCurrentRoadType(AIRoadTypeList(AIRoad.ROADTRAMTYPES_ROAD).Begin());
@@ -455,6 +459,8 @@ function MetroRival::OpenBus(a, b)
 	}
 
 	local path = this.BuildRoadRoute(ta, tb, 3 * AIEngine.GetPrice(engine));
+	/* Si faltó plata, se junta y se prueba de nuevo. */
+	if (path == null && this.broke && this.who == 8) return false;
 	if (path == null) {
 		AILog.Info("Sin camino para buses entre " + AITown.GetName(a) + " y " + AITown.GetName(b));
 		this.Block("bus", a, b, 2);
@@ -466,7 +472,7 @@ function MetroRival::OpenBus(a, b)
 		return false;
 	}
 	local line = this.AddLine("bus", a, b, ta, tb, [depot], AIVehicle.VT_ROAD, [ta, tb], []);
-	for (local i = 0; i < 3; i++) {
+	for (local i = 0; i < (this.who == 8 ? 2 : 3); i++) {
 		this.AddVehicle(line, depot);
 		this.Sleep(74);
 	}
@@ -478,6 +484,7 @@ function MetroRival::OpenBus(a, b)
 /** Busca y construye el camino entre dos paraderos, si alcanza la plata para él y para lo que sigue; null si no se puede. */
 function MetroRival::BuildRoadRoute(ta, tb, extra)
 {
+	this.broke = false;
 	local path = this.FindRoad(ta, tb);
 	if (path == null) return null;
 	local cost;
@@ -487,7 +494,10 @@ function MetroRival::BuildRoadRoute(ta, tb, extra)
 		for (local i = 1; i < path.len(); i++) this.BuildRoadPiece(path[i - 1], path[i]);
 		cost = account.GetCosts();
 	}
-	if (!this.Need(cost * 5 / 4 + 5000 + extra)) return null;
+	if (!this.Need(cost * 5 / 4 + 5000 + extra)) {
+		this.broke = cost < 80000;
+		return null;
+	}
 
 	/* Primero los puentes: su comienzo no puede tener ya una calle. */
 	foreach (bridges in [true, false]) for (local i = 1; i < path.len(); i++) {
@@ -1025,7 +1035,7 @@ function MetroRival::ManageLines()
 			local load = AIVehicle.GetCapacity(vehicle, this.Cargo(line));
 			if (load > capacity) capacity = load;
 		}
-		if (grown > 0 && today - line.since > 3 * 365 && profit < 0) {
+		if (grown > 0 && today - line.since > 3 * 365 && profit < 0 && (this.who != 8 || this.Budget() < 20000)) {
 			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": perdió " + (-profit));
 			line.closing = true;
 			continue;
@@ -1055,7 +1065,7 @@ function MetroRival::ManageLines()
 		if (line.kind == "air") {
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
-			if (count < this.max_buses && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
+			if (count < (this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
 		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2) {
 			if (!this.AddTrack(line)) line.added = today;
 		}

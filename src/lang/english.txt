@@ -836,12 +836,14 @@ STR_RIVAL_NAME_3                                                :El Carguero
 STR_RIVAL_NAME_4                                                :La Aerolínea
 STR_RIVAL_NAME_5                                                :El Puentero
 STR_RIVAL_NAME_6                                                :El Tiburón
+STR_RIVAL_NAME_7                                                :La Conectora
 STR_RIVAL_STYLE_1                                               :Few lines, deep and expensive, in the large towns
 STR_RIVAL_STYLE_2                                               :Fills the towns with buses and grows fast
 STR_RIVAL_STYLE_3                                               :Coal, oil and factories, by train and lorry; no passengers
 STR_RIVAL_STYLE_4                                               :Joins far towns by air and enlarges its airports
 STR_RIVAL_STYLE_5                                               :Trains on viaducts, over the sea and the valleys
 STR_RIVAL_STYLE_6                                               :Goes where you already are, and wants every contract
+STR_RIVAL_STYLE_7                                               :Joins every town of the map by bus, one after another
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{RAW_STRING} comes after your passengers!{}{}It opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {INDUSTRY} and {INDUSTRY}

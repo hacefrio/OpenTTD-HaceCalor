@@ -43,8 +43,16 @@ PERSONAJES <- [
 		name = "Metro Rival", president = null, female = false, colour = null,
 		kinds = null, fallback = "bus", lines = 100, buses = 12, tracks = 3, loan = 100, contracts = 2, pace = 1, per_town = 3,
 		motto = "De todo un poco"
+	},
+	{
+		name = "La Conectora", president = "Carmen Rutas", female = true, colour = AICompany.COLOUR_GREEN,
+		kinds = ["bus"], fallback = "bus", lines = 100, buses = 6, tracks = 1, loan = 100, contracts = 1, pace = 2, per_town = 8,
+		motto = "Ningún pueblo sin su bus"
 	}
 ];
+
+/** Los personajes que entran solos; el 7 es para partidas antiguas y para quien lo pida. */
+ELENCO <- [1, 2, 3, 4, 5, 6, 8];
 
 /** Elige un personaje que no esté jugando; si están todos, uno al azar. Le pone nombre, presidente y color a la empresa. */
 function MetroRival::BecomeSomeone()
@@ -52,8 +60,9 @@ function MetroRival::BecomeSomeone()
 	local wanted = this.GetSetting("personality");
 	if (wanted == 0) {
 		local free = [];
-		for (local i = 1; i <= 6; i++) if (!this.IsPlaying(PERSONAJES[i].name)) free.append(i);
-		wanted = free.len() > 0 ? free[AIBase.RandRange(free.len())] : 1 + AIBase.RandRange(6);
+		foreach (i in ELENCO) if (!this.IsPlaying(PERSONAJES[i].name)) free.append(i);
+		if (free.len() == 0) free = ELENCO;
+		wanted = free[AIBase.RandRange(free.len())];
 	}
 	this.who = wanted;
 	this.me = PERSONAJES[wanted];
@@ -99,8 +108,59 @@ function MetroRival::ExpandInStyle()
 		if (this.CountLines("metro", null) < this.CountLines("bus", null) / 3 && this.OpenLine("metro")) return true;
 		return this.OpenLine("bus");
 	}
+	if (this.who == 8) return this.ConnectNext();
 	foreach (kind in this.me.kinds) if (this.OpenLine(kind)) return true;
 	if (this.me.fallback != this.me.kinds[0] && other < 3 + own / 2) return this.OpenLine(this.me.fallback);
+	return false;
+}
+
+/** La Conectora: une a su red el pueblo suelto que le quede más a mano, hasta que no falte ninguno. */
+function MetroRival::ConnectNext()
+{
+	if (this.Budget() < 25000) return false;
+	local joined = {};
+	foreach (line in this.lines) {
+		if (line.kind != "bus" || line.closing) continue;
+		joined[line.a] <- true;
+		joined[line.b] <- true;
+	}
+	local towns = AITownList();
+	towns.Valuate(AITown.GetPopulation);
+	towns.Sort(AIList.SORT_BY_VALUE, AIList.SORT_DESCENDING);
+	if (joined.len() == 0) {
+		/* La red parte en la ciudad más grande que tenga paradero. */
+		foreach (town, _ in towns) {
+			if (AITown.GetCommonStopCount(town) <= 0) continue;
+			joined[town] <- true;
+			break;
+		}
+	}
+	local pairs = AIPriorityQueue(), left = 0;
+	foreach (town, people in towns) {
+		if (town in joined || AITown.GetCommonStopCount(town) <= 0) continue;
+		left++;
+		local place = AITown.GetLocation(town), best = null, best_distance = 121;
+		foreach (other, _ in joined) {
+			local distance = AITown.GetDistanceManhattanToTile(other, place);
+			if (distance >= best_distance || this.IsBlocked("bus", other, town)) continue;
+			best = other;
+			best_distance = distance;
+		}
+		/* Primero lo cercano; un pueblo grande vale un viaje un poco más largo. */
+		if (best != null) pairs.Insert([best, town], best_distance - (people > 3000 ? 30 : people / 100));
+	}
+	if (left == 0) {
+		if (!this.complete) AILog.Info("Todos los pueblos conectados: " + joined.len());
+		this.complete = true;
+		return this.OpenLine("bus");
+	}
+	this.complete = false;
+	for (local tries = 0; tries < 4 && !pairs.IsEmpty(); tries++) {
+		local pair = pairs.Pop();
+		this.broke = false;
+		if (this.OpenBus(pair[0], pair[1])) return true;
+		if (this.broke) return false;
+	}
 	return false;
 }
 

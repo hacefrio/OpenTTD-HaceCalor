@@ -272,13 +272,14 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
-Hay seis rivales, cada uno con su manera de jugar:
+Hay siete rivales, cada uno con su manera de jugar:
 - El Metro: pocas líneas, caras y profundas, en las ciudades grandes.
 - Buses Baratos: llena los pueblos de buses y crece rápido.
 - El Carguero: carbón, petróleo y fábricas, en tren y camión.
 - La Aerolínea: une ciudades lejanas y agranda sus aeropuertos.
 - El Puentero: trenes en viaducto, por encima del mar y los valles.
 - El Tiburón: se mete donde tú ya estás y quiere todos los contratos.
+- La Conectora: une con buses todos los pueblos del mapa, uno tras otro.
 Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,
 y presiona "Que juegue". Ahí también puedes sacarlos del juego y elegir
 cuántos habrá en las partidas nuevas (entre 4 y 6 es buen número).

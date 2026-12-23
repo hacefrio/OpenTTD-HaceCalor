@@ -240,7 +240,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 ## Inteligencia artificial y multijugador
 
-**Seis rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+**Siete rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
 
 | Rival | Cómo juega |
 |---|---|
@@ -250,6 +250,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 | **La Aerolínea** | une ciudades lejanas en avión y agranda sus aeropuertos |
 | **El Puentero** | trenes en viaducto, por encima del mar y los valles |
 | **El Tiburón** | se mete donde tú ya estás y quiere todos los contratos |
+| **La Conectora** | une con buses todos los pueblos del mapa, uno tras otro |
 
 ![Ventana de rivales](docs/underground/img/rivales.png)
 
@@ -274,7 +275,7 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
-- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, y la IA rival y sus seis personajes jugando varios años.
+- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, y la IA rival y sus siete personajes jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;

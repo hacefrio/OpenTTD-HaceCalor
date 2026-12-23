@@ -42,7 +42,8 @@
 #include "safeguards.h"
 
 static constexpr std::string_view RIVAL_AI = "MetroRival"; ///< The AI that plays the characters.
-static constexpr uint RIVAL_CHARACTERS = 6; ///< Characters it has; setting "personality" from 1.
+static constexpr uint RIVAL_CHARACTERS = 7; ///< Characters to choose from.
+static constexpr std::array<int, RIVAL_CHARACTERS> RIVAL_PERSONALITIES = {1, 2, 3, 4, 5, 6, 8}; ///< Setting "personality" of each; 7 is the rival of old games.
 static constexpr uint RIVAL_MAX_NEW_GAMES = 8; ///< Highest number of rivals to choose for new games.
 
 /**
@@ -66,7 +67,7 @@ StringID StartRival(uint character, uint difficulty)
 	}
 	AIConfig *config = AIConfig::GetConfig(static_cast<CompanyID>(slot));
 	config->Change(RIVAL_AI, -1, false);
-	config->SetSetting("personality", character);
+	config->SetSetting("personality", IsInsideMM(character, 1, RIVAL_CHARACTERS + 1) ? RIVAL_PERSONALITIES[character - 1] : 0);
 	config->SetSetting("difficulty", difficulty);
 	const bool done = Command<Commands::CompanyControl>::Post(CompanyCtrlAction::NewAI, CompanyID::Invalid(), CompanyRemoveReason::None, ClientID::Invalid);
 	/* The company has its own copy now; another that starts here later is not the same character again. */

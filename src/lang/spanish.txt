@@ -837,12 +837,14 @@ STR_RIVAL_NAME_3                                                :El Carguero
 STR_RIVAL_NAME_4                                                :La Aerolínea
 STR_RIVAL_NAME_5                                                :El Puentero
 STR_RIVAL_NAME_6                                                :El Tiburón
+STR_RIVAL_NAME_7                                                :La Conectora
 STR_RIVAL_STYLE_1                                               :Pocas líneas, caras y profundas, en las ciudades grandes
 STR_RIVAL_STYLE_2                                               :Llena los pueblos de buses y crece rápido
 STR_RIVAL_STYLE_3                                               :Carbón, petróleo y fábricas, en tren y camión; nada de pasajeros
 STR_RIVAL_STYLE_4                                               :Une ciudades lejanas en avión y agranda sus aeropuertos
 STR_RIVAL_STYLE_5                                               :Trenes en viaducto, por encima del mar y los valles
 STR_RIVAL_STYLE_6                                               :Se mete donde tú ya estás y quiere todos los contratos
+STR_RIVAL_STYLE_7                                               :Une con buses todos los pueblos del mapa, uno tras otro
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}¡{STRING} viene por tus pasajeros!{}{}Abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {INDUSTRY} y {INDUSTRY}
