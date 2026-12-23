@@ -187,6 +187,15 @@ public:
 	static SQInteger GetHouseCount(TownID town_id);
 
 	/**
+	 * Gets how many vehicles of other companies stop at a town.
+	 * @param town_id The town.
+	 * @param people_only Count only companies of people, not those of AIs.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of vehicles with an order to a station of this town.
+	 */
+	static SQInteger GetCompetitorVehicleCount(TownID town_id, bool people_only);
+
+	/**
 	 * Gets the number of common stops a town has. Every company may send road vehicles to them,
 	 * add stops beside them, and join its own stations to them with a walkway.
 	 * @param town_id The town.

@@ -21,6 +21,10 @@
 
 #include "table/strings.h"
 
+#include "../../company_base.h"
+#include "../../order_base.h"
+#include "../../vehicle_base.h"
+
 #include "../../safeguards.h"
 
 /* static */ SQInteger ScriptTown::GetTownCount()
@@ -70,6 +74,24 @@
 	if (!IsValidTown(town_id)) return -1;
 	const Town *t = ::Town::Get(town_id);
 	return t->cache.population;
+}
+
+/* static */ SQInteger ScriptTown::GetCompetitorVehicleCount(TownID town_id, bool people_only)
+{
+	if (!IsValidTown(town_id)) return -1;
+	SQInteger count = 0;
+	for (const OrderList *list : ::OrderList::Iterate()) {
+		const Vehicle *v = list->GetFirstSharedVehicle();
+		if (v == nullptr || v->owner == ScriptObject::GetCompany() || !::Company::IsValidID(v->owner)) continue;
+		if (people_only && ::Company::IsValidAiID(v->owner)) continue;
+		const bool stops = std::ranges::any_of(list->GetOrders(), [town_id](const Order &o) {
+			if (!o.IsType(OT_GOTO_STATION)) return false;
+			const Station *st = ::Station::GetIfValid(o.GetDestination().ToStationID());
+			return st != nullptr && st->town->index == town_id;
+		});
+		if (stops) count += list->GetNumVehicles();
+	}
+	return count;
 }
 
 /* static */ SQInteger ScriptTown::GetCommonStopCount(TownID town_id)

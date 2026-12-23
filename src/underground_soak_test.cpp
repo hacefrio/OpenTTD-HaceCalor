@@ -92,7 +92,7 @@ struct SoakLog {
 
 /** Windows of the fork, and windows of the game it changed. */
 static constexpr WindowClass _soak_classes[] = {
-	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Alerts,
+	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Rivals, WindowClass::Alerts,
 	WindowClass::TrackMaintenance, WindowClass::Contracts, WindowClass::StatsPanel, WindowClass::Milestones, WindowClass::Statistics,
 	WindowClass::TollBooth, WindowClass::TollGraph, WindowClass::UndergroundLayers, WindowClass::UndergroundWorks,
 	WindowClass::UndergroundSection, WindowClass::UndergroundTutorial, WindowClass::SmallMap, WindowClass::StationView,
@@ -115,6 +115,7 @@ static void OpenSoakWindows()
 	ShowTrackMaintenanceWindow();
 	ShowContractsWindow();
 	ShowModOptionsWindow();
+	ShowRivalsWindow();
 	ShowStatisticsWindow();
 	if (Window *w = FindWindowById(WindowClass::Statistics, 0); w != nullptr) {
 		for (WidgetID b : {WID_GS_COMPANIES, WID_GS_INCOME, WID_GS_UNDERGROUND, WID_GS_MILESTONES}) w->OnClick({}, b, 1);

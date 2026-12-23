@@ -84,6 +84,7 @@
 #include "network/network_type.h"
 #include "waypoint_cmd.h"
 #include "ai/ai.hpp"
+#include "ai/ai_config.hpp"
 #include "ai/ai_instance.hpp"
 #include "window_func.h"
 #include "widgets/underground_layers_widget.h"
@@ -950,6 +951,113 @@ static void WatchAiTest()
 	_exit_game = true;
 }
 
+/** What a company of the test of all the characters has done so far. */
+struct RivalRecord {
+	std::string name{}; ///< Name of the company.
+	int character = 0; ///< Character that plays, from 1.
+	Colours colour{}; ///< Its colour.
+	std::set<StationID> metro{}; ///< Underground stations where its trains stopped.
+	std::set<StationID> air{}; ///< Stations on viaducts where its trains stopped.
+	std::set<uint32_t> contracts{}; ///< Contracts it accepted.
+	int trains = 0, road = 0, planes = 0, freight = 0, other = 0; ///< Vehicles now.
+	Money freight_profit = 0; ///< Profit of its freight vehicles, this year and the last.
+	Money profit = 0; ///< Profit of all its vehicles, this year and the last.
+};
+
+/** Per tick check of the test of all the characters of the rival AI. */
+static void WatchRivalsTest()
+{
+	static std::map<CompanyID, RivalRecord> records;
+	if (_ai_test == nullptr) return;
+	AiTestState &test = *_ai_test;
+	const bool last = --test.ticks_left <= 0;
+	const bool quarter = test.ticks_left % (91 * Ticks::DAY_TICKS) == 0 || last;
+	if (!quarter && test.ticks_left % 16 != 0) return;
+
+	for (const Company *c : Company::Iterate()) {
+		if (!c->is_ai) continue;
+		RivalRecord &r = records[c->index];
+		r.name = GetString(STR_COMPANY_NAME, c->index);
+		r.colour = c->colour;
+		if (c->ai_config != nullptr) r.character = c->ai_config->GetSetting("personality");
+		r.trains = r.road = r.planes = r.freight = r.other = 0;
+		r.freight_profit = r.profit = 0;
+	}
+	for (const Contract &c : _contracts) if (records.contains(c.company)) records[c.company].contracts.insert(c.id);
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		if (!v->IsPrimaryVehicle() || !records.contains(v->owner)) continue;
+		RivalRecord &r = records[v->owner];
+		(v->type == VehicleType::Train ? r.trains : v->type == VehicleType::Road ? r.road : v->type == VehicleType::Aircraft ? r.planes : r.other)++;
+		const Money profit = v->profit_this_year + v->profit_last_year;
+		r.profit += profit;
+		bool people = v->type == VehicleType::Aircraft;
+		for (const Vehicle *u = v; u != nullptr; u = u->Next()) if (u->cargo_cap > 0 && IsCargoInClass(u->cargo_type, CargoClass::Passengers)) people = true;
+		if (!people) { r.freight++; r.freight_profit += profit; }
+		const Station *st = Station::GetIfValid(v->last_station_visited);
+		if (st == nullptr || v->type != VehicleType::Train) continue;
+		if (IsAirTile(st->xy)) r.air.insert(st->index);
+		else if (IsUndergroundTile(st->xy)) r.metro.insert(st->index);
+	}
+	if (!quarter) return;
+
+	for (const auto &[id, r] : records) {
+		const Company *c = Company::GetIfValid(id);
+		if (c == nullptr) {
+			test.Log(fmt::format("INFO {} {} is gone", TimerGameEconomy::year.base(), r.name));
+			continue;
+		}
+		test.Log(fmt::format("INFO {}-{:02} {}: money {}, loan {}, value {}, {} trains, {} road, {} planes ({} freight), {} metro and {} viaduct stations, {} contracts, profit {} (freight {})",
+				TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, r.name, c->money.base(), c->current_loan.base(), CalculateCompanyValue(c).base(),
+				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base()));
+	}
+	if (last || TimerGameEconomy::month == 11) {
+		/* Where the money of the last whole year went. */
+		for (const auto &[id, r] : records) {
+			const Company *c = Company::GetIfValid(id);
+			if (c == nullptr) continue;
+			std::string line = fmt::format("COST {} {}:", TimerGameEconomy::year.base() - 1, r.name);
+			for (ExpensesType e : EnumRange(ExpensesType::Construction, ExpensesType::End)) line += fmt::format(" {}={}", to_underlying(e), -c->yearly_expenses[1][e].base());
+			for (const Vehicle *v : Vehicle::Iterate()) if (v->owner == id && v->IsPrimaryVehicle() && v->type == VehicleType::Train) line += fmt::format(" train {}", v->profit_last_year.base() / 256);
+			test.Log(line);
+		}
+	}
+	if (!last) return;
+
+	bool ok = !records.empty();
+	auto expect = [&](bool good, const std::string &what) {
+		test.Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+		ok &= good;
+	};
+	std::set<std::string> names;
+	std::set<Colours> colours;
+	for (const auto &[id, r] : records) {
+		const Company *c = Company::GetIfValid(id);
+		expect(c != nullptr, fmt::format("{} is still in business", r.name));
+		if (c == nullptr) continue;
+		if (c->ai_instance != nullptr) for (const auto &line : c->ai_instance->GetLogData()) test.Log(fmt::format("AI {}  {}", id.base(), line.text));
+		expect(c->ai_instance != nullptr && !c->ai_instance->IsDead(), fmt::format("the AI of {} did not crash", r.name));
+		names.insert(r.name);
+		colours.insert(r.colour);
+		if (!test.long_run) continue;
+		switch (r.character) {
+			case 1: expect(r.trains > 0 && r.metro.size() >= 2, fmt::format("{} runs metros: {} stations", r.name, r.metro.size())); break;
+			case 2: expect(r.road >= 30, fmt::format("{} fills the towns: {} buses", r.name, r.road)); break;
+			case 3: expect(r.freight > 0 && r.trains > 0 && r.freight == r.trains + r.road + r.planes, fmt::format("{} carries only freight: {} vehicles, {} trains", r.name, r.freight, r.trains)); break;
+			case 4: expect(r.planes >= 4, fmt::format("{} flies: {} aircraft", r.name, r.planes)); break;
+			case 5: expect(r.trains > 0 && r.air.size() >= 2, fmt::format("{} runs on viaducts: {} stations", r.name, r.air.size())); break;
+			case 6: expect(!r.contracts.empty() && r.trains + r.road > 0, fmt::format("{} wants contracts: {}", r.name, r.contracts.size())); break;
+			default: break;
+		}
+		expect(r.profit > 0, fmt::format("the vehicles of {} make money: {}", r.name, r.profit.base()));
+	}
+	expect(names.size() == records.size() && colours.size() == records.size(), fmt::format("{} names and {} colours for {} rivals", names.size(), colours.size(), records.size()));
+	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+	expect(saved, "saved the game as ug_test.sav");
+	test.Log(fmt::format("RESULT {}: rivals test", ok ? "PASS" : "FAIL"));
+	_ai_test.reset();
+	_exit_game = true;
+}
+
 /** Per tick check of the rival AI test: how its company does each half year, and at the end what it built. */
 static void WatchRivalTest()
 {
@@ -1220,7 +1328,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -1513,12 +1621,27 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	if (argv.size() > 1 && argv[1] == "rival") {
 		/* The rival AI plays by itself for some years: buses between the common stops of towns, and metros below them. */
 		log(fmt::format("INFO rival AI {}", AI::FindInfo("MetroRival", -1, false) != nullptr ? "found" : "NOT found"));
-		IConsoleCmdExec(fmt::format("start_ai MetroRival difficulty={}", argv.size() > 3 ? argv[3] : "2"));
+		IConsoleCmdExec(fmt::format("start_ai MetroRival personality=7,difficulty={}", argv.size() > 3 ? argv[3] : "2"));
 		_ai_test = std::make_unique<AiTestState>();
 		_ai_test->file = std::move(file);
 		_ai_test->ticks_left = ticks;
 		_ai_test->long_run = ticks >= 100000 && !(argv.size() > 3 && argv[3] == "1");
 		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchRivalTest(); });
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "rivals") {
+		/* All the characters of the rival AI at once, or only one. */
+		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
+		for (uint i = 1; i <= 6; i++) {
+			if (only != 0 && only != i) continue;
+			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
+		}
+		_ai_test = std::make_unique<AiTestState>();
+		_ai_test->file = std::move(file);
+		_ai_test->ticks_left = ticks;
+		_ai_test->long_run = ticks >= 100000;
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchRivalsTest(); });
 		return true;
 	}
 
@@ -4830,6 +4953,9 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			});
 			w->SetDirty();
 		}
+	} else if (v.action == "rivals") {
+		for (uint i = 2; i <= 6; i += 2) StartRival(i, 2);
+		ShowRivalsWindow();
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
 	} else if (v.action == "waiting") {

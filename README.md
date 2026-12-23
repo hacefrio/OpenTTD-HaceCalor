@@ -36,7 +36,7 @@ Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tre
 
 | Dónde | Qué hay |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando y mapa de líneas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; opciones del mod |
+| **Mi red** | líneas, pasajeros esperando y mapa de líneas; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
 | **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
 | **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
 | **Ayuda (?)** | tutorial del subsuelo |
@@ -240,12 +240,23 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 ## Inteligencia artificial y multijugador
 
-- **MetroRival,** una IA rival hecha para este mod:
-  - une los paraderos comunes de los pueblos con buses;
-  - construye metros debajo de ellos y los conecta con un pasillo, y también metros en viaducto;
-  - compite por los contratos y abre líneas de camiones para cumplirlos;
-  - agrega buses y vías donde espera mucha gente, renueva los vehículos viejos y cierra las líneas que pierden plata.
-- **Cómo jugar contra ella:** abre la consola (tecla º o ~) y escribe `start_ai MetroRival`. Para elegir la dificultad agrega `difficulty=1` (fácil), `2` (normal) o `3` (difícil), por ejemplo `start_ai MetroRival difficulty=3`. También puedes elegirla en la configuración de IA antes de empezar la partida.
+**Seis rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+
+| Rival | Cómo juega |
+|---|---|
+| **El Metro** | pocas líneas, caras y profundas, en las ciudades grandes |
+| **Buses Baratos** | llena los pueblos de buses y crece rápido |
+| **El Carguero** | carbón, petróleo y fábricas, en tren y camión; nada de pasajeros |
+| **La Aerolínea** | une ciudades lejanas en avión y agranda sus aeropuertos |
+| **El Puentero** | trenes en viaducto, por encima del mar y los valles |
+| **El Tiburón** | se mete donde tú ya estás y quiere todos los contratos |
+
+![Ventana de rivales](docs/underground/img/rivales.png)
+
+- **Cómo jugar contra ellos:** en "Mi red" > **"Rivales..."** eliges el personaje y la dificultad, y presionas "Que juegue". Ahí mismo puedes ver cuánto vale cada empresa o sacarla del juego.
+- **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
+- **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
+- Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
 
@@ -263,7 +274,7 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
-- `townstops`, `rival`: paraderos comunes de los pueblos y la IA rival jugando varios años.
+- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, y la IA rival y sus seis personajes jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;

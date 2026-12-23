@@ -341,6 +341,50 @@ CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id)
 	return CommandCost();
 }
 
+/** Whether the local company has a station of its own at a town, or takes cargo from an industry. */
+static bool LocalCompanyServes(const Town *t, const Industry *i)
+{
+	for (const Station *st : Station::Iterate()) {
+		if (st->owner != _local_company) continue;
+		if (t != nullptr && st->town == t) return true;
+		if (i != nullptr && i->stations_near.contains(const_cast<Station *>(st))) return true;
+	}
+	return false;
+}
+
+/**
+ * Tell the other companies about a new line. It changes nothing in the game: players only read about it.
+ * @param flags Operation to perform.
+ * @param kind Kind of line.
+ * @param from Town or industry where it starts.
+ * @param to Town or industry where it ends.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, uint16_t to)
+{
+	const Company *c = Company::GetIfValid(_current_company);
+	if (c == nullptr || kind >= LineKind::End) return CMD_ERROR;
+	const bool freight = kind == LineKind::Truck || kind == LineKind::FreightTrain;
+	const Town *ta = freight ? nullptr : Town::GetIfValid(from), *tb = freight ? nullptr : Town::GetIfValid(to);
+	const Industry *ia = freight ? Industry::GetIfValid(from) : nullptr, *ib = freight ? Industry::GetIfValid(to) : nullptr;
+	if (freight ? (ia == nullptr || ib == nullptr) : (ta == nullptr || tb == nullptr)) return CMD_ERROR;
+	if (!flags.Test(DoCommandFlag::Execute) || _current_company == _local_company) return CommandCost();
+
+	const bool mine = Company::IsValidID(_local_company) && (LocalCompanyServes(ta, ia) || LocalCompanyServes(tb, ib));
+	/* Buses and lorries are many: only those where the player is matter. */
+	if (!mine && (kind == LineKind::Bus || kind == LineKind::Truck)) return CommandCost();
+
+	const std::string name = GetString(STR_COMPANY_NAME, c->index);
+	const StringID what = STR_NEWS_RIVAL_BUS + to_underlying(kind);
+	const NewsType type = mine ? NewsType::CompanyInfo : NewsType::ArrivalOther;
+	if (freight) {
+		AddNewsItem(GetEncodedString(mine ? STR_NEWS_RIVAL_INDUSTRIES_MINE : STR_NEWS_RIVAL_INDUSTRIES, name, what, ia->index, ib->index), type, NewsStyle::Normal, {}, ia->index, ib->index);
+	} else {
+		AddNewsItem(GetEncodedString(mine ? STR_NEWS_RIVAL_TOWNS_MINE : STR_NEWS_RIVAL_TOWNS, name, what, ta->index, tb->index), type, NewsStyle::Normal, {}, ta->index, tb->index);
+	}
+	return CommandCost();
+}
+
 /**
  * Turn a gameplay feature on or off for the whole game.
  * @param flags Operation to perform.

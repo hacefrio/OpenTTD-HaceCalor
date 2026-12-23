@@ -272,13 +272,17 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
-MetroRival es una IA rival hecha para este mod: une los paraderos comunes con
-buses, construye metros debajo de ellos o en viaducto, compite por los contratos,
-agrega vehículos donde espera mucha gente y cierra las líneas que pierden plata.
-Para jugar contra ella, abre la consola (tecla º o ~) y escribe:
-  start_ai MetroRival difficulty=2
-La dificultad es 1 (fácil), 2 (normal) o 3 (difícil).
-También puedes elegirla en la configuración de IA antes de empezar.
+Hay seis rivales, cada uno con su manera de jugar:
+- El Metro: pocas líneas, caras y profundas, en las ciudades grandes.
+- Buses Baratos: llena los pueblos de buses y crece rápido.
+- El Carguero: carbón, petróleo y fábricas, en tren y camión.
+- La Aerolínea: une ciudades lejanas y agranda sus aeropuertos.
+- El Puentero: trenes en viaducto, por encima del mar y los valles.
+- El Tiburón: se mete donde tú ya estás y quiere todos los contratos.
+Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,
+y presiona "Que juegue". Ahí también puedes sacarlos del juego y elegir
+cuántos habrá en las partidas nuevas (entre 4 y 6 es buen número).
+Una noticia avisa cuando llegan a una ciudad donde tú tienes estaciones.
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
 abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
 Las IA descargadas desde el juego no usan el subsuelo por su cuenta.

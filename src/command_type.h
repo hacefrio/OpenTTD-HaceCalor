@@ -404,6 +404,7 @@ enum class Commands : uint8_t {
 	SetLineTargetInterval, ///< how often a vehicle of a line should come; vehicles are added or taken away for it
 	RenewAllTrack, ///< renew all rail of a company that is worn enough
 	SetTrackRenewal, ///< change the automatic renewal of worn rail
+	AnnounceLine, ///< tell the other companies about a new line
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };

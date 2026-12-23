@@ -11,6 +11,7 @@
 #define SCRIPT_COMPANY_HPP
 
 #include "script_text.hpp"
+#include "../../line_kind_type.h"
 #include "../../economy_type.h"
 #include "../../livery.h"
 #include "../../gfx_type.h"
@@ -145,6 +146,27 @@ public:
 	 * @return True if and only if this company is your CompanyID.
 	 */
 	static bool IsMine(ScriptCompany::CompanyID company);
+
+	/** Kinds of lines to tell about. */
+	enum LineKind {
+		/* Note: these values represent part of the in-game LineKind enum. */
+		LK_BUS = to_underlying(::LineKind::Bus), ///< Buses between towns.
+		LK_METRO = to_underlying(::LineKind::Metro), ///< A metro between towns.
+		LK_VIADUCT = to_underlying(::LineKind::Viaduct), ///< Trains on a viaduct between towns.
+		LK_AIR = to_underlying(::LineKind::Air), ///< Aircraft between towns.
+		LK_TRUCK = to_underlying(::LineKind::Truck), ///< Lorries between industries.
+		LK_FREIGHT_TRAIN = to_underlying(::LineKind::FreightTrain), ///< Trains between industries.
+	};
+
+	/**
+	 * Tell the players about a new line of your company, as news.
+	 * @param kind The kind of line.
+	 * @param from The town where it starts; for cargo, the industry.
+	 * @param to The town where it ends; for cargo, the industry.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if the line and its ends exist.
+	 */
+	static bool AnnounceLine(LineKind kind, SQInteger from, SQInteger to);
 
 	/**
 	 * Set the name of your company.

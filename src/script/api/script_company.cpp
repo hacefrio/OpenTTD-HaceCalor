@@ -26,6 +26,8 @@
 
 #include "table/strings.h"
 
+#include "../../gameplay_cmd.h"
+
 #include "../../safeguards.h"
 
 /* static */ ::CompanyID ScriptCompany::FromScriptCompanyID(ScriptCompany::CompanyID company)
@@ -53,6 +55,14 @@
 	}
 
 	return ::Company::IsValidID(ScriptCompany::FromScriptCompanyID(company)) ? company : ScriptCompany::COMPANY_INVALID;
+}
+
+/* static */ bool ScriptCompany::AnnounceLine(LineKind kind, SQInteger from, SQInteger to)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, kind >= LK_BUS && kind <= LK_FREIGHT_TRAIN);
+	EnforcePrecondition(false, from >= 0 && from <= UINT16_MAX && to >= 0 && to <= UINT16_MAX);
+	return ScriptObject::Command<Commands::AnnounceLine>::Do(static_cast<::LineKind>(kind), static_cast<uint16_t>(from), static_cast<uint16_t>(to));
 }
 
 /* static */ bool ScriptCompany::IsMine(ScriptCompany::CompanyID company)

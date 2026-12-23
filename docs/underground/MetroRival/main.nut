@@ -1,5 +1,6 @@
-/*
- * MetroRival: un rival que juega con las reglas del mod subterráneo.
+﻿/*
+ * MetroRival: rivales que juegan con las reglas del mod subterráneo.
+ * Son seis personajes (personajes.nut) con el mismo cerebro; cada uno construye a su manera.
  *  - Buses entre los paraderos comunes de dos pueblos, por las calles que ya hay o construyendo las que faltan.
  *  - Metros debajo de los paraderos comunes; el juego los une solo con un pasillo de transbordo.
  *  - Metros en viaducto, donde el subsuelo no sirve o de vez en cuando para variar.
@@ -9,7 +10,8 @@
  *
  * Una línea es una tabla: { kind, a, b (pueblos), ta, tb (casillas de las estaciones), depots, group, since, added, closing, stops, paths }
  * stops son los dos paraderos comunes; paths, las casillas de cada vía de metro, desde su depósito
- * En una línea de camiones (kind "truck") a y b son industrias, y cargo es lo que lleva.
+ * En una línea de camiones (kind "truck") o de trenes de carga ("rail") a y b son industrias, y cargo es lo que lleva.
+ * En una de aviones ("air") ta y tb son aeropuertos, y extra los que se agregaron después.
  * high es true en los metros que van en viaducto.
  */
 class MetroRival extends AIController {
@@ -23,43 +25,49 @@ class MetroRival extends AIController {
 	max_tracks = 3;    // Vías por línea de metro.
 	max_buses = 12;    // Buses por línea.
 	max_lines = 30;    // Líneas en total.
+	who = 7;           // Qué personaje es; 7 es el de siempre, también en partidas viejas.
+	me = null;         // Sus gustos, de PERSONAJES.
+	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
 	{
 		this.lines = [];
 		this.blocked = {};
+		this.prey = {};
 	}
 }
 
+require("personajes.nut");
+require("carga.nut");
+require("aviones.nut");
+
 function MetroRival::Save()
 {
-	return { lines = this.lines, blocked = this.blocked };
+	return { lines = this.lines, blocked = this.blocked, who = this.who };
 }
 
 function MetroRival::Load(version, data)
 {
 	if ("lines" in data) this.lines = data.lines;
 	if ("blocked" in data) this.blocked = data.blocked;
+	if ("who" in data) this.who = data.who;
 	this.loaded = true;
 }
 
 function MetroRival::Start()
 {
-	if (!this.loaded) {
-		if (!AICompany.SetName("Metro Rival")) {
-			local n = 2;
-			while (n < 20 && !AICompany.SetName("Metro Rival " + n)) n++;
-		}
-	}
+	if (!this.loaded) this.BecomeSomeone();
+	this.me = PERSONAJES[this.who];
 	foreach (cargo, _ in AICargoList()) {
 		if (AICargo.HasCargoClass(cargo, AICargo.CC_PASSENGERS) && (this.passengers == null || AICargo.GetTownEffect(cargo) == AICargo.TE_PASSENGERS)) this.passengers = cargo;
 	}
 	this.level = this.GetSetting("difficulty");
-	this.max_tracks = this.level == 1 ? 1 : 3;
-	this.max_buses = [6, 12, 18][this.level - 1];
-	this.max_lines = this.level == 1 ? (this.GetSetting("max_lines") + 2) / 3 : this.GetSetting("max_lines");
-	AILog.Info("Dificultad " + this.level);
+	this.max_tracks = this.level == 1 ? 1 : this.me.tracks;
+	this.max_buses = this.me.buses * this.level / 2;
+	this.max_lines = (this.level == 1 ? (this.GetSetting("max_lines") + 2) / 3 : this.GetSetting("max_lines")) * this.me.lines / 100;
+	if (this.max_lines < 2) this.max_lines = 2;
+	AILog.Info(this.me.name + ": " + this.me.motto + ". Dificultad " + this.level);
 	AIRail.SetCurrentRailType(AIRailTypeList().Begin());
 	AIRoad.SetCurrentRoadType(AIRoadTypeList(AIRoad.ROADTRAMTYPES_ROAD).Begin());
 
@@ -68,7 +76,10 @@ function MetroRival::Start()
 		while (AIEventController.IsEventWaiting()) AIEventController.GetNextEvent();
 		this.ManageLines();
 		this.ManageContracts();
-		if (round % [9, 3, 1][this.level - 1] == 0) this.Expand();
+		this.prey = {};
+		if (round % [9, 3, 1][this.level - 1] == 0) {
+			for (local i = 0; i < this.me.pace && this.Expand(); i++);
+		}
 		this.PayLoan();
 		round++;
 		this.Sleep(74 * [10, 5, 3][this.level - 1]);
@@ -80,7 +91,10 @@ function MetroRival::Start()
 /** Lo que puede gastar, contando lo que le presta el banco. */
 function MetroRival::Budget()
 {
-	return AICompany.GetBankBalance(AICompany.COMPANY_SELF) + AICompany.GetMaxLoanAmount() - AICompany.GetLoanAmount() - 10000;
+	/* Los prudentes no usan todo el préstamo, salvo para partir. */
+	local limit = this.lines.len() == 0 ? AICompany.GetMaxLoanAmount() : AICompany.GetMaxLoanAmount() / 100 * this.me.loan;
+	local left = limit - AICompany.GetLoanAmount();
+	return AICompany.GetBankBalance(AICompany.COMPANY_SELF) + (left > 0 ? left : 0) - 10000;
 }
 
 /** Pide prestado lo que falte para tener esta cantidad. */
@@ -127,27 +141,30 @@ function MetroRival::CountLines(kind, town)
 	return n;
 }
 
-/** Abre una línea nueva: un metro si alcanza la plata y ya hay buses, o buses. */
+/** Abre una línea nueva, según el personaje; true si lo hizo. */
 function MetroRival::Expand()
 {
-	if (this.saving || this.lines.len() >= this.max_lines) return;
+	if (this.saving || this.lines.len() >= this.max_lines) return false;
+	if (this.me.kinds != null) return this.ExpandInStyle();
+	/* El de siempre: un metro si alcanza la plata y ya hay buses, o buses. */
 	local buses = this.CountLines("bus", null), metros = this.CountLines("metro", null);
-	if (buses >= 1 && metros <= buses / 2 && this.OpenLine("metro")) return;
+	if (buses >= 1 && metros <= buses / 2 && this.OpenLine("metro")) return true;
 	/* Con varias líneas de buses, junta plata para el próximo metro. */
-	if (this.level > 1 && buses >= 3 && metros < buses / 3 && this.Budget() < 130000) return;
-	if (this.OpenLine("bus")) return;
-	if (metros > buses / 2 || buses == 0) this.OpenLine("metro");
+	if (this.level > 1 && buses >= 3 && metros < buses / 3 && this.Budget() < 130000) return false;
+	if (this.OpenLine("bus")) return true;
+	return (metros > buses / 2 || buses == 0) && this.OpenLine("metro");
 }
 
 /** Prueba los mejores pares de pueblos para una línea; con only, solo los que incluyen ese pueblo. */
 function MetroRival::OpenLine(kind, only = null)
 {
-	local budget = this.Budget();
-	if (budget < (kind == "metro" ? 60000 : 25000)) return false;
+	if (kind == "rail" || kind == "truck") return this.OpenFreightLine(kind);
+	local train = kind == "metro" || kind == "viaduct";
+	if (this.Budget() < (train ? 60000 : kind == "air" ? 65000 : 25000)) return false;
 
 	local towns = AITownList();
 	towns.Valuate(AITown.GetPopulation);
-	towns.KeepAboveValue(kind == "metro" ? 500 : 300);
+	towns.KeepAboveValue(kind == "air" ? 800 : train ? (this.who == 1 ? 900 : 500) : this.who == 2 ? 150 : 300);
 	towns.Sort(AIList.SORT_BY_VALUE, AIList.SORT_DESCENDING);
 	local others = AIList();
 	others.AddList(towns);
@@ -158,9 +175,11 @@ function MetroRival::OpenLine(kind, only = null)
 	}
 
 	local pairs = AIPriorityQueue(), seen = {};
-	local near = kind == "metro" ? 14 : 16, far = kind == "metro" ? 80 : 65;
+	local near = kind == "air" ? 90 : kind == "viaduct" ? 24 : train ? 14 : 16, far = kind == "air" ? 400 : kind == "viaduct" ? 110 : train ? 80 : this.who == 2 ? 50 : 65;
+	/* Un viaducto es una línea de metro por arriba. */
+	local stored = kind == "viaduct" ? "metro" : kind;
 	foreach (a, pop_a in towns) {
-		if (AITown.GetCommonStopCount(a) <= 0 || this.CountLines(kind, a) >= 3) continue;
+		if ((kind != "air" && AITown.GetCommonStopCount(a) <= 0) || this.CountLines(stored, a) >= this.me.per_town) continue;
 		/* Los pueblos grandes suelen estar lejos entre sí: se buscan vecinos entre todos. */
 		local around = AIList();
 		around.AddList(others);
@@ -168,16 +187,22 @@ function MetroRival::OpenLine(kind, only = null)
 		around.KeepBetweenValue(near - 1, far + 1);
 		foreach (b, distance in around) {
 			local key = this.Key(kind, a, b);
-			if (key in seen || this.IsBlocked(kind, a, b) || AITown.GetCommonStopCount(b) <= 0 || this.CountLines(kind, b) >= 3) continue;
+			if (key in seen || this.IsBlocked(kind, a, b) || (kind == "viaduct" && this.IsBlocked("metro", a, b))) continue;
+			if ((kind != "air" && AITown.GetCommonStopCount(b) <= 0) || this.CountLines(stored, b) >= this.me.per_town) continue;
 			seen[key] <- true;
 			local pop_b = AITown.GetPopulation(b);
-			local people = pop_a < pop_b ? pop_a : pop_b;
-			pairs.Insert([a, b], -(people + (pop_a + pop_b) / 4) * (distance + 20));
+			pairs.Insert([a, b], -this.PairScore(kind, a, b, pop_a, pop_b, distance));
 		}
 	}
 	for (local tries = 0; tries < 6 && !pairs.IsEmpty(); tries++) {
 		local pair = pairs.Pop();
-		local done = kind == "metro" ? this.OpenMetro(pair[0], pair[1]) : this.OpenBus(pair[0], pair[1]);
+		local done = false;
+		switch (kind) {
+			case "metro": done = this.OpenMetro(pair[0], pair[1]); break;
+			case "viaduct": done = this.OpenHighLine(pair[0], pair[1]); break;
+			case "air": done = this.OpenAir(pair[0], pair[1]); break;
+			default: done = this.OpenBus(pair[0], pair[1]); break;
+		}
 		if (done) return true;
 	}
 	return false;
@@ -212,6 +237,23 @@ function MetroRival::AddLine(kind, a, b, ta, tb, depots, vehicle_type, stops, pa
 	return line;
 }
 
+/** ¿Es de carga? Entonces va entre industrias. */
+function MetroRival::IsFreight(line)
+{
+	return line.kind == "truck" || line.kind == "rail";
+}
+
+function MetroRival::IsTrain(line)
+{
+	return line.kind == "metro" || line.kind == "rail";
+}
+
+/** Le cuenta al mundo que abrió una línea. */
+function MetroRival::Announce(kind, line)
+{
+	AICompany.AnnounceLine(kind, line.a, line.b);
+}
+
 /** Lo que lleva una línea; las de partidas viejas llevan pasajeros. */
 function MetroRival::Cargo(line)
 {
@@ -220,7 +262,7 @@ function MetroRival::Cargo(line)
 
 function MetroRival::LineName(line)
 {
-	if (line.kind == "truck") return AIIndustry.GetName(line.a) + " y " + AIIndustry.GetName(line.b);
+	if (this.IsFreight(line)) return AIIndustry.GetName(line.a) + " y " + AIIndustry.GetName(line.b);
 	return AITown.GetName(line.a) + " y " + AITown.GetName(line.b);
 }
 
@@ -245,9 +287,9 @@ function MetroRival::Me()
 function MetroRival::Serves(line, contract)
 {
 	if (line.closing || this.Cargo(line) != AIContract.GetCargo(contract)) return false;
-	if (AIContract.GetType(contract) == AIContract.CT_INDUSTRY) return line.kind == "truck" && line.b == AIContract.GetIndustry(contract);
+	if (AIContract.GetType(contract) == AIContract.CT_INDUSTRY) return this.IsFreight(line) && line.b == AIContract.GetIndustry(contract);
 	local town = AIContract.GetTown(contract);
-	return line.kind != "truck" && (line.a == town || line.b == town);
+	return !this.IsFreight(line) && (line.a == town || line.b == town);
 }
 
 /** Cuánto alcanzan a entregar en un año, más o menos, las líneas que sirven a un contrato. */
@@ -269,7 +311,7 @@ function MetroRival::YearlyDelivery(contract)
 function MetroRival::ManageContracts()
 {
 	this.saving = false;
-	if (this.level == 1) return;
+	if (this.level == 1 || this.me.contracts == 0) return;
 	local offers = [], mine = 0;
 	for (local i = 0; i < AIContract.GetContractCount(); i++) {
 		local c = AIContract.GetContract(i);
@@ -280,12 +322,13 @@ function MetroRival::ManageContracts()
 
 	foreach (c in offers) {
 		if (this.YearlyDelivery(c) < AIContract.GetGoal(c)) {
+			if (this.me.contracts < 2) continue;
 			/* El difícil construye para cualquier contrato; el normal, para uno a la vez. */
-			if ((this.level == 2 && mine > 0) || this.lines.len() >= this.max_lines + 5) continue;
+			if ((this.level == 2 && mine > 0 && this.who != 6) || this.lines.len() >= this.max_lines + 5) continue;
 			local key = "contract-" + c;
 			if (key in this.blocked) continue;
 			local industry = AIContract.GetType(c) == AIContract.CT_INDUSTRY;
-			if (!industry && AIContract.GetCargo(c) != this.passengers) continue;
+			if (!industry && (AIContract.GetCargo(c) != this.passengers || this.who == 3)) continue;
 			if (this.Budget() < (industry ? 48000 : 35000)) {
 				this.saving = true;
 				continue;
@@ -310,8 +353,6 @@ function MetroRival::ManageContracts()
 function MetroRival::OpenFreight(industry, cargo, goal)
 {
 	if (this.Budget() < 40000) return false;
-	local truck = this.BestRoadVehicle(cargo);
-	if (truck == null) return false;
 	local target = AIIndustry.GetLocation(industry);
 	local sources = AIIndustryList_CargoProducing(cargo);
 	sources.Valuate(AIIndustry.GetDistanceManhattanToTile, target);
@@ -326,39 +367,50 @@ function MetroRival::OpenFreight(industry, cargo, goal)
 	sources.KeepTop(3);
 	if (sources.IsEmpty()) AILog.Info("Sin origen de " + AICargo.GetCargoLabel(cargo) + " para " + AIIndustry.GetName(industry));
 	foreach (source, _ in sources) {
-		if (this.IsBlocked("truck", source, industry)) continue;
-		local ta = this.BuildTruckStop(source, cargo, true, target);
-		if (ta == null) continue;
-		local tb = this.BuildTruckStop(industry, cargo, false, AIIndustry.GetLocation(source));
-		local depot = null, path = null;
-		if (tb != null) path = this.BuildRoadRoute(ta, tb, 4 * AIEngine.GetPrice(truck));
-		if (path != null) depot = this.BuildRoadDepotNear(path);
-		if (depot == null) {
-			AILog.Info("Sin camiones para " + AIIndustry.GetName(industry) + ": " + (tb == null ? "paradero" : path == null ? "camino" : "depósito") + ", " + AIError.GetLastErrorString());
-			AIRoad.RemoveRoadStation(ta);
-			if (tb != null) AIRoad.RemoveRoadStation(tb);
-			this.Block("truck", source, industry, 3);
-			continue;
-		}
-		local line = this.AddLine("truck", source, industry, ta, tb, [depot], AIVehicle.VT_ROAD, [ta, tb], []);
-		line.cargo = cargo;
-		/* Los que hacen falta para la mitad del plazo. */
-		local trip = 3 * AIMap.DistanceManhattan(ta, tb) + 40;
-		local count = goal * trip / 180 / (AIEngine.GetCapacity(truck) > 0 ? AIEngine.GetCapacity(truck) : 20) + 1;
-		if (count < 3) count = 3;
-		if (count > this.max_buses) count = this.max_buses;
-		for (local i = 0; i < count; i++) {
-			if (!this.AddVehicle(line, depot)) break;
-			this.Sleep(30);
-		}
-		if (AIVehicleList_Group(line.group).Count() == 0) {
-			line.closing = true;
-			return false;
-		}
-		AILog.Info("Camiones entre " + this.LineName(line) + " (" + count + ")");
-		return true;
+		if (!this.IsBlocked("truck", source, industry) && this.OpenTrucks(source, industry, cargo, goal)) return true;
 	}
 	return false;
+}
+
+/** Abre una línea de camiones entre dos industrias, con los que hacen falta para mover una cantidad en medio año. */
+function MetroRival::OpenTrucks(source, industry, cargo, goal)
+{
+	local truck = this.BestRoadVehicle(cargo);
+	if (truck == null) return false;
+	local ta = this.BuildTruckStop(source, cargo, true, AIIndustry.GetLocation(industry));
+	if (ta == null) {
+		this.Block("truck", source, industry, 3);
+		return false;
+	}
+	local tb = this.BuildTruckStop(industry, cargo, false, AIIndustry.GetLocation(source));
+	local depot = null, path = null;
+	if (tb != null) path = this.BuildRoadRoute(ta, tb, 4 * AIEngine.GetPrice(truck));
+	if (path != null) depot = this.BuildRoadDepotNear(path);
+	if (depot == null) {
+		AILog.Info("Sin camiones para " + AIIndustry.GetName(industry) + ": " + (tb == null ? "paradero" : path == null ? "camino" : "depósito") + ", " + AIError.GetLastErrorString());
+		AIRoad.RemoveRoadStation(ta);
+		if (tb != null) AIRoad.RemoveRoadStation(tb);
+		this.Block("truck", source, industry, 3);
+		return false;
+	}
+	local line = this.AddLine("truck", source, industry, ta, tb, [depot], AIVehicle.VT_ROAD, [ta, tb], []);
+	line.cargo = cargo;
+	/* Los que hacen falta para la mitad del plazo. */
+	local trip = 3 * AIMap.DistanceManhattan(ta, tb) + 40;
+	local count = goal * trip / 180 / (AIEngine.GetCapacity(truck) > 0 ? AIEngine.GetCapacity(truck) : 20) + 1;
+	if (count < 3) count = 3;
+	if (count > this.max_buses) count = this.max_buses;
+	for (local i = 0; i < count; i++) {
+		if (!this.AddVehicle(line, depot)) break;
+		this.Sleep(30);
+	}
+	if (AIVehicleList_Group(line.group).Count() == 0) {
+		line.closing = true;
+		return false;
+	}
+	AILog.Info("Camiones entre " + this.LineName(line) + " (" + count + ")");
+	this.Announce(AICompany.LK_TRUCK, line);
+	return true;
 }
 
 /** Un paradero de camiones junto a una industria, con sus dos salidas; null si no cabe. */
@@ -419,6 +471,7 @@ function MetroRival::OpenBus(a, b)
 		this.Sleep(74);
 	}
 	AILog.Info("Buses entre los paraderos de " + AITown.GetName(a) + " y " + AITown.GetName(b) + " (" + path.len() + " casillas)");
+	this.Announce(AICompany.LK_BUS, line);
 	return true;
 }
 
@@ -685,7 +738,7 @@ function MetroRival::OpenMetro(a, b)
 	local viaducts = 0;
 	foreach (line in this.lines) if (line.kind == "metro" && "high" in line && line.high) viaducts++;
 	/* De cada tres metros, uno por arriba. */
-	local high_first = this.level > 1 && viaducts * 3 < this.CountLines("metro", null);
+	local high_first = this.who != 1 && this.level > 1 && viaducts * 3 < this.CountLines("metro", null);
 	if (high_first && this.OpenViaduct(a, b, ta, tb)) return true;
 	local surface = this.MetroTiles(ta, tb, 0);
 	if (surface == null) {
@@ -702,11 +755,12 @@ function MetroRival::OpenMetro(a, b)
 	if (train_cost == null) return false;
 	this.Need(this.Budget() - 1);
 	local tiles = null, cost = -1;
-	for (local level = top - 1; level > top - 8 && cost < 0; level--) {
+	/* El Metro va más hondo: no estorba y nadie se lo tapa. */
+	for (local level = top - (this.who == 1 ? 3 : 1); level > top - 10 && cost < 0; level--) {
 		tiles = this.AtLevel(surface, level);
 		if (tiles != null) cost = this.TrackCost(tiles, AIStation.STATION_NEW, AIStation.STATION_NEW);
 	}
-	if (cost < 0 && this.level > 1 && !high_first && this.OpenViaduct(a, b, ta, tb)) return true;
+	if (cost < 0 && this.who != 1 && this.level > 1 && !high_first && this.OpenViaduct(a, b, ta, tb)) return true;
 	if (cost < 0) {
 		AILog.Info("Sin lugar para un metro entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + (tiles == null ? "roca ocupada" : AIError.GetLastErrorString()));
 		this.Block("metro", a, b, AIError.GetLastError() == AIError.ERR_NOT_ENOUGH_CASH ? 1 : 6);
@@ -725,7 +779,18 @@ function MetroRival::OpenMetro(a, b)
 	local line = this.AddLine("metro", a, b, tiles[1], tiles[tiles.len() - 1], [tiles[0]], AIVehicle.VT_RAIL, [ta, tb], [tiles]);
 	this.AddVehicle(line, tiles[0]);
 	AILog.Info("Metro entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ", nivel " + AITunnel.GetTileLevel(tiles[0]) + ", " + tiles.len() + " casillas, costo " + cost);
+	this.Announce(AICompany.LK_METRO, line);
 	return true;
+}
+
+/** Una línea en viaducto entre dos pueblos, sin probar por abajo. */
+function MetroRival::OpenHighLine(a, b)
+{
+	local ta = this.StopTile(a, AITown.GetLocation(b)), tb = this.StopTile(b, AITown.GetLocation(a));
+	if (ta == null || tb == null) return false;
+	if (this.OpenViaduct(a, b, ta, tb)) return true;
+	this.Block("viaduct", a, b, this.Budget() < 200000 ? 1 : 5);
+	return false;
 }
 
 /**
@@ -800,6 +865,7 @@ function MetroRival::TryViaduct(a, b, ta, tb, train_cost)
 		line.high = true;
 		this.AddVehicle(line, tiles[0]);
 		AILog.Info("Viaducto entre " + this.LineName(line) + ", nivel " + (top + 1) + ", " + n + " casillas, costo " + cost);
+		this.Announce(AICompany.LK_VIADUCT, line);
 		return true;
 	}
 	AILog.Info("Sin viaducto entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + starts.Count() + " y " + ends.Count() + " lugares, " + held + " trazados " + reason);
@@ -836,16 +902,17 @@ function MetroRival::AddTrack(line)
 	return this.AddVehicle(line, tiles[0]);
 }
 
-/** La mejor locomotora y el mejor vagón de pasajeros. */
-function MetroRival::BestTrain()
+/** La mejor locomotora y el mejor vagón para una carga; sin carga, pasajeros. */
+function MetroRival::BestTrain(cargo = null)
 {
+	if (cargo == null) cargo = this.passengers;
 	local rail = AIRail.GetCurrentRailType();
 	local loco = null, loco_score = 0, wagon = null, wagon_score = 0;
 	foreach (engine, _ in AIEngineList(AIVehicle.VT_RAIL)) {
 		if (!AIEngine.IsBuildable(engine) || !AIEngine.CanRunOnRail(engine, rail)) continue;
 		if (AIEngine.IsWagon(engine)) {
-			if (!AIEngine.CanRefitCargo(engine, this.passengers)) continue;
-			local score = AIEngine.GetCargoType(engine) == this.passengers ? AIEngine.GetCapacity(engine) : 1;
+			if (!AIEngine.CanRefitCargo(engine, cargo)) continue;
+			local score = AIEngine.GetCargoType(engine) == cargo ? AIEngine.GetCapacity(engine) : 1;
 			if (score > wagon_score) {
 				wagon = engine;
 				wagon_score = score;
@@ -862,9 +929,9 @@ function MetroRival::BestTrain()
 	return loco == null || wagon == null ? null : [loco, wagon];
 }
 
-function MetroRival::TrainCost()
+function MetroRival::TrainCost(cargo = null)
 {
-	local train = this.BestTrain();
+	local train = this.BestTrain(cargo);
 	return train == null ? null : AIEngine.GetPrice(train[0]) + AIEngine.GetPrice(train[1]) * this.PLATFORM * 2;
 }
 
@@ -875,15 +942,25 @@ function MetroRival::AddVehicle(line, depot)
 {
 	local vehicle;
 	local cargo = this.Cargo(line), others = AIVehicleList_Group(line.group);
-	if (line.kind != "metro") {
+	if (line.kind == "air") {
+		local engine = this.BestPlane(this.TakesBig(line.ta) && this.TakesBig(line.tb));
+		if (engine == null) engine = this.BestPlane(true);
+		if (engine == null || !this.Need(AIEngine.GetPrice(engine))) return false;
+		vehicle = AIVehicle.BuildVehicle(depot, engine);
+		if (!AIVehicle.IsValidVehicle(vehicle)) {
+			AILog.Info("Avión no comprado: " + AIError.GetLastErrorString());
+			return false;
+		}
+		if (AIEngine.GetCargoType(engine) != cargo) AIVehicle.RefitVehicle(vehicle, cargo);
+	} else if (!this.IsTrain(line)) {
 		local engine = this.BestRoadVehicle(cargo);
 		if (engine == null || !this.Need(AIEngine.GetPrice(engine))) return false;
 		vehicle = AIVehicle.BuildVehicle(depot, engine);
 		if (!AIVehicle.IsValidVehicle(vehicle)) return false;
 		if (AIEngine.GetCargoType(engine) != cargo) AIVehicle.RefitVehicle(vehicle, cargo);
 	} else {
-		local train = this.BestTrain();
-		if (train == null || !this.Need(this.TrainCost())) return false;
+		local train = this.BestTrain(cargo);
+		if (train == null || !this.Need(this.TrainCost(cargo))) return false;
 		vehicle = AIVehicle.BuildVehicle(depot, train[0]);
 		if (!AIVehicle.IsValidVehicle(vehicle)) {
 			AILog.Info("Tren no comprado: " + AIError.GetLastErrorString());
@@ -892,7 +969,7 @@ function MetroRival::AddVehicle(line, depot)
 		while (AIVehicle.GetLength(vehicle) < this.PLATFORM * 16) {
 			local wagon = AIVehicle.BuildVehicle(depot, train[1]);
 			if (!AIVehicle.IsValidVehicle(wagon)) break;
-			if (AIEngine.GetCargoType(train[1]) != this.passengers) AIVehicle.RefitVehicle(wagon, this.passengers);
+			if (AIEngine.GetCargoType(train[1]) != cargo) AIVehicle.RefitVehicle(wagon, cargo);
 			if (AIVehicle.GetLength(vehicle) + AIVehicle.GetLength(wagon) > this.PLATFORM * 16 || !AIVehicle.MoveWagon(wagon, 0, vehicle, AIVehicle.GetNumWagons(vehicle) - 1)) {
 				AIVehicle.SellVehicle(wagon);
 				break;
@@ -901,8 +978,9 @@ function MetroRival::AddVehicle(line, depot)
 	}
 	/* Las órdenes se comparten: así el juego los ve como una sola línea. */
 	if (others.Count() == 0 || !AIOrder.ShareOrders(vehicle, others.Begin())) {
-		AIOrder.AppendOrder(vehicle, line.ta, AIOrder.OF_NON_STOP_INTERMEDIATE | (line.kind == "truck" ? AIOrder.OF_FULL_LOAD_ANY : 0));
-		AIOrder.AppendOrder(vehicle, line.tb, AIOrder.OF_NON_STOP_INTERMEDIATE | (line.kind == "truck" ? AIOrder.OF_NO_LOAD : 0));
+		local base = line.kind == "air" ? AIOrder.OF_NONE : AIOrder.OF_NON_STOP_INTERMEDIATE;
+		AIOrder.AppendOrder(vehicle, line.ta, base | (this.IsFreight(line) ? AIOrder.OF_FULL_LOAD_ANY : 0));
+		AIOrder.AppendOrder(vehicle, line.tb, base | (this.IsFreight(line) ? AIOrder.OF_NO_LOAD : 0));
 	}
 	if (AIOrder.GetOrderCount(vehicle) < 2) {
 		AILog.Info("Órdenes rechazadas: " + AIError.GetLastErrorString());
@@ -963,7 +1041,7 @@ function MetroRival::ManageLines()
 			this.AddVehicle(line, line.depots[0]);
 			continue;
 		}
-		if (line.kind == "metro" && count < line.paths.len()) {
+		if (this.IsTrain(line) && count < line.paths.len()) {
 			/* Falta el tren de una vía: cada una tiene su depósito. */
 			this.FillTracks(line, vehicles);
 			continue;
@@ -972,11 +1050,13 @@ function MetroRival::ManageLines()
 		/* Más vehículos donde espera mucha gente. */
 		local contract = this.HelpsContract(line);
 		if (this.saving && !contract) continue;
-		if (today - line.added < (line.kind == "metro" ? 300 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract)) continue;
-		local waiting = AIStation.GetCargoWaiting(AIStation.GetStationID(line.ta), this.Cargo(line)) + (line.kind == "truck" ? 0 : AIStation.GetCargoWaiting(AIStation.GetStationID(line.tb), this.passengers));
-		if (line.kind != "metro") {
+		if (today - line.added < (this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract)) continue;
+		local waiting = AIStation.GetCargoWaiting(AIStation.GetStationID(line.ta), this.Cargo(line)) + (this.IsFreight(line) ? 0 : AIStation.GetCargoWaiting(AIStation.GetStationID(line.tb), this.passengers));
+		if (line.kind == "air") {
+			this.ManageAir(line, count, waiting, capacity);
+		} else if (!this.IsTrain(line)) {
 			if (count < this.max_buses && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
-		} else if (line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2) {
+		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2) {
 			if (!this.AddTrack(line)) line.added = today;
 		}
 	}
@@ -1002,10 +1082,12 @@ function MetroRival::CloseLine(index)
 {
 	local line = this.lines[index];
 	foreach (path in line.paths) this.ClearTrack(path);
-	if (line.kind != "metro") {
+	if (line.kind == "air") {
+		this.CloseAir(index);
+	} else if (!this.IsTrain(line)) {
 		/* El depósito puede servir también a otra línea. */
 		local shared = false;
-		foreach (i, other in this.lines) if (i != index && other.kind != "metro" && other.depots[0] == line.depots[0]) shared = true;
+		foreach (i, other in this.lines) if (i != index && (other.kind == "bus" || other.kind == "truck") && other.depots[0] == line.depots[0]) shared = true;
 		if (!shared) AIRoad.RemoveRoadDepot(line.depots[0]);
 		if (line.kind == "truck") {
 			AIRoad.RemoveRoadStation(line.ta);

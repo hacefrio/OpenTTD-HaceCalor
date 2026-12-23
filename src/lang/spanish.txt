@@ -485,6 +485,7 @@ STR_MAP_MENU_LAYERS_WINDOW                                      :Subsuelo y puen
 STR_MAP_MENU_SHOW_SURFACE                                       :Ver superficie (Ctrl+Mayús+U: subir)
 STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
 STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
+STR_NETWORK_MENU_RIVALS                                         :Rivales...
 STR_NETWORK_MENU_OPTIONS                                        :Opciones del mod...
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO, NIVEL {NUM} {SILVER}(el mar está en el nivel 0) - Ctrl+U: bajar, Ctrl+Mayús+U: subir
 STR_UL_CAPTION                                                  :{WHITE}Subsuelo y puentes
@@ -805,6 +806,58 @@ STR_MOD_OPTIONS_GAME                                            :Para toda la pa
 STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
 STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
+
+# Window of the rivals
+STR_RIVALS_CAPTION                                              :{WHITE}Rivales
+STR_RIVALS_NONE                                                 :No hay rivales jugando. Elige uno abajo
+STR_RIVALS_ROW                                                  :{COMPANY}: vale {CURRENCY_LONG}, {COMMA} vehículo{P "" s}
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}: vale {CURRENCY_LONG}, {COMMA} vehículo{P "" s} ({STRING})
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}Empresas que maneja el computador, primero la más valiosa. Doble clic abre su ventana
+STR_RIVALS_COMPANY                                              :Ver empresa
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}Abre la ventana de la empresa elegida
+STR_RIVALS_REMOVE                                               :Sacar del juego...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}Cierra la empresa elegida, con todo lo que construyó
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}Sacar un rival del juego
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}¿Cerrar {COMPANY}? Desaparece todo lo que construyó. No se puede deshacer
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}Los personajes. Clic para elegir uno, doble clic para que juegue
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING} (jugando)
+STR_RIVALS_DIFFICULTY                                           :Dificultad: {STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}Qué tan rápido crece y cuánto construye el próximo rival
+STR_RIVALS_EASY                                                 :fácil
+STR_RIVALS_NORMAL                                               :normal
+STR_RIVALS_HARD                                                 :difícil
+STR_RIVALS_ADD                                                  :Que juegue
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}Empieza una empresa con el personaje elegido. Un personaje puede jugar más de una vez
+STR_RIVALS_NEW_GAMES                                            :Rivales en partidas nuevas: {NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}Cuántos rivales juegan en las partidas que empieces desde ahora, cada uno un personaje distinto mientras queden. Entre 4 y 6 es buen número
+STR_RIVAL_NAME_1                                                :El Metro
+STR_RIVAL_NAME_2                                                :Buses Baratos
+STR_RIVAL_NAME_3                                                :El Carguero
+STR_RIVAL_NAME_4                                                :La Aerolínea
+STR_RIVAL_NAME_5                                                :El Puentero
+STR_RIVAL_NAME_6                                                :El Tiburón
+STR_RIVAL_STYLE_1                                               :Pocas líneas, caras y profundas, en las ciudades grandes
+STR_RIVAL_STYLE_2                                               :Llena los pueblos de buses y crece rápido
+STR_RIVAL_STYLE_3                                               :Carbón, petróleo y fábricas, en tren y camión; nada de pasajeros
+STR_RIVAL_STYLE_4                                               :Une ciudades lejanas en avión y agranda sus aeropuertos
+STR_RIVAL_STYLE_5                                               :Trenes en viaducto, por encima del mar y los valles
+STR_RIVAL_STYLE_6                                               :Se mete donde tú ya estás y quiere todos los contratos
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {TOWN} y {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}¡{STRING} viene por tus pasajeros!{}{}Abre {STRING} entre {TOWN} y {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {INDUSTRY} y {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}¡{STRING} viene por tu carga!{}{}Abre {STRING} entre {INDUSTRY} y {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :una línea de buses
+STR_NEWS_RIVAL_METRO                                            :un metro
+STR_NEWS_RIVAL_VIADUCT                                          :una línea en viaducto
+STR_NEWS_RIVAL_AIR                                              :una línea aérea
+STR_NEWS_RIVAL_TRUCK                                            :una línea de camiones
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :un tren de carga
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}No se puede agregar este rival...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... solo puede el servidor, y si permite jugadores del computador
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... ya hay 15 empresas
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}... falta MetroRival en la carpeta "ai"
+
 STR_METRO_CAPTION                                               :{WHITE}Mapa de líneas de {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}Todavía no hay líneas que mostrar. Una línea es un vehículo con órdenes a dos o más estaciones
 STR_METRO_STOP                                                  :{STATION}

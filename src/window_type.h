@@ -670,6 +670,12 @@ enum class WindowClass : uint16_t {
 	LineWaiting,
 
 	/**
+	 * Rivals; %Window numbers:
+	 *   - 0 = #RivalsWidgets
+	 */
+	Rivals,
+
+	/**
 	 * Metro map of a company; %Window numbers:
 	 *   - #CompanyID = #MetroMapWidgets
 	 */

@@ -484,6 +484,7 @@ STR_MAP_MENU_LAYERS_WINDOW                                      :Underground and
 STR_MAP_MENU_SHOW_SURFACE                                       :Show surface (Ctrl+Shift+U: up)
 STR_NETWORK_MENU_WORKS                                          :List of underground works...
 STR_NETWORK_MENU_SECTION                                        :Side cut of the ground...
+STR_NETWORK_MENU_RIVALS                                         :Rivals...
 STR_NETWORK_MENU_OPTIONS                                        :Options of the mod...
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND, LEVEL {NUM} {SILVER}(sea level is level 0) - Ctrl+U: down, Ctrl+Shift+U: up
 STR_UL_CAPTION                                                  :{WHITE}Underground and bridges
@@ -804,6 +805,58 @@ STR_MOD_OPTIONS_GAME                                            :For the whole g
 STR_MOD_OPTIONS_SCREEN                                          :Only on your screen
 STR_MOD_OPTIONS_FADE                                            :Fade when changing level
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
+
+# Window of the rivals
+STR_RIVALS_CAPTION                                              :{WHITE}Rivals
+STR_RIVALS_NONE                                                 :No rivals are playing. Choose one below
+STR_RIVALS_ROW                                                  :{COMPANY}: worth {CURRENCY_LONG}, {COMMA} vehicle{P "" s}
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}: worth {CURRENCY_LONG}, {COMMA} vehicle{P "" s} ({STRING})
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}Companies played by the computer, the most valuable first. Double-click opens the window of one
+STR_RIVALS_COMPANY                                              :See company
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}Open the window of the chosen company
+STR_RIVALS_REMOVE                                               :Take out of the game...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}Close the chosen company, with all it built
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}Take a rival out of the game
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}Close {COMPANY}? All it built disappears. This cannot be undone
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}The characters. Click to choose one, double-click to let it play
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING} (playing)
+STR_RIVALS_DIFFICULTY                                           :Difficulty: {STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}How fast the next rival grows and how much it builds
+STR_RIVALS_EASY                                                 :easy
+STR_RIVALS_NORMAL                                               :normal
+STR_RIVALS_HARD                                                 :hard
+STR_RIVALS_ADD                                                  :Let it play
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}Start a company with the chosen character. A character may play more than once
+STR_RIVALS_NEW_GAMES                                            :Rivals in new games: {NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}How many rivals play in the games you start from now on, each a different character while there are. 4 to 6 is a good number
+STR_RIVAL_NAME_1                                                :El Metro
+STR_RIVAL_NAME_2                                                :Buses Baratos
+STR_RIVAL_NAME_3                                                :El Carguero
+STR_RIVAL_NAME_4                                                :La Aerolínea
+STR_RIVAL_NAME_5                                                :El Puentero
+STR_RIVAL_NAME_6                                                :El Tiburón
+STR_RIVAL_STYLE_1                                               :Few lines, deep and expensive, in the large towns
+STR_RIVAL_STYLE_2                                               :Fills the towns with buses and grows fast
+STR_RIVAL_STYLE_3                                               :Coal, oil and factories, by train and lorry; no passengers
+STR_RIVAL_STYLE_4                                               :Joins far towns by air and enlarges its airports
+STR_RIVAL_STYLE_5                                               :Trains on viaducts, over the sea and the valleys
+STR_RIVAL_STYLE_6                                               :Goes where you already are, and wants every contract
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {TOWN} and {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{RAW_STRING} comes after your passengers!{}{}It opens {STRING} between {TOWN} and {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {INDUSTRY} and {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}{RAW_STRING} comes after your cargo!{}{}It opens {STRING} between {INDUSTRY} and {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :a bus line
+STR_NEWS_RIVAL_METRO                                            :a metro
+STR_NEWS_RIVAL_VIADUCT                                          :a line on a viaduct
+STR_NEWS_RIVAL_AIR                                              :an air line
+STR_NEWS_RIVAL_TRUCK                                            :a lorry line
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :a freight train
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}Can't start this rival...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... only the server can, and only when it allows computer players
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... there are already 15 companies
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}... MetroRival is missing in the "ai" folder
+
 STR_METRO_CAPTION                                               :{WHITE}Map of lines of {COMPANY}
 STR_METRO_EMPTY                                                 :{BLACK}No lines to show yet. A line is a vehicle with orders to two or more stations
 STR_METRO_STOP                                                  :{STATION}

@@ -10,6 +10,8 @@
 #ifndef GAMEPLAY_H
 #define GAMEPLAY_H
 
+#include "line_kind_type.h"
+#include "strings_type.h"
 #include "tile_type.h"
 #include "town_type.h"
 #include "industry_type.h"
@@ -186,5 +188,8 @@ void ClearGameplay();
 void GameplayMonthlyLoop();
 void ShowContractsWindow();
 void ShowModOptionsWindow();
+void ShowRivalsWindow();
+StringID StartRival(uint character, uint difficulty);
+
 
 #endif /* GAMEPLAY_H */
