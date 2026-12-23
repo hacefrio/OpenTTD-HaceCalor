@@ -1538,10 +1538,10 @@ struct StationViewWindow : public Window {
 		}
 		if (widget == WID_SV_TRANSFER) {
 			const Station *st = Station::Get(this->window_number);
-			if (st->town_stop) {
+			if (st->town_stop || (st->shared && !Station::IsValidID(st->transfer_station))) {
 				uint joined = 0;
 				for (const Station *other : Station::Iterate()) if (other->transfer_station == st->index) joined++;
-				return GetString(STR_STATION_VIEW_TRANSFER_TOWN_STOP, joined);
+				if (st->town_stop || joined > 0) return GetString(STR_STATION_VIEW_TRANSFER_TOWN_STOP, joined);
 			}
 			if (Station::IsValidID(st->transfer_station)) return GetString(STR_STATION_VIEW_TRANSFER_JOINED, st->transfer_station);
 			return GetString(STR_STATION_VIEW_TRANSFER_NONE);

@@ -22,8 +22,8 @@ function MetroRival::AirportOf(town)
 {
 	foreach (line in this.lines) {
 		if (line.kind != "air" || line.closing) continue;
-		if (line.a == town) return line.ta;
-		if (line.b == town) return line.tb;
+		if (line.a == town && this.IsOwn(line.ta)) return line.ta;
+		if (line.b == town && this.IsOwn(line.tb)) return line.tb;
 	}
 	return null;
 }
@@ -87,6 +87,19 @@ function min(a, b) { return a < b ? a : b; }
 function MetroRival::OpenAir(a, b)
 {
 	local ta = this.AirportOf(a), tb = this.AirportOf(b);
+	/* Un extremo puede ser el aeropuerto abierto de otra empresa; el otro es propio, porque ahí se compran los aviones. */
+	local guest = false;
+	if (tb == null && this.OpenAirportOf(b) != null) {
+		tb = this.OpenAirportOf(b);
+		guest = true;
+	} else if (ta == null && this.OpenAirportOf(a) != null) {
+		local town = a;
+		a = b;
+		b = town;
+		ta = tb;
+		tb = this.OpenAirportOf(b);
+		guest = true;
+	}
 	local old_a = ta != null, old_b = tb != null;
 	local engine = this.BestPlane(false);
 	if (engine == null) engine = this.BestPlane(true);
@@ -112,7 +125,7 @@ function MetroRival::OpenAir(a, b)
 		line.closing = true;
 		return false;
 	}
-	AILog.Info("Aviones entre " + this.LineName(line) + (old_a || old_b ? " (con aeropuerto que ya tenía)" : ""));
+	AILog.Info("Aviones entre " + this.LineName(line) + (guest ? " (con el aeropuerto abierto de otra empresa)" : old_a || old_b ? " (con aeropuerto que ya tenía)" : ""));
 	this.Announce(AICompany.LK_AIR, line);
 	return true;
 }
@@ -120,6 +133,7 @@ function MetroRival::OpenAir(a, b)
 /** Otro aeropuerto pegado al que ya hay, en la misma estación: el mod lo permite. */
 function MetroRival::GrowAirport(line, airport)
 {
+	if (!this.IsOwn(airport)) return false;
 	local station = AIStation.GetStationID(airport);
 	local old = AIAirport.GetAirportType(airport);
 	local ow = AIAirport.GetAirportWidth(old), oh = AIAirport.GetAirportHeight(old);
@@ -155,7 +169,9 @@ function MetroRival::CloseAir(index)
 	local line = this.lines[index];
 	foreach (tile in line.extra) AIAirport.RemoveAirport(tile);
 	foreach (tile in [line.ta, line.tb]) {
-		local used = false;
+		if (!this.IsOwn(tile)) continue;
+		/* Si otras empresas lo usan, se queda. */
+		local used = AIStation.GetConnectingVehicleCount(AIStation.GetStationID(tile), AIVehicle.VT_AIR, false) > 0;
 		foreach (i, other in this.lines) if (i != index && other.kind == "air" && (other.ta == tile || other.tb == tile)) used = true;
 		if (!used) AIAirport.RemoveAirport(tile);
 	}

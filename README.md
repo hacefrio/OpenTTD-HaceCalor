@@ -141,7 +141,7 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 ![Precios de pasajes](docs/underground/img/precios.png)
 
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
-- **Estaciones comunes:** cualquier empresa o IA puede usarlas.
+- **Estaciones comunes:** con el botón "Privada / Común" de la estación la abres a todas las empresas. Pueden usarla con buses, camiones, barcos y aviones, ampliarla, y unirle sus propias estaciones con un pasillo de transbordo, también si están bajo tierra o en viaducto. Si la vuelves privada, esos pasillos se cierran.
 - **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
   - Cada uno trae una parada de buses para pasajeros y otra de camiones para correo y carga.
   - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
@@ -269,7 +269,10 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
+- **Estaciones de intercambio:** abren a todos sus aeropuertos y estaciones de tren, metro y viaducto. Los unen con un pasillo al paradero del pueblo o, si queda lejos, les construyen paradas y ponen buses hasta el centro. Otros rivales mandan ahí sus buses, comparten aeropuertos, y agregan paradas donde los buses hacen fila. Tú también puedes usarlas.
 - **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
+![Aeropuerto abierto con buses de tres empresas](docs/underground/img/intercambio.png)
+
 - Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.

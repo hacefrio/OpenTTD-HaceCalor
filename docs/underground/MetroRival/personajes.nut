@@ -99,6 +99,7 @@ function MetroRival::ExpandInStyle()
 	/* Mientras no le alcance para lo suyo, junta plata con algo más barato. */
 	local own = 0, other = 0;
 	foreach (line in this.lines) {
+		if (line.kind == "feeder") continue;
 		local mine = false;
 		foreach (kind in this.me.kinds) if (this.Style(line) == kind) mine = true;
 		if (mine) own++; else other++;

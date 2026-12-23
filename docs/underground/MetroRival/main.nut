@@ -5,6 +5,7 @@
  *  - Metros debajo de los paraderos comunes; el juego los une solo con un pasillo de transbordo.
  *  - Metros en viaducto, donde el subsuelo no sirve o de vez en cuando para variar.
  *  - Trenes largos por la superficie, que pasan por muchas ciudades (expreso.nut).
+ *  - Abre sus estaciones a los demás: paraderos y buses de acercamiento en aeropuertos y estaciones (intercambio.nut).
  *  - Cambia el precio de sus pasajes según la gente que espera y lo que cobran los demás (precios.nut).
  *  - Compite por los contratos: pasajeros a un pueblo, o camiones con carga para una industria.
  *  - Agrega vehículos (o una segunda vía de metro) donde espera mucha gente, renueva los viejos
@@ -49,6 +50,7 @@ require("carga.nut");
 require("aviones.nut");
 require("expreso.nut");
 require("precios.nut");
+require("intercambio.nut");
 
 function MetroRival::Save()
 {
@@ -87,6 +89,7 @@ function MetroRival::Start()
 		while (AIEventController.IsEventWaiting()) AIEventController.GetNextEvent();
 		this.ManageLines();
 		this.ManageFares();
+		this.ManageHubs();
 		this.ManageContracts();
 		this.prey = {};
 		this.links = {};
@@ -160,7 +163,7 @@ function MetroRival::Expand()
 	if (this.saving) return false;
 	/* Con plata de sobra y un negocio andando, varios se animan con una línea larga. */
 	if ((this.who == 5 || this.who == 6 || this.who == 7) && this.level > 1 && this.lines.len() >= 8 && this.Budget() > 250000 && this.ExpandExpress(1 + this.lines.len() / 15)) return true;
-	if (this.lines.len() >= this.max_lines) return false;
+	if (this.lines.len() - this.CountLines("feeder", null) >= this.max_lines) return false;
 	if (this.me.kinds != null) return this.ExpandInStyle();
 	/* El de siempre: un metro si alcanza la plata y ya hay buses, o buses. */
 	local buses = this.CountLines("bus", null), metros = this.CountLines("metro", null);
@@ -472,7 +475,16 @@ function MetroRival::OpenBus(a, b)
 		return false;
 	}
 
-	local path = this.BuildRoadRoute(ta, tb, 3 * AIEngine.GetPrice(engine));
+	/* La segunda línea de un pueblo llega a un aeropuerto o estación abierta a todos, propia o de otro. */
+	local path = null, hub_a = this.CountLines("bus", a) > 0 ? this.HubTile(a) : null, hub_b = hub_a == null && this.CountLines("bus", b) > 0 ? this.HubTile(b) : null;
+	if (hub_a != null || hub_b != null) {
+		path = this.BuildRoadRoute(hub_a != null ? hub_a : ta, hub_b != null ? hub_b : tb, 3 * AIEngine.GetPrice(engine));
+		if (path != null) {
+			if (hub_a != null) ta = hub_a; else tb = hub_b;
+			AILog.Info("Buses hasta la estación abierta " + AIBaseStation.GetName(AIStation.GetStationID(hub_a != null ? hub_a : hub_b)));
+		}
+	}
+	if (path == null) path = this.BuildRoadRoute(ta, tb, 3 * AIEngine.GetPrice(engine));
 	/* Si faltó plata, se junta y se prueba de nuevo. */
 	if (path == null && this.broke && this.who == 8) return false;
 	if (path == null) {
@@ -1053,8 +1065,14 @@ function MetroRival::ManageLines()
 			local load = AIVehicle.GetCapacity(vehicle, this.Cargo(line));
 			if (load > capacity) capacity = load;
 		}
-		if (grown > 0 && today - line.since > 3 * 365 && profit < 0 && (this.who != 8 || this.Budget() < 20000)) {
+		if (grown > 0 && today - line.since > 3 * 365 && profit < 0 && ((this.who != 8 && line.kind != "feeder") || this.Budget() < 20000)) {
 			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": perdió " + (-profit));
+			line.closing = true;
+			continue;
+		}
+
+		if (this.LostItsStation(line)) {
+			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": ya no está la estación");
 			line.closing = true;
 			continue;
 		}
@@ -1078,14 +1096,14 @@ function MetroRival::ManageLines()
 		/* Más vehículos donde espera mucha gente. */
 		local contract = this.HelpsContract(line);
 		if (this.saving && !contract) continue;
-		if (today - line.added < (line.kind == "express" ? 60 : this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract && line.kind != "express")) continue;
+		if (today - line.added < (line.kind == "express" ? 60 : this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract && line.kind != "express" && line.kind != "feeder")) continue;
 		local waiting = AIStation.GetCargoWaiting(AIStation.GetStationID(line.ta), this.Cargo(line)) + (this.IsFreight(line) ? 0 : AIStation.GetCargoWaiting(AIStation.GetStationID(line.tb), this.passengers));
 		if (line.kind == "express") {
 			this.ManageExpress(line, count, capacity);
 		} else if (line.kind == "air") {
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
-			if (count < (this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
+			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
 		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2) {
 			if (!this.AddTrack(line)) line.added = today;
 		}
@@ -1118,8 +1136,9 @@ function MetroRival::CloseLine(index)
 	} else if (!this.IsTrain(line)) {
 		/* El depósito puede servir también a otra línea. */
 		local shared = false;
-		foreach (i, other in this.lines) if (i != index && (other.kind == "bus" || other.kind == "truck") && other.depots[0] == line.depots[0]) shared = true;
+		foreach (i, other in this.lines) if (i != index && (other.kind == "bus" || other.kind == "truck" || other.kind == "feeder") && other.depots[0] == line.depots[0]) shared = true;
 		if (!shared) AIRoad.RemoveRoadDepot(line.depots[0]);
+		if (line.kind == "feeder") this.CloseHub(line.ta);
 		if (line.kind == "truck") {
 			AIRoad.RemoveRoadStation(line.ta);
 			AIRoad.RemoveRoadStation(line.tb);

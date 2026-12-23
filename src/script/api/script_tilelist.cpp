@@ -176,7 +176,7 @@ ScriptTileList_IndustryProducing::ScriptTileList_IndustryProducing(IndustryID in
 
 ScriptTileList_StationType::ScriptTileList_StationType(StationID station_id, ScriptStation::StationType station_type)
 {
-	if (!ScriptStation::IsValidStation(station_id)) return;
+	if (!ScriptStation::IsValidStation(station_id) && !ScriptStation::IsCommonStation(station_id)) return;
 
 	EnumBitSet<StationType, uint8_t> station_types = {};
 	/* Convert ScriptStation::StationType to ::StationType, but do it in a

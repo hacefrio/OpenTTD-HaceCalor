@@ -214,6 +214,23 @@ public:
 	static StationID GetCommonStop(TownID town_id, SQInteger index);
 
 	/**
+	 * Gets the common stations that companies opened in a town, without the common stops of the town itself.
+	 * @param town_id The town.
+	 * @pre IsValidTown(town_id).
+	 * @return The number of stations, your own included.
+	 */
+	static SQInteger GetSharedStationCount(TownID town_id);
+
+	/**
+	 * Gets one of the common stations that companies opened in a town.
+	 * @param town_id The town.
+	 * @param index Which one, from 0 to GetSharedStationCount() - 1.
+	 * @pre IsValidTown(town_id).
+	 * @return The station, or an invalid one. AITileList_StationType tells where its parts are.
+	 */
+	static StationID GetSharedStation(TownID town_id, SQInteger index);
+
+	/**
 	 * Gets the location of the town.
 	 * @param town_id The town to get the location of.
 	 * @pre IsValidTown(town_id).

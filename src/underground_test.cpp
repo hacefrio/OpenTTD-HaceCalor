@@ -1077,6 +1077,29 @@ static void WatchRivalsTest()
 		test.Log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
 		ok &= good;
 	};
+	{
+		/* Stations the companies opened to all, and what others do with them. */
+		uint open = 0, with_stops = 0, walkways = 0, guests = 0, guest_planes = 0;
+		for (const Station *st : Station::Iterate()) {
+			if (const Station *other = Station::GetIfValid(st->transfer_station); other != nullptr && other->owner != st->owner && !other->town_stop) walkways++;
+			if (!st->shared || st->town_stop || !st->IsInUse()) continue;
+			open++;
+			if (st->facilities.Any({StationFacility::Airport, StationFacility::Train}) && st->facilities.Test(StationFacility::BusStop)) {
+				test.Log(fmt::format("HUB {}x{}", TileX(st->xy), TileY(st->xy)));
+				if (++with_stops <= 3) MakeTileScreenshot(st->xy, 1000, 600, fmt::format("ug_hub{}", with_stops));
+			}
+		}
+		for (const OrderList *ol : OrderList::Iterate()) {
+			const Vehicle *v = ol->GetFirstSharedVehicle();
+			if (v == nullptr) continue;
+			const bool guest = std::ranges::any_of(ol->GetOrders(), [v](const Order &o) {
+				const Station *st = o.IsType(OT_GOTO_STATION) ? Station::GetIfValid(o.GetDestination().ToStationID()) : nullptr;
+				return st != nullptr && st->shared && !st->town_stop && st->owner != v->owner;
+			});
+			if (guest) (v->type == VehicleType::Aircraft ? guest_planes : guests)++;
+		}
+		test.Log(fmt::format("HUBS {} open stations, {} airports or train stations with bus stops, {} walkways to stations of other companies, {} road lines and {} air lines to stations of others", open, with_stops, walkways, guests, guest_planes));
+	}
 	for (const auto &[companies, c] : _connections) test.Log(fmt::format("INFO {} carried on {} of {} this year for {}", records[companies.first].name, c.amount_this_year, records[companies.second].name, c.income_this_year.base()));
 	std::set<std::string> names;
 	std::set<Colours> colours;
@@ -2199,6 +2222,36 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			_settings_game.linkgraph.distribution_pax = DistributionType::Manual;
 			expect(as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, metro_b->index, false); }).Succeeded() && metro_b->transfer_station == StationID::Invalid() && metro_a->transfer_station == first->index, "company B takes its walkway away, that of company A stays");
 			expect(as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, metro_b->index, true); }).Succeeded() && metro_b->transfer_station == first->index, "and builds it again");
+			{
+				/* A station of company A, open to all, away from the common stop: company B joins its own to it. */
+				const int dx = TileX(own) > Map::SizeX() / 2 ? -1 : 1;
+				Station *open = nullptr, *guest = nullptr;
+				auto build = [&](CompanyID c, int level, int away) -> Station * {
+					const TileIndex t = TileOnLayer(TileAddXY(own, dx * away, 0), GetLevelLayer(level));
+					return as(c, [&] { return Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, t, RAILTYPE_RAIL, Axis::X, 1, 1, STAT_CLASS_DFLT, 0, StationID::Invalid(), false); }).Succeeded() ? Station::GetByTile(t) : nullptr;
+				};
+				for (int away = 14; away < 40 && guest == nullptr; away++) {
+					open = build(a, z - 2, away);
+					if (open == nullptr) continue;
+					if (open->transfer_station == StationID::Invalid()) guest = build(b, z - 4, away);
+				}
+				if (expect(open != nullptr && guest != nullptr, "two stations of different companies, one above the other")) {
+					const StationID open_id = open->index, guest_id = guest->index;
+					auto join = [&](bool on) { return as(b, [&] { return Command<Commands::SetStationTransfer>::Do(DoCommandFlag::Execute, guest_id, on); }).Succeeded(); };
+					auto share = [&](bool on) { return as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, open_id, on); }).Succeeded(); };
+					expect(guest->transfer_station == StationID::Invalid() && !join(true), "a private station can't be joined by others");
+					expect(share(true) && join(true) && guest->transfer_station == open_id && open->transfer_station == StationID::Invalid() && HasWalkwayTo(open, guest) && HasWalkwayTo(guest, open), "an open one can");
+					put(open, 60);
+					expect(WalkTransferCargo(guest, pax, 25, b) == 25 && waiting(open) == 35, "passengers walk from the open station to the train of company B");
+					put(guest, 40);
+					expect(WalkTransferCargo(open, pax, 1000, a) == 0 && WalkTransferCargo(open, pax, 1000, b) == 40, "and only to vehicles of company B in the other direction, as at a common stop");
+					for (Station *st : {open, guest}) st->goods[pax].GetOrCreateData().cargo.Truncate();
+					_settings_game.linkgraph.distribution_pax = DistributionType::Asymmetric;
+					WalkwayDailyLoop();
+					_settings_game.linkgraph.distribution_pax = DistributionType::Manual;
+					expect(share(false) && guest->transfer_station == StationID::Invalid(), "when company A closes it, the walkway goes too");
+				}
+			}
 			refused(as(a, [&] { return Command<Commands::BuildRailStation>::Do({}, TileOnLayer(extension, GetLevelLayer(z - 2)), RAILTYPE_RAIL, Axis::X, 1, 1, STAT_CLASS_DFLT, 0, first->index, true); }), STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS, "rails can't be part of the common stop");
 		}
 
@@ -2330,6 +2383,23 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				const uint leave_a = GetPassengersForOthers(bus[0]), leave_b = GetPassengersForOthers(bus[1]);
 				expect(leave_a > 60 && leave_b < 40 && leave_a + leave_b >= 98 && leave_a + leave_b <= 102, fmt::format("of 100 people {} let the dear bus go, and {} the cheap one", leave_a, leave_b));
 				waiting.Truncate();
+			}
+			{
+				/* Hardly any rating and dear tickets, at all the stations around: this divided by zero. */
+				StationList around;
+				for (Station *st : {first, second}) {
+					around.insert(st);
+					st->goods[pax].rating = 1;
+					st->goods[pax].last_speed = 10;
+					st->fare_appeal = 10;
+				}
+				const uint moved = MoveGoodsToStation(pax, 200, Source{Source::Invalid, SourceType::Industry}, around);
+				expect(around.size() == 2 && moved <= 200, fmt::format("two stations with the worst rating and few passengers share them ({} of 200)", moved));
+				for (Station *st : {first, second}) {
+					st->goods[pax].rating = INITIAL_STATION_RATING;
+					st->goods[pax].last_speed = 0;
+					if (st->goods[pax].HasData()) st->goods[pax].GetData().cargo.Truncate();
+				}
 			}
 			set_line(a, bus[0], 0);
 			set_line(b, bus[1], 0);

@@ -817,16 +817,16 @@ inline bool CanCompanyUseStation(const Station *st, Owner company)
 
 /**
  * Does a walkway of one station lead to another? Between two stations of a company it is noted
- * at both ends; many stations can have one to the same town stop, noted only at their end.
+ * at both ends; many stations can have one to the same town stop, or to the same common station
+ * of another company, noted only at their end.
  * @param from The station.
  * @param to The other station.
  * @return True when cargo can walk between them.
  */
 inline bool HasWalkwayTo(const Station *from, const Station *to)
 {
-	if (to->town_stop) return from->transfer_station == to->index;
-	if (from->town_stop) return to->transfer_station == from->index;
-	return from->transfer_station == to->index && to->transfer_station == from->index;
+	const bool there = from->transfer_station == to->index, back = to->transfer_station == from->index;
+	return (there && back) || (there && to->shared) || (back && from->shared);
 }
 
 #endif /* STATION_BASE_H */

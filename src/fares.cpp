@@ -270,7 +270,7 @@ uint CountPassengersTowards(const Vehicle *front)
 }
 
 /**
- * Get how many of the passengers waiting at a common stop let a vehicle go, because they prefer another company
+ * Get how many of the passengers waiting at a common station let a vehicle go, because they prefer another company
  * that goes from there to the same station.
  * @param front The first part of the vehicle, that just arrived.
  * @return The passengers that stay.
@@ -278,7 +278,7 @@ uint CountPassengersTowards(const Vehicle *front)
 uint16_t GetPassengersForOthers(const Vehicle *front)
 {
 	const Station *st = Station::GetIfValid(front->last_station_visited);
-	if (st == nullptr || !st->town_stop || front->orders == nullptr || !Company::IsValidID(front->owner) || !IsPassengerLine(front->orders)) return 0;
+	if (st == nullptr || !st->shared || front->orders == nullptr || !Company::IsValidID(front->owner) || !IsPassengerLine(front->orders)) return 0;
 	const StationID next = GetNextStation(front->orders, st->index);
 	if (next == StationID::Invalid()) return 0;
 

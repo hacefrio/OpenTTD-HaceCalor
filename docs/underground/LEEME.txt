@@ -180,7 +180,7 @@ Estaciones
 - Transbordo: une con un pasillo dos estaciones cercanas (de distinto nivel o
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
-  y descargar.
+  y descargar, y unirle su propia estación con un pasillo de transbordo.
 - Varios aeropuertos: una estación puede tener hasta 8. Construye uno pegado
   a la estación y se une solo, o con Ctrl+clic elige a cuál unirlo. Cada avión
   va al menos ocupado que le sirva. Si dice que la estación queda demasiado
@@ -291,6 +291,8 @@ Hay ocho rivales, cada uno con su manera de jugar:
 - El Expreso: una línea de tren muy larga, que va sumando ciudades.
 Cada tres meses revisan el precio de sus pasajes, y prefieren parar donde
 ya paran otras empresas, también la tuya.
+Abren a todos sus aeropuertos y estaciones, con paradas de bus: tú también
+puedes mandar ahí tus buses y aviones, o unir tu metro con un pasillo.
 Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,
 y presiona "Que juegue". Ahí también puedes sacarlos del juego y elegir
 cuántos habrá en las partidas nuevas (entre 4 y 6 es buen número).

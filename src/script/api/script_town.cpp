@@ -113,6 +113,25 @@
 	return StationID::Invalid();
 }
 
+/* static */ SQInteger ScriptTown::GetSharedStationCount(TownID town_id)
+{
+	if (!IsValidTown(town_id)) return -1;
+	SQInteger count = 0;
+	for (const Station *st : ::Station::Iterate()) {
+		if (st->shared && !st->town_stop && st->IsInUse() && st->town->index == town_id) count++;
+	}
+	return count;
+}
+
+/* static */ StationID ScriptTown::GetSharedStation(TownID town_id, SQInteger index)
+{
+	if (!IsValidTown(town_id) || index < 0) return StationID::Invalid();
+	for (const Station *st : ::Station::Iterate()) {
+		if (st->shared && !st->town_stop && st->IsInUse() && st->town->index == town_id && index-- == 0) return st->index;
+	}
+	return StationID::Invalid();
+}
+
 /* static */ SQInteger ScriptTown::GetHouseCount(TownID town_id)
 {
 	if (!IsValidTown(town_id)) return -1;

@@ -28,6 +28,26 @@
 	return st != nullptr && st->shared;
 }
 
+/* static */ bool ScriptStation::SetCommonStation(StationID station_id, bool common)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsValidStation(station_id));
+	return ScriptObject::Command<Commands::SetStationShared>::Do(station_id, common);
+}
+
+/* static */ StationID ScriptStation::GetWalkway(StationID station_id)
+{
+	if (!IsValidStation(station_id)) return StationID::Invalid();
+	return ::Station::Get(station_id)->transfer_station;
+}
+
+/* static */ bool ScriptStation::BuildWalkway(StationID station_id)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsValidStation(station_id));
+	return ScriptObject::Command<Commands::SetStationTransfer>::Do(station_id, true);
+}
+
 /* static */ bool ScriptStation::IsValidStation(StationID station_id)
 {
 	EnforceDeityOrCompanyModeValid(false);
@@ -228,7 +248,7 @@ template <bool Tfrom, bool Tvia>
 
 /* static */ bool ScriptStation::HasStationType(StationID station_id, StationType station_type)
 {
-	if (!IsValidStation(station_id)) return false;
+	if (!IsValidStation(station_id) && !IsCommonStation(station_id)) return false;
 	if (!HasExactlyOneBit(station_type)) return false;
 
 	return ::Station::Get(station_id)->facilities.Any(static_cast<StationFacilities>(station_type));

@@ -4677,6 +4677,14 @@ CommandCost CmdSetStationShared(DoCommandFlags flags, StationID station_id, bool
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		st->shared = shared;
+		if (!shared) {
+			/* The walkways of other companies close with it. */
+			for (Station *other : Station::Iterate()) {
+				if (other->transfer_station != st->index || other->owner == st->owner) continue;
+				other->transfer_station = StationID::Invalid();
+				SetWindowDirty(WindowClass::StationView, other->index);
+			}
+		}
 		SetWindowDirty(WindowClass::StationView, st->index);
 		InvalidateWindowClassesData(WindowClass::StationList);
 	}
@@ -4829,7 +4837,8 @@ uint MoveGoodsToStation(CargoType cargo, uint amount, Source source, const Stati
 	/* Cheap tickets bring more passengers to a station, dear ones and better rivals fewer. */
 	auto rating_of = [cargo, passengers = IsCargoInClass(cargo, CargoClass::Passengers)](const Station *st) -> uint8_t {
 		const uint rating = st->goods[cargo].rating;
-		return ClampTo<uint8_t>(passengers ? rating * st->fare_appeal / 100 : rating);
+		/* Never 0: the sums of the ratings divide below. */
+		return ClampTo<uint8_t>(passengers ? std::max(1U, rating * st->fare_appeal / 100) : rating);
 	};
 
 	/* Return if nothing to do. Also the rounding below fails for 0. */

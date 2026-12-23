@@ -4718,10 +4718,10 @@ STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Evita qu
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escaleras
 STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transbordo: {STATION}
 STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Sin transbordo
-STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya, o con el paradero común de un pueblo, a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya, con el paradero común de un pueblo, o con una estación común de otra empresa, a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privada
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Común
-STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla o unirle sus propias estaciones con un pasillo de transbordo. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Paradero común de {TOWN}
 STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Estaciones conectadas: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escaleras ({NUM} niv.): {CURRENCY_SHORT}
@@ -6165,7 +6165,7 @@ STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}No se pu
 STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... ya hay un pozo aquí
 STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... esta estación no tiene pasillo de transbordo
 STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... esta estación ya tiene un pasillo de transbordo
-STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay otra estación tuya a 4 casillas o menos que no tenga ya un pasillo
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... no hay a 4 casillas o menos otra estación tuya sin pasillo, ni un paradero o estación común
 STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... el paradero común de un pueblo solo admite paradas de bus, camión y tranvía. Construye tu propia estación al lado y conéctalas con un pasillo de transbordo
 STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... aquí ya hay una parada común: manda tus vehículos a ella o construye más al lado
 STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nadie puede cerrar el paradero común de un pueblo

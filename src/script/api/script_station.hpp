@@ -69,6 +69,35 @@ public:
 	static bool IsCommonStation(StationID station_id);
 
 	/**
+	 * Open one of your stations to all companies, or close it to them. Others may then send road vehicles, ships and
+	 * aircraft to it, extend it, and join their stations to it with a walkway.
+	 * @param station_id The station.
+	 * @param common True to open it, false to close it.
+	 * @pre IsValidStation(station_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if it was changed.
+	 */
+	static bool SetCommonStation(StationID station_id, bool common);
+
+	/**
+	 * Get the station the walkway of a station leads to.
+	 * @param station_id The station.
+	 * @pre IsValidStation(station_id).
+	 * @return The other station, or an invalid one when it has no walkway.
+	 */
+	static StationID GetWalkway(StationID station_id);
+
+	/**
+	 * Build a walkway from a station to the best other one nearby: one of your own, a common stop of a town, or a common
+	 * station of another company, on any level.
+	 * @param station_id The station.
+	 * @pre IsValidStation(station_id).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if it was built.
+	 */
+	static bool BuildWalkway(StationID station_id);
+
+	/**
 	 * Gets how many vehicles of other companies a passenger can change to at a station:
 	 * those that stop there, and those at stations a walkway leads to.
 	 * @param station_id The station.

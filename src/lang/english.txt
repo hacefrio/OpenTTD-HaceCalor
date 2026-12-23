@@ -4717,10 +4717,10 @@ STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Prevent 
 STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Escalators
 STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Transfer: {STATION}
 STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}No transfer
-STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to another station of yours, or to the common stop of a town, at most 4 tiles away, on another level or the same one. Vehicles loading at one station also take the passengers and cargo waiting at the other. Stations built above each other are joined by themselves. Click to join the closest station (other levels first), or to take the walkway away
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to another station of yours, to the common stop of a town, or to a common station of another company, at most 4 tiles away, on another level or the same one. Vehicles loading at one station also take the passengers and cargo waiting at the other. Stations built above each other are joined by themselves. Click to join the closest station (other levels first), or to take the walkway away
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Private
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Common
-STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their buses, lorries, ships and aircraft load and unload here, and they can build more parts of it. Trains still need tracks of their own company. Click to switch
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their buses, lorries, ships and aircraft load and unload here, and they can build more parts of it, or join their own stations to it with a walkway. Trains still need tracks of their own company. Click to switch
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Common stop of {TOWN}
 STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Joined stations: {COMMA}
 STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Escalators ({NUM} lvl): {CURRENCY_SHORT}
@@ -6164,7 +6164,7 @@ STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}Can't bu
 STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... there is a shaft here already
 STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... this station has no transfer walkway
 STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... this station already has a transfer walkway
-STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... there is no other station of yours within 4 tiles that has no walkway yet
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... within 4 tiles there is no other station of yours without a walkway, and no common stop or station
 STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... the common stop of a town only takes bus, lorry and tram stops. Build your own station beside it and join them with a walkway
 STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... here is already a common stop: send your vehicles to it, or build more beside it
 STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nobody can close the common stop of a town

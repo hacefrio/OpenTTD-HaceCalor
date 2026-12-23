@@ -27,15 +27,22 @@
 	return st != nullptr && (st->owner == ScriptObject::GetCompany() || ScriptCompanyMode::IsDeity() || st->owner == OWNER_NONE);
 }
 
+/** Everybody may know the owner, name and place of a common station. */
+static bool IsKnownStation(StationID station_id)
+{
+	const Station *st = ::Station::GetIfValid(station_id);
+	return ScriptBaseStation::IsValidBaseStation(station_id) || (st != nullptr && st->shared);
+}
+
 /* static */ ScriptCompany::CompanyID ScriptBaseStation::GetOwner(StationID station_id)
 {
-	if (!IsValidBaseStation(station_id)) return ScriptCompany::COMPANY_INVALID;
+	if (!IsKnownStation(station_id)) return ScriptCompany::COMPANY_INVALID;
 	return ScriptCompany::ToScriptCompanyID(::BaseStation::Get(station_id)->owner);
 }
 
 /* static */ std::optional<std::string> ScriptBaseStation::GetName(StationID station_id)
 {
-	if (!IsValidBaseStation(station_id)) return std::nullopt;
+	if (!IsKnownStation(station_id)) return std::nullopt;
 
 	return ::StrMakeValid(::GetString(::Station::IsValidID(station_id) ? STR_STATION_NAME : STR_WAYPOINT_NAME, station_id), {});
 }
@@ -60,7 +67,7 @@
 
 /* static */ TileIndex ScriptBaseStation::GetLocation(StationID station_id)
 {
-	if (!IsValidBaseStation(station_id)) return INVALID_TILE;
+	if (!IsKnownStation(station_id)) return INVALID_TILE;
 
 	return ::BaseStation::Get(station_id)->xy;
 }
