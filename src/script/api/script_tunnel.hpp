@@ -191,6 +191,16 @@ public:
 	static Money GetExcavationCost(TileIndex tile);
 
 	/**
+	 * Get what one construction costs in upkeep every month on an underground
+	 *  tile: ventilation, and pumping under water. It is dearer deeper below
+	 *  the surface.
+	 * @param tile The tile.
+	 * @pre ScriptMap::IsValidTile(tile).
+	 * @return The upkeep per month; 0 on the surface.
+	 */
+	static Money GetMonthlyMaintenanceCost(TileIndex tile);
+
+	/**
 	 * Build a ramp one level down. On the surface, on a sloped tile, this is an
 	 *  entrance into the hillside that follows the slope; on flat land or
 	 *  underground the ramp follows the single rail or road that leads to the tile.

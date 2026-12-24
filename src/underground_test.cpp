@@ -4005,6 +4005,19 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
 			expect(!IsPlainRailTile(at(0, 12)) && !IsPlainRailTile(at(3, 12)) && IsPlainRailTile(at(3, 11)), "undoing the paste removes all of it, and only it");
 		}
+		{
+			/* Rail over a road: the level crossing can be built over, copied, looked at by a toll booth and undone. */
+			const TileIndex crossing = at(4, 8);
+			ok &= check("road to cross", Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, crossing, ROAD_Y, ROADTYPE_ROAD, {}, TownID::Invalid()));
+			Command<Commands::BuildRailLong>::Post(at(5, 8), at(0, 8), rt, Track::X, false, false);
+			expect(IsLevelCrossingTile(crossing), "the rail crosses the road");
+			Command<Commands::BuildRailLong>::Post(at(5, 8), at(0, 8), rt, Track::X, false, false);
+			expect(!CopySection(crossing, crossing).Empty(), "a crossing can be copied");
+			GetTollTraffic(crossing, 10);
+			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
+			expect(IsNormalRoadTile(crossing) && GetRoadBits(crossing, RoadTramType::Road) == ROAD_Y && !IsPlainRailTile(at(2, 8)), "undo takes the rail away and leaves the road");
+			ok &= check("clear the road", Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, crossing));
+		}
 
 		/* 3. The plan: rail goes into the plan for free, and is built later. */
 		SetBuildPlanMode(true);

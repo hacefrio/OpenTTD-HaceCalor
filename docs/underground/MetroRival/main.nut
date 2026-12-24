@@ -97,6 +97,7 @@ function MetroRival::Start()
 	while (true) {
 		while (AIEventController.IsEventWaiting()) AIEventController.GetNextEvent();
 		this.ManageLines();
+		this.Rescue();
 		this.ManageFares();
 		this.ManageHubs();
 		this.ManageUseFees();
@@ -142,6 +143,51 @@ function MetroRival::PayLoan()
 	if (spare < step || AICompany.GetLoanAmount() == 0) return;
 	local rest = AICompany.GetLoanAmount() - spare / step * step;
 	AICompany.SetLoanAmount(rest > 0 ? rest : 0);
+}
+
+/** Lo que dejó la empresa en sus últimos cuatro trimestres completos, sin contar lo que construyó. */
+function MetroRival::YearResult()
+{
+	local total = 0;
+	for (local quarter = 1; quarter <= 4; quarter++) total += AICompany.GetQuarterlyIncome(AICompany.COMPANY_SELF, quarter) + AICompany.GetQuarterlyExpenses(AICompany.COMPANY_SELF, quarter);
+	return total;
+}
+
+/** Lo que cuesta en un año mantener una vía bajo tierra o en altura, ande el tren o no. */
+function MetroRival::Upkeep(tiles)
+{
+	local total = 0;
+	foreach (tile in tiles) total += AITunnel.GetMonthlyMaintenanceCost(tile);
+	return total * 12;
+}
+
+/** ¿Es la última línea de lo suyo que le queda a El Metro o a El Puentero? Esa la defienden mientras puedan. */
+function MetroRival::IsFlagship(line)
+{
+	if ((this.who != 1 && this.who != 5) || line.kind != "metro") return false;
+	foreach (other in this.lines) if (other != line && other.kind == "metro" && !other.closing) return false;
+	return true;
+}
+
+/** Sin plata y perdiendo: cierra la línea que más pierde antes de que quiebre la empresa. */
+function MetroRival::Rescue()
+{
+	if (this.Budget() > 15000 || this.YearResult() >= 0) return;
+	local today = AIDate.GetCurrentDate(), worst = null, worst_result = 0;
+	foreach (line in this.lines) {
+		if (line.closing) return;
+		if (today - line.since < 500 || this.lines.len() < 2) continue;
+		if (this.IsFlagship(line) && this.Budget() > 3000) continue;
+		local result = 0;
+		foreach (vehicle, _ in AIVehicleList_Group(line.group)) result += AIVehicle.GetProfitLastYear(vehicle);
+		foreach (path in line.paths) result -= this.Upkeep(path);
+		if (result >= worst_result) continue;
+		worst = line;
+		worst_result = result;
+	}
+	if (worst == null) return;
+	AILog.Info("Falta plata: cierro la línea entre " + this.LineName(worst) + ", que perdió " + (-worst_result));
+	worst.closing = true;
 }
 
 /* ---- Buscar dónde crecer ---- */
@@ -207,7 +253,7 @@ function MetroRival::OpenLine(kind, only = null)
 	}
 
 	local pairs = AIPriorityQueue(), seen = {};
-	local near = kind == "air" ? 90 : kind == "viaduct" ? 24 : train ? 14 : 16, far = kind == "air" ? 400 : kind == "viaduct" ? 110 : train ? 80 : this.who == 2 ? 50 : 65;
+	local near = kind == "air" ? 90 : kind == "viaduct" ? 24 : train ? 14 : 16, far = kind == "air" ? 400 : kind == "viaduct" ? (this.who == 5 && this.YearResult() < 40000 ? 60 : 110) : train ? (this.who == 1 && this.YearResult() < 40000 ? 50 : 80) : this.who == 2 ? 50 : 65;
 	/* Un viaducto es una línea de metro por arriba. */
 	local stored = kind == "viaduct" ? "metro" : kind;
 	foreach (a, pop_a in towns) {
@@ -808,7 +854,8 @@ function MetroRival::OpenMetro(a, b)
 	this.Need(this.Budget() - 1);
 	local tiles = null, cost = -1;
 	/* El Metro va más hondo: no estorba y nadie se lo tapa. */
-	for (local level = top - (this.who == 1 ? 3 : 1); level > top - 10 && cost < 0; level--) {
+	local deep = this.who == 1 && AITown.GetPopulation(a) > 2000 && AITown.GetPopulation(b) > 2000; // Más hondo también cuesta más todos los años.
+	for (local level = top - (deep ? 3 : 1); level > top - 10 && cost < 0; level--) {
 		tiles = this.AtLevel(surface, level);
 		if (tiles != null) cost = this.TrackCost(tiles, AIStation.STATION_NEW, AIStation.STATION_NEW);
 	}
@@ -1158,6 +1205,14 @@ function MetroRival::ManageLines()
 			local load = AIVehicle.GetCapacity(vehicle, this.Cargo(line));
 			if (load > capacity) capacity = load;
 		}
+		/* Un metro también paga su túnel. Mientras a la empresa le vaya bien, aguanta uno que pierde poco. */
+		if (line.kind == "metro" && grown > 0) {
+			local upkeep = 0;
+			foreach (path in line.paths) upkeep += this.Upkeep(path);
+			local net = profit - upkeep * grown / vehicles.Count();
+			if (net < 0 && (profit < 0 || (this.YearResult() < 0 && !this.IsFlagship(line)))) profit = net;
+			else if (net < 0) profit = 0;
+		}
 		if (grown > 0 && today - line.since > 3 * 365 && profit < 0 && ((this.who != 8 && line.kind != "feeder") || this.Budget() < 20000)) {
 			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": perdió " + (-profit));
 			line.closing = true;
@@ -1197,7 +1252,7 @@ function MetroRival::ManageLines()
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
 			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
-		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2) {
+		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2 && this.YearResult() > this.Upkeep(line.paths[0])) {
 			if (!this.AddTrack(line)) line.added = today;
 		}
 	}

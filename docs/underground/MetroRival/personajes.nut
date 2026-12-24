@@ -11,7 +11,7 @@ PERSONAJES <- [
 	null,
 	{
 		name = "El Metro", president = "Doña Rosa Túnez", female = true, colour = AICompany.COLOUR_PURPLE,
-		kinds = ["metro"], fallback = "bus", lines = 40, buses = 12, tracks = 4, loan = 100, contracts = 1, pace = 1, per_town = 3, fare = 110,
+		kinds = ["metro"], fallback = "bus", lines = 40, buses = 4, tracks = 4, loan = 100, contracts = 1, pace = 1, per_town = 3, fare = 110,
 		motto = "Pocas líneas, profundas y en las ciudades grandes"
 	},
 	{
@@ -31,7 +31,7 @@ PERSONAJES <- [
 	},
 	{
 		name = "El Puentero", president = "Gustavo Pilares", female = false, colour = AICompany.COLOUR_ORANGE,
-		kinds = ["viaduct"], fallback = "bus", lines = 50, buses = 10, tracks = 3, loan = 80, contracts = 1, pace = 1, per_town = 3, fare = 110,
+		kinds = ["viaduct"], fallback = "bus", lines = 50, buses = 4, tracks = 3, loan = 80, contracts = 1, pace = 1, per_town = 3, fare = 110,
 		motto = "Por encima de todo, también del mar"
 	},
 	{
@@ -111,8 +111,12 @@ function MetroRival::ExpandInStyle()
 		if (trucks > 2 * rails + 2 && this.Budget() < 150000) return false;
 		return this.OpenLine("truck") || this.OpenLine("rail");
 	}
+	if ((this.who == 1 || this.who == 5) && !this.CanKeepTrack(own, other)) {
+		/* Todavía no le alcanza para mantener otra línea así: junta plata con buses. */
+		return other < 6 + 2 * own && this.OpenLine("bus");
+	}
 	if (this.who == 6) {
-		if (this.CountLines("metro", null) < this.CountLines("bus", null) / 3 && this.OpenLine("metro")) return true;
+		if (this.CanKeepTrack(this.CountLines("metro", null), this.CountLines("bus", null)) && this.CountLines("metro", null) < this.CountLines("bus", null) / 3 && this.OpenLine("metro")) return true;
 		return this.OpenLine("bus");
 	}
 	/* El subsuelo se paga todos los años, ande o no: cada metro necesita buses que lo acompañen. */
@@ -128,6 +132,20 @@ function MetroRival::ExpandInStyle()
 	foreach (kind in this.me.kinds) if (this.OpenLine(kind)) return true;
 	if (this.me.fallback != this.me.kinds[0] && other < 3 + own / 2) return this.OpenLine(this.me.fallback);
 	return false;
+}
+
+/**
+ * ¿Le alcanza para otra línea bajo tierra o en altura? Esas se pagan todos los años, ande lleno el tren o no.
+ * La primera la abre de entrada solo donde hay ciudades grandes; en un mapa chico parte con buses.
+ */
+function MetroRival::CanKeepTrack(own, buses)
+{
+	if (own > 0) return this.YearResult() >= 8000 * own;
+	if (buses >= 3 && this.YearResult() >= 6000) return true;
+	local towns = AITownList();
+	towns.Valuate(AITown.GetPopulation);
+	towns.KeepAboveValue(2500);
+	return towns.Count() >= 2;
 }
 
 /** La Conectora: une a su red el pueblo suelto que le quede más a mano, hasta que no falte ninguno. */
@@ -193,7 +211,9 @@ function MetroRival::PairScore(kind, a, b, pop_a, pop_b, distance)
 {
 	local people = (pop_a < pop_b ? pop_a : pop_b) + (pop_a + pop_b) / 4;
 	switch (this.who) {
-		case 1: return people * 4 * (10 + this.LinksOf(a) + this.LinksOf(b)); // Las ciudades grandes, y donde los buses de otros le llevan gente.
+		case 1:
+			if (kind == "bus") break;
+			return people * 4 * (10 + this.LinksOf(a) + this.LinksOf(b)) * distance / (distance + 25) * 60 / (distance + 30); // Las ciudades grandes, y donde los buses de otros le llevan gente.
 		case 2: return people * (60 - (distance > 50 ? 50 : distance)); // Cerca es más barato.
 		case 6: return people * (distance + 20) / 4 * (1 + this.Prey(a)) * (1 + this.Prey(b)); // Donde ya hay otros, y más si es una persona.
 		case 8: return people * (distance + 20) / 10 * (10 + this.LinksOf(a) + this.LinksOf(b)); // Donde la gente sigue viaje con otros.

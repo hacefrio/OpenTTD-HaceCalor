@@ -96,7 +96,7 @@ static UndoTileState CaptureTile(TileIndex t)
 			}
 			for (RoadTramType rtt : {RoadTramType::Road, RoadTramType::Tram}) {
 				if (!HasTileRoadType(t, rtt)) continue;
-				s.road[to_underlying(rtt)] = GetRoadBits(t, rtt);
+				s.road[to_underlying(rtt)] = GetAnyRoadBits(t, rtt); // Also on a level crossing.
 				if (s.owner == INVALID_OWNER) s.owner = GetRoadOwner(t, rtt);
 			}
 			break;

@@ -191,7 +191,7 @@ struct UndergroundSectionWindow : Window {
 			case TileType::Road:
 				if (IsRoadDepot(tile)) {
 					GfxFillRect(cell.Shrink(0, third / 2), PC_BARE_LAND);
-				} else if (GetAllRoadBits(tile).Any(AxisToRoadBits(this->axis))) {
+				} else if ((GetAnyRoadBits(tile, RoadTramType::Road) | GetAnyRoadBits(tile, RoadTramType::Tram)).Any(AxisToRoadBits(this->axis))) {
 					GfxFillRect(cell.left, cell.top + third, cell.right, cell.bottom - third, PC_DARK_BLUE);
 				} else {
 					/* A road across the line: a short piece. */

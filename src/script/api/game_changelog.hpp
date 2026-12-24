@@ -26,6 +26,7 @@
  * \li GSTunnel::GetTileLevel
  * \li GSTunnel::CanBuildUnderground
  * \li GSTunnel::GetExcavationCost
+ * \li GSTunnel::GetMonthlyMaintenanceCost
  * \li GSTunnel::BuildUndergroundRamp
  * \li GSTunnel::BuildUndergroundRampUp
  * \li GSTunnel::DigUnderground

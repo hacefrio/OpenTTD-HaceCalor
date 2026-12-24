@@ -126,7 +126,7 @@ SectionClipboard CopySection(TileIndex corner1, TileIndex corner2)
 						if (rt == INVALID_ROADTYPE) continue;
 						p.kind = SectionPieceKind::Road;
 						p.roadtype = rt;
-						p.road_bits = GetRoadBits(t, rtt);
+						p.road_bits = GetAnyRoadBits(t, rtt); // Also on a level crossing.
 						if (p.road_bits.Any()) middle.push_back(p);
 					}
 					break;

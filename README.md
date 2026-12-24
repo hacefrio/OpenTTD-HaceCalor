@@ -273,7 +273,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 | Rival | Cómo juega |
 |---|---|
-| **El Metro** | pocas líneas, caras y profundas, en las ciudades grandes |
+| **El Metro** | pocas líneas, profundas y en las ciudades grandes; donde los pueblos son chicos parte con buses |
 | **Buses Baratos** | llena los pueblos de buses y crece rápido |
 | **El Carguero** | carbón, petróleo y fábricas, en tren y camión; nada de pasajeros |
 | **La Aerolínea** | une ciudades lejanas en avión y agranda sus aeropuertos |
@@ -288,6 +288,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
+- **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
 - **Estaciones de intercambio:** abren a todos sus aeropuertos y estaciones de tren, metro y viaducto. Los unen con un pasillo al paradero del pueblo o, si queda lejos, les construyen paradas y ponen buses hasta el centro. Otros rivales mandan ahí sus buses, comparten aeropuertos, y agregan paradas donde los buses hacen fila. Tú también puedes usarlas.
 - **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
 ![Aeropuerto abierto con buses de tres empresas](docs/underground/img/intercambio.png)

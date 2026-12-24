@@ -173,7 +173,7 @@ uint32_t GetPrivateCars(uint32_t population_a, uint32_t population_b, uint8_t fe
 TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level)
 {
 	TollTraffic result;
-	if (!IsTileType(tile, TileType::Road)) return result;
+	if (!IsNormalRoadTile(tile)) return result; // Rail may cross the road of an old booth.
 	const RoadBits bits = GetRoadBits(tile, RoadTramType::Road);
 	const Axis axis = (bits == ROAD_X) ? Axis::X : Axis::Y;
 	const DiagDirection side_dir[2] = {AxisToDiagDir(axis), ReverseDiagDir(AxisToDiagDir(axis))};

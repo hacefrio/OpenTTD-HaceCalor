@@ -295,7 +295,8 @@ Estadísticas y mapas
 Inteligencia artificial
 -----------------------
 Hay ocho rivales, cada uno con su manera de jugar:
-- El Metro: pocas líneas, caras y profundas, en las ciudades grandes.
+- El Metro: pocas líneas, profundas y en las ciudades grandes. Donde los
+  pueblos son chicos parte con buses.
 - Buses Baratos: llena los pueblos de buses y crece rápido.
 - El Carguero: carbón, petróleo y fábricas, en tren y camión.
 - La Aerolínea: une ciudades lejanas y agranda sus aeropuertos.

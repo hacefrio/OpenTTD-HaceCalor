@@ -16,6 +16,7 @@
 #include "../../road_cmd.h"
 #include "../../tunnelbridge_cmd.h"
 #include "../../rock_map.h"
+#include "../../underground_economy.h"
 #include "../../map_func.h"
 #include "../../tile_map.h"
 #include "../../road.h"
@@ -176,6 +177,12 @@ static void _DoCommandReturnBuildTunnel1(class ScriptInstance &instance)
 {
 	if (!IsUndergroundTile(tile)) return -1;
 	return ::GetExcavationCost(tile);
+}
+
+/* static */ Money ScriptTunnel::GetMonthlyMaintenanceCost(TileIndex tile)
+{
+	if (!IsUndergroundTile(tile)) return 0;
+	return ::GetUndergroundMaintenanceCost(tile);
 }
 
 /* static */ bool ScriptTunnel::BuildUndergroundRamp(ScriptVehicle::VehicleType vehicle_type, TileIndex start)

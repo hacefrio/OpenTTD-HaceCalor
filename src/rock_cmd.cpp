@@ -120,8 +120,9 @@ static TrackBits GetGhostTracks(TileIndex tile)
 		case TileType::Road: {
 			/* Roads are shown with the same straight shapes as rails. */
 			if (IsRoadDepot(tile)) return TrackBits{DiagDirToDiagTrack(GetRoadDepotDirection(tile))};
-			const RoadBits bits = GetAllRoadBits(tile);
+			const RoadBits bits = GetAnyRoadBits(tile, RoadTramType::Road) | GetAnyRoadBits(tile, RoadTramType::Tram);
 			TrackBits tracks{};
+			if (IsLevelCrossing(tile)) tracks.Set(GetCrossingRailTrack(tile));
 			if (bits.Any(ROAD_X)) tracks.Set(Track::X);
 			if (bits.Any(ROAD_Y)) tracks.Set(Track::Y);
 			return tracks;
