@@ -4094,6 +4094,26 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "signalstate") {
+		/* What is there of signals in tunnels and rules, to compare before saving and after loading. */
+		uint ends = 0;
+		uint64_t sum = 0;
+		for (TileIndex tile{0}; tile < Map::TotalSize(); ++tile) {
+			if (!IsTileType(tile, TileType::TunnelBridge) || !HasTunnelBridgeSignals(tile)) continue;
+			ends++;
+			sum = sum * 31 + tile.base() * 4 + (IsTunnelBridgeSignalEntrance(tile) ? 1 : 0) + (IsTunnelBridgeSignalExit(tile) ? 2 : 0);
+		}
+		uint rules = 0;
+		for (const auto &[key, list] : _signal_rules) {
+			for (const SignalRule &rule : list) {
+				rules++;
+				sum = sum * 31 + to_underlying(rule.effect) * 1000 + to_underlying(rule.condition) * 10 + rule.value + (rule.negate ? 1 : 0);
+			}
+		}
+		log(fmt::format("STATE {} ends with signals, {} rules in {} signals, sum {}", ends, rules, _signal_rules.size(), sum));
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "parts") {
 		/* A train longer than the platform of the first station loads in parts, driving through and when it turns around there. */
 		Company *comp = DoStartupNewCompany(false);

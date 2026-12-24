@@ -49,7 +49,7 @@ Para hacer a mano un puente con curvas y distintas alturas:
    siguiente.
 2. Arriba, construye como en el suelo: curvas, diagonales, cruces, señales.
    Las señales también se ponen desde la vista de superficie: clic en la vía
-   del viaducto. Los puentes normales, túneles y rampas no admiten señales.
+   del viaducto.
    Abajo se ve el terreno oscurecido. Al construir, azul es donde se puede y
    rojo donde no.
 3. Otra rampa cambia de altura. Termina con "Rampa: bajar" hasta el suelo.
@@ -205,6 +205,24 @@ Estaciones
   pueblo y cuántos llevas.
 
 
+Señales y trenes
+----------------
+- Túneles, puentes normales y rampas: con la herramienta de señales, clic en
+  la boca por donde deben entrar los trenes. Así caben varios a la vez. Otro
+  clic cambia el sentido. Son de un solo sentido, y hay que dejar espacio para
+  un tren completo después de la salida.
+- Reglas: en la ventana de señales presiona "Reglas" y haz clic en una señal.
+  Prohíbe el paso, o hace que lo eviten, según la carga, la próxima parada, el
+  grupo, el largo, la velocidad y más. Sirven donde hay otro camino. Un punto
+  naranja marca las señales con reglas.
+- Tren modelo: en la ventana de grupos, "Elegir tren modelo" y clic en un tren.
+  Los demás del grupo se cambian a ese diseño al pasar por un depósito.
+- Trenes más largos que el andén: doble clic en la estación, en las órdenes,
+  hasta que diga "[carga por partes]".
+- Órdenes condicionales: ahora pueden mirar la carga que espera o los andenes
+  libres de la próxima estación.
+
+
 Calles y peajes
 ---------------
 - Peaje: botón en la barra de carreteras (tecla P), en calles de tu empresa.
@@ -260,6 +278,9 @@ Mi red > "Contratos y eventos":
 Los eventos, el desgaste, las alertas y los paraderos nuevos de los pueblos se
 pueden apagar en Mi red > "Opciones del mod".
 
+Mi red > "Opciones del mod" > "Duración del año": hace el calendario más lento,
+para tener más tiempo en cada época. El dinero sigue a su ritmo normal.
+
 Mi red > "Mantenimiento de vías": cada mes renueva solas las vías
 más gastadas, desde el desgaste que elijas y sin pasar del dinero máximo que
 fijes. Los trenes frenan desde 50 % de desgaste; con 45 % no llegan a frenar.
@@ -276,6 +297,8 @@ Estadísticas y mapas
   las estaciones donde no paran y van en paralelo si comparten camino. La rueda
   acerca, el botón derecho mueve el mapa, y al dejar el ratón sobre una estación
   se ven sus líneas.
+- Mapa a pantalla completa: aleja la vista más allá del máximo, o búscalo en el
+  menú del mapa.
 - Gráficos: población, ganancia por línea y tráfico de cada peaje.
 - En todos los gráficos, también los originales:
     Estilo: líneas, líneas suaves, áreas, barras o torta (la torta no aparece

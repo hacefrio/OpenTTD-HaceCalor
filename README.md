@@ -14,6 +14,7 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 - [Estaciones y pasajeros](#estaciones-y-pasajeros)
 - [Calles, peajes y tráfico](#calles-peajes-y-tráfico)
 - [Órdenes y líneas](#órdenes-y-líneas)
+- [Señales y trenes](#señales-y-trenes)
 - [Contratos, eventos y desgaste](#contratos-eventos-y-desgaste)
 - [Estadísticas y mapas](#estadísticas-y-mapas)
 - [Inteligencia artificial y multijugador](#inteligencia-artificial-y-multijugador)
@@ -55,7 +56,7 @@ Las barras normales de vías, carreteras y tranvías traen lo principal: **rampa
 
 **Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Desde la superficie puedes hacer clic en los trenes, estaciones y nombres que están en altura, y elegirlos para las órdenes. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
 
-**Señales en los puentes:** elige la herramienta de señales y haz clic en la vía del viaducto, o arrastra por ella, sin salir de la vista de superficie. Los puentes normales del juego, los túneles y las rampas no admiten señales: ponlas en la vía de antes o después.
+**Señales en los puentes:** elige la herramienta de señales y haz clic en la vía del viaducto, o arrastra por ella, sin salir de la vista de superficie. Los túneles, los puentes normales y las rampas también admiten señales, [con otras reglas](#señales-y-trenes).
 
 Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pestaña **Construir** eliges el **estilo de tus viaductos**: hormigón, acero o ladrillo.
 
@@ -206,6 +207,33 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
   - a la derecha, las paradas de la línea elegida y cuántos la esperan en cada una;
   - los vehículos que hacen el mismo recorrido cuentan como una sola línea;
   - quien puede tomar cualquier vehículo cuenta en todas las líneas que pasan por esa parada.
+- **Órdenes condicionales nuevas,** que miran la próxima estación de la lista:
+  - **carga esperando:** por ejemplo, saltar a otra orden si hay más de 200 pasajeros;
+  - **andenes o paradas libres:** para saltarse una estación llena, pon antes de ella un salto a la orden siguiente cuando los andenes libres sean 0.
+
+## Señales y trenes
+
+![Varios trenes a la vez en un puente con señales](docs/underground/img/senales-puente.png)
+
+**Señales en túneles y puentes normales:** así caben varios trenes a la vez, uno detrás de otro.
+
+- Con la herramienta de señales, haz clic en la boca por donde deben entrar los trenes. Otro clic cambia el sentido, y la herramienta de quitar las saca.
+- También sirve en las rampas entre niveles. Para cambiarlas, el túnel o puente tiene que estar vacío.
+- Quedan de un solo sentido. Para ida y vuelta, construye dos.
+- Deja espacio para un tren completo después de la salida: cada tren espera adentro hasta tener la vía libre.
+
+![Reglas de una señal](docs/underground/img/reglas.png)
+
+**Reglas en las señales:** deciden qué trenes pasan por cada vía. En la ventana de señales, presiona **"Reglas"** y haz clic en una señal.
+
+- Cada regla **prohíbe** el paso o hace que el tren lo **evite** si hay otro camino razonable.
+- Puede depender de la carga, de si va vacío, de su próxima parada, grupo, largo o velocidad, o de si es de otra empresa.
+- Hasta 8 por señal, y se copian de una señal a otra. Un punto naranja marca las señales con reglas.
+- Sirven donde el tren puede elegir otro camino. Si se le prohíbe el único que hay, se pierde.
+
+**Tren modelo:** en la ventana de grupos, "Elegir tren modelo" y clic en un tren. Los demás trenes del grupo se cambian a ese diseño cuando pasan por un depósito, y la ventana muestra cuántos faltan.
+
+**Trenes más largos que el andén:** doble clic en una estación de las órdenes hasta que diga **"[carga por partes]"**. El tren avanza solo y va cargando el resto de los vagones.
 
 ## Contratos, eventos y desgaste
 
@@ -231,6 +259,8 @@ Ventana **"Contratos y eventos"**, en el menú "Mi red":
 
 Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pueden apagar en "Mi red" > **"Opciones del mod"**.
 
+**Años más largos:** en esa misma ventana, "Duración del año" hace el calendario 2, 4 u 8 veces más lento, o lo detiene. Los modelos nuevos llegan más tarde y los vehículos envejecen más lento. Los ingresos y costos siguen a su ritmo normal, por lo que las finanzas de la empresa muestran años más adelantados que el calendario.
+
 ## Estadísticas y mapas
 
 ![Mapa de líneas](docs/underground/img/metro.png)
@@ -243,6 +273,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
   - clic en una estación para ir a ella, clic en una línea para destacarla.
 ![Gráficos](docs/underground/img/graficos.png)
 
+- **Mapa a pantalla completa:** aleja la vista con la rueda más allá del máximo, o elígelo en el menú del mapa. Al acercarte, o con doble clic, vas a ese lugar.
 - **Gráficos más claros,** los del mod y los originales:
   - **Estilo:** líneas, líneas suaves, áreas, barras o torta.
   - **Valores exactos:** aparecen al pasar el ratón.
