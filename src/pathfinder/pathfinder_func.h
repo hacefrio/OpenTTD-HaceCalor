@@ -40,7 +40,7 @@ inline TileIndex CalcClosestStationTile(StationID station, TileIndex tile, Stati
 	uint x = ClampU(TileX(tile), minx, maxx);
 
 	/* same for y coordinate, see above comment */
-	uint y = ClampU(TileY(tile), miny, maxy);
+	uint y = ClampU(TileLayerY(tile) + miny - TileLayerY(ta.tile), miny, maxy); // On the level of the station.
 
 	/* return the tile of our target coordinates */
 	return TileXY(x, y);

@@ -3,9 +3,9 @@ class MetroRival extends AIInfo {
 	function GetAuthor()      { return "Mod subterráneo"; }
 	function GetName()        { return "MetroRival"; }
 	function GetDescription() { return "Rivales con personalidad: El Metro, Buses Baratos, El Carguero, La Aerolínea, El Puentero, El Tiburón, La Conectora y El Expreso. Cada uno construye a su manera."; }
-	function GetVersion()     { return 7; }
+	function GetVersion()     { return 8; }
 	function MinVersionToLoad() { return 1; }
-	function GetDate()        { return "2026-12-23"; }
+	function GetDate()        { return "2026-12-24"; }
 	function CreateInstance() { return "MetroRival"; }
 	function GetShortName()   { return "MRIV"; }
 	function GetAPIVersion()  { return "17"; }

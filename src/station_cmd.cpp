@@ -4743,8 +4743,8 @@ static bool IsUniqueStationName(const std::string &name)
 
 /**
  * Make a station common to every company, or private again.
- * In a common station every company may load and unload road vehicles, ships and aircraft,
- * and build more parts. Trains still need tracks of their own company.
+ * In a common station every company may load and unload its vehicles and build more parts.
+ * Trains use every platform, but still need tracks of their own company to reach it.
  * @param flags Operation to perform.
  * @param station_id The station.
  * @param shared True to make it common, false to make it private.
@@ -4759,6 +4759,14 @@ CommandCost CmdSetStationShared(DoCommandFlags flags, StationID station_id, bool
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		st->shared = shared;
+		if (st->facilities.Test(StationFacility::Train)) {
+			/* Trains of other companies may use the platforms, or not any more: drop cached paths and look at the signals again. */
+			YapfNotifyTrackLayoutChange(INVALID_TILE, Track::Invalid);
+			for (TileIndex tile : st->train_station) {
+				if (!st->TileBelongsToRailStation(tile)) continue;
+				AddTrackToSignalBuffer(tile, GetRailStationTrack(tile), GetTileOwner(tile));
+			}
+		}
 		if (!shared) {
 			/* The walkways of other companies close with it. */
 			for (Station *other : Station::Iterate()) {
@@ -5175,6 +5183,8 @@ static void ChangeTileOwner_Station(TileIndex tile, Owner old_owner, Owner new_o
 			ChangeTileOwner(tile, old_owner, new_owner);
 		} else {
 			Command<Commands::LandscapeClear>::Do({DoCommandFlag::Execute, DoCommandFlag::Bankrupt}, tile);
+			/* A train of another company kept the platform: it stays without owner. */
+			if (IsRailStationTile(tile) && IsTileOwner(tile, old_owner)) SetTileOwner(tile, OWNER_NONE);
 			/* Set tile owner of water under (now removed) buoy and dock to OWNER_NONE.
 			 * Update owner of buoy if it was not removed (was in orders).
 			 * Do not update when owned by OWNER_WATER (sea and rivers). */

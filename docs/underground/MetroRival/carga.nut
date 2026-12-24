@@ -74,6 +74,7 @@ function MetroRival::RailSites(industry, cargo, load, toward)
 
 function MetroRival::OpenRail(source, target, cargo)
 {
+	this.ChooseRail(cargo);
 	local train_cost = this.TrainCost(cargo);
 	if (train_cost == null) return false;
 	local starts = this.RailSites(source, cargo, true, AIIndustry.GetLocation(target));

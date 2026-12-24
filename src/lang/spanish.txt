@@ -4770,7 +4770,7 @@ STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Sin tran
 STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Pasillo de transbordo con otra estación tuya, con el paradero común de un pueblo, o con una estación común de otra empresa, a 4 casillas como mucho, en otro nivel o en el mismo. Los vehículos que cargan en una estación se llevan también a los pasajeros y la carga que esperan en la otra. Las estaciones construidas una encima de otra se conectan solas. Clic: conectar con la estación más cercana (primero las de otro nivel), o quitar el pasillo
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privada
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Común
-STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus buses, camiones, barcos y aviones cargan y descargan aquí, y pueden ampliarla o unirle sus propias estaciones con un pasillo de transbordo. Los trenes siguen necesitando vías de su propia empresa. Clic para cambiar
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una estación común la puede usar cualquier empresa o IA: sus vehículos cargan y descargan aquí, y pueden ampliarla o unirle sus propias estaciones con un pasillo de transbordo. Los trenes pueden parar en todos los andenes, pero necesitan vías de su propia empresa para llegar. Clic para cambiar
 STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Reservadas {NUM}/{NUM}
 STR_STATION_VIEW_OWN_STOPS_TOOLTIP                               :{BLACK}Las paradas de bus y camión que construiste aquí, y cuántas son solo para tus vehículos. Haz clic para reservarlas todas, o para abrirlas a quien pueda usar la estación. Ctrl+clic en una parada del mapa cambia solo esa. En las paradas que construiste no pagas tarifa, aunque la estación sea de otra empresa
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Paradero común de {TOWN}
@@ -6144,6 +6144,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :No se pueden re
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :No se pueden convertir las señales aquí...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :no hay vía de ferrocarril
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :no hay señales
+STR_ERROR_NO_SIGNALS_ON_BRIDGE                                  :los puentes normales, túneles y rampas no admiten señales. Ponlas en la vía de antes o después, o construye un viaducto: sus vías sí las admiten
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :no se puede convertir tipo de ferrocarril aquí...
 

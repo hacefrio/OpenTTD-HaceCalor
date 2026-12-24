@@ -342,7 +342,7 @@ protected:
 		}
 
 		/* rail transport is possible only on tiles with the same owner as vehicle, or on open tracks */
-		if (IsRailTT() && GetTileOwner(this->new_tile) != this->veh_owner && (IsDepotTypeTile(this->new_tile, TT()) || !RailOwnersShare(GetTileOwner(this->new_tile), this->veh_owner))) {
+		if (IsRailTT() && GetTileOwner(this->new_tile) != this->veh_owner && (IsDepotTypeTile(this->new_tile, TT()) || !RailTileOpenTo(this->new_tile, this->veh_owner))) {
 			/* different owner */
 			this->err = ErrorCode::NoWay;
 			return false;

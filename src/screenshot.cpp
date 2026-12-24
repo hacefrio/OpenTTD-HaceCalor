@@ -13,6 +13,7 @@
 #include "viewport_func.h"
 #include "gfx_func.h"
 #include "screenshot.h"
+#include "fontcache.h"
 #include "screenshot_gui.h"
 #include "blitter/factory.hpp"
 #include "zoom_func.h"
@@ -331,6 +332,7 @@ bool MakeTileScreenshot(TileIndex center, uint width, uint height, const std::st
 	if (switch_blitter) {
 		BlitterFactory::SelectBlitter("32bpp-simple");
 		GfxClearSpriteCache();
+		FontCache::ClearFontCaches(FONTSIZES_ALL); // Letters are stored in the format of the blitter too.
 	}
 
 	/* Only the tiles of the shown layer are drawn. */
@@ -347,6 +349,7 @@ bool MakeTileScreenshot(TileIndex center, uint width, uint height, const std::st
 	if (switch_blitter) {
 		BlitterFactory::SelectBlitter(old_blitter);
 		GfxClearSpriteCache();
+		FontCache::ClearFontCaches(FONTSIZES_ALL); // Letters are stored in the format of the blitter too.
 	}
 	return ret;
 }

@@ -36,6 +36,8 @@ class MetroRival extends AIController {
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
 	used = null;       // Cuántas veces habían parado otros en cada estación, la última vez que miró.
 	fees_date = 0;     // Cuándo toca revisar lo que cobra por sus estaciones.
+	trains = null;     // El mejor tren para cada vía y carga, y cuándo se buscó.
+	bad = null;        // Locomotoras y vagones que no sirvieron para armar un tren.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
@@ -46,6 +48,8 @@ class MetroRival extends AIController {
 		this.links = {};
 		this.used = {};
 		this.fees_date = 0;
+		this.trains = {};
+		this.bad = {};
 	}
 }
 
@@ -85,7 +89,7 @@ function MetroRival::Start()
 	/* Una línea por pueblo, y algunas para reforzar. */
 	if (this.who == 8) this.max_lines = AITown.GetTownCount() * this.level / 2 + 5;
 	AILog.Info(this.me.name + ": " + this.me.motto + ". Dificultad " + this.level);
-	AIRail.SetCurrentRailType(AIRailTypeList().Begin());
+	this.ChooseRail();
 	AIRoad.SetCurrentRoadType(AIRoadTypeList(AIRoad.ROADTRAMTYPES_ROAD).Begin());
 
 	AIVehicle.SetCompanyFare(AIVehicle.VT_INVALID, this.me.fare);
@@ -100,7 +104,10 @@ function MetroRival::Start()
 		this.prey = {};
 		this.links = {};
 		if (round % [9, 3, 1][this.level - 1] == 0) {
-			for (local i = 0; i < this.me.pace && this.Expand(); i++);
+			for (local i = 0; i < this.me.pace; i++) {
+				this.ChooseRail();
+				if (!this.Expand()) break;
+			}
 		}
 		this.PayLoan();
 		round++;
@@ -927,6 +934,7 @@ function MetroRival::CanHoldPillars(tile)
 /** Otra vía al lado, con su tren, para una línea de metro donde espera mucha gente. */
 function MetroRival::AddTrack(line)
 {
+	this.UseRailOf(line.ta);
 	local level = AITunnel.GetTileLevel(line.ta);
 	local surface = this.MetroTiles(line.stops[0], line.stops[1], line.paths.len());
 	local train_cost = this.TrainCost();
@@ -947,14 +955,60 @@ function MetroRival::AddTrack(line)
 	return this.AddVehicle(line, tiles[0]);
 }
 
-/** La mejor locomotora y el mejor vagón para una carga; sin carga, pasajeros. */
+/**
+ * Elige un tipo de vía que tenga trenes a la venta. Con vehículos extra (NewGRF) el primero puede no tener
+ * ninguno, o solo trenes que no puede pagar.
+ */
+function MetroRival::ChooseRail(cargo = null)
+{
+	local first = null, usable = null;
+	foreach (rail, _ in AIRailTypeList()) {
+		if (!AIRail.IsRailTypeAvailable(rail)) continue;
+		if (first == null) first = rail;
+		AIRail.SetCurrentRailType(rail);
+		local train = this.BestTrain(cargo);
+		if (train == null) continue;
+		if (AIEngine.GetPrice(train[0]) <= this.TrainLimit()) return;
+		if (usable == null) usable = rail;
+	}
+	if (usable != null) first = usable;
+	if (first != null) AIRail.SetCurrentRailType(first);
+}
+
+/** Lo más que conviene pagar por una locomotora: una carísima deja sin plata para la vía. */
+function MetroRival::TrainLimit()
+{
+	local limit = AICompany.GetMaxLoanAmount(), balance = AICompany.GetBankBalance(AICompany.COMPANY_SELF);
+	return (balance > limit ? balance : limit) / 4;
+}
+
+/** Usa el mismo tipo de vía que ya tiene esta casilla. */
+function MetroRival::UseRailOf(tile)
+{
+	local rail = AIRail.GetRailType(tile);
+	if (AIRail.IsRailTypeAvailable(rail)) AIRail.SetCurrentRailType(rail);
+}
+
+/** La mejor locomotora y el mejor vagón para una carga; sin carga, pasajeros. Se acuerda por unos meses: hay miles. */
 function MetroRival::BestTrain(cargo = null)
 {
 	if (cargo == null) cargo = this.passengers;
+	local key = AIRail.GetCurrentRailType() * 256 + cargo, today = AIDate.GetCurrentDate();
+	if (key in this.trains && today - this.trains[key].date < 120) return this.trains[key].train;
+	local train = this.FindTrain(cargo);
+	this.trains.rawset(key, { train = train, date = today });
+	AILog.Info("Trenes para " + AICargo.GetCargoLabel(cargo) + " en " + AIRail.GetName(AIRail.GetCurrentRailType()) + ": " + (train == null ? "ninguno" : AIEngine.GetName(train[0]) + " (" + AIEngine.GetPrice(train[0]) + ") con " + AIEngine.GetName(train[1]) + " (" + AIEngine.GetPrice(train[1]) + ")"));
+	return train;
+}
+
+function MetroRival::FindTrain(cargo)
+{
 	local rail = AIRail.GetCurrentRailType();
-	local loco = null, loco_score = 0, wagon = null, wagon_score = 0;
+	/* Las carísimas se usan solo si no hay otra. */
+	local limit = this.TrainLimit();
+	local loco = null, loco_score = 0, loco_cheap = false, wagon = null, wagon_score = 0;
 	foreach (engine, _ in AIEngineList(AIVehicle.VT_RAIL)) {
-		if (!AIEngine.IsBuildable(engine) || !AIEngine.CanRunOnRail(engine, rail)) continue;
+		if (engine in this.bad || !AIEngine.IsBuildable(engine) || !AIEngine.CanRunOnRail(engine, rail)) continue;
 		if (AIEngine.IsWagon(engine)) {
 			if (!AIEngine.CanRefitCargo(engine, cargo)) continue;
 			local score = AIEngine.GetCargoType(engine) == cargo ? AIEngine.GetCapacity(engine) : 1;
@@ -965,13 +1019,56 @@ function MetroRival::BestTrain(cargo = null)
 		} else if (AIEngine.HasPowerOnRail(engine, rail)) {
 			local speed = AIEngine.GetMaxSpeed(engine);
 			local score = speed * (AIEngine.GetPower(engine) + 500) / (AIEngine.GetPrice(engine) / 1000 + AIEngine.GetRunningCost(engine) / 100 + 10);
-			if (score > loco_score) {
+			local cheap = AIEngine.GetPrice(engine) <= limit;
+			if (cheap == loco_cheap ? score > loco_score : cheap) {
 				loco = engine;
 				loco_score = score;
+				loco_cheap = cheap;
 			}
 		}
 	}
 	return loco == null || wagon == null ? null : [loco, wagon];
+}
+
+/** Compra un tren que de verdad lleve la carga. Lo que no se puede enganchar se descarta y se prueba con otro. */
+function MetroRival::BuyTrain(depot, cargo)
+{
+	local fails = {};
+	for (local attempt = 0; attempt < 12; attempt++) {
+		local train = this.BestTrain(cargo);
+		if (train == null || !this.Need(this.TrainCost(cargo))) return null;
+		local vehicle = AIVehicle.BuildVehicle(depot, train[0]);
+		if (!AIVehicle.IsValidVehicle(vehicle)) {
+			AILog.Info("Tren no comprado: " + AIError.GetLastErrorString());
+			return null;
+		}
+		local broke = false;
+		while (AIVehicle.GetLength(vehicle) < this.PLATFORM * 16) {
+			local wagon = AIVehicle.BuildVehicle(depot, train[1]);
+			if (!AIVehicle.IsValidVehicle(wagon)) {
+				broke = AIError.GetLastError() == AIError.ERR_NOT_ENOUGH_CASH;
+				break;
+			}
+			if (AIEngine.GetCargoType(train[1]) != cargo) AIVehicle.RefitVehicle(wagon, cargo);
+			if (AIVehicle.GetLength(vehicle) + AIVehicle.GetLength(wagon) > this.PLATFORM * 16 || !AIVehicle.MoveWagon(wagon, 0, vehicle, AIVehicle.GetNumWagons(vehicle) - 1)) {
+				AIVehicle.SellVehicle(wagon);
+				break;
+			}
+		}
+		if (AIVehicle.GetCapacity(vehicle, cargo) > 0) return vehicle;
+		AIVehicle.SellWagonChain(vehicle, 0);
+		if (broke) return null;
+		/* Primero se sospecha de la locomotora; si varias fallan con el mismo vagón, del vagón. */
+		if (!(train[1] in fails)) fails.rawset(train[1], []);
+		fails[train[1]].append(train[0]);
+		this.bad.rawset(train[0], true);
+		if (fails[train[1]].len() >= 3) {
+			foreach (loco in fails[train[1]]) this.bad.rawdelete(loco);
+			this.bad.rawset(train[1], true);
+		}
+		this.trains = {};
+	}
+	return null;
 }
 
 function MetroRival::TrainCost(cargo = null)
@@ -1004,22 +1101,9 @@ function MetroRival::AddVehicle(line, depot)
 		if (!AIVehicle.IsValidVehicle(vehicle)) return false;
 		if (AIEngine.GetCargoType(engine) != cargo) AIVehicle.RefitVehicle(vehicle, cargo);
 	} else {
-		local train = this.BestTrain(cargo);
-		if (train == null || !this.Need(this.TrainCost(cargo))) return false;
-		vehicle = AIVehicle.BuildVehicle(depot, train[0]);
-		if (!AIVehicle.IsValidVehicle(vehicle)) {
-			AILog.Info("Tren no comprado: " + AIError.GetLastErrorString());
-			return false;
-		}
-		while (AIVehicle.GetLength(vehicle) < this.PLATFORM * 16) {
-			local wagon = AIVehicle.BuildVehicle(depot, train[1]);
-			if (!AIVehicle.IsValidVehicle(wagon)) break;
-			if (AIEngine.GetCargoType(train[1]) != cargo) AIVehicle.RefitVehicle(wagon, cargo);
-			if (AIVehicle.GetLength(vehicle) + AIVehicle.GetLength(wagon) > this.PLATFORM * 16 || !AIVehicle.MoveWagon(wagon, 0, vehicle, AIVehicle.GetNumWagons(vehicle) - 1)) {
-				AIVehicle.SellVehicle(wagon);
-				break;
-			}
-		}
+		this.UseRailOf(depot);
+		vehicle = this.BuyTrain(depot, cargo);
+		if (vehicle == null) return false;
 	}
 	/* Las órdenes se comparten: así el juego los ve como una sola línea. */
 	if (others.Count() > 0 && AIOrder.ShareOrders(vehicle, others.Begin())) {

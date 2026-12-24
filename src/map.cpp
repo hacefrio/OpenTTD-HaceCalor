@@ -368,7 +368,7 @@ extern const DirectionIndexArray<TileIndexDiffC> _tileoffs_by_dir{{{
 uint DistanceManhattan(TileIndex t0, TileIndex t1)
 {
 	const uint dx = Delta(TileX(t0), TileX(t1));
-	const uint dy = Delta(TileY(t0), TileY(t1));
+	const uint dy = Delta(TileLayerY(t0), TileLayerY(t1));
 	return dx + dy;
 }
 
@@ -385,7 +385,7 @@ uint DistanceManhattan(TileIndex t0, TileIndex t1)
 uint DistanceSquare(TileIndex t0, TileIndex t1)
 {
 	const int dx = TileX(t0) - TileX(t1);
-	const int dy = TileY(t0) - TileY(t1);
+	const int dy = TileLayerY(t0) - TileLayerY(t1);
 	return dx * dx + dy * dy;
 }
 
@@ -400,7 +400,7 @@ uint DistanceSquare(TileIndex t0, TileIndex t1)
 uint DistanceMax(TileIndex t0, TileIndex t1)
 {
 	const uint dx = Delta(TileX(t0), TileX(t1));
-	const uint dy = Delta(TileY(t0), TileY(t1));
+	const uint dy = Delta(TileLayerY(t0), TileLayerY(t1));
 	return std::max(dx, dy);
 }
 
@@ -416,7 +416,7 @@ uint DistanceMax(TileIndex t0, TileIndex t1)
 uint DistanceMaxPlusManhattan(TileIndex t0, TileIndex t1)
 {
 	const uint dx = Delta(TileX(t0), TileX(t1));
-	const uint dy = Delta(TileY(t0), TileY(t1));
+	const uint dy = Delta(TileLayerY(t0), TileLayerY(t1));
 	return dx > dy ? 2 * dx + dy : 2 * dy + dx;
 }
 

@@ -290,6 +290,7 @@ function MetroRival::PayExpress(path, sites, extra)
 /** Agrega una ciudad más al final de la línea. */
 function MetroRival::ExtendExpress(line)
 {
+	this.UseRailOf(line.ta);
 	this.broke = false;
 	local last = line.towns.top(), from = line.sites.top(), nexts = this.NextTowns(line.towns);
 	for (local tries = 0; tries < 5 && !nexts.IsEmpty(); tries++) {

@@ -30,6 +30,7 @@
 #include "dropdown_type.h"
 #include "dropdown_func.h"
 #include "tunnelbridge.h"
+#include "error.h"
 #include "tilehighlight_func.h"
 #include "core/geometry_func.hpp"
 #include "hotkeys.h"
@@ -238,23 +239,31 @@ static void PlaceRail_Station(TileIndex tile)
 	}
 }
 
+static TileIndex _signals_on_viaduct = INVALID_TILE; ///< Track of a viaduct where placing signals started, seen from the surface.
+static Point _signals_on_viaduct_fract; ///< Place within that tile.
+
 /**
  * Build a new signal or edit/remove a present signal, use CmdBuildSingleSignal() or CmdRemoveSingleSignal() in rail_cmd.cpp
  *
  * @param tile The tile where the signal will build or edit
  */
-static void GenericPlaceSignals(TileIndex tile)
+static void GenericPlaceSignals(TileIndex tile, Point fract)
 {
 	TrackBits trackbits = TrackdirBitsToTrackBits(GetTileTrackStatus(tile, TransportType::Rail, RoadTramType::Invalid).trackdirs);
 	/* In the plan mode signals can stand on rail that is only planned. */
 	if (_build_plan_mode) trackbits.Set(GetPlannedTracks(_local_company, tile));
 
 	if (trackbits.Any(TRACK_BIT_VERT)) { // N-S direction
-		trackbits = (_tile_fract_coords.x <= _tile_fract_coords.y) ? Track::Right : Track::Left;
+		trackbits = (fract.x <= fract.y) ? Track::Right : Track::Left;
 	}
 
 	if (trackbits.Any(TRACK_BIT_HORZ)) { // E-W direction
-		trackbits = (_tile_fract_coords.x + _tile_fract_coords.y <= 15) ? Track::Upper : Track::Lower;
+		trackbits = (fract.x + fract.y <= 15) ? Track::Upper : Track::Lower;
+	}
+
+	if (trackbits.None() && IsRailBridgeBelowCursor()) {
+		ShowErrorMessage(GetEncodedString(_remove_button_clicked ? STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM : STR_ERROR_CAN_T_BUILD_SIGNALS_HERE), GetEncodedString(STR_ERROR_NO_SIGNALS_ON_BRIDGE), WarningLevel::Info);
+		return;
 	}
 
 	Track track = FindFirstTrack(trackbits);
@@ -487,9 +496,24 @@ static void HandleAutodirPlacement()
 static void HandleAutoSignalPlacement()
 {
 	Track track = static_cast<Track>(_thd.drawstyle & HT_DIR_MASK); // 0..5
+	TileIndex start = TileVirtXY(_thd.selstart.x, _thd.selstart.y);
+	TileIndex end = TileVirtXY(_thd.selend.x, _thd.selend.y);
 
-	if ((_thd.drawstyle & HT_DRAG_MASK) == HT_RECT) { // one tile case
-		GenericPlaceSignals(TileVirtXY(_thd.selend.x, _thd.selend.y));
+	if (_signals_on_viaduct != INVALID_TILE) {
+		/* The selection is on the ground, but the player points at a viaduct in the air. */
+		start = std::exchange(_signals_on_viaduct, INVALID_TILE);
+		end = GetTileSeenBelowCursor(start);
+		const TrackBits bits = IsPlainRailTile(start) ? GetTrackBits(start) : TrackBits{};
+		if (GetTileLayer(end) != GetTileLayer(start) || (bits != Track::X && bits != Track::Y)) end = start;
+		if (bits == Track::X) end = TileXY(TileX(end), TileY(start));
+		if (bits == Track::Y) end = TileXY(TileX(start), TileY(end));
+		if (start == end) {
+			GenericPlaceSignals(start, _signals_on_viaduct_fract);
+			return;
+		}
+		track = bits == Track::X ? Track::X : Track::Y;
+	} else if ((_thd.drawstyle & HT_DRAG_MASK) == HT_RECT) { // one tile case
+		GenericPlaceSignals(end, _tile_fract_coords);
 		return;
 	}
 
@@ -497,13 +521,13 @@ static void HandleAutoSignalPlacement()
 	 * in a network game can specify their own signal density */
 	if (_remove_button_clicked) {
 		Command<Commands::RemoveSignalLong>::Post(STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM, CcPlaySound_CONSTRUCTION_RAIL,
-				TileVirtXY(_thd.selstart.x, _thd.selstart.y), TileVirtXY(_thd.selend.x, _thd.selend.y), track, IsCtrlPressed());
+				start, end, track, IsCtrlPressed());
 	} else {
 		bool sig_gui = FindWindowById(WindowClass::BuildSignal, 0) != nullptr;
 		SignalType sigtype = sig_gui ? _cur_signal_type : _settings_client.gui.default_signal_type;
 		SignalVariant sigvar = sig_gui ? _cur_signal_variant : (TimerGameCalendar::year < _settings_client.gui.semaphore_build_before ? SignalVariant::Semaphore : SignalVariant::Electric);
 		Command<Commands::BuildSignalLong>::Post(STR_ERROR_CAN_T_BUILD_SIGNALS_HERE, CcPlaySound_CONSTRUCTION_RAIL,
-				TileVirtXY(_thd.selstart.x, _thd.selstart.y), TileVirtXY(_thd.selend.x, _thd.selend.y), track, sigtype, sigvar, false, IsCtrlPressed(), !_settings_client.gui.drag_signals_fixed_distance, _settings_client.gui.drag_signals_density);
+				start, end, track, sigtype, sigvar, false, IsCtrlPressed(), !_settings_client.gui.drag_signals_fixed_distance, _settings_client.gui.drag_signals_density);
 	}
 }
 
@@ -823,6 +847,9 @@ struct BuildRailToolbarWindow : Window {
 				break;
 
 			case WID_RAT_BUILD_SIGNALS:
+				/* From the surface the tracks of viaducts take signals too. */
+				_signals_on_viaduct = GetTileSeenBelowCursor(tile, &_signals_on_viaduct_fract);
+				if (_signals_on_viaduct == tile || !IsPlainRailTile(_signals_on_viaduct)) _signals_on_viaduct = INVALID_TILE;
 				VpStartPlaceSizing(tile, VPM_SIGNALDIRS, DDSP_BUILD_SIGNALS);
 				break;
 

@@ -88,6 +88,7 @@
 #include "town_kdtree.h"
 #include "viewport_sprite_sorter.h"
 #include "bridge_map.h"
+#include "tunnelbridge_map.h"
 #include "command_func.h"
 #include "network/network_func.h"
 #include "framerate_type.h"
@@ -475,8 +476,9 @@ Point GetTileBelowCursor()
  * @param x Horizontal position on the screen.
  * @param y Vertical position on the screen.
  * @return The tile on its own layer, or INVALID_TILE when there is only the surface. Stations and depots go first.
+ * @param[out] fract If not null, the place within the tile, when it is a track.
  */
-TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y)
+TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y, Point *fract)
 {
 	if (_view_layer != MAP_LAYER_SURFACE || _game_mode == GameMode::Menu) return INVALID_TILE;
 	const Point ground = TranslateXYToTileCoord(vp, x, y);
@@ -497,7 +499,10 @@ TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y)
 			/* Behind a hill it is not seen. */
 			if (!_underground_see_through && px + py + static_cast<int>(TILE_SIZE) < ground.x + ground.y) continue;
 			if (is_building(t)) return t;
-			if (rise == 0 && track == INVALID_TILE) track = t;
+			if (rise == 0 && track == INVALID_TILE) {
+				track = t;
+				if (fract != nullptr) *fract = {static_cast<int>(px & TILE_UNIT_MASK), static_cast<int>(py & TILE_UNIT_MASK)};
+			}
 		}
 	}
 	return track;
@@ -506,17 +511,42 @@ TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y)
 /**
  * The tile the player points at, when asked about a tile rather than building on it.
  * @param tile The tile of the shown level below the cursor.
+ * @param[out] fract If not null, the place within the tile, when it is a track of a viaduct.
  * @return The tile of a viaduct seen there, or else the same tile.
  */
-TileIndex GetTileSeenBelowCursor(TileIndex tile)
+TileIndex GetTileSeenBelowCursor(TileIndex tile, Point *fract)
 {
 	if (Window *w = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y); w != nullptr) {
 		if (Viewport *vp = IsPtInWindowViewport(w, _cursor.pos.x, _cursor.pos.y); vp != nullptr) {
-			const TileIndex seen = GetTileSeenFromSurface(*vp, _cursor.pos.x, _cursor.pos.y);
+			const TileIndex seen = GetTileSeenFromSurface(*vp, _cursor.pos.x, _cursor.pos.y, fract);
 			if (seen != INVALID_TILE) return seen;
 		}
 	}
 	return tile;
+}
+
+/**
+ * Is the player pointing at the deck of an ordinary rail bridge?
+ * @return True when there is such a bridge below the cursor, in the view of the surface.
+ */
+bool IsRailBridgeBelowCursor()
+{
+	if (_view_layer != MAP_LAYER_SURFACE) return false;
+	Window *w = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y);
+	if (w == nullptr) return false;
+	const Viewport *vp = IsPtInWindowViewport(w, _cursor.pos.x, _cursor.pos.y);
+	if (vp == nullptr) return false;
+	const Point flat = InverseRemapCoords(ScaleByZoom(_cursor.pos.x - vp->left, vp->zoom) + vp->virtual_left, ScaleByZoom(_cursor.pos.y - vp->top, vp->zoom) + vp->virtual_top);
+	for (int height = 1; height <= static_cast<int>(MAX_TILE_HEIGHT); height++) {
+		const int px = flat.x + height * static_cast<int>(TILE_HEIGHT) / 2;
+		const int py = flat.y + height * static_cast<int>(TILE_HEIGHT) / 2;
+		if (!IsInsideMM(px, TILE_SIZE, Map::MaxX() * TILE_SIZE) || !IsInsideMM(py, TILE_SIZE, Map::MaxY() * TILE_SIZE)) continue;
+		const TileIndex t = TileVirtXY(px, py);
+		if (!IsBridgeAbove(t)) continue;
+		const TileIndex end = GetSouthernBridgeEnd(t);
+		if (GetBridgeHeight(end) == height && GetTunnelBridgeTransportType(end) == TransportType::Rail) return true;
+	}
+	return false;
 }
 
 

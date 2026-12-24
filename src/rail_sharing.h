@@ -36,6 +36,9 @@ inline bool RailOwnersShare(Owner a, Owner b)
 	return OpenTracksOf(a) || OpenTracksOf(b);
 }
 
+bool IsCommonPlatform(TileIndex tile);
+bool RailTileOpenTo(TileIndex tile, Owner company);
+bool RailTilesConnect(TileIndex a, TileIndex b);
 Money GetTrackFee(uint8_t level);
 void ChargeTrackFee(Train *front, TileIndex tile);
 void RailSharingMonthlyLoop();

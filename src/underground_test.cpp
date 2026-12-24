@@ -135,8 +135,14 @@
 #include "effectvehicle_func.h"
 #include "effectvehicle_base.h"
 #include <chrono>
+#include <thread>
 
 #include "fares.h"
+#include "engine_base.h"
+#include "newgrf_config.h"
+#include "network/network_content.h"
+#undef near // From the Windows headers.
+#undef far
 #include "safeguards.h"
 
 extern uint64_t _underground_tile_loop_count;
@@ -1502,7 +1508,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "platforms" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -2099,6 +2105,81 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		cur_company.Restore();
 		test->Expect(MakeTileScreenshot(ta + TileDiffXY(5, 1), 900, 600, "ug_airports_a") && MakeTileScreenshot(tb + TileDiffXY(5, 3), 900, 600, "ug_airports_b"), "screenshots");
 		return start();
+	}
+
+	if (argv.size() > 1 && argv[1] == "engines") {
+		/* How many vehicles there are to buy of each type, and whether any NewGRF failed. */
+		log(fmt::format("INFO {} sets known, {} chosen for new games", _all_grfs.size(), _grfconfig_newgame.size()));
+		/* The options each set has when the player adds it in the NewGRF window. */
+		for (const auto &known : _all_grfs) {
+			GRFConfig c(*known);
+			c.SetParameterDefaults();
+			std::string params;
+			for (uint32_t p : c.param) params += fmt::format("{} ", p);
+			log(fmt::format("DEFAULTS {}|{}|{} = {}", FormatArrayAsHex(c.ident.grfid), FormatArrayAsHex(c.ident.md5sum), c.filename, params));
+		}
+		for (const auto &c : _grfconfig) {
+			log(fmt::format("GRF {} status {} errors {}", c->GetName(), to_underlying(c->status), c->errors.size()));
+			for (const GRFError &e : c->errors) log(fmt::format("GRFERROR {}", StrMakeValid(GetString(e.severity, GetString(e.message != STR_NULL ? e.message : STR_JUST_RAW_STRING, e.custom_message, c->filename, e.data, e.param_value[0], e.param_value[1])))));
+		}
+		for (VehicleType type : {VehicleType::Train, VehicleType::Road, VehicleType::Ship, VehicleType::Aircraft}) {
+			uint total = 0, now = 0, original = 0;
+			for (const Engine *e : Engine::IterateType(type)) {
+				if (!e->IsEnabled()) continue;
+				total++;
+				if (e->company_avail.Any()) now++;
+				if (e->GetGRF() == nullptr) original++;
+			}
+			log(fmt::format("ENGINES type {}: {} in total, {} available now, {} original", to_underlying(type), total, now, original));
+		}
+		for (uint i = RAILTYPE_BEGIN; i != RAILTYPE_END; i++) {
+			const RailType rt = static_cast<RailType>(i);
+			if (GetRailTypeInfo(rt)->label.Empty()) continue;
+			uint locos = 0, wagons = 0;
+			for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+				if (!e->IsEnabled() || !e->company_avail.Any()) continue;
+				if (!IsCompatibleRail(e->VehInfo<RailVehicleInfo>().railtypes, rt)) continue;
+				(e->VehInfo<RailVehicleInfo>().railveh_type == RailVehicleType::Wagon ? wagons : locos)++;
+			}
+			log(fmt::format("RAIL {} {}: {} locos, {} wagons", to_underlying(rt), GetString(GetRailTypeInfo(rt)->strings.name), locos, wagons));
+		}
+		log("RESULT PASS: engines");
+		return true;
+	}
+
+	if (argv.size() > 2 && argv[1] == "getcontent") {
+		/* Download content by its ids with the game's own downloader. */
+		static std::vector<ContentID> ids;
+		static std::chrono::steady_clock::time_point started;
+		static uint stage;
+		static std::optional<FileHandle> out;
+		ids.clear();
+		for (size_t i = 2; i < argv.size(); i++) ids.push_back(static_cast<ContentID>(ParseInteger<uint>(argv[i]).value_or(0)));
+		started = std::chrono::steady_clock::now();
+		stage = 0;
+		out = std::move(file);
+		_network_content_client.RequestContentList(std::span<const ContentID>(ids));
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			auto elapsed = std::chrono::steady_clock::now() - started;
+			if (stage == 0 && elapsed > std::chrono::seconds(6)) {
+				stage = 1;
+				for (ContentID id : ids) _network_content_client.Select(id);
+				uint files;
+				uint64_t bytes;
+				_network_content_client.DownloadSelectedContent(files, bytes);
+				fmt::print(*out, "INFO 1 downloading {} files, {} bytes\n", files, bytes);
+				fflush(*out);
+			}
+			if (stage == 1 && elapsed > std::chrono::seconds(45)) {
+				stage = 2;
+				for (const ContentInfo &ci : _network_content_client.Info()) fmt::print(*out, "INFO 2 {} state {}\n", ci.name, to_underlying(ci.state));
+				fmt::print(*out, "RESULT PASS: content\n");
+				out.reset();
+				_exit_game = true;
+			}
+		});
+		return true;
 	}
 
 	if (argv.size() > 1 && argv[1] == "infrastate") {
@@ -3514,6 +3595,139 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "platforms") {
+		/*
+		 * Platforms of a common station: company B adds one to the station of company A and its train stops there, and
+		 * at the platform of A. The owner's train uses the same platform from the other side, so signals must see both.
+		 */
+		Company *comp_a = DoStartupNewCompany(false);
+		Company *comp_b = DoStartupNewCompany(false);
+		if (comp_a == nullptr || comp_b == nullptr) {
+			log("FAIL no companies to build with");
+			return true;
+		}
+		const CompanyID a = comp_a->index;
+		const CompanyID b = comp_b->index;
+		comp_a->money = 100000000;
+		comp_b->money = 100000000;
+		static bool ok;
+		static std::optional<FileHandle> out;
+		static uint left, stops_common, stops_own, stops_a;
+		static VehicleID train_a, train_b;
+		static StationID common, own_a, own_b;
+		static bool was_common, was_own, was_a;
+		ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		auto as = [&](CompanyID c, auto &&f) {
+			Backup<CompanyID> cur_company(_current_company, c);
+			CommandCost r = f();
+			UpdateSignalsInBuffer();
+			cur_company.Restore();
+			return r;
+		};
+		const RailType rt = RAILTYPE_RAIL;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 44) continue;
+			const int z = GetTileZ(tile);
+			bool good = z >= 1;
+			for (int x = 0; x < 34 && good; x++) for (int y = 0; y < 2 && good; y++) {
+				auto [tileh, tz] = GetTileSlopeZ(TileAddXY(tile, x, y));
+				good = tileh == SLOPE_FLAT && tz == z && IsTileType(TileAddXY(tile, x, y), TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no flat land");
+			return true;
+		}
+		/* West to east: depot of B, station of B, tracks of B, the common station, tracks of A, station of A, depot of A. */
+		auto at = [&](int x, int y = 0) { return TileAddXY(origin, x, y); };
+		auto station = [&](CompanyID c, TileIndex t, StationID join) {
+			return as(c, [&] { return Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, t, rt, Axis::X, 1, 4, STAT_CLASS_DFLT, 0, join, true); });
+		};
+		auto rail = [&](CompanyID c, int from, int to) {
+			for (int x = from; x <= to; x++) expect(as(c, [&] { return Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(x), rt, Track::X, false); }).Succeeded(), fmt::format("rail {}", x));
+		};
+		auto signal = [&](CompanyID c, int x, SignalType type, bool twice) {
+			CommandCost r = as(c, [&] { return Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(x), Track::X, type, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, twice ? 1 : 0, 0); });
+			expect(r.Succeeded(), fmt::format("signal {}", x));
+		};
+		expect(station(a, at(15, 1), NEW_STATION).Succeeded(), "A builds a station");
+		common = GetStationIndex(at(15, 1));
+		expect(station(b, at(15), common).Failed(), "B cannot extend it while it is private");
+		expect(as(a, [&] { return Command<Commands::SetStationShared>::Do(DoCommandFlag::Execute, common, true); }).Succeeded(), "A makes it common");
+		expect(station(b, at(15), common).Succeeded(), "B adds a platform to it");
+		expect(IsRailStationTile(at(15)) && GetStationIndex(at(15)) == common, "the platform belongs to the common station");
+		expect(station(b, at(2), NEW_STATION).Succeeded(), "B builds its own station");
+		own_b = GetStationIndex(at(2));
+		expect(station(a, at(28), NEW_STATION).Succeeded(), "A builds another station");
+		own_a = GetStationIndex(at(28));
+		rail(b, 1, 1); rail(b, 6, 14); rail(a, 19, 27); rail(a, 32, 32);
+		const bool path_signals = argv.size() > 3;
+		signal(b, 13, path_signals ? SignalType::Path : SignalType::Block, path_signals);
+		signal(a, 20, path_signals ? SignalType::Path : SignalType::Block, path_signals);
+		expect(as(b, [&] { return Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW); }).Succeeded(), "depot of B");
+		expect(as(a, [&] { return Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(33), rt, DiagDirection::NE); }).Succeeded(), "depot of A");
+		auto train = [&](CompanyID c, TileIndex depot, StationID first, StationID second) {
+			VehicleID id = VehicleID::Invalid();
+			expect(as(c, [&] {
+				auto [cost, v, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, depot, FindTrainEngine(c, rt), true, INVALID_CARGO, ClientID::Invalid);
+				id = v;
+				return cost;
+			}).Succeeded(), "train");
+			for (VehicleOrderID n = 0; n < 2; n++) {
+				Order order;
+				order.MakeGoToStation(n == 0 ? first : second);
+				order.SetStopLocation(OrderStopLocation::FarEnd);
+				CommandCost r = as(c, [&] { return Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, id, n, order); });
+				expect(r.Succeeded(), fmt::format("order {} of company {}", n + 1, c));
+			}
+			expect(as(c, [&] { return Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, id, false); }).Succeeded(), "start");
+			return id;
+		};
+		train_b = train(b, at(0), common, own_b);
+		train_a = train(a, at(33), common, own_a);
+		left = ticks;
+		stops_common = stops_own = stops_a = 0;
+		was_common = was_own = was_a = false;
+		out = std::move(file);
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) {
+			if (left == 0) return;
+			left--;
+			auto say = [](bool good, const std::string &what) {
+				fmt::print(*out, "{} {}\n", good ? "OK  " : "FAIL", what);
+				fflush(*out);
+				ok &= good;
+			};
+			const Train *tb = Train::GetIfValid(train_b);
+			const Train *ta = Train::GetIfValid(train_a);
+			const bool crashed = ta == nullptr || tb == nullptr || ta->vehstatus.Test(VehState::Crashed) || tb->vehstatus.Test(VehState::Crashed);
+			if (!crashed) {
+				auto count = [](const Train *t, StationID st, bool &was, uint &n) {
+					const bool now = t->current_order.IsType(OT_LOADING) && t->last_station_visited == st;
+					if (now && !was) n++;
+					was = now;
+				};
+				count(tb, common, was_common, stops_common);
+				count(tb, own_b, was_own, stops_own);
+				count(ta, common, was_a, stops_a);
+			}
+			if (!crashed && left > 0) return;
+			left = 0;
+			say(!crashed, "the trains did not crash");
+			say(stops_common >= 2 && stops_own >= 2, fmt::format("the train of B stopped {} times at the common station and {} at its own", stops_common, stops_own));
+			say(stops_a >= 2, fmt::format("the train of A stopped {} times at the common station", stops_a));
+			fmt::print(*out, "RESULT {}: platforms test\n", ok ? "PASS" : "FAIL");
+			out.reset();
+			_exit_game = true;
+		});
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "copypaste") {
 		/* Copy and paste: rail, a signal, a depot, road and a ramp on the surface, copied and built again on a level underground. */
 		CompanyID company = _local_company;
@@ -4388,8 +4602,60 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		rail("rail after the second curve", at(10, 6, 1), at(10, 6, 1), Track::X);
 		ramp("ramp down to the ground", false, at(12, 6), at(11, 6, 1));
 		rail("rail on the ground", at(13, 6), at(13, 6), Track::X);
+		/* Points on every level, so the way to the end is searched in parts that change level. */
+		rail("branch on the ground", at(1, 0), at(1, 0), Track::Right);
+		rail("branch at two levels", at(7, 0, 2), at(7, 0, 2), Track::Right);
+		rail("branch at one level", at(10, 6, 1), at(10, 6, 1), Track::Right);
+		rail("branch at the end", at(13, 6), at(13, 6), Track::Right);
 		ok &= check("depot at the end", Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(14, 6), rt, DiagDirection::NE));
 		UpdateSignalsInBuffer();
+
+		/* Signals on the viaduct with the signal tool, from the view of the surface. */
+		SetViewLayer(MAP_LAYER_SURFACE);
+		if (Window *w = ShowBuildRailToolbar(rt), *main = GetMainWindow(); w != nullptr && main != nullptr && main->viewport != nullptr) {
+			const Point old_cursor = _cursor.pos;
+			ScrollMainWindowToTile(at(8, 0), true);
+			UpdateViewportPosition(main, 0);
+			_thd.size = {static_cast<int>(TILE_SIZE), static_cast<int>(TILE_SIZE)}; // Without a mouse nothing was selected yet.
+			auto point = [&](TileIndex t) { // Put the cursor on a tile, where it is seen.
+				const int level = GetTileLayer(t) == MAP_LAYER_SURFACE ? GetTileZ(t) : GetLayerLevel(GetTileLayer(t));
+				const Point p = RemapCoords(TileX(t) * TILE_SIZE + 8, TileLayerY(t) * TILE_SIZE + 8, level * TILE_HEIGHT);
+				_cursor.pos = {UnScaleByZoom(p.x - main->viewport->virtual_left, main->viewport->zoom) + main->viewport->left, UnScaleByZoom(p.y - main->viewport->virtual_top, main->viewport->zoom) + main->viewport->top};
+			};
+			auto use = [&](TileIndex from, TileIndex to) {
+				point(from);
+				w->OnPlaceObject({}, at(8, 3));
+				point(to);
+				w->OnPlaceMouseUp(VPM_SIGNALDIRS, DDSP_BUILD_SIGNALS, {}, at(8, 3), at(8, 3));
+			};
+			auto signal = [&](TileIndex t, Track track) { return IsPlainRailTile(t) && HasSignalOnTrack(t, track); };
+			w->OnClick({}, WID_RAT_BUILD_SIGNALS, 1);
+			point(at(8, 0, 2));
+			for (Window *other = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y); other != nullptr && other != main; other = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y)) {
+				if (other == w) {
+					w->left = w->top = 0;
+					if (FindWindowFromPt(_cursor.pos.x, _cursor.pos.y) == w) break;
+				} else {
+					other->Close();
+				}
+			}
+			log(fmt::format("INFO cursor at {}x{}, view {}x{}", _cursor.pos.x, _cursor.pos.y, main->viewport->width, main->viewport->height));
+			expect(FindWindowFromPt(_cursor.pos.x, _cursor.pos.y) == main, "the bridge is in sight");
+			use(at(8, 0, 2), at(8, 0, 2));
+			expect(signal(at(8, 0, 2), Track::X), "a click puts a signal on the viaduct, seen from the surface");
+			use(at(9, 1, 2), at(9, 2, 2));
+			expect(signal(at(9, 1, 2), Track::Y), "dragging puts signals on the viaduct");
+			w->OnClick({}, WID_RAT_REMOVE, 1);
+			use(at(8, 0, 2), at(8, 0, 2));
+			expect(!signal(at(8, 0, 2), Track::X), "a click with the remove button takes it away");
+			use(at(9, 1, 2), at(9, 2, 2));
+			expect(!signal(at(9, 1, 2), Track::Y) && !signal(at(9, 2, 2), Track::Y), "dragging takes them away");
+			_cursor.pos = old_cursor;
+			ResetObjectToPlace();
+		} else {
+			expect(false, "open the rail toolbar for the signals");
+		}
+		expect(Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(2, 0), Track::X, SignalType::Block, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, 0, 0).GetErrorMessage() == STR_ERROR_NO_SIGNALS_ON_BRIDGE, "a ramp says why it takes no signals");
 
 		/* The same with the road toolbar. */
 		SetViewLayer(MAP_LAYER_SURFACE);
@@ -4441,6 +4707,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			cur_company.Restore();
 			return true;
 		}
+		Order to_end;
+		to_end.MakeGoToDepot(GetDepotIndex(at(14, 6)), OrderDepotTypeFlag::PartOfOrders, OrderNonStopFlags{});
+		ok &= check("order to the depot at the end", Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, vehicle, 0, to_end));
 		check("start train", Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, vehicle, false));
 		UpdateSignalsInBuffer();
 		cur_company.Restore();

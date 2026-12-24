@@ -4769,7 +4769,7 @@ STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}No trans
 STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Walkway to another station of yours, to the common stop of a town, or to a common station of another company, at most 4 tiles away, on another level or the same one. Vehicles loading at one station also take the passengers and cargo waiting at the other. Stations built above each other are joined by themselves. Click to join the closest station (other levels first), or to take the walkway away
 STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Private
 STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Common
-STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their buses, lorries, ships and aircraft load and unload here, and they can build more parts of it, or join their own stations to it with a walkway. Trains still need tracks of their own company. Click to switch
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}A common station can be used by every company and AI: their vehicles load and unload here, and they can build more parts of it, or join their own stations to it with a walkway. Trains may stop at every platform, but need tracks of their own company to get here. Click to switch
 STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Reserved {NUM}/{NUM}
 STR_STATION_VIEW_OWN_STOPS_TOOLTIP                               :{BLACK}Bus and lorry stops you built here, and how many are only for your vehicles. Click to reserve them all, or to open them to everybody who may use the station. Ctrl+Click on a stop on the map changes only that one. In stops you built you pay no fee, even if the station belongs to another company
 STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Common stop of {TOWN}
@@ -6143,6 +6143,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :Can't remove si
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :Can't convert signals here...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :there is no railway track
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :there are no signals
+STR_ERROR_NO_SIGNALS_ON_BRIDGE                                  :signals can't stand on bridges, tunnels or ramps. Put them on the track before or after, or build a viaduct: its tracks do take signals
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :Can't convert rail type here...
 

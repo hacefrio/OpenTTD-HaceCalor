@@ -48,6 +48,8 @@ Para hacer a mano un puente con curvas y distintas alturas:
 1. Haz una vía recta en terreno plano y pulsa "Rampa: subir" en la casilla
    siguiente.
 2. Arriba, construye como en el suelo: curvas, diagonales, cruces, señales.
+   Las señales también se ponen desde la vista de superficie: clic en la vía
+   del viaducto. Los puentes normales, túneles y rampas no admiten señales.
    Abajo se ve el terreno oscurecido. Al construir, azul es donde se puede y
    rojo donde no.
 3. Otra rampa cambia de altura. Termina con "Rampa: bajar" hasta el suelo.
@@ -181,6 +183,8 @@ Estaciones
   las dos en la superficie). La carga pasa de una a otra.
 - Privada / Común: en una estación común cualquier empresa o IA puede cargar
   y descargar, y unirle su propia estación con un pasillo de transbordo.
+  Los trenes pueden parar en cualquier andén, pero necesitan vías propias
+  (o vías abiertas) para llegar.
 - Paradas reservadas: al construir una parada de bus o camión eliges "Todos" o
   "Solo yo", también dentro de una estación común. Después lo cambias con el
   botón "Reservadas" de la estación, o con Ctrl+clic en una sola parada.
@@ -310,6 +314,19 @@ Una noticia avisa cuando llegan a una ciudad donde tú tienes estaciones.
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
 abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
 Las IA descargadas desde el juego no usan el subsuelo por su cuenta.
+
+
+Vehículos extra
+---------------
+La carpeta "newgrf" trae trenes, buses, camiones, aviones y barcos hechos por
+la comunidad. Para usarlos: al crear una partida nueva presiona
+"Configuración de NewGRF", agrega los que quieras y genera el mapa.
+- Trenes, elige uno solo: Iron Horse 4 (recomendado con rivales) o 2cc Trains.
+- Buses, camiones y tranvías: Timberwolf's UK Road Vehicles 3.
+- Aviones: World Airliners Set y RAV8. Barcos: Squid Ate FISH.
+Reemplazan a los vehículos originales. No los agregues ni los quites en una
+partida ya empezada, porque puede dañarla. Cada set es de sus autores; su
+licencia viene dentro de cada archivo.
 
 
 Partidas en red

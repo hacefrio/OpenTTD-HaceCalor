@@ -209,7 +209,18 @@ static PBSTileInfo FollowReservation(Owner o, RailTypes rts, TileIndex tile, Tra
 
 	/* Do not disallow 90 deg turns as the setting might have changed between reserving and now. */
 	CFollowTrackRail ft(o, rts);
-	while (ft.Follow(tile, trackdir)) {
+	/* Beyond the platform of a common station the tracks may belong to another company. */
+	auto follow = [&]() {
+		if (ft.Follow(tile, trackdir)) return true;
+		if (!IsCommonPlatform(tile)) return false;
+		const DiagDirection dir = TrackdirToExitdir(trackdir);
+		TileIndex next = tile;
+		while (IsCompatibleTrainStationTile(next, tile)) next += TileOffsByDiagDir(dir);
+		if (!IsValidTile(next) || GetTileOwner(next) == ft.veh_owner) return false;
+		ft = CFollowTrackRail(GetTileOwner(next), rts);
+		return ft.Follow(tile, trackdir);
+	};
+	while (follow()) {
 		TrackdirBits reserved = ft.new_td_bits & TrackBitsToTrackdirBits(GetReservedTrackbits(ft.new_tile));
 
 		/* No reservation --> path end found */

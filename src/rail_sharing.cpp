@@ -14,6 +14,8 @@
 #include "command_func.h"
 #include "train.h"
 #include "tile_map.h"
+#include "station_map.h"
+#include "station_base.h"
 #include "road_toll.h"
 #include "concessions.h"
 #include "window_func.h"
@@ -47,6 +49,39 @@ bool OpenTracksOf(Owner owner)
 }
 
 /**
+ * Whether a tile is a platform of a common station, where trains of every company may stop.
+ * @param tile The tile.
+ * @return True for rail station tiles of common stations.
+ */
+bool IsCommonPlatform(TileIndex tile)
+{
+	return IsRailStationTile(tile) && Station::GetByTile(tile)->shared;
+}
+
+/**
+ * Whether trains of a company may drive onto a tile with rail.
+ * @param tile The tile.
+ * @param company Owner of the train.
+ * @return True for tracks of its own, open tracks and platforms of common stations.
+ */
+bool RailTileOpenTo(TileIndex tile, Owner company)
+{
+	return RailOwnersShare(GetTileOwner(tile), company) || IsCommonPlatform(tile);
+}
+
+/**
+ * Whether two neighbouring tiles with rail belong to one network, so signals must see the trains on both.
+ * @param a One tile.
+ * @param b The other tile.
+ * @return True when trains may pass from one to the other.
+ */
+bool RailTilesConnect(TileIndex a, TileIndex b)
+{
+	if (!IsValidTile(a) || !IsValidTile(b)) return false;
+	return IsCommonPlatform(a) || IsCommonPlatform(b) || RailOwnersShare(GetTileOwner(a), GetTileOwner(b));
+}
+
+/**
  * Fee for one tile of track.
  * @param level Fee level, in tenths of the normal fee.
  * @return The fee.
@@ -66,7 +101,7 @@ void ChargeTrackFee(Train *front, TileIndex tile)
 	if (!AnyOpenTracks()) return;
 	if (!IsTileType(tile, TileType::Railway) && !IsTileType(tile, TileType::Station) && !IsTileType(tile, TileType::TunnelBridge) && !IsTileType(tile, TileType::Road)) return;
 	const Owner owner = GetTileOwner(tile);
-	if (owner == front->owner) return;
+	if (!RailOwnersShare(owner, front->owner) || owner == front->owner) return; // A platform of a common station has its own fee.
 	Company *c = Company::GetIfValid(owner);
 	if (c == nullptr || !Company::IsValidID(front->owner)) return;
 	const Money fee = GetTrackFee(c->track_fee_level);

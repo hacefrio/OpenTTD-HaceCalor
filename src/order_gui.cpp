@@ -416,7 +416,7 @@ static Order GetOrderCmdFromTile(const Vehicle *v, TileIndex tile)
 			const Industry *in = Industry::GetByTile(tile);
 			st = in->neutral_station;
 		}
-		if (st != nullptr && (st->owner == _local_company || st->owner == OWNER_NONE || (st->shared && v->type != VehicleType::Train))) {
+		if (st != nullptr && (st->owner == _local_company || st->owner == OWNER_NONE || st->shared)) {
 			StationFacilities facil;
 			switch (v->type) {
 				case VehicleType::Ship:     facil = StationFacility::Dock;    break;

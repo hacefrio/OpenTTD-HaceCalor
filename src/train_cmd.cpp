@@ -3141,7 +3141,7 @@ static void TrainEnterStation(Train *consist, StationID station)
  */
 static inline bool CheckCompatibleRail(const Train *v, TileIndex tile, bool check_railtype)
 {
-	return (IsTileOwner(tile, v->owner) || (!IsRailDepotTile(tile) && RailOwnersShare(GetTileOwner(tile), v->owner))) &&
+	return (IsTileOwner(tile, v->owner) || (!IsRailDepotTile(tile) && RailTileOpenTo(tile, v->owner))) &&
 			(!check_railtype || !v->IsFrontEngine() || v->compatible_railtypes.Test(GetRailType(tile)));
 }
 

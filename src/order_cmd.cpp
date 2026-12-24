@@ -641,11 +641,6 @@ CommandCost CmdInsertOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 				ret = CheckOwnership(st->owner);
 				if (ret.Failed()) return ret;
 			}
-			if (st->owner != _current_company && st->owner != OWNER_NONE && v->type == VehicleType::Train) {
-				/* Trains need tracks of their own company, even to a common station. */
-				ret = CheckOwnership(st->owner);
-				if (ret.Failed()) return ret;
-			}
 
 			if (!CanVehicleUseStation(v, st)) return CommandCost(STR_ERROR_CAN_T_ADD_ORDER, GetVehicleCannotUseStationReason(v, st));
 			for (Vehicle *u = v->FirstShared(); u != nullptr; u = u->NextShared()) {

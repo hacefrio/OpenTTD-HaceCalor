@@ -279,13 +279,20 @@ static SigFlags ExploreSegment(Owner owner)
 	TileIndex tile = INVALID_TILE; // Stop GCC from complaining about a possibly uninitialized variable (issue #8280).
 	DiagDirection enterdir = DiagDirection::Invalid;
 
+	/* Tracks of the owner, open tracks, and what connects to them through the platforms of common stations. */
+	auto open = [owner](TileIndex tile, DiagDirection enterdir) {
+		if (RailOwnersShare(GetTileOwner(tile), owner)) return true;
+		if (enterdir == DiagDirection::Invalid) return IsTileType(tile, TileType::TunnelBridge); // The other end of a tunnel or bridge that was already reached.
+		return RailTilesConnect(tile + TileOffsByDiagDir(enterdir), tile);
+	};
+
 	while (_tbdset.Get(&tile, &enterdir)) { // tile and enterdir are initialized here, unless I'm mistaken.
 		TileIndex oldtile = tile; // tile we are leaving
 		DiagDirection exitdir = enterdir == DiagDirection::Invalid ? DiagDirection::Invalid : ReverseDiagDir(enterdir); // expected new exit direction (for straight line)
 
 		switch (GetTileType(tile)) {
 			case TileType::Railway: {
-				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue; // do not propagate signals on others' tiles (remove for tracksharing)
+				if (!open(tile, enterdir)) continue; // do not propagate signals on others' tiles (remove for tracksharing)
 
 				if (IsRailDepot(tile)) {
 					if (enterdir == DiagDirection::Invalid) { // from 'inside' - train just entered or left the depot
@@ -363,7 +370,7 @@ static SigFlags ExploreSegment(Owner owner)
 
 			case TileType::Station:
 				if (!HasStationRail(tile)) continue;
-				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
+				if (!open(tile, enterdir)) continue;
 				if (DiagDirToAxis(enterdir) != GetRailStationAxis(tile)) continue; // different axis
 				if (IsStationTileBlocked(tile)) continue; // 'eye-candy' station tile
 
@@ -373,7 +380,7 @@ static SigFlags ExploreSegment(Owner owner)
 
 			case TileType::Road:
 				if (!IsLevelCrossing(tile)) continue;
-				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
+				if (!open(tile, enterdir)) continue;
 				if (DiagDirToAxis(enterdir) == GetCrossingRoadAxis(tile)) continue; // different axis
 
 				if (!flags.Test(SigFlag::Train) && HasVehicleOnTile(tile, IsTrainAndNotInDepot)) flags.Set(SigFlag::Train);
@@ -381,7 +388,7 @@ static SigFlags ExploreSegment(Owner owner)
 				break;
 
 			case TileType::TunnelBridge: {
-				if (GetTileOwner(tile) != owner && !RailOwnersShare(GetTileOwner(tile), owner)) continue;
+				if (!open(tile, enterdir)) continue;
 				if (GetTunnelBridgeTransportType(tile) != TransportType::Rail) continue;
 				DiagDirection dir = GetTunnelBridgeDirection(tile);
 

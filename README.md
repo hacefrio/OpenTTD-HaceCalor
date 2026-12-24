@@ -55,6 +55,8 @@ Las barras normales de vías, carreteras y tranvías traen lo principal: **rampa
 
 **Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Desde la superficie puedes hacer clic en los trenes, estaciones y nombres que están en altura, y elegirlos para las órdenes. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
 
+**Señales en los puentes:** elige la herramienta de señales y haz clic en la vía del viaducto, o arrastra por ella, sin salir de la vista de superficie. Los puentes normales del juego, los túneles y las rampas no admiten señales: ponlas en la vía de antes o después.
+
 Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pestaña **Construir** eliges el **estilo de tus viaductos**: hormigón, acero o ladrillo.
 
 ![Viaductos de acero y de ladrillo](docs/underground/img/estilos-viaducto.png)
@@ -141,7 +143,8 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 ![Precios de pasajes](docs/underground/img/precios.png)
 
 - **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
-- **Estaciones comunes:** con el botón "Privada / Común" de la estación la abres a todas las empresas. Pueden usarla con buses, camiones, barcos y aviones, ampliarla, y unirle sus propias estaciones con un pasillo de transbordo, también si están bajo tierra o en viaducto. Si la vuelves privada, esos pasillos se cierran.
+- **Estaciones comunes:** con el botón "Privada / Común" de la estación la abres a todas las empresas. Pueden usarla con todos sus vehículos, ampliarla, y unirle sus propias estaciones con un pasillo de transbordo, también si están bajo tierra o en viaducto. Si la vuelves privada, esos pasillos se cierran.
+  - **Trenes:** pueden parar en cualquier andén de una estación común, sea de quien sea. Para llegar necesitan vías propias, o vías abiertas de otra empresa.
 - **Paradas reservadas:** cada empresa decide si las paradas de bus y camión que construye son para todos o solo para sus vehículos, también dentro de una estación común o del paradero de un pueblo.
   - Al construir, elige "Todos" o "Solo yo". Después lo cambias con el botón "Reservadas" de la estación, o con Ctrl+clic en una parada para cambiar solo esa.
   - Los vehículos de otras empresas pasan de largo por una parada reservada, que se ve del color de su dueña. En un paradero de pueblo siempre queda al menos una parada para todos.
@@ -293,6 +296,23 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
 
+## Vehículos extra
+
+El juego acepta los mismos vehículos (NewGRF) que OpenTTD y JGR. El paquete trae estos sets, probados con los túneles, los puentes en altura y los rivales:
+
+| Set | Qué agrega | Licencia |
+|---|---|---|
+| **Iron Horse 4** | trenes de 1860 a 2020, alta velocidad, metro y vía angosta | GPL v2 |
+| **2cc Trains In NML (Revival)** | trenes de todo el mundo; alternativa a Iron Horse | GPL v3 |
+| **Timberwolf's UK Road Vehicles 3** | buses, camiones y tranvías | CC BY-SA 3.0 |
+| **World Airliners Set** y **RAV8** | aviones de muchas épocas y aerolíneas | GPL v3 y GPL v2 |
+| **Squid Ate FISH** | barcos | GPL v2 |
+
+- **Para usarlos:** al crear una partida nueva presiona "Configuración de NewGRF", agrega los que quieras y genera el mapa. Hay más sets en "Contenido en línea", en el menú principal.
+- **Reemplazan a los vehículos originales** del mismo tipo.
+- **Elige un solo set de trenes.** Con Iron Horse los rivales construyen más trenes, porque las locomotoras cuestan menos.
+- **No los cambies en una partida ya empezada:** puede dañarla.
+
 ## Compilar y probar
 
 Se compila igual que OpenTTD (ver [COMPILING.md](./COMPILING.md)). En Windows se usó Visual Studio Build Tools 2022, CMake y vcpkg:
@@ -307,6 +327,8 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, tarifas y paradas reservadas, pasillos, minas y reglas de juego;
 - `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
+- `platforms`: trenes de dos empresas en un mismo andén de una estación común;
+- `engines`: cuántos vehículos hay a la venta con los NewGRF activos;
 - `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, paradas reservadas, pago por tramo, precios de pasajes, y la IA rival y sus ocho personajes jugando varios años.
 
 Hay tres pruebas más, con sus propios comandos:

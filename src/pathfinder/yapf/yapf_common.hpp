@@ -108,6 +108,7 @@ class CYapfT
  * @param start_tile Starting tile.
  * @param start_td Starting trackdir.
  * @param destination_tile Destination tile.
+ * @note The level of the tiles does not count: a ramp costs what it is long.
  * @return Octile distance cost between starting tile / trackdir and destination tile.
  */
 inline int OctileDistanceCost(TileIndex start_tile, Trackdir start_td, TileIndex destination_tile)
@@ -118,9 +119,9 @@ inline int OctileDistanceCost(TileIndex start_tile, Trackdir start_td, TileIndex
 	const DiagDirection exitdir = TrackdirToExitdir(start_td);
 
 	const int x1 = 2 * TileX(start_tile) + dg_dir_to_x_offs[static_cast<int>(exitdir)];
-	const int y1 = 2 * TileY(start_tile) + dg_dir_to_y_offs[static_cast<int>(exitdir)];
+	const int y1 = 2 * TileLayerY(start_tile) + dg_dir_to_y_offs[static_cast<int>(exitdir)];
 	const int x2 = 2 * TileX(destination_tile);
-	const int y2 = 2 * TileY(destination_tile);
+	const int y2 = 2 * TileLayerY(destination_tile);
 	const int dx = abs(x1 - x2);
 	const int dy = abs(y1 - y2);
 	const int dmin = std::min(dx, dy);
