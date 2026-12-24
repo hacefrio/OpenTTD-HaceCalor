@@ -95,6 +95,8 @@ struct BaseVehicleListWindow : public Window {
 		ADI_ADD_SHARED,
 		ADI_REMOVE_ALL,
 		ADI_CREATE_GROUP,
+		ADI_SET_MODEL,
+		ADI_CLEAR_MODEL,
 	};
 
 	static const VehicleTypeIndexArray<const StringID> vehicle_depot_name;

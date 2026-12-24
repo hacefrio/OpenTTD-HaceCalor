@@ -32,6 +32,8 @@
 #include "table/sprites.h"
 #include "table/strings.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 /** Container for the arrival/departure dates of a vehicle */
@@ -518,7 +520,7 @@ struct TimetableWindow : Window {
 					} else {
 						/* Show a date. */
 						DrawString(tr,
-							GetString(STR_TIMETABLE_ARRIVAL_DATE, tc, TimerGameEconomy::date + (arr_dep[i / 2].arrival + this_offset) / Ticks::DAY_TICKS),
+							GetString(STR_TIMETABLE_ARRIVAL_DATE, tc, GetShownDate(TimerGameEconomy::date + (arr_dep[i / 2].arrival + this_offset) / Ticks::DAY_TICKS)),
 							i == selected ? TextColour::White : TextColour::Black);
 					}
 				}
@@ -533,7 +535,7 @@ struct TimetableWindow : Window {
 					} else {
 						/* Show a date. */
 						DrawString(tr,
-							GetString(STR_TIMETABLE_DEPARTURE_DATE, tc, TimerGameEconomy::date + (arr_dep[i / 2].departure + offset) / Ticks::DAY_TICKS),
+							GetString(STR_TIMETABLE_DEPARTURE_DATE, tc, GetShownDate(TimerGameEconomy::date + (arr_dep[i / 2].departure + offset) / Ticks::DAY_TICKS)),
 							i == selected ? TextColour::White : TextColour::Black);
 					}
 				}
@@ -574,7 +576,7 @@ struct TimetableWindow : Window {
 				DrawString(tr, GetString(STR_TIMETABLE_STATUS_START_IN_SECONDS, static_cast<TimerGameTick::Ticks>(v->timetable_start - TimerGameTick::counter) / Ticks::TICKS_PER_SECOND));
 			} else {
 				/* Other units use dates. */
-				DrawString(tr, GetString(STR_TIMETABLE_STATUS_START_AT_DATE, STR_JUST_DATE_TINY, GetDateFromStartTick(v->timetable_start)));
+				DrawString(tr, GetString(STR_TIMETABLE_STATUS_START_AT_DATE, STR_JUST_DATE_TINY, GetShownDate(GetDateFromStartTick(v->timetable_start))));
 			}
 		} else if (!v->vehicle_flags.Test(VehicleFlag::TimetableStarted)) {
 			/* We aren't running on a timetable yet. */

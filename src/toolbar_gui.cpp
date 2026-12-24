@@ -443,6 +443,7 @@ enum class MapMenuEntries : uint8_t {
 	ShowSignList, ///< Open sign list window.
 	ShowTownDirectory, ///< Open window with list of towns.
 	ShowIndustryDirectory, ///< Open window with list of industries.
+	ShowFullMap, ///< Show the map over the whole screen.
 };
 
 /* --- Menu of the network of the company --- */
@@ -539,6 +540,7 @@ static CallBackFunction ToolbarMapClick(Window *w)
 {
 	DropDownList list;
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_MAP_OF_WORLD, MapMenuEntries::ShowSmallMap));
+	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_FULL_MAP, MapMenuEntries::ShowFullMap));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_EXTRA_VIEWPORT, MapMenuEntries::ShowExtraViewport));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_LINGRAPH_LEGEND, MapMenuEntries::ShowLinkGraph));
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SIGN_LIST, MapMenuEntries::ShowSignList));
@@ -574,6 +576,7 @@ static CallBackFunction MenuClickMap(int index)
 	if (index >= to_underlying(NetworkMenuEntries::ShowLines)) return MenuClickNetwork(index);
 	switch (MapMenuEntries(index)) {
 		case MapMenuEntries::ShowSmallMap: ShowSmallMap(); break;
+		case MapMenuEntries::ShowFullMap: ShowFullMap(); break;
 		case MapMenuEntries::ShowExtraViewport: ShowExtraViewportWindow(); break;
 		case MapMenuEntries::ShowLinkGraph: ShowLinkGraphLegend(); break;
 		case MapMenuEntries::ShowSignList: ShowSignList(); break;

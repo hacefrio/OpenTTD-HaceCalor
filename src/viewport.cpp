@@ -529,13 +529,13 @@ TileIndex GetTileSeenBelowCursor(TileIndex tile, Point *fract)
  * Is the player pointing at the deck of an ordinary rail bridge?
  * @return True when there is such a bridge below the cursor, in the view of the surface.
  */
-bool IsRailBridgeBelowCursor()
+TileIndex GetRailBridgeBelowCursor()
 {
-	if (_view_layer != MAP_LAYER_SURFACE) return false;
+	if (_view_layer != MAP_LAYER_SURFACE) return INVALID_TILE;
 	Window *w = FindWindowFromPt(_cursor.pos.x, _cursor.pos.y);
-	if (w == nullptr) return false;
+	if (w == nullptr) return INVALID_TILE;
 	const Viewport *vp = IsPtInWindowViewport(w, _cursor.pos.x, _cursor.pos.y);
-	if (vp == nullptr) return false;
+	if (vp == nullptr) return INVALID_TILE;
 	const Point flat = InverseRemapCoords(ScaleByZoom(_cursor.pos.x - vp->left, vp->zoom) + vp->virtual_left, ScaleByZoom(_cursor.pos.y - vp->top, vp->zoom) + vp->virtual_top);
 	for (int height = 1; height <= static_cast<int>(MAX_TILE_HEIGHT); height++) {
 		const int px = flat.x + height * static_cast<int>(TILE_HEIGHT) / 2;
@@ -544,9 +544,12 @@ bool IsRailBridgeBelowCursor()
 		const TileIndex t = TileVirtXY(px, py);
 		if (!IsBridgeAbove(t)) continue;
 		const TileIndex end = GetSouthernBridgeEnd(t);
-		if (GetBridgeHeight(end) == height && GetTunnelBridgeTransportType(end) == TransportType::Rail) return true;
+		if (GetBridgeHeight(end) == height && GetTunnelBridgeTransportType(end) == TransportType::Rail) {
+			const TileIndex other = GetOtherBridgeEnd(end);
+			return DistanceManhattan(t, end) <= DistanceManhattan(t, other) ? end : other;
+		}
 	}
-	return false;
+	return INVALID_TILE;
 }
 
 

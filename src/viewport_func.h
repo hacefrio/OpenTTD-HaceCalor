@@ -46,7 +46,7 @@ void MarkStationNameSeenFromSurfaceDirty(const struct BaseStation *st);
 Point GetTileBelowCursor();
 TileIndex GetTileSeenFromSurface(const Viewport &vp, int x, int y, Point *fract = nullptr);
 TileIndex GetTileSeenBelowCursor(TileIndex tile, Point *fract = nullptr);
-bool IsRailBridgeBelowCursor();
+TileIndex GetRailBridgeBelowCursor();
 void UpdateViewportPosition(Window *w, uint32_t delta_ms);
 
 bool MarkAllViewportsDirty(int left, int top, int right, int bottom);

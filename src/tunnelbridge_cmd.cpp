@@ -50,6 +50,8 @@
 
 #include "safeguards.h"
 
+void DrawTunnelBridgeSignals(TileIndex tile);
+
 BridgeSpec _bridge[MAX_BRIDGES]; ///< The specification of all bridges.
 TileIndex _build_tunnel_endtile; ///< The end of a tunnel; as hidden return from the tunnel build command for GUI purposes.
 
@@ -549,10 +551,21 @@ CommandCost CmdBuildBridge(DoCommandFlags flags, TileIndex tile_end, TileIndex t
 			case TransportType::Rail:
 				/* Add to company infrastructure count if required. */
 				if (is_new_owner && c != nullptr) c->infrastructure.rail[railtype] += bridge_len * TUNNELBRIDGE_TRACKBIT_FACTOR;
+				{
+				const std::array<uint8_t, 2> signals = is_new_owner ? std::array<uint8_t, 2>{} : std::array<uint8_t, 2>{Tile(tile_start).m4(), Tile(tile_end).m4()};
+				const std::array<bool, 2> reserved = is_new_owner ? std::array<bool, 2>{} : std::array<bool, 2>{HasTunnelBridgeReservation(tile_start), HasTunnelBridgeReservation(tile_end)};
 				MakeRailBridgeRamp(tile_start, owner, bridge_type, dir,                 railtype);
 				MakeRailBridgeRamp(tile_end,   owner, bridge_type, ReverseDiagDir(dir), railtype);
 				SetTunnelBridgeReservation(tile_start, pbs_reservation);
 				SetTunnelBridgeReservation(tile_end,   pbs_reservation);
+				if (signals[0] != 0) {
+					/* Another kind of bridge keeps its signals, and what is reserved at each end. */
+					Tile(tile_start).m4() = signals[0];
+					Tile(tile_end).m4() = signals[1];
+					SetTunnelBridgeReservation(tile_start, reserved[0]);
+					SetTunnelBridgeReservation(tile_end, reserved[1]);
+				}
+				}
 				break;
 
 			case TransportType::Road: {
@@ -1316,6 +1329,10 @@ static CommandCost DoClearTunnel(TileIndex tile, DoCommandFlags flags)
 				v = GetTrainForReservation(tile, track);
 				if (v != nullptr) FreeTrainTrackReservation(v);
 			}
+			if (v == nullptr && HasTunnelBridgeSignals(endtile) && HasTunnelBridgeReservation(endtile)) {
+				v = GetTrainForReservation(endtile, track);
+				if (v != nullptr) FreeTrainTrackReservation(v);
+			}
 
 			if (Company::IsValidID(owner)) {
 				Company::Get(owner)->infrastructure.rail[GetRailType(tile)] -= len * TUNNELBRIDGE_TRACKBIT_FACTOR;
@@ -1394,6 +1411,10 @@ static CommandCost DoClearBridge(TileIndex tile, DoCommandFlags flags)
 
 		if (rail && HasTunnelBridgeReservation(tile)) {
 			v = GetTrainForReservation(tile, DiagDirToDiagTrack(direction));
+			if (v != nullptr) FreeTrainTrackReservation(v);
+		}
+		if (rail && v == nullptr && HasTunnelBridgeSignals(endtile) && HasTunnelBridgeReservation(endtile)) {
+			v = GetTrainForReservation(endtile, DiagDirToDiagTrack(direction));
 			if (v != nullptr) FreeTrainTrackReservation(v);
 		}
 
@@ -1711,6 +1732,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 	/* Ramps up to elevated constructions look like rail or road going up, not like a tunnel. */
 	if (IsTunnel(ti->tile) && IsElevatedRampEnd(ti->tile)) {
 		DrawElevatedRamp(ti);
+		DrawTunnelBridgeSignals(ti->tile);
 		return;
 	}
 
@@ -1984,6 +2006,7 @@ static void DrawTile_TunnelBridge(TileInfo *ti)
 		}
 		DrawBridgeMiddle(ti, blocked_pillars);
 	}
+	DrawTunnelBridgeSignals(ti->tile);
 }
 
 
@@ -2317,6 +2340,8 @@ static TrackStatus GetTileTrackStatus_TunnelBridge(TileIndex tile, TransportType
 
 	DiagDirection dir = GetTunnelBridgeDirection(tile);
 	if (side != DiagDirection::Invalid && side != ReverseDiagDir(dir)) return {};
+	/* Nobody enters at the end where the trains come out. */
+	if (mode == TransportType::Rail && IsTunnelBridgeSignalExit(tile)) return {DiagDirToDiagTrackdir(ReverseDiagDir(dir)), {}};
 	return {TrackBitsToTrackdirBits(DiagDirToDiagTrack(dir)), {}};
 }
 

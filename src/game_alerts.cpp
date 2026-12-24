@@ -260,7 +260,7 @@ void AlertsMonthlyLoop()
 	for (Contract &c : _contracts) {
 		if (c.company != company || c.warned || !IsContractUrgent(c)) continue;
 		c.warned = true;
-		AddNewsItem(GetEncodedString(STR_NEWS_CONTRACT_HURRY, GetContractText(c), c.progress, c.goal, c.deadline),
+		AddNewsItem(GetEncodedString(STR_NEWS_CONTRACT_HURRY, GetContractText(c), c.progress, c.goal, GetShownDate(c.deadline)),
 				NewsType::Advice, NewsStyle::Small, {NewsFlag::InColour}, c.town == TownID::Invalid() ? NewsReference{} : NewsReference{c.town});
 	}
 }

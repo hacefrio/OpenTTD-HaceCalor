@@ -32,6 +32,21 @@ public:
 	std::vector<EngineRenew> &GetVector(Group *g) const override { return g->engine_renew_list; }
 };
 
+/** Saveload handler for the model train of a group. */
+class SlGroupModel : public VectorSaveLoadHandler<SlGroupModel, Group, TrainModelUnit> {
+public:
+	/** Saveload description for handler. */
+	static inline const SaveLoad description[] = {
+		SaveLoad::Variable<VarFileType::U16>("engine", SLE_OBJECT_ADDRESS(TrainModelUnit, engine)),
+		SaveLoad::Variable<VarFileType::U8>("cargo", SLE_OBJECT_ADDRESS(TrainModelUnit, cargo)),
+		SaveLoad::Variable<VarFileType::U8>("subtype", SLE_OBJECT_ADDRESS(TrainModelUnit, subtype)),
+	};
+	/** Compatibility saveload description for handler. */
+	static inline const SaveLoadCompatTable compat_description = {};
+
+	std::vector<TrainModelUnit> &GetVector(Group *g) const override { return g->model; }
+};
+
 static const SaveLoad _group_desc[] = {
 	SaveLoad::Variable<VarFileType::StringID>("name", SLE_OBJECT_ADDRESS(Group, name), SaveLoadVersion::MinVersion, SaveLoadVersion::ReplaceCustomNameArray),
 	SaveLoad::String("name", SLE_OBJECT_ADDRESS(Group, name), StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
@@ -44,6 +59,7 @@ static const SaveLoad _group_desc[] = {
 	SaveLoad::Variable<VarFileType::U16>("parent", SLE_OBJECT_ADDRESS(Group, parent), SaveLoadVersion::GroupHierarchy),
 	SaveLoad::Variable<VarFileType::U16>("number", SLE_OBJECT_ADDRESS(Group, number), SaveLoadVersion::GroupNumbers),
 	SaveLoad::StructList<SlGroupEngineRenews>("engine_renew_list", SaveLoadVersion::EngineRenewsOwnership),
+	SaveLoad::StructList<SlGroupModel>("model", SaveLoadVersion::TrainPlans),
 };
 
 struct GRPSChunkHandler : ChunkHandler {

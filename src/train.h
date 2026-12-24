@@ -99,6 +99,12 @@ struct Train final : public GroundVehicle<Train, VehicleType::Train> {
 	uint16_t crash_anim_pos = 0; ///< Crash animation counter.
 	uint16_t wait_counter = 0; ///< Ticks waiting in front of a signal, ticks being stuck or a counter for forced proceeding through signals.
 
+	/* A train longer than the platform loads in parts. Places are lengths along the train, from the side it moves to. */
+	uint16_t part_begin = 0; ///< Where the wagons begin that load now or at the next stop.
+	uint16_t part_end = 0; ///< Where they end, or 0 when the train does not load in parts.
+	uint16_t part_distance = 0; ///< Distance left to the next stop, or 0 when the train is not moving to it.
+	VehicleOrderID part_order = 0; ///< The order being done in parts.
+
 	TrainCache tcache{}; ///< Set of cached variables, recalculated on load and each time a vehicle is added to/removed from the consist.
 
 	/** Link between the two ends of a multiheaded engine. */
@@ -118,6 +124,12 @@ struct Train final : public GroundVehicle<Train, VehicleType::Train> {
 	friend struct GroundVehicle<Train, VehicleType::Train>; // GroundVehicle needs to use the acceleration functions defined at Train.
 
 	void MarkDirty() override;
+	bool LoadsInParts() const { return this->part_end != 0; }
+	bool IsInLoadPart(const Vehicle *v, int &offset) const;
+	void BeginLoadingInParts();
+	bool PrepareNextLoadPart();
+	void BeginNextLoadPart(bool all);
+	void EndLoadingInParts() { this->part_begin = this->part_end = this->part_distance = this->part_order = 0; }
 	void UpdateDeltaXY() override;
 	ExpensesType GetExpenseType(bool income) const override { return income ? ExpensesType::TrainRevenue : ExpensesType::TrainRun; }
 	void PlayLeaveStationSound(bool force = false) const override;

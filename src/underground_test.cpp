@@ -59,6 +59,10 @@
 #include "vehicle_func.h"
 #include "order_base.h"
 #include "order_cmd.h"
+#include "autoreplace_cmd.h"
+#include "group_cmd.h"
+#include "group.h"
+#include "train_cmd.h"
 #include "saveload/saveload_func.h"
 #include "screenshot.h"
 #include "roadstop_base.h"
@@ -1530,7 +1534,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "platforms" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "platforms" || argv[1] == "orders" || argv[1] == "parts" || argv[1] == "tunnelsignals" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -3756,6 +3760,478 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "tunnelsignals") {
+		/* Trains going round and round over a bridge and through a tunnel with signals: there has to be more than one in each. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID company = comp->index;
+		comp->money = 100000000;
+		static bool ok;
+		static std::optional<FileHandle> out;
+		static uint left, most_bridge, most_tunnel, closest, lowest;
+		static std::vector<VehicleID> trains;
+		static std::map<VehicleID, uint> visits;
+		static std::map<VehicleID, bool> was_loading;
+		static TileIndex bridge, tunnel;
+		ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		TileIndex origin = INVALID_TILE;
+		int tries = 0;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 45 || GetTileZ(tile) < 2) continue;
+			bool good = true;
+			for (int y = 0; y < 11 && good; y++) for (int x = 0; x < 36 && good; x++) {
+				const TileIndex t = TileAddXY(tile, x, y);
+				good = (IsTileType(t, TileType::Clear) || IsTileType(t, TileType::Trees)) && Delta(GetTileZ(t), GetTileZ(tile)) < 3;
+			}
+			if (!good) continue;
+			std::get<0>(Command<Commands::LevelLand>::Do(DoCommandFlag::Execute, TileAddXY(tile, 36, 11), tile, false, LevelMode::Level));
+			for (int y = 0; y < 11 && good; y++) for (int x = 0; x < 36 && good; x++) good = GetTileSlope(TileAddXY(tile, x, y)) == SLOPE_FLAT;
+			if (good) { origin = TileAddXY(tile, 1, 2); break; }
+			if (++tries > 50) break;
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no land");
+			return true;
+		}
+		for (Town *t : Town::Iterate()) t->ratings[company] = RATING_MAXIMUM; // The trees that were felled.
+		auto at = [&](int x, int y) { return TileAddXY(origin, x, y); };
+		auto rail = [&](int x, int y, Track track) { expect(Command<Commands::BuildRail>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, at(x, y), rt, track, false).Succeeded(), fmt::format("rail {} {}", x, y)); };
+		std::get<0>(Command<Commands::LevelLand>::Do(DoCommandFlag::Execute, at(22, 7), at(14, 4), false, LevelMode::Raise));
+		expect(Command<Commands::BuildTunnel>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, at(22, 5), TransportType::Rail, rt, INVALID_ROADTYPE).Succeeded(), "a tunnel");
+		expect(Command<Commands::BuildBridge>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, at(26, 0), at(10, 0), TransportType::Rail, 0, rt, INVALID_ROADTYPE).Succeeded(), "a bridge");
+		bridge = at(10, 0);
+		tunnel = at(22, 5);
+		if (!IsTunnelTile(tunnel) || !IsBridgeTile(bridge)) {
+			log("RESULT FAIL: signals in tunnels");
+			return true;
+		}
+		const TileIndex tunnel_end = GetOtherTunnelEnd(tunnel);
+		expect(TileX(tunnel_end) == TileX(at(13, 5)), "the tunnel goes through the hill");
+		expect(Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(7, -1), rt, DiagDirection::SE).Succeeded(), "depot");
+		{
+			auto cc = Command<Commands::BuildRailStation>::Do(DoCommandFlags{DoCommandFlag::Execute, DoCommandFlag::Auto}, at(28, 0), rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, NEW_STATION, true);
+			ok &= check("a station", cc);
+			if (cc.Failed()) {
+				log(fmt::format("RESULT FAIL: signals in tunnels, slope {} {} types {} {}", static_cast<uint>(GetTileSlope(at(28, 0))), static_cast<uint>(GetTileSlope(at(29, 0))), to_underlying(GetTileType(at(28, 0))), to_underlying(GetTileType(at(29, 0)))));
+				return true;
+			}
+		}
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(7, 5), rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "another station");
+		for (int x : {6, 7, 8, 9, 27, 30}) rail(x, 0, Track::X);
+		for (int x : {6, 9, 10, 11, 12, 23, 24, 25, 26, 27, 28, 29, 30}) rail(x, 5, Track::X);
+		for (int y = 1; y < 5; y++) { rail(5, y, Track::Y); rail(31, y, Track::Y); }
+		rail(5, 0, Track::Lower);
+		rail(31, 0, Track::Right);
+		rail(5, 5, Track::Left);
+		rail(31, 5, Track::Upper);
+		rail(7, 0, Track::Left);
+		auto signal = [&](TileIndex tile, Track track, uint sides) {
+			for (uint cycles = 0; cycles < 3; cycles++) {
+				Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, tile, track, SignalType::PathOneWay, SignalVariant::Electric, false, false, false, SignalType::PathOneWay, SignalType::PathOneWay, 0, 0);
+				if (GetPresentSignals(tile) == sides) return;
+			}
+			expect(false, "signal the right way");
+		};
+		signal(at(27, 0), Track::X, SignalAlongTrackdir(Trackdir::X_SW));
+		signal(at(30, 0), Track::X, SignalAlongTrackdir(Trackdir::X_SW));
+		signal(at(26, 5), Track::X, SignalAlongTrackdir(Trackdir::X_NE));
+		signal(at(9, 5), Track::X, SignalAlongTrackdir(Trackdir::X_NE));
+		signal(at(6, 5), Track::X, SignalAlongTrackdir(Trackdir::X_NE));
+		signal(at(6, 0), Track::X, SignalAlongTrackdir(Trackdir::X_SW));
+		auto build_signals = [&](TileIndex tile) { return Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, tile, Track::X, SignalType::PathOneWay, SignalVariant::Electric, false, false, false, SignalType::PathOneWay, SignalType::PathOneWay, 0, 0); };
+		expect(build_signals(bridge).Succeeded() && IsTunnelBridgeSignalEntrance(bridge) && IsTunnelBridgeSignalExit(GetOtherBridgeEnd(bridge)), "signals on the bridge");
+		expect(build_signals(tunnel_end).Succeeded() && IsTunnelBridgeSignalEntrance(tunnel_end), "signals in the tunnel");
+		expect(build_signals(tunnel_end).Succeeded() && IsTunnelBridgeSignalEntrance(tunnel) && IsTunnelBridgeSignalExit(tunnel_end), "another click turns them around");
+		expect(Command<Commands::RemoveSignal>::Do(DoCommandFlag::Execute, bridge, Track::X).Succeeded() && !HasTunnelBridgeSignals(bridge) && !HasTunnelBridgeSignals(GetOtherBridgeEnd(bridge)), "they can be removed");
+		expect(build_signals(bridge).Succeeded(), "and put back");
+		UpdateSignalsInBuffer();
+
+		EngineID wagon = EngineID::Invalid();
+		for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+			if (e->VehInfo<RailVehicleInfo>().railveh_type == RailVehicleType::Wagon && e->GetDisplayDefaultCapacity() > 0 && IsEngineBuildable(e->index, VehicleType::Train, company) && e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) {
+				wagon = e->index;
+				break;
+			}
+		}
+		auto build = [&](EngineID engine) {
+			auto [ret, id, rc, rm, cc] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(7, -1), engine, false, INVALID_CARGO, ClientID::Invalid);
+			expect(ret.Succeeded(), "vehicle bought");
+			return id;
+		};
+		trains.clear();
+		visits.clear();
+		was_loading.clear();
+		for (int i = 0; i < 6; i++) {
+			const VehicleID train = build(FindTrainEngine(company, rt));
+			for (int j = 0; j < 2; j++) expect(Command<Commands::MoveRailVehicle>::Do(DoCommandFlag::Execute, build(wagon), train, false).Succeeded(), "wagon");
+			for (VehicleOrderID n = 0; n < 2; n++) {
+				Order order;
+				order.MakeGoToStation(GetStationIndex(n == 0 ? at(28, 0) : at(7, 5)));
+				order.SetStopLocation(OrderStopLocation::FarEnd);
+				expect(Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, train, n, order).Succeeded(), "order");
+			}
+			expect(Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, train, false).Succeeded(), "start");
+			trains.push_back(train);
+		}
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		left = ticks;
+		most_bridge = most_tunnel = 0;
+		closest = UINT_MAX;
+		out = std::move(file);
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) {
+			if (left == 0) return;
+			left--;
+			auto say = [](bool good, const std::string &what) {
+				fmt::print(*out, "{} {}\n", good ? "OK  " : "FAIL", what);
+				fflush(*out);
+				ok &= good;
+			};
+			bool crashed = false;
+			std::set<VehicleID> on_bridge, in_tunnel;
+			for (VehicleID id : trains) {
+				const Train *t = Train::GetIfValid(id);
+				if (t == nullptr || t->vehstatus.Test(VehState::Crashed)) {
+					crashed = true;
+					continue;
+				}
+				for (const Train *u = t; u != nullptr; u = u->Next()) {
+					if (u->track != Track::Wormhole) continue;
+					if (u->tile == bridge) on_bridge.insert(id);
+					if (u->tile == tunnel) in_tunnel.insert(id);
+				}
+				const bool loading = t->current_order.IsType(OT_LOADING);
+				if (loading && !was_loading[id]) visits[id]++;
+				was_loading[id] = loading;
+			}
+			/* One of them stops inside for a while: the others have to wait behind it. */
+			static VehicleID sleeper;
+			static uint sleep_until;
+			if (visits[trains.front()] == 0) sleeper = VehicleID::Invalid();
+			if (sleeper == VehicleID::Invalid() && left < 9000 && !in_tunnel.empty()) {
+				sleeper = *in_tunnel.begin();
+				sleep_until = left - 2000;
+				Vehicle::Get(sleeper)->vehstatus.Set(VehState::Stopped);
+			} else if (sleeper != VehicleID::Invalid() && left == sleep_until) {
+				Vehicle::Get(sleeper)->vehstatus.Reset(VehState::Stopped);
+			}
+			most_bridge = std::max<uint>(most_bridge, static_cast<uint>(on_bridge.size()));
+			most_tunnel = std::max<uint>(most_tunnel, static_cast<uint>(in_tunnel.size()));
+			if (left % 2000 == 0 || crashed) {
+				for (VehicleID id : trains) {
+					const Train *t = Train::GetIfValid(id);
+					if (t == nullptr) continue;
+					fmt::print(*out, "INFO left {}: train {} at {}x{} track {} speed {} stuck {} visits {}\n", left, id, t->x_pos / 16, t->y_pos / 16, t->track.base(), t->cur_speed, t->flags.Test(VehicleRailFlag::Stuck), visits[id]);
+				}
+				fflush(*out);
+			}
+			if (!crashed && left > 0) return;
+			left = 0;
+			lowest = UINT_MAX;
+			for (VehicleID id : trains) lowest = std::min(lowest, visits[id]);
+			say(!crashed, "the trains did not crash");
+			say(most_bridge >= 2, fmt::format("{} trains at once on the bridge", most_bridge));
+			say(most_tunnel >= 2, fmt::format("{} trains at once in the tunnel", most_tunnel));
+			say(lowest >= 3, fmt::format("every train reached {} stations", lowest));
+			fmt::print(*out, "RESULT {}: signals in tunnels\n", ok ? "PASS" : "FAIL");
+			out.reset();
+			_exit_game = true;
+		});
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "parts") {
+		/* A train longer than the platform of the first station loads in parts, driving through and when it turns around there. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID company = comp->index;
+		comp->money = 100000000;
+		static bool ok;
+		static std::optional<FileHandle> out;
+		static uint left, visits, stops, good_visits;
+		static VehicleID train;
+		static StationID first;
+		static CargoType carried;
+		static bool was_loading, stopped_ahead;
+		static uint moved_stops;
+		ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 34) continue;
+			const int z = GetTileZ(tile);
+			bool good = z >= 1;
+			for (int x = 0; x < 28 && good; x++) {
+				auto [tileh, tz] = GetTileSlopeZ(TileAddXY(tile, x, 0));
+				good = tileh == SLOPE_FLAT && tz == z && IsTileType(TileAddXY(tile, x, 0), TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no flat land");
+			return true;
+		}
+		auto at = [&](int x) { return TileAddXY(origin, x, 0); };
+		expect(Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW).Succeeded(), "depot");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(8), rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "a short station");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(20), rt, Axis::X, 1, 7, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "a long station");
+		for (int x = 1; x < 20; x++) if (x < 8 || x > 9) expect(Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(x), rt, Track::X, false).Succeeded(), "rail");
+		UpdateSignalsInBuffer();
+		first = GetStationIndex(at(8));
+		auto build = [&](EngineID engine) {
+			auto [ret, id, rc, rm, cc] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), engine, true, INVALID_CARGO, ClientID::Invalid);
+			expect(ret.Succeeded(), "vehicle bought");
+			return id;
+		};
+		train = build(FindTrainEngine(company, rt));
+		EngineID wagon = EngineID::Invalid();
+		for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+			if (e->VehInfo<RailVehicleInfo>().railveh_type == RailVehicleType::Wagon && e->GetDisplayDefaultCapacity() > 0 && IsEngineBuildable(e->index, VehicleType::Train, company) && e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) {
+				wagon = e->index;
+				break;
+			}
+		}
+		for (int i = 0; i < 10; i++) expect(Command<Commands::MoveRailVehicle>::Do(DoCommandFlag::Execute, build(wagon), train, false).Succeeded(), "wagon");
+		carried = Train::Get(train)->Last()->cargo_type;
+		log(fmt::format("INFO the train is {} long, the platform {}", Train::Get(train)->gcache.cached_total_length, 2 * TILE_SIZE));
+		for (VehicleOrderID n = 0; n < 2; n++) {
+			Order order;
+			order.MakeGoToStation(n == 0 ? first : GetStationIndex(at(20)));
+			order.SetStopLocation(n == 0 ? OrderStopLocation::InParts : OrderStopLocation::FarEnd);
+			order.SetUnloadType(n == 0 ? OrderUnloadType::NoUnload : OrderUnloadType::Unload);
+			if (n == 1) order.SetLoadType(OrderLoadType::NoLoad);
+			expect(Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, train, n, order).Succeeded(), "order");
+		}
+		expect(Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, train, false).Succeeded(), "start");
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		left = ticks;
+		visits = stops = good_visits = moved_stops = 0;
+		was_loading = stopped_ahead = false;
+		out = std::move(file);
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) {
+			if (left == 0) return;
+			left--;
+			auto say = [](bool good, const std::string &what) {
+				fmt::print(*out, "{} {}\n", good ? "OK  " : "FAIL", what);
+				fflush(*out);
+				ok &= good;
+			};
+			const Train *t = Train::GetIfValid(train);
+			const bool crashed = t == nullptr || t->vehstatus.Test(VehState::Crashed);
+			if (!crashed && left % 500 == 0) {
+				const Train *f = t->GetMovingFront();
+				fmt::print(*out, "INFO left {}, x {}, track {}, speed {}, status {}, order {} to {}, flags {}, part {}-{} distance {}\n", left, TileX(f->tile), f->track.base(), t->cur_speed, t->vehstatus.base(), to_underlying(t->current_order.GetType()), t->current_order.GetDestination().base(), t->flags.base(), t->part_begin, t->part_end, t->part_distance);
+				fflush(*out);
+			}
+			if (!crashed) {
+				auto &goods = Station::Get(first)->goods[carried].GetOrCreateData();
+				if (goods.cargo.TotalCount() < 1000 && CargoPacket::CanAllocateItem()) goods.cargo.Append(CargoPacket::Create(first, 1000, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+				const bool loading = t->current_order.IsType(OT_LOADING) && t->last_station_visited == first;
+				if (loading && !was_loading) {
+					stops++;
+					if (!IsRailStationTile(t->GetMovingFront()->tile)) moved_stops++;
+					fmt::print(*out, "INFO stop {} at part {}-{}, front at x {}\n", stops, t->part_begin, t->part_end, TileX(t->GetMovingFront()->tile));
+				}
+				if (!loading && was_loading && !t->LoadsInParts()) {
+					visits++;
+					uint full = 0, wagons = 0;
+					for (const Vehicle *u = t; u != nullptr; u = u->Next()) {
+						if (u->cargo_cap == 0 || u->cargo_type != carried) continue;
+						wagons++;
+						if (u->cargo.StoredCount() == u->cargo_cap) full++;
+					}
+					say(full == wagons, fmt::format("visit {}: {} of {} wagons are full", visits, full, wagons));
+				}
+				was_loading = loading;
+			}
+			if (!crashed && left > 0 && visits < 3) return;
+			left = 0;
+			say(!crashed, "the train did not crash");
+			say(visits >= 2, fmt::format("at least two visits: {}", visits));
+			say(moved_stops >= 2, fmt::format("it stopped {} times with the front past the platform", moved_stops));
+			fmt::print(*out, "RESULT {}: parts test\n", ok ? "PASS" : "FAIL");
+			out.reset();
+			_exit_game = true;
+		});
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "orders") {
+		/* Longer years, and conditional orders about the next station. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID company = comp->index;
+		comp->money = 100000000;
+		bool ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		Backup<CompanyID> cur_company(_current_company, company);
+
+		auto set_year = [](uint16_t minutes) { return Command<Commands::SetGameplayOptions>::Do(DoCommandFlag::Execute, GameplayOption::YearLength, minutes); };
+		auto pass = [](uint days, bool economy) {
+			for (uint i = 0; i < days * Ticks::DAY_TICKS; i++) {
+				if (economy) TimerManager<TimerGameEconomy>::Elapsed(TimerGameEconomy::TElapsed{1});
+				TimerManager<TimerGameCalendar>::Elapsed(TimerGameCalendar::TElapsed{1});
+			}
+		};
+		expect(set_year(5).Failed() && set_year(20000).Failed(), "years shorter than normal or longer than a week are refused");
+		for (auto [minutes, days] : {std::pair<uint16_t, int>{12, 24}, {24, 12}, {48, 6}, {96, 3}, {0, 0}}) {
+			expect(set_year(minutes).Succeeded(), fmt::format("a year of {} minutes", minutes));
+			const auto calendar = TimerGameCalendar::date;
+			const auto economy = TimerGameEconomy::date;
+			pass(24, true);
+			const int passed = (TimerGameCalendar::date - calendar).base();
+			expect(std::abs(passed - days) <= 1 && (TimerGameEconomy::date - economy).base() == 24, fmt::format("24 days of the accounts are {} of the calendar, about {} expected", passed, days));
+		}
+		expect(set_year(24).Succeeded() && GetShownDate(TimerGameEconomy::date + 100).base() == TimerGameCalendar::date.base() + 50, "a deadline in 100 days is shown 50 days later in the calendar");
+		expect(set_year(12).Succeeded(), "back to normal years");
+
+		const RailType rt = RAILTYPE_RAIL;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 34) continue;
+			const int z = GetTileZ(tile);
+			bool good = z >= 1;
+			for (int x = 0; x < 20 && good; x++) for (int y = 0; y < 4 && good; y++) {
+				auto [tileh, tz] = GetTileSlopeZ(TileAddXY(tile, x, y));
+				good = tileh == SLOPE_FLAT && tz == z && IsTileType(TileAddXY(tile, x, y), TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("FAIL no flat land");
+			return true;
+		}
+		auto at = [&](int x, int y = 0) { return TileAddXY(origin, x, y); };
+		expect(Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0), rt, DiagDirection::SW).Succeeded(), "depot");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(4), rt, Axis::X, 3, 4, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "a station of three platforms");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(14), rt, Axis::X, 1, 4, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "another station");
+		Station *st = Station::GetByTile(at(4));
+		auto [cost, train, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), FindTrainEngine(company, rt), true, INVALID_CARGO, ClientID::Invalid);
+		expect(cost.Succeeded(), "train");
+		if (cost.Succeeded()) {
+			EngineID wagon = EngineID::Invalid();
+			for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+				if (e->VehInfo<RailVehicleInfo>().railveh_type == RailVehicleType::Wagon && e->GetDisplayDefaultCapacity() > 0 && IsEngineBuildable(e->index, VehicleType::Train, company) && e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) {
+					wagon = e->index;
+					break;
+				}
+			}
+			expect(std::get<0>(Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), wagon, true, INVALID_CARGO, ClientID::Invalid)).Succeeded(), "wagon");
+			Train *t = Train::Get(train);
+			for (Train *w : Train::Iterate()) if (w->IsFreeWagon()) { Command<Commands::MoveRailVehicle>::Do(DoCommandFlag::Execute, w->index, train, false); break; }
+			CargoType cargo = INVALID_CARGO;
+			for (const Vehicle *u = t; u != nullptr; u = u->Next()) if (u->cargo_cap > 0) cargo = u->cargo_type;
+			expect(cargo != INVALID_CARGO, "the train carries something");
+			auto insert = [&](VehicleOrderID n, const Order &order) { return Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, train, n, order).Succeeded(); };
+			Order go;
+			go.MakeGoToStation(st->index);
+			go.SetStopLocation(OrderStopLocation::FarEnd);
+			expect(insert(0, go), "go to the first station");
+			go.MakeGoToStation(GetStationIndex(at(14)));
+			go.SetStopLocation(OrderStopLocation::FarEnd);
+			expect(insert(1, go), "go to the second station");
+			Order cond;
+			cond.MakeConditional(1);
+			cond.SetConditionVariable(OrderConditionVariable::FreePlatforms);
+			cond.SetConditionComparator(OrderConditionComparator::LessThan);
+			cond.SetConditionValue(2);
+			expect(insert(0, cond), "skip the first station with less than two free platforms");
+			auto jumps = [&] { return ProcessConditionalOrder(t->GetOrder(0), t) != INVALID_VEH_ORDER_ID; };
+			expect(!jumps(), "three free platforms: no jump");
+			SetRailStationReservation(at(4, 1), true);
+			expect(!jumps(), "two free platforms: no jump");
+			SetRailStationReservation(at(6, 2), true);
+			expect(jumps(), "one free platform: jump");
+			SetRailStationReservation(at(4, 1), false);
+			SetRailStationReservation(at(6, 2), false);
+			expect(Command<Commands::ModifyOrder>::Do(DoCommandFlag::Execute, train, 0, MOF_COND_VARIABLE, to_underlying(OrderConditionVariable::WaitingCargo)).Succeeded(), "the condition looks at the waiting cargo");
+			expect(Command<Commands::ModifyOrder>::Do(DoCommandFlag::Execute, train, 0, MOF_COND_VALUE, 200).Succeeded() && t->GetOrder(0)->GetConditionValue() == 200, "less than 200 waiting");
+			expect(jumps(), "nothing waits: jump");
+			expect(CargoPacket::CanAllocateItem(2), "room for cargo");
+			st->goods[cargo].GetOrCreateData().cargo.Append(CargoPacket::Create(st->index, 250, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+			expect(!jumps(), "250 wait: no jump");
+			CargoType other_cargo{0};
+			while (other_cargo == cargo) ++other_cargo;
+			st->goods[cargo].GetData().cargo.Truncate();
+			st->goods[other_cargo].GetOrCreateData().cargo.Append(CargoPacket::Create(st->index, 250, Source{Source::Invalid, SourceType::Industry}), StationID::Invalid());
+			expect(jumps(), "only another cargo waits: jump");
+
+			/* A model train: the group changes to it in the depot, and a train without the right engine changes its front. */
+			auto build = [&](EngineID engine) {
+				auto [ret, id, rc, rm, cc] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0), engine, true, INVALID_CARGO, ClientID::Invalid);
+				expect(ret.Succeeded(), "vehicle bought");
+				return id;
+			};
+			auto wagons = [](const Train *front) {
+				uint n = 0;
+				for (const Train *u = front; u != nullptr; u = u->GetNextUnit()) if (u->IsWagon()) n++;
+				return n;
+			};
+			auto join = [&](VehicleID wagon_id, VehicleID front) { return Command<Commands::MoveRailVehicle>::Do(DoCommandFlag::Execute, wagon_id, front, false).Succeeded(); };
+			const EngineID engine = t->engine_type;
+			EngineID other_engine = engine;
+			for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+				if (e->index != engine && e->VehInfo<RailVehicleInfo>().railveh_type != RailVehicleType::Wagon && IsEngineBuildable(e->index, VehicleType::Train, company) && e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) other_engine = e->index;
+			}
+			const VehicleID model = build(other_engine);
+			for (int i = 0; i < 3; i++) expect(join(build(wagon), model), "wagon of the model");
+			auto [group_cost, group] = Command<Commands::CreateGroup>::Do(DoCommandFlag::Execute, VehicleType::Train, GroupID::Invalid());
+			expect(group_cost.Succeeded(), "group");
+			std::ignore = Command<Commands::AddVehicleToGroup>::Do(DoCommandFlag::Execute, group, train, false, VehicleListIdentifier{});
+			expect(TrainFitsModel(t), "no model yet");
+			expect(Command<Commands::SetGroupModel>::Do(DoCommandFlag::Execute, group, model).Succeeded() && GetTrainModel(group)->size() == 4, "a model of an engine and three wagons");
+			expect(!TrainFitsModel(t) && TrainAwaitsModel(t), "the train awaits the model");
+			const uint wagons_before = wagons(t);
+			const EngineID front_before = t->engine_type;
+			const uint vehicles_before = static_cast<uint>(Vehicle::GetNumItems());
+			const CommandCost test_run = Command<Commands::AutoreplaceVehicle>::Do({}, train);
+			expect(test_run.Succeeded() && Vehicle::GetNumItems() == vehicles_before && Train::Get(train)->engine_type == front_before && wagons(Train::Get(train)) == wagons_before, "asking the price changes nothing");
+			const CommandCost real_run = Command<Commands::AutoreplaceVehicle>::Do(DoCommandFlag::Execute, train);
+			expect(real_run.Succeeded() && real_run.GetCost() == test_run.GetCost(), fmt::format("the change costs {}, asked {}", real_run.GetCost(), test_run.GetCost()));
+			Train *changed = nullptr;
+			for (Train *u : Train::Iterate()) if (u->IsFrontEngine() && u->group_id == group) changed = u;
+			expect(changed != nullptr && TrainFitsModel(changed) && changed->engine_type == other_engine && wagons(changed) == 3 && changed->GetNumOrders() == 3, "the train is like the model and kept its orders");
+			expect(changed != nullptr && Command<Commands::AutoreplaceVehicle>::Do(DoCommandFlag::Execute, changed->index).GetErrorMessage() == STR_ERROR_AUTOREPLACE_NOTHING_TO_DO, "and is not changed again");
+			/* The other way: fewer wagons, the front stays. */
+			const VehicleID small = build(other_engine);
+			expect(join(build(wagon), small) && Command<Commands::SetGroupModel>::Do(DoCommandFlag::Execute, group, small).Succeeded(), "a smaller model");
+			const VehicleID front_id = changed->index;
+			const CommandCost smaller = Command<Commands::AutoreplaceVehicle>::Do(DoCommandFlag::Execute, front_id);
+			expect(smaller.Succeeded() && Train::IsValidID(front_id) && wagons(Train::Get(front_id)) == 1 && smaller.GetCost() <= 0, fmt::format("two wagons sold for {}, the front is the same", -smaller.GetCost()));
+			const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
+			expect(saved, "saved");
+		}
+		cur_company.Restore();
+		log(fmt::format("RESULT {}: orders test", ok ? "PASS" : "FAIL"));
+		file.reset();
+		_exit_game = true;
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "copypaste") {
 		/* Copy and paste: rail, a signal, a depot, road and a ramp on the surface, copied and built again on a level underground. */
 		CompanyID company = _local_company;
@@ -4696,7 +5172,9 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		} else {
 			expect(false, "open the rail toolbar for the signals");
 		}
-		expect(Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(2, 0), Track::X, SignalType::Block, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, 0, 0).GetErrorMessage() == STR_ERROR_NO_SIGNALS_ON_BRIDGE, "a ramp says why it takes no signals");
+		expect(Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, at(2, 0), Track::X, SignalType::Block, SignalVariant::Electric, false, false, false, SignalType::Block, SignalType::Block, 0, 0).Succeeded() && IsTunnelBridgeSignalEntrance(at(2, 0)), "a ramp takes signals too");
+		expect(Command<Commands::RemoveSignal>::Do(DoCommandFlag::Execute, at(2, 0), Track::X).Succeeded() && !HasTunnelBridgeSignals(at(2, 0)), "and lets them go");
+		UpdateSignalsInBuffer();
 
 		/* The same with the road toolbar. */
 		SetViewLayer(MAP_LAYER_SURFACE);
@@ -5587,6 +6065,8 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			GetMainWindow()->viewport->follow_vehicle = t->index;
 			break;
 		}
+	} else if (v.action == "fullmap") {
+		ShowFullMap();
 	} else if (v.action == "traffic") {
 		ShowSmallMap();
 		Window *w = FindWindowById(WindowClass::SmallMap, 0);

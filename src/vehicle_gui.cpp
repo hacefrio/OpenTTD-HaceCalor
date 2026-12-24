@@ -48,6 +48,8 @@
 
 #include "table/strings.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 
@@ -539,6 +541,12 @@ DropDownList BaseVehicleListWindow::BuildActionDropdownList(bool show_autoreplac
 	if (show_group) {
 		list.push_back(MakeDropDownListStringItem(STR_GROUP_ADD_SHARED_VEHICLE, ADI_ADD_SHARED));
 		list.push_back(MakeDropDownListStringItem(STR_GROUP_REMOVE_ALL_VEHICLES, ADI_REMOVE_ALL));
+		if (this->vli.vtype == VehicleType::Train) {
+			list.push_back(MakeDropDownListDividerItem());
+			list.push_back(MakeDropDownListStringItem(STR_GROUP_SET_MODEL, ADI_SET_MODEL));
+			const Group *g = Group::GetIfValid(this->vli.ToGroupID());
+			list.push_back(MakeDropDownListStringItem(STR_GROUP_CLEAR_MODEL, ADI_CLEAR_MODEL, g == nullptr || g->model.empty()));
+		}
 		list.push_back(MakeDropDownListDividerItem());
 	} else if (show_create) {
 		list.push_back(MakeDropDownListStringItem(STR_VEHICLE_LIST_CREATE_GROUP, ADI_CREATE_GROUP));
@@ -2711,7 +2719,7 @@ struct VehicleDetailsWindow : Window {
 				/* We're using calendar dates. Show the date of last service. */
 				DrawString(tr.left, tr.right, CentreBounds(r.top, r.bottom, GetCharacterHeight(FontSize::Normal)),
 						GetString(v->ServiceIntervalIsPercent() ? STR_VEHICLE_DETAILS_SERVICING_INTERVAL_PERCENT : STR_VEHICLE_DETAILS_SERVICING_INTERVAL_DAYS,
-								v->GetServiceInterval(), STR_VEHICLE_DETAILS_LAST_SERVICE_DATE, v->date_of_last_service));
+								v->GetServiceInterval(), STR_VEHICLE_DETAILS_LAST_SERVICE_DATE, GetShownDate(v->date_of_last_service)));
 				break;
 			}
 		}

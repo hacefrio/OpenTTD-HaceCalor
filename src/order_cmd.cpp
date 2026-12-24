@@ -20,6 +20,8 @@
 #include "core/pool_func.hpp"
 #include "aircraft.h"
 #include "roadveh.h"
+#include "roadstop_base.h"
+#include "pbs.h"
 #include "station_base.h"
 #include "waypoint_base.h"
 #include "order_backup.h"
@@ -679,6 +681,7 @@ CommandCost CmdInsertOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 			switch (new_order.GetStopLocation()) {
 				case OrderStopLocation::NearEnd:
 				case OrderStopLocation::Middle:
+				case OrderStopLocation::InParts:
 					if (v->type != VehicleType::Train) return CMD_ERROR;
 					[[fallthrough]];
 
@@ -801,6 +804,7 @@ CommandCost CmdInsertOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 
 			OrderConditionComparator occ = new_order.GetConditionComparator();
 			if (occ >= OrderConditionComparator::End) return CMD_ERROR;
+			if (new_order.GetConditionVariable() == OrderConditionVariable::FreePlatforms && !v->IsGroundVehicle()) return CMD_ERROR;
 			switch (new_order.GetConditionVariable()) {
 				case OrderConditionVariable::DrivingBackwards:
 					if (v->type != VehicleType::Train) return CMD_ERROR;
@@ -1401,6 +1405,7 @@ CommandCost CmdModifyOrder(DoCommandFlags flags, VehicleID veh, VehicleOrderID s
 			OrderConditionVariable cond_variable = static_cast<OrderConditionVariable>(data);
 			if (cond_variable >= OrderConditionVariable::End) return CMD_ERROR;
 			if (cond_variable == OrderConditionVariable::DrivingBackwards && v->type != VehicleType::Train) return CMD_ERROR;
+			if (cond_variable == OrderConditionVariable::FreePlatforms && !v->IsGroundVehicle()) return CMD_ERROR;
 			break;
 		}
 
@@ -2044,6 +2049,87 @@ static bool OrderConditionCompare(OrderConditionComparator occ, ConvertibleThrou
 }
 
 /**
+ * Get the station a condition about a station looks at: the next one in the orders after the condition,
+ * where the vehicle goes if it does not jump.
+ * @param v The vehicle with the orders.
+ * @param index Place of the conditional order.
+ * @return The station, or \c nullptr when no order goes to a station.
+ */
+const Station *GetConditionStation(const Vehicle *v, VehicleOrderID index)
+{
+	const uint count = v->GetNumOrders();
+	for (uint i = 1; i < count; i++) {
+		const Order *order = v->GetOrder((index + i) % count);
+		if (order->IsType(OT_GOTO_STATION)) return Station::GetIfValid(order->GetDestination().ToStationID());
+	}
+	return nullptr;
+}
+
+/**
+ * Count the cargo waiting at a station of the kinds a vehicle carries.
+ * @param v The vehicle.
+ * @param st The station.
+ * @return Units waiting.
+ */
+uint CountWaitingForVehicle(const Vehicle *v, const Station *st)
+{
+	CargoTypes cargoes{};
+	for (const Vehicle *u = v; u != nullptr; u = u->Next()) {
+		if (u->cargo_cap > 0 && IsValidCargoType(u->cargo_type)) cargoes.Set(u->cargo_type);
+	}
+	uint waiting = 0;
+	for (CargoType cargo : cargoes) waiting += st->goods[cargo].AvailableCount();
+	return waiting;
+}
+
+/**
+ * Count the platforms or road stops of a station where a vehicle could stop right now.
+ * @param v The train or road vehicle.
+ * @param st The station.
+ * @return Platforms without a train or a reservation, or road stops with room.
+ */
+uint CountFreePlatforms(const Vehicle *v, const Station *st)
+{
+	uint free = 0;
+	if (v->type == VehicleType::Train) {
+		const RailTypes railtypes = Train::From(v)->compatible_railtypes;
+		for (TileIndex start : st->train_station) {
+			if (!st->TileBelongsToRailStation(start) || !railtypes.Test(GetRailType(start))) continue;
+			const TileIndexDiff delta = TileOffsByAxis(GetRailStationAxis(start));
+			if (IsCompatibleTrainStationTile(start - delta, start)) continue; // Not the first tile of the platform.
+			bool taken = false;
+			TileIndex t = start;
+			do {
+				/* The train itself does not take its own place away. */
+				if (HasStationReservation(t)) {
+					const Train *other = GetTrainForReservation(t, GetRailStationTrack(t));
+					taken = other == nullptr || other->First() != v->First();
+				}
+				t += delta;
+			} while (!taken && IsCompatibleTrainStationTile(t, start));
+			if (!taken) free++;
+		}
+	} else if (v->type == VehicleType::Road) {
+		const RoadVehicle *rv = RoadVehicle::From(v);
+		for (const RoadStop *rs = st->GetPrimaryRoadStop(rv); rs != nullptr; rs = rs->GetNextRoadStop(rv)) {
+			if (IsBayRoadStopTile(rs->xy)) {
+				if (rs->HasFreeBay()) free++;
+				continue;
+			}
+			const int length = rv->gcache.cached_total_length;
+			for (DiagDirection dir : {DiagDirection::NE, DiagDirection::SW}) {
+				const RoadStop::Entry &entry = rs->GetEntry(dir);
+				if (entry.GetLength() - entry.GetOccupied() >= length) {
+					free++;
+					break;
+				}
+			}
+		}
+	}
+	return free;
+}
+
+/**
  * Process a conditional order and determine the next order.
  * @param order the order the vehicle currently has
  * @param v the vehicle to update
@@ -2067,6 +2153,16 @@ VehicleOrderID ProcessConditionalOrder(const Order *order, const Vehicle *v)
 		case OrderConditionVariable::Unconditionally: skip_order = true; break;
 		case OrderConditionVariable::RemainingLifetime: skip_order = OrderConditionCompare(occ, std::max(TimerGameCalendar::DateToYear(v->max_age - v->age + CalendarTime::DAYS_IN_LEAP_YEAR - 1), TimerGameCalendar::Year(0)), value); break;
 		case OrderConditionVariable::DrivingBackwards: skip_order = OrderConditionCompare(occ, v->IsDrivingBackwards() && !Train::From(v)->GetMovingFront()->CanLeadTrain(), value); break;
+		case OrderConditionVariable::WaitingCargo:
+		case OrderConditionVariable::FreePlatforms: {
+			VehicleOrderID index = 0;
+			while (index < v->GetNumOrders() && v->GetOrder(index) != order) index++;
+			const Station *st = GetConditionStation(v, index < v->GetNumOrders() ? index : v->cur_real_order_index);
+			if (st == nullptr) break;
+			const uint amount = order->GetConditionVariable() == OrderConditionVariable::WaitingCargo ? CountWaitingForVehicle(v, st) : CountFreePlatforms(v, st);
+			skip_order = OrderConditionCompare(occ, static_cast<int>(std::min<uint>(amount, INT32_MAX)), value);
+			break;
+		}
 		default: NOT_REACHED();
 	}
 

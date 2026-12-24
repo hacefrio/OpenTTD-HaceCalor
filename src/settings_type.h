@@ -282,6 +282,7 @@ struct GUISettings {
 	uint8_t missing_strings_threshold; ///< the number of missing strings before showing the warning
 	uint8_t graph_line_thickness; ///< the thickness of the lines in the various graph guis
 	bool layer_fade; ///< fade the view when another level is shown
+	bool full_map_on_zoom_out; ///< zooming out further than the view goes shows the whole map
 	uint8_t graph_style; ///< how the graphs are drawn, see ChartStyle
 	OskActivation osk_activation; ///< Mouse gesture to trigger the OSK.
 	Colours starting_colour; ///< default colour scheme for the company to start a new game with

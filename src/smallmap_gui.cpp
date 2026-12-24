@@ -916,6 +916,7 @@ protected:
 	static bool show_ind_names;   ///< Display industry names in the smallmap.
 	static int map_height_limit;  ///< Currently used/cached map height limit.
 
+	static constexpr int ZOOM_LEVELS[] = {1, 2, 3, 4, 6, 8, 12, 16}; ///< Available zoom levels. Bigger number means more zoom-out (further away).
 	static const uint INDUSTRY_MIN_NUMBER_OF_COLUMNS = 2; ///< Minimal number of columns in the #WID_SM_LEGEND widget for the #SmallMapType::Industries legend.
 
 	uint min_number_of_columns = 0; ///< Minimal number of columns in legends.
@@ -929,6 +930,54 @@ protected:
 	int zoom = 0; ///< Zoom level. Bigger number means more zoom-out (further away).
 
 	std::unique_ptr<LinkGraphOverlay> overlay{};
+
+	bool full_map = false; ///< Whether the window fills the screen, see #ShowFullMap.
+	bool close_full_map = false; ///< Whether to close the window when leaving the full map, because it was not open before.
+	Rect normal_place{}; ///< Place and size of the window before it filled the screen.
+
+	/** Get the zoom level that shows the whole map in the window, or the furthest one. */
+	int GetWholeMapZoom() const
+	{
+		const NWidgetBase *wid = this->GetWidget<NWidgetBase>(WID_SM_MAP);
+		for (int zoom : ZOOM_LEVELS) {
+			/* A tile is 4 pixels wide and 2 high, and the next one is half of it further. */
+			const uint size = (Map::SizeX() + Map::SizeY()) / zoom;
+			if (size * 2 <= wid->current_x && size <= wid->current_y) return zoom;
+		}
+		return ZOOM_LEVELS[std::size(ZOOM_LEVELS) - 1];
+	}
+
+	/**
+	 * Go to a place of the main view and leave the full map.
+	 * @param pt Place in the map widget.
+	 */
+	void LeaveFullMapTo(Point pt)
+	{
+		int sub;
+		const Point tile = this->PixelToTile(pt.x, pt.y, &sub);
+		Window *w = GetMainWindow();
+		w->viewport->CancelFollow(*w);
+		const int x = Clamp(this->scroll_x + tile.x * static_cast<int>(TILE_SIZE), 0, static_cast<int>(Map::MaxX() * TILE_SIZE) - 1);
+		const int y = Clamp(this->scroll_y + tile.y * static_cast<int>(TILE_SIZE), 0, static_cast<int>(Map::MaxY() * TILE_SIZE) - 1);
+		ScrollWindowTo(x, y + ViewLayerTileOffsetY() * static_cast<int>(TILE_SIZE), -1, w, true);
+		this->LeaveFullMap();
+	}
+
+	/** Leave the full map: close the window, or give it back its place. */
+	void LeaveFullMap()
+	{
+		if (!this->full_map) return;
+		this->full_map = false;
+		if (this->close_full_map) {
+			this->Close(0);
+			return;
+		}
+		this->SetDirty();
+		ResizeWindow(this, this->normal_place.Width() - this->width, this->normal_place.Height() - this->height, false, false);
+		this->left = this->normal_place.left;
+		this->top = this->normal_place.top;
+		this->SmallMapCenterOnCurrentPos();
+	}
 
 	/** Notify the industry chain window to stop sending newly selected industries. */
 	static void BreakIndustryChainLink()
@@ -1274,11 +1323,28 @@ protected:
 	 */
 	void DrawTowns(const DrawPixelInfo *dpi, const int vertical_padding) const
 	{
+		/* Names of the biggest towns first; smaller ones only where they do not cover another name. */
+		const NWidgetBase *wid = this->GetWidget<NWidgetBase>(WID_SM_MAP);
+		const int height = GetCharacterHeight(FontSize::Small);
+		std::vector<std::pair<const Town *, Point>> towns;
 		for (const Town *t : Town::Iterate()) {
-			/* Remap the town coordinate */
 			Point pt = this->RemapTile(TileX(t->xy), TileY(t->xy));
-			int x = pt.x - this->subscroll - (t->cache.sign.width_small >> 1);
-			int y = pt.y + vertical_padding;
+			pt.x -= this->subscroll + (t->cache.sign.width_small >> 1);
+			pt.y += vertical_padding;
+			if (pt.x + t->cache.sign.width_small <= 0 || pt.x >= static_cast<int>(wid->current_x) || pt.y + height <= 0 || pt.y >= static_cast<int>(wid->current_y)) continue;
+			towns.emplace_back(t, pt);
+		}
+		std::ranges::sort(towns, [](const auto &a, const auto &b) {
+			return std::tuple(b.first->cache.population, a.first->index) < std::tuple(a.first->cache.population, b.first->index);
+		});
+		std::vector<Rect> taken;
+
+		for (const auto &[t, pt] : towns) {
+			const int x = pt.x;
+			const int y = pt.y;
+			const Rect place{x, y, x + t->cache.sign.width_small + 2, y + height};
+			if (std::ranges::any_of(taken, [&place](const Rect &r) { return place.left <= r.right && r.left <= place.right && place.top < r.bottom && r.top < place.bottom; })) continue;
+			taken.push_back(place);
 
 			/* Check if the town sign is within bounds */
 			if (x + t->cache.sign.width_small > dpi->left &&
@@ -1496,9 +1562,8 @@ protected:
 	 */
 	void SetZoomLevel(ZoomLevelChange change, const Point *zoom_pt)
 	{
-		static const int zoomlevels[] = {1, 2, 4, 6, 8}; // Available zoom levels. Bigger number means more zoom-out (further away).
 		static const int MIN_ZOOM_INDEX = 0;
-		static const int MAX_ZOOM_INDEX = lengthof(zoomlevels) - 1;
+		static const int MAX_ZOOM_INDEX = lengthof(ZOOM_LEVELS) - 1;
 
 		int new_index, cur_index, sub;
 		Point tile;
@@ -1512,7 +1577,7 @@ protected:
 			case ZoomLevelChange::ZoomIn:
 			case ZoomLevelChange::ZoomOut:
 				for (cur_index = MIN_ZOOM_INDEX; cur_index <= MAX_ZOOM_INDEX; cur_index++) {
-					if (this->zoom == zoomlevels[cur_index]) break;
+					if (this->zoom == ZOOM_LEVELS[cur_index]) break;
 				}
 				assert(cur_index <= MAX_ZOOM_INDEX);
 
@@ -1524,7 +1589,7 @@ protected:
 		}
 
 		if (new_index != cur_index) {
-			this->zoom = zoomlevels[new_index];
+			this->zoom = ZOOM_LEVELS[new_index];
 			if (cur_index >= 0) {
 				Point new_tile = this->PixelToTile(zoom_pt->x, zoom_pt->y, &sub);
 				this->SetNewScroll(this->scroll_x + (tile.x - new_tile.x) * TILE_SIZE,
@@ -1532,8 +1597,8 @@ protected:
 			} else if (this->map_type == SmallMapType::LinkStats) {
 				this->overlay->SetDirty();
 			}
-			this->SetWidgetDisabledState(WID_SM_ZOOM_IN,  this->zoom == zoomlevels[MIN_ZOOM_INDEX]);
-			this->SetWidgetDisabledState(WID_SM_ZOOM_OUT, this->zoom == zoomlevels[MAX_ZOOM_INDEX]);
+			this->SetWidgetDisabledState(WID_SM_ZOOM_IN,  this->zoom == ZOOM_LEVELS[MIN_ZOOM_INDEX]);
+			this->SetWidgetDisabledState(WID_SM_ZOOM_OUT, this->zoom == ZOOM_LEVELS[MAX_ZOOM_INDEX]);
 			this->SetDirty();
 		}
 	}
@@ -1776,6 +1841,7 @@ protected:
 
 public:
 	friend class NWidgetSmallmapDisplay;
+	friend void ShowFullMap();
 
 	SmallMapWindow(WindowDesc &desc, int window_number) : Window(desc)
 	{
@@ -1813,6 +1879,40 @@ public:
 		Point sxy = this->ComputeScroll(viewport_center.x / (int)TILE_SIZE, viewport_center.y / (int)TILE_SIZE,
 				std::max(0, (int)wid->current_x / 2 - 2), wid->current_y / 2, &sub);
 		this->SetNewScroll(sxy.x, sxy.y, sub);
+		this->SetDirty();
+	}
+
+	/**
+	 * Fill the screen between the toolbar and the status bar, and show the whole map if it fits.
+	 * @param was_open Whether the window was open before.
+	 */
+	void ShowFull(bool was_open)
+	{
+		if (!this->full_map) {
+			this->full_map = true;
+			this->close_full_map = !was_open;
+			this->normal_place = Rect{this->left, this->top, this->left + this->width - 1, this->top + this->height - 1};
+		}
+		if (this->IsShaded()) this->SetShaded(false);
+		this->SetDirty();
+		const int top = GetMainViewTop();
+		ResizeWindow(this, _screen.width - this->width, GetMainViewBottom() - top - this->height, false, false);
+		this->left = 0;
+		this->top = top;
+
+		this->zoom = this->GetWholeMapZoom();
+		this->SetWidgetDisabledState(WID_SM_ZOOM_IN, this->zoom == ZOOM_LEVELS[0]);
+		this->SetWidgetDisabledState(WID_SM_ZOOM_OUT, this->zoom == ZOOM_LEVELS[std::size(ZOOM_LEVELS) - 1]);
+		const NWidgetBase *wid = this->GetWidget<NWidgetBase>(WID_SM_MAP);
+		const uint size = (Map::SizeX() + Map::SizeY()) / this->zoom;
+		if (size * 2 <= wid->current_x && size <= wid->current_y) {
+			int sub;
+			const Point sxy = this->ComputeScroll(Map::SizeX() / 2, Map::SizeY() / 2, std::max(0, static_cast<int>(wid->current_x) / 2 - 2), wid->current_y / 2, &sub);
+			this->SetNewScroll(sxy.x, sxy.y, sub);
+		} else {
+			this->SmallMapCenterOnCurrentPos();
+		}
+		if (this->map_type == SmallMapType::LinkStats) this->overlay->SetDirty();
 		this->SetDirty();
 	}
 
@@ -2025,6 +2125,11 @@ public:
 	{
 		switch (widget) {
 			case WID_SM_MAP: { // Map window
+				if (this->full_map && click_count > 1) {
+					const NWidgetBase *map = this->GetWidget<NWidgetBase>(WID_SM_MAP);
+					this->LeaveFullMapTo({pt.x - static_cast<int>(map->pos_x), pt.y - static_cast<int>(map->pos_y)});
+					break;
+				}
 				if (click_count > 0) this->mouse_capture_widget = widget;
 
 				const NWidgetBase *wid = this->GetWidget<NWidgetBase>(WID_SM_MAP);
@@ -2194,6 +2299,10 @@ public:
 			int cursor_x = _cursor.pos.x - this->left - wid->pos_x;
 			int cursor_y = _cursor.pos.y - this->top  - wid->pos_y;
 			Point pt = {cursor_x, cursor_y};
+			if (this->full_map && wheel < 0 && this->zoom == ZOOM_LEVELS[0]) {
+				this->LeaveFullMapTo(pt);
+				return;
+			}
 			this->SetZoomLevel((wheel < 0) ? ZoomLevelChange::ZoomIn : ZoomLevelChange::ZoomOut, &pt);
 		}
 	}
@@ -2483,6 +2592,21 @@ static WindowDesc _smallmap_desc(
 void ShowSmallMap()
 {
 	AllocateWindowDescFront<SmallMapWindow>(_smallmap_desc, 0);
+}
+
+/** Show the map of the world over the whole screen, or go back from it. */
+void ShowFullMap()
+{
+	SmallMapWindow *w = dynamic_cast<SmallMapWindow *>(FindWindowById(WindowClass::SmallMap, 0));
+	if (w != nullptr && w->full_map) {
+		w->LeaveFullMap();
+		return;
+	}
+	const bool was_open = w != nullptr;
+	if (w == nullptr) w = AllocateWindowDescFront<SmallMapWindow>(_smallmap_desc, 0);
+	if (w == nullptr) return;
+	BringWindowToFrontById(WindowClass::SmallMap, 0);
+	w->ShowFull(was_open);
 }
 
 /**

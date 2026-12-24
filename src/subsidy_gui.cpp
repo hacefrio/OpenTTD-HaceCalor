@@ -21,6 +21,8 @@
 
 #include "table/strings.h"
 
+#include "gameplay.h"
+
 #include "safeguards.h"
 
 struct SubsidyListWindow : Window {
@@ -185,7 +187,7 @@ struct SubsidyListWindow : Window {
 						text = GetString(STR_SUBSIDIES_OFFERED_FROM_TO,
 							cs->name, s->src.GetFormat(), s->src.id, s->dst.GetFormat(), s->dst.id,
 							STR_SUBSIDIES_OFFERED_EXPIRY_DATE,
-							TimerGameEconomy::date.base() - ymd.day + s->remaining * 32);
+							GetShownDate(TimerGameEconomy::date - ymd.day + s->remaining * 32));
 					}
 
 					DrawCargoIcon(tr, pos * GetCharacterHeight(FontSize::Normal), s->cargo_type);
@@ -225,7 +227,7 @@ struct SubsidyListWindow : Window {
 							cs->name, s->src.GetFormat(), s->src.id, s->dst.GetFormat(), s->dst.id,
 							s->awarded,
 							STR_SUBSIDIES_SUBSIDISED_EXPIRY_DATE,
-							TimerGameEconomy::date.base() - ymd.day + s->remaining * 32);
+							GetShownDate(TimerGameEconomy::date - ymd.day + s->remaining * 32));
 					}
 
 					/* Displays the two connected stations */

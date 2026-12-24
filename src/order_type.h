@@ -99,6 +99,7 @@ enum class OrderStopLocation : uint8_t {
 	NearEnd = 0, ///< Stop at the near end of the platform
 	Middle = 1, ///< Stop at the middle of the platform
 	FarEnd = 2, ///< Stop at the far end of the platform
+	InParts = 3, ///< Stop at the far end, and a train longer than the platform moves on to load its other wagons too
 	End, ///< End marker.
 };
 
@@ -138,6 +139,8 @@ enum class OrderConditionVariable : uint8_t {
 	RemainingLifetime = 6, ///< Skip based on the remaining lifetime
 	MaxReliability = 7, ///< Skip based on the maximum reliability
 	DrivingBackwards = 8, ///< Skip when the train is driving backwards
+	WaitingCargo = 9, ///< Skip based on the cargo waiting for this vehicle at the next station of the orders
+	FreePlatforms = 10, ///< Skip based on the free platforms or bays for this vehicle at the next station of the orders
 	End, ///< End marker.
 };
 

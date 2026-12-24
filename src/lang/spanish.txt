@@ -478,6 +478,7 @@ STR_FILE_MENU_EXIT                                              :Salir
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :Mapa del mundo
+STR_MAP_MENU_FULL_MAP                                           :Mapa a pantalla completa
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Punto de vista extra
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Leyenda de flujos de carga
 STR_MAP_MENU_SIGN_LIST                                          :Lista de letreros
@@ -810,8 +811,17 @@ STR_MOD_OPTIONS_GAME                                            :Para toda la pa
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses y camiones de cada rival, como máximo
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Cuántos vehículos de carretera puede tener cada rival. Con menos, las partidas largas andan más rápido: los rivales venden los que menos ganan y compran otros más grandes. Los tuyos no cuentan
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Sin límite
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :Duración del año
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}Con años más largos, los modelos nuevos llegan más tarde y los vehículos demoran más en envejecer, así tienes más tiempo para construir en cada época. Los ingresos, costos, pueblos, industrias y contratos siguen a su ritmo. La contabilidad avanza año a año, así que en las finanzas de la empresa verás años más adelantados que en el calendario
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Normal
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :2 veces más largo
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :4 veces más largo
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :8 veces más largo
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :Calendario detenido
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} minutos
 STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
 STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
+STR_MOD_OPTIONS_FULL_MAP                                        :Mapa completo al alejar del todo
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 
 # Window of the connections with other companies
@@ -2458,6 +2468,8 @@ STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Desplazamiento 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Controla la forma en la que la vista principal se mueve a una posición específica como resultado de hacer clic en el mapa o al enviar la orden de moverse a un objeto determinado del mapa. Si se activa, la vista se mueve de forma suave. Si se desactiva, la vista se mueve directamente al destino
 STR_CONFIG_SETTING_LAYER_FADE                                   :Fundido al cambiar de nivel: {STRING}
 STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
+STR_CONFIG_SETTING_FULL_MAP                                     :Mapa completo al alejar del todo: {STRING}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :Con la rueda del ratón, al alejarte más de lo que permite la vista aparece el mapa del mundo a pantalla completa. Al acercarte otra vez, o con doble clic, vas a ese lugar
 
 STR_CONFIG_SETTING_VIADUCT_STYLE                                :Estilo de viaductos: {STRING}
 STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :De qué se ven hechos los viaductos de la empresa
@@ -5022,6 +5034,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}¿Estás
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :Añadir vehículos con órdenes compartidas
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :Quitar todos los vehículos
+STR_GROUP_SET_MODEL                                             :Elegir tren modelo (haz clic en un tren)
+STR_GROUP_CLEAR_MODEL                                           :Quitar tren modelo
+STR_GROUP_MODEL                                                 :Modelo: {COMMA} loc. + {COMMA} vag., faltan {COMMA}
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}Renombrar un grupo
 
@@ -5524,7 +5539,7 @@ STR_ORDERS_CAPTION                                              :{WHITE}{VEHICLE
 STR_ORDERS_TIMETABLE_VIEW                                       :{BLACK}Horario
 STR_ORDERS_TIMETABLE_VIEW_TOOLTIP                               :{BLACK}Cambia a la vista de horarios
 
-STR_ORDERS_LIST_TOOLTIP                                         :{BLACK}Lista de órdenes - Clica en una orden para resaltarla. Ctrl+clic para desplazarse a la estación de la orden
+STR_ORDERS_LIST_TOOLTIP                                         :{BLACK}Lista de órdenes - Clica en una orden para resaltarla. Ctrl+clic para desplazarse a la estación de la orden. Doble clic en una estación para elegir dónde paran los trenes; [carga por partes] es para trenes más largos que el andén: cargan los primeros vagones, avanzan y cargan los demás
 STR_ORDER_INDEX                                                 :{COMMA}:{NBSP}
 
 STR_ORDERS_END_OF_ORDERS                                        :- - Fin de órdenes - -
@@ -5572,10 +5587,10 @@ STR_ORDER_SHIP_DEPOT_ACTION_TOOLTIP                             :{BLACK}Select t
 STR_ORDER_HANGAR_ACTION_TOOLTIP                                 :{BLACK}Selecciona la acción a realizar en este hangar
 ###next-name-looks-similar
 
-STR_ORDER_CONDITIONAL_VARIABLE_TOOLTIP                          :{BLACK}Datos del vehículo en los que se basará para realizar el salto de orden
+STR_ORDER_CONDITIONAL_VARIABLE_TOOLTIP                          :{BLACK}Datos en los que se basa el salto. "En la próxima estación" mira la primera estación que sigue a esta orden: lo que espera ahí para este vehículo, o cuántos andenes están sin tren. Para saltarse una estación llena, pon antes de ella "andenes libres es igual a 0" y salta a la orden que le sigue
 
 # Conditional order variables, must follow order of OrderConditionVariable enum
-###length 9
+###length 11
 STR_ORDER_CONDITIONAL_LOAD_PERCENTAGE                           :Porcentaje de carga
 STR_ORDER_CONDITIONAL_RELIABILITY                               :Fiabilidad
 STR_ORDER_CONDITIONAL_MAX_SPEED                                 :Velocidad Máxima
@@ -5585,6 +5600,8 @@ STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :Siempre
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :Vida útil restante (años)
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :Fiabilidad máxima
 STR_ORDER_CONDITIONAL_DRIVING_BACKWARDS                         :Conduciendo marcha atrás a velocidad reducida
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :Carga esperando en la próxima estación
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :Andenes o paradas libres en la próxima estación
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}Cómo se compararán los datos del vehículo con respecto a los valores dados
@@ -5682,16 +5699,18 @@ STR_ORDER_NO_UNLOAD_FULL_LOAD_ANY_REFIT                         :{SPACE}(No desc
 
 STR_ORDER_AUTO_REFIT_ANY                                        :carga disponible
 
-###length 3
+###length 4
 STR_ORDER_STOP_LOCATION_NEAR_END                                :{SPACE}[extremo cercano]
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :{SPACE}[centro]
 STR_ORDER_STOP_LOCATION_FAR_END                                 :{SPACE}[extremo lejano]
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[carga por partes]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED} (El próximo destino está fuera de alcance)
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :Saltar a la orden {COMMA}
 STR_ORDER_CONDITIONAL_NUM                                       :Saltar a la orden {COMMA} cuando {STRING} {STRING} {COMMA}
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :Saltar a la orden {COMMA} cuando {STRING} {STRING}
+STR_ORDER_CONDITIONAL_STATION                                   :Saltar a la orden {COMMA} cuando {STRING} ({STATION}) {STRING} {COMMA}
 
 STR_INVALID_ORDER                                               :{RED} (Orden no válida)
 
@@ -6147,7 +6166,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :No se pueden re
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :No se pueden convertir las señales aquí...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :no hay vía de ferrocarril
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :no hay señales
-STR_ERROR_NO_SIGNALS_ON_BRIDGE                                  :los puentes normales, túneles y rampas no admiten señales. Ponlas en la vía de antes o después, o construye un viaducto: sus vías sí las admiten
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :no puede dar la vuelta con vagones en un túnel o puente con señales
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :no se puede convertir tipo de ferrocarril aquí...
 
@@ -6278,6 +6297,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :No se puede cre
 STR_ERROR_GROUP_CAN_T_DELETE                                    :No se puede eliminar este grupo...
 STR_ERROR_GROUP_CAN_T_RENAME                                    :No se puede renombrar grupo...
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :No se puede establecer el grupo superior...
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}No se puede elegir el tren modelo...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :no se permiten bucles en la jerarquía de grupos
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :No se pueden quitar todos los vehículos de este grupo...
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :No se puede añadir el vehículo a este grupo...

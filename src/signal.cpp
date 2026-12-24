@@ -392,6 +392,22 @@ static SigFlags ExploreSegment(Owner owner)
 				if (GetTunnelBridgeTransportType(tile) != TransportType::Rail) continue;
 				DiagDirection dir = GetTunnelBridgeDirection(tile);
 
+				if (HasTunnelBridgeSignals(tile)) {
+					/* The trains inside are on their own; only those on this end count. */
+					if (enterdir != DiagDirection::Invalid && ReverseDiagDir(enterdir) != dir) continue;
+					if (!flags.Test(SigFlag::Train) && HasVehicleOnTile(tile, [](const Vehicle *v) { return v->type == VehicleType::Train && !Train::From(v)->track.Any({Track::Depot, Track::Wormhole}); })) flags.Set(SigFlag::Train);
+					if (IsTunnelBridgeSignalExit(tile)) {
+						/* Trains come out here with a reserved path. */
+						if (flags.Test(SigFlag::Enter)) flags.Set(SigFlag::MultiEnter);
+						flags.Set({SigFlag::Enter, SigFlag::Pbs});
+					}
+					if (enterdir != DiagDirection::Invalid) continue;
+					enterdir = dir;
+					exitdir = ReverseDiagDir(dir);
+					tile += TileOffsByDiagDir(exitdir);
+					break;
+				}
+
 				if (enterdir == DiagDirection::Invalid) { // incoming from the wormhole
 					if (!flags.Test(SigFlag::Train) && HasVehicleOnTile(tile, IsTrainAndNotInDepot)) flags.Set(SigFlag::Train);
 					enterdir = dir;
@@ -517,7 +533,7 @@ static SigSegState UpdateSignalsInBuffer(Owner owner)
 				assert(GetTunnelBridgeTransportType(tile) == TransportType::Rail);
 				assert(dir == DiagDirection::Invalid || dir == ReverseDiagDir(GetTunnelBridgeDirection(tile)));
 				_tbdset.Add(tile, DiagDirection::Invalid);  // we can safely start from wormhole centre
-				_tbdset.Add(GetOtherTunnelBridgeEnd(tile), DiagDirection::Invalid);
+				if (!HasTunnelBridgeSignals(tile)) _tbdset.Add(GetOtherTunnelBridgeEnd(tile), DiagDirection::Invalid);
 				break;
 
 			case TileType::Railway:

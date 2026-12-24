@@ -49,6 +49,8 @@
 #include "gameplay_cmd.h"
 #include "undo.h"
 
+#include "smallmap_gui.h"
+
 #include "safeguards.h"
 
 /**
@@ -463,6 +465,12 @@ struct MainWindow : Window
 		if (widget != WID_M_VIEWPORT) return;
 		if (_settings_client.gui.scrollwheel_scrolling != ScrollWheelScrolling::Off) {
 			bool in = wheel < 0;
+
+			/* Further away than the view goes is the map of the world over the whole screen. */
+			if (!in && _settings_client.gui.full_map_on_zoom_out && _game_mode == GameMode::Normal && this->viewport->zoom >= _settings_client.gui.zoom_max) {
+				ShowFullMap();
+				return;
+			}
 
 			/* When following, only change zoom - otherwise zoom to the cursor. */
 			if (this->viewport->follow_vehicle != VehicleID::Invalid()) {

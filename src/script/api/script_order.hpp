@@ -98,6 +98,8 @@ public:
 		OC_UNCONDITIONALLY     = to_underlying(::OrderConditionVariable::Unconditionally), ///< Always skip, no compare function, no value.
 		OC_REMAINING_LIFETIME  = to_underlying(::OrderConditionVariable::RemainingLifetime), ///< Skip based on the remaining lifetime in calendar-years. @see \ref ScriptCalendarTime
 		OC_IS_REVERSING        = to_underlying(::OrderConditionVariable::DrivingBackwards), ///< Skip when the vehicle is reversing.
+		OC_WAITING_CARGO       = to_underlying(::OrderConditionVariable::WaitingCargo), ///< Skip based on the cargo waiting for the vehicle at the next station of the orders.
+		OC_FREE_PLATFORMS      = to_underlying(::OrderConditionVariable::FreePlatforms), ///< Skip based on the free platforms or road stops at the next station of the orders. Trains and road vehicles only.
 
 		/* Custom added value, only valid for this API */
 		OC_INVALID             = -1,                       ///< An invalid condition, do not use.

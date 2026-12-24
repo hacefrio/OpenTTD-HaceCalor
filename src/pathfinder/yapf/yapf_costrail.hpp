@@ -479,6 +479,8 @@ no_entry_cost: // jump here at the beginning if the node has no parent (it is th
 				if (HasSignalOnTrackdir(cur.tile, cur.td) && !IsPbsSignal(GetSignalType(cur.tile, TrackdirToTrack(cur.td)))) {
 					end_segment_reason.Set(EndSegmentReason::SafeTile);
 				}
+			} else if (TrackFollower::DoTrackMasking() && IsBoundForSignalledTunnel(cur.tile, cur.td)) {
+				end_segment_reason.Set(EndSegmentReason::SafeTile);
 			}
 
 			/* Apply min/max speed penalties only when inside the look-ahead radius. Otherwise

@@ -119,4 +119,59 @@ inline TrackBits GetTunnelBridgeReservationTrackBits(Tile t)
 	return HasTunnelBridgeReservation(t) ? DiagDirToDiagTrack(GetTunnelBridgeDirection(t)) : TrackBits{};
 }
 
+/**
+ * Is this the end where trains enter a one-way rail tunnel or bridge with signals?
+ * @param t The tile.
+ * @return true iff it is one.
+ */
+inline bool IsTunnelBridgeSignalEntrance(Tile t)
+{
+	return IsTileType(t, TileType::TunnelBridge) && GetTunnelBridgeTransportType(t) == TransportType::Rail && HasBit(t.m4(), 0);
+}
+
+/**
+ * Is this the end where trains leave a one-way rail tunnel or bridge with signals?
+ * @param t The tile.
+ * @return true iff it is one.
+ */
+inline bool IsTunnelBridgeSignalExit(Tile t)
+{
+	return IsTileType(t, TileType::TunnelBridge) && GetTunnelBridgeTransportType(t) == TransportType::Rail && HasBit(t.m4(), 1);
+}
+
+/**
+ * Is this an end of a rail tunnel or bridge with signals?
+ * @param t The tile.
+ * @return true iff it is one.
+ */
+inline bool HasTunnelBridgeSignals(Tile t)
+{
+	return IsTunnelBridgeSignalEntrance(t) || IsTunnelBridgeSignalExit(t);
+}
+
+/**
+ * Are the signals of this end semaphores?
+ * @param t The tile.
+ * @return true iff they are.
+ */
+inline bool HasTunnelBridgeSemaphores(Tile t)
+{
+	return HasBit(t.m4(), 2);
+}
+
+/**
+ * Put signals at an end of a rail tunnel or bridge, or take them away.
+ * @param t The tile.
+ * @param entrance Trains enter here.
+ * @param exit Trains leave here.
+ * @param semaphore The signals are semaphores.
+ */
+inline void SetTunnelBridgeSignals(Tile t, bool entrance, bool exit, bool semaphore)
+{
+	assert(IsTileType(t, TileType::TunnelBridge) && GetTunnelBridgeTransportType(t) == TransportType::Rail);
+	AssignBit(t.m4(), 0, entrance);
+	AssignBit(t.m4(), 1, exit);
+	AssignBit(t.m4(), 2, semaphore);
+}
+
 #endif /* TUNNELBRIDGE_MAP_H */

@@ -261,9 +261,13 @@ static void GenericPlaceSignals(TileIndex tile, Point fract)
 		trackbits = (fract.x + fract.y <= 15) ? Track::Upper : Track::Lower;
 	}
 
-	if (trackbits.None() && IsRailBridgeBelowCursor()) {
-		ShowErrorMessage(GetEncodedString(_remove_button_clicked ? STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM : STR_ERROR_CAN_T_BUILD_SIGNALS_HERE), GetEncodedString(STR_ERROR_NO_SIGNALS_ON_BRIDGE), WarningLevel::Info);
-		return;
+	if (trackbits.None()) {
+		/* On the bridge itself: the signals go to its ends, and trains enter at the nearest one. */
+		const TileIndex end = GetRailBridgeBelowCursor();
+		if (end != INVALID_TILE) {
+			tile = end;
+			trackbits = DiagDirToDiagTrack(GetTunnelBridgeDirection(end));
+		}
 	}
 
 	Track track = FindFirstTrack(trackbits);

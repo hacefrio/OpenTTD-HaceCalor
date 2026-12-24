@@ -935,3 +935,43 @@ bool GroupIsInGroup(GroupID search, GroupID group)
 
 	return false;
 }
+
+/**
+ * Set the model train of a group: every train of the group is changed to that design when it visits a depot.
+ * @param flags type of operation
+ * @param group_id The group.
+ * @param vehicle A train of the company with the design to copy, or \c VehicleID::Invalid() for no model.
+ * @return the cost of this operation or an error
+ */
+CommandCost CmdSetGroupModel(DoCommandFlags flags, GroupID group_id, VehicleID vehicle)
+{
+	Group *g = Group::GetIfValid(group_id);
+	if (g == nullptr || g->owner != _current_company || g->vehicle_type != VehicleType::Train) return CMD_ERROR;
+
+	std::vector<TrainModelUnit> model;
+	if (vehicle != VehicleID::Invalid()) {
+		const Train *t = Train::GetIfValid(vehicle);
+		if (t == nullptr || t->owner != _current_company || !t->IsFrontEngine() || t->vehstatus.Test(VehState::Crashed)) return CMD_ERROR;
+		model = MakeTrainModel(t);
+	}
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		g->model = std::move(model);
+		SetWindowDirty(GetWindowClassForVehicleType(g->vehicle_type), VehicleListIdentifier(VehicleListType::Group, g->vehicle_type, _current_company).ToWindowNumber());
+	}
+
+	return CommandCost();
+}
+
+/**
+ * Get the model train for the trains of a group.
+ * @param group The group.
+ * @return The model of the group or of the nearest group above it, or \c nullptr when there is none.
+ */
+const std::vector<TrainModelUnit> *GetTrainModel(GroupID group)
+{
+	for (const Group *g = Group::GetIfValid(group); g != nullptr; g = Group::GetIfValid(g->parent)) {
+		if (!g->model.empty()) return &g->model;
+	}
+	return nullptr;
+}

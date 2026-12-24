@@ -26,6 +26,7 @@
 #include "news_func.h"
 #include "strings_func.h"
 #include "autoreplace_cmd.h"
+#include "group.h"
 #include "group_cmd.h"
 #include "order_cmd.h"
 #include "train_cmd.h"
@@ -293,6 +294,8 @@ static CommandCost GetNewEngineType(const Vehicle *v, const Company *c, bool alw
 	}
 
 	const EngineRenew *er = GetEngineRenew(c->index, v->group_id, v->engine_type, true);
+	/* The model train of the group decides which engines its trains have. */
+	if (er != nullptr && v->type == VehicleType::Train && Train::From(v)->First()->IsFrontEngine() && GetTrainModel(v->First()->group_id) != nullptr) er = nullptr;
 	e = er == nullptr ? EngineID::Invalid() : er->to;
 	bool replace_when_old = er != nullptr && er->replace_when_old;
 
@@ -742,6 +745,206 @@ static CommandCost ReplaceChain(Vehicle **chain, DoCommandFlags flags, bool wago
 }
 
 /**
+ * Get the cargo of one unit of a train, with its articulated parts.
+ * @param v The unit.
+ * @param[out] subtype The subtype of the cargo.
+ * @return The cargo, or #INVALID_CARGO when it carries nothing.
+ */
+static CargoType GetUnitCargo(const Train *v, uint8_t &subtype)
+{
+	for (const Train *u = v; u != nullptr; u = u->HasArticulatedPart() ? u->GetNextArticulatedPart() : nullptr) {
+		if (u->cargo_cap == 0) continue;
+		subtype = u->cargo_subtype;
+		return u->cargo_type;
+	}
+	subtype = 0;
+	return INVALID_CARGO;
+}
+
+/**
+ * Describe a train as a model.
+ * @param v The front of the train.
+ * @return Its units from front to back.
+ */
+std::vector<TrainModelUnit> MakeTrainModel(const Train *v)
+{
+	std::vector<TrainModelUnit> model;
+	for (const Train *u = v; u != nullptr; u = u->GetNextUnit()) {
+		TrainModelUnit &unit = model.emplace_back();
+		unit.engine = u->engine_type;
+		unit.cargo = GetUnitCargo(u, unit.subtype);
+	}
+	return model;
+}
+
+/**
+ * Whether the orders of a train change what it carries, so the cargo of the model does not count.
+ * @param v The front of the train.
+ * @return \c true iff an order refits the train.
+ */
+static bool HasRefitOrders(const Train *v)
+{
+	return std::ranges::any_of(v->Orders(), [](const Order &order) { return order.IsRefit(); });
+}
+
+/**
+ * Check whether a train is like the model of its group.
+ * @param v The front of the train.
+ * @return \c true when it is, or when there is no model.
+ */
+bool TrainFitsModel(const Train *v)
+{
+	const std::vector<TrainModelUnit> *model = GetTrainModel(v->group_id);
+	if (model == nullptr) return true;
+	const bool any_cargo = HasRefitOrders(v);
+	auto it = model->begin();
+	for (const Train *u = v; u != nullptr; u = u->GetNextUnit(), ++it) {
+		if (it == model->end() || it->engine != u->engine_type) return false;
+		uint8_t subtype;
+		if (!any_cargo && GetUnitCargo(u, subtype) != it->cargo) return false;
+	}
+	return it == model->end();
+}
+
+/**
+ * Choose which units of a train can stay when it is changed to the model of its group.
+ * The front unit only stays as front unit.
+ * @param v The front of the train.
+ * @param model The model.
+ * @return For every unit of the model a unit of the train, or \c nullptr to buy one.
+ */
+static std::vector<Train *> MatchUnitsToModel(Train *v, const std::vector<TrainModelUnit> &model)
+{
+	std::vector<Train *> free;
+	for (Train *u = v->GetNextUnit(); u != nullptr; u = u->GetNextUnit()) free.push_back(u);
+
+	std::vector<Train *> units(model.size(), nullptr);
+	for (size_t i = 0; i < model.size(); i++) {
+		auto fits = [&model, i](const Train *u) {
+			uint8_t subtype;
+			return u->engine_type == model[i].engine && GetUnitCargo(u, subtype) == model[i].cargo;
+		};
+		if (i == 0) {
+			if (fits(v)) units[0] = v;
+			continue;
+		}
+		auto it = std::ranges::find_if(free, fits);
+		if (it == free.end()) continue;
+		units[i] = *it;
+		free.erase(it);
+	}
+	return units;
+}
+
+/**
+ * Check whether a train differs from the model of its group and can be changed now.
+ * @param v The front of the train.
+ * @return \c true when it should go to a depot for that.
+ */
+bool TrainAwaitsModel(const Train *v)
+{
+	if (TrainFitsModel(v)) return false;
+	const std::vector<TrainModelUnit> &model = *GetTrainModel(v->group_id);
+	Money needed = Company::Get(v->owner)->settings.engine_renew_money;
+	const std::vector<Train *> units = MatchUnitsToModel(const_cast<Train *>(v), model);
+	for (size_t i = 0; i < model.size(); i++) {
+		if (units[i] != nullptr) continue;
+		if (!IsEngineBuildable(model[i].engine, VehicleType::Train, v->owner)) return false;
+		needed += Engine::Get(model[i].engine)->GetCost();
+	}
+	return needed <= GetAvailableMoney(v->owner);
+}
+
+/**
+ * Change a train to the model of its group: units that fit stay, others are sold and the missing ones are bought.
+ * @param chain The front of the train; it is another vehicle afterwards when the front was replaced.
+ * @param flags command flags; without #DoCommandFlag::Execute everything is put back.
+ * @param nothing_to_do is set to 'false' when something was done (only valid when not failed)
+ * @return cost or error
+ */
+static CommandCost ReplaceByModel(Vehicle **chain, DoCommandFlags flags, bool *nothing_to_do)
+{
+	static constexpr DoCommandFlags MOVE_FREELY{DoCommandFlag::Execute, DoCommandFlag::AutoReplace};
+	Train *old_head = Train::From(*chain);
+	const std::vector<TrainModelUnit> model = *GetTrainModel(old_head->group_id);
+	const bool execute = flags.Test(DoCommandFlag::Execute);
+
+	std::vector<Train *> old_units;
+	for (Train *u = old_head; u != nullptr; u = u->GetNextUnit()) old_units.push_back(u);
+	std::vector<Train *> units = MatchUnitsToModel(old_head, model);
+	std::vector<Train *> bought;
+
+	CommandCost cost(ExpensesType::NewVehicles);
+	*nothing_to_do = false;
+
+	/* Buy what is missing. */
+	for (size_t i = 0; i < model.size() && cost.Succeeded(); i++) {
+		if (units[i] != nullptr) continue;
+		if (!IsEngineBuildable(model[i].engine, VehicleType::Train, _current_company)) {
+			cost = CommandCost(STR_ERROR_RAIL_VEHICLE_NOT_AVAILABLE);
+			break;
+		}
+		auto [ret, id, refit_capacity, refit_mail, cargo_capacities] = Command<Commands::BuildVehicle>::Do(MOVE_FREELY, old_head->tile, model[i].engine, true, INVALID_CARGO, ClientID::Invalid);
+		cost.AddCost(std::move(ret));
+		if (cost.Failed()) break;
+		units[i] = Train::Get(id);
+		bought.push_back(units[i]);
+		uint8_t subtype;
+		const CargoType cargo = GetUnitCargo(units[i], subtype);
+		if (IsValidCargoType(model[i].cargo) && (cargo != model[i].cargo || subtype != model[i].subtype)) {
+			cost.AddCost(ExtractCommandCost(Command<Commands::RefitVehicle>::Do(DoCommandFlag::Execute, id, model[i].cargo, model[i].subtype, false, true, 0)));
+		}
+	}
+
+	/* Put the train together from front to back. */
+	bool apart = false;
+	Train *new_head = units.empty() ? nullptr : units[0];
+	if (cost.Succeeded()) {
+		apart = true;
+		if (Train *second = old_head->GetNextUnit(); second != nullptr) cost.AddCost(CmdMoveVehicle(second, nullptr, MOVE_FREELY, true));
+		for (size_t i = 1; i < units.size() && cost.Succeeded(); i++) {
+			cost.AddCost(CmdMoveVehicle(units[i], units[i - 1], DoCommandFlag::Execute, false));
+		}
+		if (cost.Succeeded()) cost.AddCost(CopyHeadSpecificThings(old_head, new_head, flags));
+	}
+
+	if (cost.Succeeded()) {
+		if (execute && new_head != old_head) {
+			*chain = new_head;
+			AI::NewEvent(old_head->owner, new ScriptEventVehicleAutoReplaced(old_head->index, new_head->index));
+		}
+		/* Sell what is left over. */
+		for (Train *u : old_units) {
+			if (u->First() == new_head) continue;
+			if (execute) TransferCargo(u, new_head, true);
+			cost.AddCost(Command<Commands::SellVehicle>::Do(DoCommandFlags{flags}.Set(DoCommandFlag::AutoReplace), u->index, false, false, ClientID::Invalid));
+		}
+		if (execute) {
+			CheckCargoCapacity(new_head);
+			new_head->ConsistChanged(CCF_ARRANGE);
+			return cost;
+		}
+	}
+
+	/* Put everything back as it was. */
+	if (apart) {
+		for (size_t i = units.size(); i-- > 1;) {
+			if (units[i]->First() == new_head) CmdMoveVehicle(units[i], nullptr, MOVE_FREELY, false);
+		}
+		if (Train *second = old_head->GetNextUnit(); second != nullptr) CmdMoveVehicle(second, nullptr, MOVE_FREELY, true);
+		for (auto it = std::rbegin(old_units); it != std::rend(old_units); ++it) {
+			if (*it == old_head) continue;
+			[[maybe_unused]] CommandCost ret = CmdMoveVehicle(*it, old_head, MOVE_FREELY, false);
+			assert(ret.Succeeded());
+		}
+	}
+	for (auto it = std::rbegin(bought); it != std::rend(bought); ++it) {
+		Command<Commands::SellVehicle>::Do(DoCommandFlag::Execute, (*it)->index, false, false, ClientID::Invalid);
+	}
+	return cost;
+}
+
+/**
  * Autoreplaces a vehicle
  * Trains are replaced as a whole chain, free wagons in depot are replaced on their own
  * @param flags type of operation
@@ -785,6 +988,8 @@ CommandCost CmdAutoreplaceVehicle(DoCommandFlags flags, VehicleID veh_id)
 		any_replacements |= (e != EngineID::Invalid());
 		w = (!free_wagon && w->type == VehicleType::Train ? Train::From(w)->GetNextUnit() : nullptr);
 	}
+	const bool use_model = !free_wagon && v->type == VehicleType::Train && !TrainFitsModel(Train::From(v));
+	any_replacements |= use_model;
 
 	CommandCost cost = CommandCost(ExpensesType::NewVehicles);
 	bool nothing_to_do = true;
@@ -805,6 +1010,8 @@ CommandCost CmdAutoreplaceVehicle(DoCommandFlags flags, VehicleID veh_id)
 		SaveRandomSeeds(&saved_seeds);
 		if (free_wagon) {
 			cost.AddCost(ReplaceFreeUnit(&v, DoCommandFlags{flags}.Reset(DoCommandFlag::Execute), &nothing_to_do));
+		} else if (use_model) {
+			cost.AddCost(ReplaceByModel(&v, DoCommandFlags{flags}.Reset(DoCommandFlag::Execute), &nothing_to_do));
 		} else {
 			cost.AddCost(ReplaceChain(&v, DoCommandFlags{flags}.Reset(DoCommandFlag::Execute), wagon_removal, &nothing_to_do));
 		}
@@ -813,6 +1020,8 @@ CommandCost CmdAutoreplaceVehicle(DoCommandFlags flags, VehicleID veh_id)
 		if (cost.Succeeded() && flags.Test(DoCommandFlag::Execute)) {
 			if (free_wagon) {
 				ret = ReplaceFreeUnit(&v, flags, &nothing_to_do);
+			} else if (use_model) {
+				ret = ReplaceByModel(&v, flags, &nothing_to_do);
 			} else {
 				ret = ReplaceChain(&v, flags, wagon_removal, &nothing_to_do);
 			}

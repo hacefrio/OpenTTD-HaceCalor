@@ -440,6 +440,7 @@ enum class SaveLoadVersion : uint16_t {
 	Fares, ///< Saveload version: 383, underground fork\n Prices of tickets.
 	Concessions, ///< Saveload version: 384, underground fork\n Fees of stations, and more kinds of income and costs.
 	RivalVehicles, ///< Saveload version: 385, underground fork\n Limit of the road vehicles of computer players.
+	TrainPlans, ///< Saveload version: 386, underground fork\n Conditions about the next station, trains loading in parts, model trains, signals in tunnels, rules of signals.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

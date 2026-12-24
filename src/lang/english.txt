@@ -477,6 +477,7 @@ STR_FILE_MENU_EXIT                                              :Exit
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :Map of world
+STR_MAP_MENU_FULL_MAP                                           :Map over the whole screen
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Extra viewport
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Cargo flow legend
 STR_MAP_MENU_SIGN_LIST                                          :Sign list
@@ -809,8 +810,17 @@ STR_MOD_OPTIONS_GAME                                            :For the whole g
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses and lorries of each rival, at most
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Every computer player may have this many road vehicles. With fewer, long games run faster: rivals sell those that earn least, and buy bigger ones. Your own vehicles do not count
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :No limit
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :Length of a year
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}With longer years, new models arrive later and vehicles take longer to get old, so there is more time to build in each epoch. Income, costs, towns, industries and contracts keep their pace. The accounts go on year by year, so in the company finances you will see later years than in the calendar
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Normal
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :2 times longer
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :4 times longer
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :8 times longer
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :Calendar stopped
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} minutes
 STR_MOD_OPTIONS_SCREEN                                          :Only on your screen
 STR_MOD_OPTIONS_FADE                                            :Fade when changing level
+STR_MOD_OPTIONS_FULL_MAP                                        :Whole map when zooming out all the way
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
 
 # Window of the connections with other companies
@@ -2457,6 +2467,8 @@ STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Smooth viewport
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Control how the main view scrolls to a specific position when clicking on the smallmap or when issuing a command to scroll to a specific object on the map. If enabled, the viewport scrolls smoothly, if disabled it jumps directly to the targeted spot
 STR_CONFIG_SETTING_LAYER_FADE                                   :Fade when changing level: {STRING2}
 STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Darken the view for a moment when going to another level, to keep your bearings
+STR_CONFIG_SETTING_FULL_MAP                                     :Whole map when zooming out all the way: {STRING2}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :With the mouse wheel, going further away than the view allows shows the map of the world over the whole screen. Going closer again or a double click takes you to that place
 
 STR_CONFIG_SETTING_VIADUCT_STYLE                                :Viaduct style: {STRING2}
 STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :What the viaducts of the company look like
@@ -5021,6 +5033,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}Are you 
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :Add shared vehicles
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :Remove all vehicles
+STR_GROUP_SET_MODEL                                             :Choose model train (click a train)
+STR_GROUP_CLEAR_MODEL                                           :No model train
+STR_GROUP_MODEL                                                 :Model: {COMMA} loc. + {COMMA} wagons, {COMMA} to change
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}Rename a group
 
@@ -5523,7 +5538,7 @@ STR_ORDERS_CAPTION                                              :{WHITE}{VEHICLE
 STR_ORDERS_TIMETABLE_VIEW                                       :{BLACK}Timetable
 STR_ORDERS_TIMETABLE_VIEW_TOOLTIP                               :{BLACK}Switch to the timetable view
 
-STR_ORDERS_LIST_TOOLTIP                                         :{BLACK}Order list - click on an order to highlight it. Ctrl+Click to scroll to the order's destination
+STR_ORDERS_LIST_TOOLTIP                                         :{BLACK}Order list - click on an order to highlight it. Ctrl+Click to scroll to the order's destination. Double-click a station to choose where trains stop; [loads in parts] is for trains longer than the platform: they load the front wagons, move on and load the others
 STR_ORDER_INDEX                                                 :{COMMA}:{NBSP}
 
 STR_ORDERS_END_OF_ORDERS                                        :- - End of Orders - -
@@ -5571,10 +5586,10 @@ STR_ORDER_SHIP_DEPOT_ACTION_TOOLTIP                             :{BLACK}Select t
 STR_ORDER_HANGAR_ACTION_TOOLTIP                                 :{BLACK}Select the action to take at this hangar
 ###next-name-looks-similar
 
-STR_ORDER_CONDITIONAL_VARIABLE_TOOLTIP                          :{BLACK}Vehicle data to base jumping on
+STR_ORDER_CONDITIONAL_VARIABLE_TOOLTIP                          :{BLACK}Data to base jumping on. "At the next station" looks at the first station below this order: what waits there for this vehicle, or how many platforms have no train. To skip a full station, put "free platforms is equal to 0" above it and jump to the order after it
 
 # Conditional order variables, must follow order of OrderConditionVariable enum
-###length 9
+###length 11
 STR_ORDER_CONDITIONAL_LOAD_PERCENTAGE                           :Load percentage
 STR_ORDER_CONDITIONAL_RELIABILITY                               :Reliability
 STR_ORDER_CONDITIONAL_MAX_SPEED                                 :Maximum speed
@@ -5584,6 +5599,8 @@ STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :Always
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :Remaining lifetime (years)
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :Maximum reliability
 STR_ORDER_CONDITIONAL_DRIVING_BACKWARDS                         :Driving backwards at reduced speed
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :Waiting at the next station
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :Free platforms or stops at the next station
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}How to compare the vehicle data to the given value
@@ -5681,16 +5698,18 @@ STR_ORDER_NO_UNLOAD_FULL_LOAD_ANY_REFIT                         :{SPACE}(No unlo
 
 STR_ORDER_AUTO_REFIT_ANY                                        :available cargo
 
-###length 3
+###length 4
 STR_ORDER_STOP_LOCATION_NEAR_END                                :{SPACE}[near end]
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :{SPACE}[middle]
 STR_ORDER_STOP_LOCATION_FAR_END                                 :{SPACE}[far end]
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[loads in parts]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED} (Next destination is out of range)
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :Jump to order {COMMA}
 STR_ORDER_CONDITIONAL_NUM                                       :Jump to order {COMMA} when {STRING} {STRING} {COMMA}
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :Jump to order {COMMA} when {STRING} {STRING}
+STR_ORDER_CONDITIONAL_STATION                                   :Jump to order {COMMA} when {STRING} ({STATION}) {STRING} {COMMA}
 
 STR_INVALID_ORDER                                               :{RED} (Invalid Order)
 
@@ -6146,7 +6165,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :Can't remove si
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :Can't convert signals here...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :there is no railway track
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :there are no signals
-STR_ERROR_NO_SIGNALS_ON_BRIDGE                                  :signals can't stand on bridges, tunnels or ramps. Put them on the track before or after, or build a viaduct: its tracks do take signals
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :cannot turn around with wagons in a tunnel or on a bridge with signals
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :Can't convert rail type here...
 
@@ -6277,6 +6296,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :Can't create gr
 STR_ERROR_GROUP_CAN_T_DELETE                                    :Can't delete this group...
 STR_ERROR_GROUP_CAN_T_RENAME                                    :Can't rename group...
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :Can't set parent group...
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}Can't set model train...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :loops in the group hierarchy are not allowed
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :Can't remove all vehicles from this group...
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :Can't add the vehicle to this group...

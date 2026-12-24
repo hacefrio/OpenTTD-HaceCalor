@@ -1079,6 +1079,58 @@ CommandCost CmdBuildTrainDepot(DoCommandFlags flags, TileIndex tile, RailType ra
 }
 
 /**
+ * Put signals at both ends of a rail tunnel or bridge, that becomes one-way for several trains at once, or take them away.
+ * @param flags What to do.
+ * @param tile One of the ends.
+ * @param build Put them, else take them away.
+ * @param entrance Trains enter at this end, else at the other one.
+ * @param semaphore Put semaphores.
+ * @return The cost, or an error.
+ */
+static CommandCost SetSignalsOfTunnelBridge(DoCommandFlags flags, TileIndex tile, bool build, bool entrance, bool semaphore)
+{
+	if (_current_company != OWNER_WATER) {
+		CommandCost ret = CheckTileOwnership(tile);
+		if (ret.Failed()) return ret;
+	}
+	const TileIndex other = GetOtherTunnelBridgeEnd(tile);
+	CommandCost ret = TunnelBridgeIsFree(tile, other);
+	if (ret.Failed()) return ret;
+
+	const int pairs = 1 + (GetTunnelBridgeLength(tile, other) + 2) / 4;
+	CommandCost cost(ExpensesType::Construction, Money(0));
+	if (!build) {
+		cost.AddCost(_price[Price::ClearSignals] * pairs);
+	} else if (!HasTunnelBridgeSignals(tile)) {
+		cost.AddCost(_price[Price::BuildSignals] * pairs);
+	}
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		const Track track = DiagDirToDiagTrack(GetTunnelBridgeDirection(tile));
+		const Owner owner = GetTileOwner(tile);
+		std::vector<Train *> trains;
+		for (TileIndex end : {tile, other}) {
+			if (!HasTunnelBridgeReservation(end)) continue;
+			Train *v = GetTrainForReservation(end, track);
+			if (v != nullptr) {
+				FreeTrainTrackReservation(v);
+				trains.push_back(v);
+			}
+		}
+		for (TileIndex end : {tile, other}) {
+			SetTunnelBridgeReservation(end, false);
+			SetTunnelBridgeSignals(end, build && entrance == (end == tile), build && entrance != (end == tile), build && semaphore);
+			MarkTileDirtyByTile(end);
+			AddSideToSignalBuffer(end, DiagDirection::Invalid, owner);
+			YapfNotifyTrackLayoutChange(end, track);
+		}
+		UpdateSignalsInBuffer();
+		for (Train *v : trains) TryPathReserve(v, true);
+	}
+	return cost;
+}
+
+/**
  * Build signals, alternate between double/single, signal/semaphore,
  * pre/exit/combo-signals, and what-else not. If the rail piece does not
  * have any signals, signal cycling is ignored
@@ -1103,7 +1155,13 @@ CommandCost CmdBuildSingleSignal(DoCommandFlags flags, TileIndex tile, Track tra
 
 	if (ctrl_pressed) sigvar = (sigvar == SignalVariant::Electric ? SignalVariant::Semaphore : SignalVariant::Electric);
 
-	if (IsTileType(tile, TileType::TunnelBridge) && GetTunnelBridgeTransportType(tile) == TransportType::Rail) return CommandCost(STR_ERROR_NO_SIGNALS_ON_BRIDGE);
+	if (IsTileType(tile, TileType::TunnelBridge) && GetTunnelBridgeTransportType(tile) == TransportType::Rail) {
+		if (skip_existing_signals && HasTunnelBridgeSignals(tile)) return CommandCost();
+		if (convert_signal && !HasTunnelBridgeSignals(tile)) return CommandCost(STR_ERROR_THERE_ARE_NO_SIGNALS);
+		/* A click makes the trains enter at this end; another click, at the other one. */
+		const bool entrance = convert_signal ? IsTunnelBridgeSignalEntrance(tile) : !IsTunnelBridgeSignalEntrance(tile);
+		return SetSignalsOfTunnelBridge(flags, tile, true, entrance, sigvar == SignalVariant::Semaphore);
+	}
 
 	/* You can only build signals on plain rail tiles, and the selected track must exist */
 	if (!ValParamTrackOrientation(track) || !IsPlainRailTile(tile) ||
@@ -1510,6 +1568,7 @@ CommandCost CmdBuildSignalTrack(DoCommandFlags flags, TileIndex tile, TileIndex 
  */
 CommandCost CmdRemoveSingleSignal(DoCommandFlags flags, TileIndex tile, Track track)
 {
+	if (HasTunnelBridgeSignals(tile)) return SetSignalsOfTunnelBridge(flags, tile, false, false, false);
 	if (!ValParamTrackOrientation(track) || !IsPlainRailTile(tile) || !HasTrack(tile, track)) {
 		return CommandCost(STR_ERROR_THERE_IS_NO_RAILROAD_TRACK);
 	}
@@ -1962,6 +2021,41 @@ static void DrawSingleSignal(TileIndex tile, const RailTypeInfo *rti, Track trac
 	}
 
 	AddSortableSpriteToDraw(sprite, PAL_NONE, x, y, GetSafeSlopeZ(x, y, track), {{}, {1, 1, BB_HEIGHT_UNDER_BRIDGE}, {}});
+}
+
+/**
+ * Draw the signal at an end of a tunnel or bridge with signals.
+ * @param tile The end.
+ */
+void DrawTunnelBridgeSignals(TileIndex tile)
+{
+	if (!HasTunnelBridgeSignals(tile)) return;
+	const bool entrance = IsTunnelBridgeSignalEntrance(tile);
+	const DiagDirection in = GetTunnelBridgeDirection(tile);
+	const DiagDirection dir = entrance ? in : ReverseDiagDir(in); // Where the trains go.
+
+	/* The entrance is red while there is a train on it; the exit is green when one is coming out. */
+	const SignalState state = HasTunnelBridgeReservation(tile) != entrance ? SignalState::Green : SignalState::Red;
+	const SignalVariant variant = HasTunnelBridgeSemaphores(tile) ? SignalVariant::Semaphore : SignalVariant::Electric;
+
+	static constexpr DiagDirectionIndexArray<SignalOffsets> images{{{SIGNAL_TO_SOUTHWEST, SIGNAL_TO_NORTHWEST, SIGNAL_TO_NORTHEAST, SIGNAL_TO_SOUTHEAST}}};
+	static constexpr DiagDirectionIndexArray<Point> left{{{{11, 3}, {11, 13}, {4, 13}, {3, 4}}}};
+	static constexpr DiagDirectionIndexArray<Point> right{{{{11, 13}, {3, 11}, {4, 3}, {13, 4}}}};
+	const Point pos = IsTrainSignalSideRight() ? right[dir] : left[dir];
+
+	const RailTypeInfo *rti = GetRailTypeInfo(GetRailType(tile));
+	SpriteID sprite = GetCustomSignalSprite(rti, tile, SignalType::PathOneWay, variant, state);
+	if (sprite != 0) {
+		sprite += images[dir];
+	} else {
+		sprite = SPR_SIGNALS_BASE - 16 + to_underlying(SignalType::PathOneWay) * 16 + to_underlying(variant) * 64 + images[dir] * 2 + to_underlying(state) + 64;
+	}
+
+	const int x = TileX(tile) * TILE_SIZE;
+	const int y = TileY(tile) * TILE_SIZE;
+	const bool on_x = DiagDirToAxis(in) == Axis::X;
+	const int z = GetSlopePixelZ(x + (on_x ? pos.x : static_cast<int>(TILE_SIZE) / 2), y + (on_x ? static_cast<int>(TILE_SIZE) / 2 : pos.y));
+	AddSortableSpriteToDraw(sprite, PAL_NONE, x + pos.x, y + pos.y, z, {{}, {1, 1, BB_HEIGHT_UNDER_BRIDGE}, {}});
 }
 
 /** Offsets for drawing fences */

@@ -31,6 +31,7 @@
 #include "strings_func.h"
 #include "zoom_func.h"
 #include "vehicle_func.h"
+#include "group.h"
 #include "lines.h"
 #include "vehicle_gui.h"
 #include "autoreplace_func.h"
@@ -250,6 +251,7 @@ bool Vehicle::NeedsServicing() const
 	bool pending_replace = false;
 	Money needed_money = c->settings.engine_renew_money;
 	if (needed_money > GetAvailableMoney(c->index)) return false;
+	if (this->type == VehicleType::Train && TrainAwaitsModel(Train::From(this))) return true;
 
 	for (const Vehicle *v = this; v != nullptr; v = (v->type == VehicleType::Train) ? Train::From(v)->GetNextUnit() : nullptr) {
 		const EngineRenew *er = GetEngineRenew(v->owner, v->group_id, v->engine_type, true);
@@ -2406,6 +2408,7 @@ void Vehicle::BeginLoading()
 		IncreaseStats(Station::Get(this->last_loading_station), this, this->last_station_visited, travel_time);
 	}
 
+	if (this->type == VehicleType::Train) Train::From(this)->BeginLoadingInParts();
 	PrepareUnload(this);
 	ChargeStationFee(this, Station::Get(this->last_station_visited));
 	this->fare_leave = GetPassengersForOthers(this);
@@ -2482,7 +2485,7 @@ void Vehicle::LeaveStation()
 	if (this->type == VehicleType::Train && !this->vehstatus.Test(VehState::Crashed)) {
 		/* Trigger station animation (trains only) */
 		TileIndex tile = this->GetMovingFront()->tile;
-		if (IsTileType(tile, TileType::Station)) {
+		if (IsTileType(tile, TileType::Station) && GetStationIndex(tile) == st->index) {
 			TriggerStationRandomisation(st, tile, StationRandomTrigger::VehicleDeparts);
 			TriggerStationAnimation(st, tile, StationAnimationTrigger::VehicleDeparts);
 		}
@@ -2533,12 +2536,17 @@ void Vehicle::HandleLoading(bool mode)
 			if (mode || !this->vehicle_flags.Test(VehicleFlag::LoadingFinished) || this->current_order_time < wait_time) return;
 
 			/* A line spreading its vehicles: keep the distance to the vehicle before. */
-			if (LineHoldsVehicle(this)) return;
+			const bool later_part = this->type == VehicleType::Train && Train::From(this)->part_begin != 0;
+			if (!later_part && LineHoldsVehicle(this)) return;
 
 			this->PlayLeaveStationSound();
 
-			LineVehicleDeparted(this);
+			if (!later_part) LineVehicleDeparted(this);
+			if (this->type == VehicleType::Train) Train::From(this)->PrepareNextLoadPart();
 			this->LeaveStation();
+
+			/* The first part went on to the next order already. */
+			if (later_part) return;
 
 			/* Only advance to next order if we just loaded at the current one */
 			const Order *order = this->GetOrder(this->cur_implicit_order_index);

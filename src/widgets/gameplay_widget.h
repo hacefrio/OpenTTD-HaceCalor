@@ -26,7 +26,9 @@ enum ModOptionsWidgets : WidgetID {
 	WID_MO_ALERTS, ///< Smart alerts on or off.
 	WID_MO_TOWN_STOPS, ///< Common stops of towns on or off.
 	WID_MO_RIVAL_VEHICLES, ///< How many road vehicles rivals may have.
+	WID_MO_YEAR_LENGTH, ///< How long a calendar year takes.
 	WID_MO_FADE, ///< Fade when changing level on or off.
+	WID_MO_FULL_MAP, ///< Whole map when zooming out further than the view on or off.
 };
 
 #endif /* WIDGETS_GAMEPLAY_WIDGET_H */

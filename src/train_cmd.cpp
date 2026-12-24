@@ -60,6 +60,8 @@
 
 static Track ChooseTrainTrack(Train *v, TileIndex tile, DiagDirection enterdir, TrackBits tracks, bool force_res, bool *got_reservation, bool mark_stuck);
 static bool TrainCheckIfLineEnds(Train *v, bool reverse = true);
+static bool FollowsTunnelSignals(const Train *moving_front);
+static int GetTunnelSignalGap(const Train *moving_front);
 bool TrainController(Train *v, Vehicle *nomove, bool reverse = true); // Also used in vehicle_sl.cpp.
 static TileIndex TrainApproachingCrossingTile(const Train *v);
 static void CheckIfTrainNeedsService(Train *v);
@@ -309,6 +311,7 @@ int GetTrainStopLocation(StationID station_id, TileIndex tile, const Train *movi
 			break;
 
 		case OrderStopLocation::FarEnd:
+		case OrderStopLocation::InParts:
 			stop = *station_length;
 			break;
 	}
@@ -455,6 +458,15 @@ int Train::GetCurrentMaxSpeed() const
 		constexpr int BACKWARDS_NO_CAB_SPEED_LIMIT = 32;
 		max_speed = std::min<int>(max_speed, BACKWARDS_NO_CAB_SPEED_LIMIT);
 	}
+
+	/* Inside a tunnel or bridge with signals it keeps its distance. */
+	if (FollowsTunnelSignals(moving_front)) {
+		const int gap = GetTunnelSignalGap(moving_front) - static_cast<int>(TILE_SIZE);
+		if (gap < 256) max_speed = std::min(max_speed, 20 + std::max(0, gap) * 4);
+	}
+
+	/* Only a few metres to the stop for the next wagons. */
+	if (this->part_distance > 0) max_speed = std::min<int>(max_speed, 25 + this->part_distance);
 
 	max_speed = LimitSpeedForVentilation(this, moving_front->tile, max_speed);
 	return std::min<int>(max_speed, this->gcache.cached_max_track_speed);
@@ -2029,6 +2041,78 @@ static void AdvanceWagonsAfterSwap(Train *moving_front)
 	}
 }
 
+/**
+ * Is some wagon of this train in a one-way tunnel or on a one-way bridge with signals? It can't turn around then.
+ * @param consist The train.
+ * @return true iff there is one.
+ */
+static bool IsInSignalledTunnel(const Train *consist)
+{
+	for (const Train *u = consist; u != nullptr; u = u->Next()) {
+		if (HasTunnelBridgeSignals(u->tile)) return true;
+	}
+	return false;
+}
+
+/**
+ * How far is the next train inside a tunnel or bridge with signals?
+ * @param moving_front The front of the train that is in it or on its way in.
+ * @return The distance to the last wagon of the other one, or a big number when there is none.
+ */
+static int GetTunnelSignalGap(const Train *moving_front)
+{
+	const DiagDirection dir = GetTunnelBridgeDirection(moving_front->tile);
+	const TileIndexDiffC diff = TileIndexDiffCByDiagDir(dir);
+	int gap = INT_MAX;
+	for (TileIndex tile : {moving_front->tile, GetOtherTunnelBridgeEnd(moving_front->tile)}) {
+		for (const Vehicle *u : VehiclesOnTile(tile)) {
+			if (u->type != VehicleType::Train || u->First() == moving_front->First()) continue;
+			const int distance = (u->x_pos - moving_front->x_pos) * diff.x + (u->y_pos - moving_front->y_pos) * diff.y;
+			if (distance > 0) gap = std::min(gap, distance);
+		}
+	}
+	return gap;
+}
+
+/**
+ * Is this train on its way through a tunnel or bridge with signals?
+ * @param moving_front The front of the train.
+ * @return true iff it is inside or about to go in.
+ */
+static bool FollowsTunnelSignals(const Train *moving_front)
+{
+	return IsTunnelBridgeSignalEntrance(moving_front->tile) &&
+			(moving_front->track == Track::Wormhole || DirToDiagDir(moving_front->GetMovingDirection()) == GetTunnelBridgeDirection(moving_front->tile));
+}
+
+/**
+ * May this train move on inside a tunnel or bridge with signals?
+ * @param moving_front The front of the train.
+ * @param x Where it would go.
+ * @param y Where it would go.
+ * @return true iff it keeps its distance and, at the end, its way out is free.
+ */
+static bool MayMoveByTunnelSignals(Train *moving_front, int x, int y)
+{
+	if (!FollowsTunnelSignals(moving_front)) return true;
+	if (GetTunnelSignalGap(moving_front) < static_cast<int>(TILE_SIZE)) return false;
+	if (moving_front->track != Track::Wormhole || OwnsTunnelBridgeExit(moving_front)) return true;
+
+	const TileIndex exit = GetOtherTunnelBridgeEnd(moving_front->tile);
+	if (x / static_cast<int>(TILE_SIZE) != static_cast<int>(TileX(exit)) || y / static_cast<int>(TILE_SIZE) != static_cast<int>(TileY(exit))) return true;
+
+	/* While it waits it does not look for a way out in every tick. */
+	Train *consist = moving_front->First();
+	const uint interval = Clamp<uint>(_settings_game.pf.path_backoff_interval, 1, 20);
+	if (consist->wait_counter != 0 && ++consist->wait_counter % interval != 0) return false;
+	if (!TryReserveTunnelBridgeExit(consist)) {
+		if (consist->wait_counter == 0) consist->wait_counter = 1;
+		return false;
+	}
+	consist->wait_counter = 0;
+	return true;
+}
+
 static bool IsWholeTrainInsideDepot(const Train *v)
 {
 	for (const Train *u = v; u != nullptr; u = u->Next()) {
@@ -2044,6 +2128,12 @@ static bool IsWholeTrainInsideDepot(const Train *v)
 static void ReverseTrainDirection(Train *consist)
 {
 	Train *moving_front = consist->GetMovingFront();
+	if (IsInSignalledTunnel(consist)) {
+		/* Others may be coming behind it. */
+		consist->flags.Reset(VehicleRailFlag::Reversing);
+		return;
+	}
+	consist->EndLoadingInParts();
 	if (IsRailDepotTile(moving_front->tile)) {
 		if (IsWholeTrainInsideDepot(consist)) return;
 		InvalidateWindowData(WindowClass::VehicleDepot, moving_front->tile);
@@ -2176,6 +2266,7 @@ CommandCost CmdReverseTrainDirection(DoCommandFlags flags, VehicleID veh_id, boo
 		/* turn the whole train around */
 		if (!v->IsPrimaryVehicle()) return CMD_ERROR;
 		if (v->vehstatus.Test(VehState::Crashed) || v->breakdown_ctr != 0) return CMD_ERROR;
+		if (IsInSignalledTunnel(v)) return CommandCost(STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL);
 
 		if (flags.Test(DoCommandFlag::Execute)) {
 			/* Properly leave the station if we are loading and won't be loading anymore */
@@ -2446,7 +2537,11 @@ static void ClearPathReservation(const Train *v, TileIndex tile, Trackdir track_
 {
 	DiagDirection dir = TrackdirToExitdir(track_dir);
 
-	if (IsTileType(tile, TileType::TunnelBridge)) {
+	if (HasTunnelBridgeSignals(tile)) {
+		/* Each end is on its own. */
+		SetTunnelBridgeReservation(tile, false);
+		MarkTileDirtyByTile(tile);
+	} else if (IsTileType(tile, TileType::TunnelBridge)) {
 		/* Are we just leaving a tunnel/bridge? */
 		if (GetTunnelBridgeDirection(tile) == ReverseDiagDir(dir)) {
 			TileIndex end = GetOtherTunnelBridgeEnd(tile);
@@ -2491,6 +2586,11 @@ void FreeTrainTrackReservation(const Train *consist)
 	TileIndex tile = moving_front->tile;
 	Trackdir td = moving_front->GetVehicleTrackdir();
 	bool free_tile = tile != moving_front->tile || !(IsRailStationTile(moving_front->tile) || IsTileType(moving_front->tile, TileType::TunnelBridge));
+	if (IsLeftToTunnelSignals(moving_front)) return;
+	if (OwnsTunnelBridgeExit(moving_front)) {
+		tile = GetOtherTunnelBridgeEnd(tile);
+		free_tile = true;
+	}
 	StationID station_id = IsRailStationTile(moving_front->tile) ? GetStationIndex(moving_front->tile) : StationID::Invalid();
 
 	/* Can't be holding a reservation if we enter a depot. */
@@ -2505,7 +2605,7 @@ void FreeTrainTrackReservation(const Train *consist)
 	if (TracksOverlap(GetReservedTrackbits(tile) | TrackdirToTrack(td))) return;
 
 	CFollowTrackRail ft(consist, GetAllCompatibleRailTypes(consist->railtypes));
-	while (ft.Follow(tile, td)) {
+	while (!IsBoundForSignalledTunnel(tile, td) && ft.Follow(tile, td)) {
 		tile = ft.new_tile;
 		TrackdirBits bits = ft.new_td_bits & TrackBitsToTrackdirBits(GetReservedTrackbits(tile));
 		td = RemoveFirstTrackdir(bits);
@@ -2785,6 +2885,17 @@ public:
 	}
 };
 
+/**
+ * Reserve the tile where the front of a train is.
+ * @param moving_front The front of the train.
+ */
+static void ReserveTrackBelowFront(const Train *moving_front)
+{
+	/* The end where it went into a tunnel or bridge with signals is for the next one. */
+	if (moving_front->track == Track::Wormhole && IsTunnelBridgeSignalEntrance(moving_front->tile)) return;
+	TryReserveRailTrack(moving_front->tile, TrackdirToTrack(moving_front->GetVehicleTrackdir()));
+}
+
 /* choose a track */
 static Track ChooseTrainTrack(Train *consist, TileIndex tile, DiagDirection enterdir, TrackBits tracks, bool force_res, bool *got_reservation, bool mark_stuck)
 {
@@ -2832,7 +2943,7 @@ static Track ChooseTrainTrack(Train *consist, TileIndex tile, DiagDirection ente
 			/* Got a valid reservation that ends at a safe target, quick exit. */
 			if (got_reservation != nullptr) *got_reservation = true;
 			if (changed_signal) MarkTileDirtyByTile(tile);
-			TryReserveRailTrack(moving_front->tile, TrackdirToTrack(moving_front->GetVehicleTrackdir()));
+			ReserveTrackBelowFront(moving_front);
 			return best_track;
 		}
 
@@ -2888,7 +2999,7 @@ static Track ChooseTrainTrack(Train *consist, TileIndex tile, DiagDirection ente
 		if (TryReserveSafeTrack(consist, origin.tile, origin.trackdir, false)) {
 			TrackBits res = GetReservedTrackbits(tile) & DiagdirReachesTracks(enterdir);
 			best_track = FindFirstTrack(res);
-			TryReserveRailTrack(moving_front->tile, TrackdirToTrack(moving_front->GetVehicleTrackdir()));
+			ReserveTrackBelowFront(moving_front);
 			if (got_reservation != nullptr) *got_reservation = true;
 			if (changed_signal) MarkTileDirtyByTile(tile);
 		} else {
@@ -2936,7 +3047,7 @@ static Track ChooseTrainTrack(Train *consist, TileIndex tile, DiagDirection ente
 		break;
 	}
 
-	TryReserveRailTrack(moving_front->tile, TrackdirToTrack(moving_front->GetVehicleTrackdir()));
+	ReserveTrackBelowFront(moving_front);
 
 	if (changed_signal) MarkTileDirtyByTile(tile);
 
@@ -2978,6 +3089,12 @@ bool TryPathReserve(Train *consist, bool mark_as_stuck, bool first_tile_okay)
 			TileIndex next_tile = TileAddByDiagDir(moving_front->tile, GetRailDepotDirection(moving_front->tile));
 			if (HasReservedTracks(next_tile, DiagdirReachesTracks(GetRailDepotDirection(moving_front->tile)))) return false;
 		}
+	}
+
+	if (IsLeftToTunnelSignals(moving_front)) {
+		if (consist->flags.Test(VehicleRailFlag::Stuck)) SetWindowWidgetDirty(WindowClass::VehicleView, consist->index, WID_VV_START_STOP);
+		consist->flags.Reset(VehicleRailFlag::Stuck);
+		return true;
 	}
 
 	Vehicle *other_train = nullptr;
@@ -3038,7 +3155,7 @@ static bool CheckReverseTrain(const Train *consist)
 	const Train *moving_front = consist->GetMovingFront();
 	if (_settings_game.difficulty.train_flip_reverse_allowed == TrainFlipReversingAllowed::EndOfLineOnly ||
 			moving_front->track == Track::Depot || moving_front->track == Track::Wormhole ||
-			!IsDiagonalDirection(moving_front->GetMovingDirection())) {
+			!IsDiagonalDirection(moving_front->GetMovingDirection()) || IsInSignalledTunnel(consist)) {
 		return false;
 	}
 
@@ -3097,6 +3214,116 @@ int Train::UpdateSpeed()
 		case AccelerationModel::Realistic:
 			return this->DoUpdateSpeed(this->GetAcceleration(), this->GetAccelerationStatus() == AS_BRAKE ? 0 : 2, this->GetCurrentMaxSpeed());
 	}
+}
+
+/**
+ * Whether a vehicle of this train is one of those that load now.
+ * @param v The vehicle; to be called for each one of the train in order.
+ * @param[in,out] offset Length of the vehicles before \a v, 0 for the first call.
+ * @return \c true iff it is its turn.
+ * @pre this->LoadsInParts()
+ */
+bool Train::IsInLoadPart(const Vehicle *v, int &offset) const
+{
+	const int length = Train::From(v)->gcache.cached_veh_length;
+	int middle = offset + length / 2;
+	offset += length;
+	if (this->IsDrivingBackwards()) middle = this->gcache.cached_total_length - middle;
+	return middle >= this->part_begin && middle < this->part_end;
+}
+
+/** The train starts loading: decide whether it does that in parts, and which wagons are at the platform. */
+void Train::BeginLoadingInParts()
+{
+	this->EndLoadingInParts();
+	const Order *order = this->GetOrder(this->cur_real_order_index);
+	if (order == nullptr || !order->IsType(OT_GOTO_STATION) || order->GetDestination() != this->last_station_visited) return;
+	if (order->GetStopLocation() != OrderStopLocation::InParts || order->IsRefit()) return;
+
+	const Train *moving_front = this->GetMovingFront();
+	const uint length = Station::Get(this->last_station_visited)->GetPlatformLength(moving_front->tile) * TILE_SIZE;
+	if (this->gcache.cached_total_length <= length) return;
+
+	/* At the end of the line there is no way to move on. */
+	CFollowTrackRail ft(this);
+	if (!ft.Follow(moving_front->tile, moving_front->GetVehicleTrackdir())) return;
+
+	this->part_order = this->cur_real_order_index;
+	this->part_end = length;
+}
+
+/**
+ * The wagons at the platform are done: prepare to move on for the next ones, if there are any.
+ * @return \c true iff there is another part.
+ */
+bool Train::PrepareNextLoadPart()
+{
+	if (!this->LoadsInParts()) return false;
+	const int total = this->gcache.cached_total_length;
+	if (this->part_end >= total) {
+		this->EndLoadingInParts();
+		return false;
+	}
+
+	/* The first wagon that had no turn goes to the far end of the platform. */
+	int next = total;
+	int offset = 0;
+	for (const Train *u = this; u != nullptr; u = u->Next()) {
+		const int length = u->gcache.cached_veh_length;
+		const int begin = this->IsDrivingBackwards() ? total - offset - length : offset;
+		if (begin + length / 2 >= this->part_end) next = std::min(next, begin);
+		offset += length;
+	}
+	if (next >= total || next <= this->part_begin) {
+		this->EndLoadingInParts();
+		return false;
+	}
+	const uint platform = this->part_end - this->part_begin;
+	this->part_distance = next - this->part_begin;
+	this->part_begin = next;
+	this->part_end = next + platform;
+	return true;
+}
+
+/**
+ * The next wagons are at the platform: stop and load them.
+ * @param all Load all the wagons left at once, because the train does not move on.
+ */
+void Train::BeginNextLoadPart(bool all)
+{
+	this->part_distance = 0;
+	const Order *order = this->GetOrder(this->part_order);
+	const Station *st = Station::GetIfValid(this->last_station_visited);
+	if (order == nullptr || !order->IsType(OT_GOTO_STATION) || order->GetDestination() != this->last_station_visited || st == nullptr) {
+		this->EndLoadingInParts();
+		return;
+	}
+	if (all) this->part_end = std::max<uint16_t>(this->part_end, this->gcache.cached_total_length);
+
+	/* There has to be one of the wagons at the station. */
+	bool at_station = false;
+	int offset = 0;
+	for (const Train *u = this; u != nullptr; u = u->Next()) {
+		if (!this->IsInLoadPart(u, offset)) continue;
+		at_station |= IsRailStationTile(u->tile) && GetStationIndex(u->tile) == st->index;
+	}
+	if (!at_station && !all) {
+		this->EndLoadingInParts();
+		return;
+	}
+
+	this->current_order = *order;
+	this->current_order.MakeLoading(true);
+	this->current_order.SetNonStopType({}); // The timetable already counted this stop.
+	this->current_order_time = 0;
+	this->cur_speed = 0;
+	this->subspeed = 0;
+	PrepareUnload(this);
+
+	SetWindowWidgetDirty(WindowClass::VehicleView, this->index, WID_VV_START_STOP);
+	SetWindowDirty(WindowClass::VehicleDetails, this->index);
+	SetWindowDirty(WindowClass::StationView, st->index);
+	this->MarkDirty();
 }
 
 /**
@@ -3200,6 +3427,14 @@ void Train::ReserveTrackUnderConsist() const
 	for (const Train *u = this; u != nullptr; u = u->Next()) {
 		switch (u->track.base()) {
 			case TrackBits{Track::Wormhole}.base():
+				if (HasTunnelBridgeSignals(u->tile)) {
+					const Train *moving_front = this->First()->GetMovingFront();
+					if (u == moving_front && OwnsTunnelBridgeExit(moving_front)) {
+						const TileIndex exit = GetOtherTunnelBridgeEnd(u->tile);
+						TryReserveRailTrack(exit, DiagDirToDiagTrack(GetTunnelBridgeDirection(exit)));
+					}
+					break;
+				}
 				TryReserveRailTrack(u->tile, DiagDirToDiagTrack(GetTunnelBridgeDirection(u->tile)));
 				break;
 			case TrackBits{Track::Depot}.base():
@@ -3227,8 +3462,12 @@ uint Train::Crash(bool flooded)
 		 * Also clear all reserved tracks the train is currently on. */
 		if (!this->flags.Test(VehicleRailFlag::Stuck)) FreeTrainTrackReservation(this);
 		for (const Train *v = this; v != nullptr; v = v->Next()) {
+			if (v->track == Track::Wormhole && HasTunnelBridgeSignals(v->tile)) {
+				if (OwnsTunnelBridgeExit(v) && v->IsMovingFront()) SetTunnelBridgeReservation(GetOtherTunnelBridgeEnd(v->tile), false);
+				continue;
+			}
 			ClearPathReservation(v, v->tile, v->GetVehicleTrackdir());
-			if (IsTileType(v->tile, TileType::TunnelBridge)) {
+			if (!HasTunnelBridgeSignals(v->tile) && IsTileType(v->tile, TileType::TunnelBridge)) {
 				/* ClearPathReservation will not free the wormhole exit
 				 * if the train has just entered the wormhole. */
 				SetTunnelBridgeReservation(GetOtherTunnelBridgeEnd(v->tile), false);
@@ -3390,8 +3629,15 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 	for (prev = v->GetMovingPrev(); v != nomove; prev = v, v = v->GetMovingNext()) {
 		DiagDirection enterdir = DiagDirection::Begin;
 		bool update_signals_crossing = false; // will we update signals or crossing state?
+		TileIndex signal_end = INVALID_TILE; // End of a tunnel or bridge with signals where trains are no longer, or now.
 
 		GetNewVehiclePosResult gp = GetNewVehiclePos(v);
+		if (v->IsMovingFront() && !MayMoveByTunnelSignals(v, gp.x, gp.y)) {
+			first->cur_speed = 0;
+			first->subspeed = 0;
+			first->progress = 255;
+			return false;
+		}
 		if (v->track != Track::Wormhole) {
 			/* Not inside tunnel */
 			if (gp.old_tile == gp.new_tile) {
@@ -3407,6 +3653,12 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 					if (v->IsMovingFront() && !TrainCheckIfLineEnds(v, reverse)) return false;
 
 					auto vets = VehicleEnterTile(v, gp.new_tile, gp.x, gp.y);
+					if (v->GetMovingNext() == nullptr && vets.Test(VehicleEnterTileState::EnteredWormhole) && IsTunnelBridgeSignalEntrance(gp.new_tile)) {
+						/* All of it is inside, so the next one may come. */
+						SetTunnelBridgeReservation(gp.new_tile, false);
+						MarkTileDirtyByTile(gp.new_tile);
+						signal_end = gp.new_tile;
+					}
 					if (vets.Test(VehicleEnterTileState::CannotEnter)) {
 						goto invalid_rail;
 					}
@@ -3620,6 +3872,7 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 			if (IsTileType(gp.new_tile, TileType::TunnelBridge) && VehicleEnterTile(v, gp.new_tile, gp.x, gp.y).Test(VehicleEnterTileState::EnteredWormhole)) {
 				/* Perform look-ahead on tunnel exit. */
 				if (v->IsMovingFront()) {
+					if (HasTunnelBridgeSignals(gp.new_tile)) signal_end = gp.new_tile;
 					TryReserveRailTrack(gp.new_tile, DiagDirToDiagTrack(GetTunnelBridgeDirection(gp.new_tile)));
 					CheckNextTrainTile(first);
 				}
@@ -3654,6 +3907,8 @@ bool TrainController(Train *v, Vehicle *nomove, bool reverse)
 			/* This is the first vehicle in the train */
 			AffectSpeedByZChange(first, v->z_pos - old_z);
 		}
+
+		if (signal_end != INVALID_TILE) UpdateSignalsOnSegment(signal_end, DiagDirection::Invalid, GetTileOwner(signal_end));
 
 		if (update_signals_crossing) {
 			if (v->IsMovingFront()) {
@@ -3753,12 +4008,13 @@ static void DeleteLastWagon(Train *v)
 	delete v;
 	v = nullptr; // make sure nobody will try to read 'v' anymore
 
+	const bool in_signalled_tunnel = trackbits == Track::Wormhole && HasTunnelBridgeSignals(tile);
 	if (trackbits == Track::Wormhole) {
 		/* Vehicle is inside a wormhole, v->track contains no useful value then. */
 		trackbits = DiagDirToDiagTrack(GetTunnelBridgeDirection(tile));
 	}
 
-	if (trackbits != Track::Depot && HasReservedTracks(tile, trackbits)) {
+	if (trackbits != Track::Depot && !in_signalled_tunnel && HasReservedTracks(tile, trackbits)) {
 		Track track = TrackBitsToTrack(trackbits);
 		UnreserveRailTrack(tile, track);
 
@@ -3767,6 +4023,7 @@ static void DeleteLastWagon(Train *v)
 		for (const Vehicle *u : VehiclesOnTile(tile)) {
 			if (u->type != VehicleType::Train || !u->vehstatus.Test(VehState::Crashed)) continue;
 			TrackBits train_tbits = Train::From(u)->track;
+			if (train_tbits == Track::Wormhole && HasTunnelBridgeSignals(tile)) continue;
 			if (train_tbits == Track::Wormhole) {
 				/* Vehicle is inside a wormhole, u->track contains no useful value then. */
 				remaining_trackbits.Set(DiagDirToDiagTrack(GetTunnelBridgeDirection(u->tile)));
@@ -4070,6 +4327,11 @@ static bool TrainLocoHandler(Train *consist, bool mode)
 
 	bool valid_order = !consist->current_order.IsType(OT_NOTHING) && consist->current_order.GetType() != OT_CONDITIONAL;
 	if (ProcessOrders(consist) && CheckReverseTrain(consist)) {
+		if (consist->part_distance > 0) {
+			/* It would turn around here, so the other wagons load where they are. */
+			consist->BeginNextLoadPart(true);
+			return true;
+		}
 		consist->wait_counter = 0;
 		consist->cur_speed = 0;
 		consist->subspeed = 0;
@@ -4161,6 +4423,10 @@ static bool TrainLocoHandler(Train *consist, bool mode)
 			moving_front = moving_front->GetMovingFront();
 			/* Don't continue to move if the train crashed. */
 			if (CheckTrainCollision(moving_front)) break;
+			if (consist->part_distance > 0 && --consist->part_distance == 0) {
+				consist->BeginNextLoadPart(false);
+				break;
+			}
 			/* Determine distance to next map position */
 			adv_spd = moving_front->GetAdvanceDistance();
 

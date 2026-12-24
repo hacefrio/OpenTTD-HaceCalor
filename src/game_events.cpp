@@ -36,6 +36,8 @@
 #include "command_func.h"
 #include "core/backup_type.hpp"
 
+#include "settings_type.h"
+#include "timer/timer_game_calendar.h"
 #include "safeguards.h"
 
 GameplayOptions _gameplay_options; ///< What the gameplay features of this game do.
@@ -386,6 +388,21 @@ CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, 
 }
 
 /**
+ * The date to show the player for a date of the accounts. With longer years the calendar falls behind the accounts,
+ * so a deadline has to be told in the calendar the player sees.
+ * @param date Date of the accounts.
+ * @return The date of the calendar at that moment.
+ */
+TimerGameEconomy::Date GetShownDate(TimerGameEconomy::Date date)
+{
+	if (TimerGameEconomy::UsingWallclockUnits()) return date;
+	int days = (date - TimerGameEconomy::date).base();
+	const int minutes = _settings_game.economy.minutes_per_calendar_year;
+	if (minutes != CalendarTime::FROZEN_MINUTES_PER_YEAR) days = static_cast<int>(static_cast<int64_t>(days) * CalendarTime::DEF_MINUTES_PER_YEAR / minutes);
+	return TimerGameEconomy::Date{std::max(0, TimerGameCalendar::date.base() + days)};
+}
+
+/**
  * Turn a gameplay feature on or off for the whole game.
  * @param flags Operation to perform.
  * @param option Which feature.
@@ -395,7 +412,11 @@ CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, 
 CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, uint16_t value)
 {
 	if (option >= GameplayOption::End) return CMD_ERROR;
-	if (value > (option == GameplayOption::RivalRoadVehicles ? 10000 : 1)) return CMD_ERROR;
+	if (option == GameplayOption::YearLength) {
+		if (value != CalendarTime::FROZEN_MINUTES_PER_YEAR && !IsInsideMM(value, CalendarTime::DEF_MINUTES_PER_YEAR, CalendarTime::MAX_MINUTES_PER_YEAR + 1)) return CMD_ERROR;
+	} else if (value > (option == GameplayOption::RivalRoadVehicles ? 10000 : 1)) {
+		return CMD_ERROR;
+	}
 	if (flags.Test(DoCommandFlag::Execute)) {
 		switch (option) {
 			case GameplayOption::Events: _gameplay_options.events = value != 0; break;
@@ -403,6 +424,7 @@ CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, u
 			case GameplayOption::Alerts: _gameplay_options.alerts = value != 0; break;
 			case GameplayOption::TownStops: _gameplay_options.town_stops = value != 0; break;
 			case GameplayOption::RivalRoadVehicles: _gameplay_options.rival_road_vehicles = value; break;
+			case GameplayOption::YearLength: _settings_game.economy.minutes_per_calendar_year = value; break;
 			default: break;
 		}
 		InvalidateWindowClassesData(WindowClass::Contracts);

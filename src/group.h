@@ -73,6 +73,15 @@ enum class GroupFlag : uint8_t {
 /** Bitset of \c GroupFlag elements. */
 using GroupFlags = EnumBitSet<GroupFlag, uint8_t>;
 
+/** One unit of the model train of a group. */
+struct TrainModelUnit {
+	EngineID engine = EngineID::Invalid(); ///< Kind of locomotive or wagon.
+	CargoType cargo = INVALID_CARGO; ///< What it carries, or #INVALID_CARGO.
+	uint8_t subtype = 0; ///< Subtype of the cargo.
+
+	bool operator==(const TrainModelUnit &) const = default;
+};
+
 /** Group data. */
 struct Group : GroupPool::PoolItem<&_group_pool> {
 	std::string name{}; ///< Group Name
@@ -82,6 +91,7 @@ struct Group : GroupPool::PoolItem<&_group_pool> {
 	GroupFlags flags{}; ///< Group flags
 	Livery livery{}; ///< Custom colour scheme for vehicles in this group
 	EngineRenewList engine_renew_list{}; ///< Engine renewals of this group.
+	std::vector<TrainModelUnit> model{}; ///< Design all trains of the group are changed to, empty for none.
 
 	GroupStatistics statistics{}; ///< NOSAVE: Statistics and caches on the vehicles in the group.
 
@@ -128,6 +138,11 @@ void SetTrainGroupID(Train *v, GroupID grp);
 void UpdateTrainGroupID(Train *v);
 void RemoveAllGroupsForCompany(const CompanyID company);
 bool GroupIsInGroup(GroupID search, GroupID group);
+
+const std::vector<TrainModelUnit> *GetTrainModel(GroupID group);
+std::vector<TrainModelUnit> MakeTrainModel(const Train *v);
+bool TrainFitsModel(const Train *v);
+bool TrainAwaitsModel(const Train *v);
 void UpdateCompanyGroupLiveries(const Company *c);
 
 #endif /* GROUP_H */

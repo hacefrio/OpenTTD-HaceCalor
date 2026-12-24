@@ -243,6 +243,15 @@ void ShowContractsWindow()
 
 /** The options of the mod: those of the game, for every player, and those of the own screen. */
 struct ModOptionsWindow : Window {
+	/** Lengths of a year to choose from: minutes and name. */
+	static constexpr std::pair<int, StringID> YEAR_LENGTHS[] = {
+		{12, STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL},
+		{24, STR_MOD_OPTIONS_YEAR_LENGTH_2},
+		{48, STR_MOD_OPTIONS_YEAR_LENGTH_4},
+		{96, STR_MOD_OPTIONS_YEAR_LENGTH_8},
+		{0, STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN},
+	};
+
 	ModOptionsWindow(WindowDesc &desc, WindowNumber number) : Window(desc)
 	{
 		this->InitNested(number);
@@ -263,8 +272,18 @@ struct ModOptionsWindow : Window {
 				ShowDropDownList(this, std::move(list), _gameplay_options.rival_road_vehicles, WID_MO_RIVAL_VEHICLES);
 				break;
 			}
+			case WID_MO_YEAR_LENGTH: {
+				DropDownList list;
+				for (const auto &[minutes, str] : YEAR_LENGTHS) list.push_back(MakeDropDownListStringItem(str, minutes));
+				ShowDropDownList(this, std::move(list), _settings_game.economy.minutes_per_calendar_year, WID_MO_YEAR_LENGTH);
+				break;
+			}
 			case WID_MO_FADE:
 				SetSettingValue(GetSettingFromName("gui.layer_fade")->AsIntSetting(), _settings_client.gui.layer_fade ? 0 : 1);
+				this->InvalidateData();
+				break;
+			case WID_MO_FULL_MAP:
+				SetSettingValue(GetSettingFromName("gui.full_map_on_zoom_out")->AsIntSetting(), _settings_client.gui.full_map_on_zoom_out ? 0 : 1);
 				this->InvalidateData();
 				break;
 			default: break;
@@ -274,10 +293,15 @@ struct ModOptionsWindow : Window {
 	void OnDropdownSelect(WidgetID widget, int index, int) override
 	{
 		if (widget == WID_MO_RIVAL_VEHICLES) Command<Commands::SetGameplayOptions>::Post(GameplayOption::RivalRoadVehicles, static_cast<uint16_t>(index));
+		if (widget == WID_MO_YEAR_LENGTH) Command<Commands::SetGameplayOptions>::Post(GameplayOption::YearLength, static_cast<uint16_t>(index));
 	}
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_MO_YEAR_LENGTH) {
+			for (const auto &[minutes, str] : YEAR_LENGTHS) if (minutes == _settings_game.economy.minutes_per_calendar_year) return GetString(str);
+			return GetString(STR_MOD_OPTIONS_YEAR_LENGTH_OTHER, _settings_game.economy.minutes_per_calendar_year);
+		}
 		if (widget != WID_MO_RIVAL_VEHICLES) return this->Window::GetWidgetString(widget, stringid);
 		if (_gameplay_options.rival_road_vehicles == 0) return GetString(STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE);
 		return GetString(STR_JUST_COMMA, _gameplay_options.rival_road_vehicles);
@@ -291,6 +315,7 @@ struct ModOptionsWindow : Window {
 		this->SetWidgetLoweredState(WID_MO_ALERTS, _gameplay_options.alerts);
 		this->SetWidgetLoweredState(WID_MO_TOWN_STOPS, _gameplay_options.town_stops);
 		this->SetWidgetLoweredState(WID_MO_FADE, _settings_client.gui.layer_fade);
+		this->SetWidgetLoweredState(WID_MO_FULL_MAP, _settings_client.gui.full_map_on_zoom_out);
 		this->SetDirty();
 	}
 };
@@ -324,11 +349,19 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_RIVAL_VEHICLES, STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
 				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_RIVAL_VEHICLES), SetMinimalSize(90, 0), SetToolTip(STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
 			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_YEAR_LENGTH, STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP),
+				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_YEAR_LENGTH), SetMinimalSize(130, 0), SetToolTip(STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP),
+			EndContainer(),
 			NWidget(NWID_SPACER), SetMinimalSize(0, WidgetDimensions::unscaled.vsep_wide),
 			NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Gold), SetStringTip(STR_MOD_OPTIONS_SCREEN),
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_FADE, STR_MOD_OPTIONS_FADE_TOOLTIP),
 				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_FADE), SetAlternateColourTip(Colours::Grey, STR_MOD_OPTIONS_FADE_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_FULL_MAP, STR_CONFIG_SETTING_FULL_MAP_HELPTEXT),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_FULL_MAP), SetAlternateColourTip(Colours::Grey, STR_CONFIG_SETTING_FULL_MAP_HELPTEXT),
 			EndContainer(),
 		EndContainer(),
 	EndContainer(),

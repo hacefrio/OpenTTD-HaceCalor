@@ -42,10 +42,13 @@ enum class GameplayOption : uint8_t {
 	Alerts, ///< #GameplayOptions::alerts.
 	TownStops, ///< #GameplayOptions::town_stops.
 	RivalRoadVehicles, ///< #GameplayOptions::rival_road_vehicles.
+	YearLength, ///< Minutes of a calendar year, 0 stops the calendar; the accounts keep their pace.
 	End, ///< End marker.
 };
 
 extern GameplayOptions _gameplay_options;
+
+TimerGameEconomy::Date GetShownDate(TimerGameEconomy::Date date);
 
 /* Random events. */
 

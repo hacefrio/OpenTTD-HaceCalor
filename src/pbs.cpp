@@ -10,6 +10,8 @@
 #include "stdafx.h"
 #include "viewport_func.h"
 #include "vehicle_func.h"
+#include "train.h"
+#include "tunnelbridge_map.h"
 #include "newgrf_station.h"
 #include "pathfinder/follow_track.hpp"
 
@@ -202,6 +204,9 @@ static PBSTileInfo FollowReservation(Owner o, RailTypes rts, TileIndex tile, Tra
 	Trackdir  start_trackdir = trackdir;
 	bool      first_loop = true;
 
+	/* What happens inside a tunnel or bridge with signals has no reservation. */
+	if (IsBoundForSignalledTunnel(tile, trackdir)) return PBSTileInfo(tile, trackdir, false);
+
 	/* Start track not reserved? This can happen if two trains
 	 * are on the same tile. The reservation on the next tile
 	 * is not ours in this case, so exit. */
@@ -220,7 +225,17 @@ static PBSTileInfo FollowReservation(Owner o, RailTypes rts, TileIndex tile, Tra
 		ft = CFollowTrackRail(GetTileOwner(next), rts);
 		return ft.Follow(tile, trackdir);
 	};
-	while (follow()) {
+	while (!IsBoundForSignalledTunnel(tile, trackdir)) {
+		if (!follow()) {
+			/* Against the traffic: the reservation may come from the end of a tunnel or bridge with signals. */
+			if (!ignore_oneway) break;
+			const DiagDirection dir = TrackdirToExitdir(trackdir);
+			const TileIndex next = TileAddByDiagDir(tile, dir);
+			if (!IsValidTile(next) || !IsTunnelBridgeSignalExit(next) || GetTunnelBridgeDirection(next) != dir || !HasTunnelBridgeReservation(next)) break;
+			tile = next;
+			trackdir = DiagDirToDiagTrackdir(dir);
+			break;
+		}
 		TrackdirBits reserved = ft.new_td_bits & TrackBitsToTrackdirBits(GetReservedTrackbits(ft.new_tile));
 
 		/* No reservation --> path end found */
@@ -293,6 +308,17 @@ static void CheckTrainsOnTrack(FindTrainOnTrackInfo &info, TileIndex tile)
 		if (v->type != VehicleType::Train || v->vehstatus.Test(VehState::Crashed)) continue;
 
 		Train *t = Train::From(v);
+		if (t->track == Track::Wormhole && HasTunnelBridgeSignals(tile)) {
+			/* Those inside have nothing to do with the ends, except the one that is coming out. */
+			const Train *moving_front = t->First()->GetMovingFront();
+			if (info.res.tile == tile) {
+				/* Unless its last wagons are still outside. */
+				const Train *moving_back = t->First()->GetMovingBack();
+				if (moving_back->track == Track::Wormhole && moving_back->tile == tile) continue;
+			} else if (moving_front->track == Track::Wormhole && moving_front->tile == tile && !OwnsTunnelBridgeExit(moving_front)) continue;
+		} else if (HasTunnelBridgeSignals(tile) && info.res.tile != tile) {
+			continue;
+		}
 		if (t->track == Track::Wormhole || t->track.Test(TrackdirToTrack(info.res.trackdir))) {
 			t = t->First();
 
@@ -300,6 +326,69 @@ static void CheckTrainsOnTrack(FindTrainOnTrackInfo &info, TileIndex tile)
 			if (info.best == nullptr || t->index < info.best->index) info.best = t;
 		}
 	}
+}
+
+static const Train *_leaving_tunnel = nullptr; ///< The train that is looking for a way out of a tunnel or bridge with signals.
+
+/**
+ * Does this track lead into a tunnel or bridge with signals?
+ * @param tile The tile.
+ * @param trackdir The direction on it.
+ * @return true iff the next stretch is the inside of one.
+ */
+bool IsBoundForSignalledTunnel(TileIndex tile, Trackdir trackdir)
+{
+	return HasTunnelBridgeSignals(tile) && TrackdirToExitdir(trackdir) == GetTunnelBridgeDirection(tile);
+}
+
+/**
+ * Is this train, inside a tunnel or bridge with signals, allowed to come out?
+ * @param moving_front The front of the train.
+ * @return true iff the end is reserved for it.
+ */
+bool OwnsTunnelBridgeExit(const Train *moving_front)
+{
+	if (moving_front->track != Track::Wormhole || !IsTunnelBridgeSignalEntrance(moving_front->tile)) return false;
+	if (_leaving_tunnel == moving_front->First()) return true;
+	const TileIndex exit = GetOtherTunnelBridgeEnd(moving_front->tile);
+	return moving_front->x_pos / static_cast<int>(TILE_SIZE) == static_cast<int>(TileX(exit)) && moving_front->y_pos / static_cast<int>(TILE_SIZE) == static_cast<int>(TileY(exit));
+}
+
+/**
+ * Is this train inside a tunnel or bridge with signals, or about to be, so it needs no reservation?
+ * @param moving_front The front of the train.
+ * @return true iff it is.
+ */
+bool IsLeftToTunnelSignals(const Train *moving_front)
+{
+	if (!IsTunnelBridgeSignalEntrance(moving_front->tile)) return false;
+	if (moving_front->track == Track::Wormhole) return !OwnsTunnelBridgeExit(moving_front);
+	return IsBoundForSignalledTunnel(moving_front->tile, moving_front->GetVehicleTrackdir());
+}
+
+/**
+ * Reserve the end of the tunnel or bridge with signals and the way from there to a safe place.
+ * @param consist The train, that has its front inside.
+ * @return true iff it may come out.
+ */
+bool TryReserveTunnelBridgeExit(Train *consist)
+{
+	const Train *moving_front = consist->GetMovingFront();
+	const TileIndex exit = GetOtherTunnelBridgeEnd(moving_front->tile);
+	if (HasTunnelBridgeReservation(exit)) return false;
+	if (HasVehicleOnTile(exit, [](const Vehicle *v) { return v->type == VehicleType::Train; })) return false;
+
+	/* A path that begins right after it belongs to the train before; following it would look like having one. */
+	CFollowTrackRail ft(consist, RailTypes{});
+	if (ft.Follow(exit, DiagDirToDiagTrackdir(ReverseDiagDir(GetTunnelBridgeDirection(exit)))) && HasReservedTracks(ft.new_tile, TrackdirBitsToTrackBits(ft.new_td_bits))) return false;
+
+	TryReserveRailTrack(exit, DiagDirToDiagTrack(GetTunnelBridgeDirection(exit)));
+	_leaving_tunnel = consist;
+	const bool reserved = TryPathReserve(consist, false, true);
+	_leaving_tunnel = nullptr;
+	if (!reserved) SetTunnelBridgeReservation(exit, false);
+	MarkTileDirtyByTile(exit);
+	return reserved;
 }
 
 /**
@@ -319,6 +408,8 @@ PBSTileInfo FollowTrainReservation(const Train *consist, Vehicle **train_on_res)
 	Trackdir trackdir = moving_front->GetVehicleTrackdir();
 
 	if (IsRailDepotTile(tile) && GetDepotReservationTrackBits(tile).None()) return PBSTileInfo(tile, trackdir, false);
+	if (IsLeftToTunnelSignals(moving_front)) return PBSTileInfo(tile, trackdir, true);
+	if (OwnsTunnelBridgeExit(moving_front)) tile = GetOtherTunnelBridgeEnd(tile);
 
 	FindTrainOnTrackInfo ftoti;
 	ftoti.res = FollowReservation(consist->owner, GetAllCompatibleRailTypes(consist->railtypes), tile, trackdir);
@@ -407,6 +498,9 @@ bool IsSafeWaitingPosition(const Train *v, TileIndex tile, Trackdir trackdir, bo
 {
 	if (IsRailDepotTile(tile)) return true;
 
+	/* From there on the train follows the one before it. */
+	if (IsBoundForSignalledTunnel(tile, trackdir)) return true;
+
 	/* For non-pbs signals, stop on the signal tile. */
 	if (HasBlockSignalOnTrackdir(tile, trackdir)) return true;
 
@@ -457,6 +551,7 @@ bool IsWaitingPositionFree(const Train *v, TileIndex tile, Trackdir trackdir, bo
 
 	/* Not reserved and depot or not a pbs signal -> free. */
 	if (IsRailDepotTile(tile)) return true;
+	if (IsBoundForSignalledTunnel(tile, trackdir)) return true;
 	if (HasBlockSignalOnTrackdir(tile, trackdir)) return true;
 
 	/* Check the next tile, it has to be free as well. Do not filter for compatible railtypes

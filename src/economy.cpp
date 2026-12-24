@@ -1276,6 +1276,29 @@ Money CargoPayment::PayTransfer(CargoType cargo, const CargoPacket *cp, uint cou
 }
 
 /**
+ * Whether a tile is a rail platform of a station.
+ * @param tile The tile.
+ * @param st The station.
+ * @return \c true iff it is.
+ */
+static bool IsStationTileOf(TileIndex tile, const Station *st)
+{
+	return IsTileType(tile, TileType::Station) && GetStationIndex(tile) == st->index;
+}
+
+/**
+ * Whether a vehicle loads and unloads now. Only wagons of a train that loads in parts wait for their turn.
+ * @param front The front of the vehicle.
+ * @param v The vehicle; to be called for each one of the chain in order.
+ * @param[in,out] offset Length of the vehicles before \a v, 0 for the first call.
+ * @return \c true iff it is its turn.
+ */
+static inline bool IsInLoadPart(const Vehicle *front, const Vehicle *v, int &offset)
+{
+	return front->type != VehicleType::Train || !Train::From(front)->LoadsInParts() || Train::From(front)->IsInLoadPart(v, offset);
+}
+
+/**
  * Prepare the vehicle to be unloaded.
  * @param front_v the vehicle to be unloaded
  */
@@ -1301,7 +1324,9 @@ void PrepareUnload(Vehicle *front_v)
 	front_v->GetNextStoppingStation(next_station);
 	if (front_v->orders == nullptr || front_v->current_order.GetUnloadType() != OrderUnloadType::NoUnload) {
 		Station *st = Station::Get(front_v->last_station_visited);
+		int part_offset = 0;
 		for (Vehicle *v = front_v; v != nullptr; v = v->Next()) {
+			if (!IsInLoadPart(front_v, v, part_offset)) continue;
 			const GoodsEntry *ge = &st->goods[v->cargo_type];
 			if (v->cargo_cap > 0 && v->cargo.TotalCount() > 0) {
 				v->cargo.Stage(
@@ -1597,7 +1622,9 @@ static void ReserveConsist(Station *st, Vehicle *u, CargoArray *consist_capleft,
 	 * In that case, only reserve if it's a fixed refit and the equivalent of "articulated chain"
 	 * a vehicle belongs to already has the right cargo. */
 	bool must_reserve = !u->current_order.IsRefit() || u->cargo_payment == nullptr;
+	int part_offset = 0;
 	for (Vehicle *v = u; v != nullptr; v = v->Next()) {
+		if (!IsInLoadPart(u, v, part_offset)) continue;
 		assert(v->cargo_cap >= v->cargo.RemainingCount());
 
 		/* Exclude various ways in which the vehicle might not be the head of an equivalent of
@@ -1623,7 +1650,8 @@ static void ReserveConsist(Station *st, Vehicle *u, CargoArray *consist_capleft,
  */
 static void UpdateLoadUnloadTicks(Vehicle *front, const Station *st, int ticks)
 {
-	if (front->type == VehicleType::Train && _settings_game.order.station_length_loading_penalty) {
+	if (front->type == VehicleType::Train && _settings_game.order.station_length_loading_penalty && IsStationTileOf(front->GetMovingFront()->tile, st) &&
+			(!Train::From(front)->LoadsInParts() || Train::From(front)->part_end >= front->GetGroundVehicleCache()->cached_total_length)) {
 		/* Each platform tile is worth 2 rail vehicles. */
 		int overhang = front->GetGroundVehicleCache()->cached_total_length - st->GetPlatformLength(front->GetMovingFront()->tile) * TILE_SIZE;
 		if (overhang > 0) {
@@ -1661,7 +1689,8 @@ static void LoadUnloadVehicle(Vehicle *front)
 	if (front->load_unload_ticks != 0) return;
 
 	const Vehicle *moving_front = front->GetMovingFront();
-	if (front->type == VehicleType::Train && (!IsTileType(moving_front->tile, TileType::Station) || GetStationIndex(moving_front->tile) != st->index)) {
+	const bool at_platform = front->type != VehicleType::Train || IsStationTileOf(moving_front->tile, st);
+	if (!at_platform && !Train::From(front)->LoadsInParts()) {
 		/* The train reversed in the station. Take the "easy" way
 		 * out and let the train just leave as it always did. */
 		front->vehicle_flags.Set(VehicleFlag::LoadingFinished);
@@ -1685,9 +1714,11 @@ static void LoadUnloadVehicle(Vehicle *front)
 
 	CargoPayment *payment = front->cargo_payment;
 
+	int part_offset = 0;
 	uint artic_part = 0; // Articulated part we are currently trying to load. (not counting parts without capacity)
 	for (Vehicle *v = front; v != nullptr; v = v->Next()) {
 		if (v == front || !v->Previous()->HasArticulatedPart()) artic_part = 0;
+		if (!IsInLoadPart(front, v, part_offset)) continue;
 		if (v->cargo_cap == 0) continue;
 		artic_part++;
 
@@ -1872,7 +1903,7 @@ static void LoadUnloadVehicle(Vehicle *front)
 		}
 	}
 
-	if (anything_loaded || anything_unloaded) {
+	if ((anything_loaded || anything_unloaded) && at_platform) {
 		if (front->type == VehicleType::Train) {
 			TriggerStationRandomisation(st, moving_front->tile, StationRandomTrigger::VehicleLoads);
 			TriggerStationAnimation(st, moving_front->tile, StationAnimationTrigger::VehicleLoads);

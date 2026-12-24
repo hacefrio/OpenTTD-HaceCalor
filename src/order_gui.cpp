@@ -155,6 +155,8 @@ static const StringID _order_goto_dropdown_aircraft[] = {
 /** Variables for conditional orders; this defines the order of appearance in the dropdown box */
 static const OrderConditionVariable _order_conditional_variable[] = {
 	OrderConditionVariable::LoadPercentage,
+	OrderConditionVariable::WaitingCargo,
+	OrderConditionVariable::FreePlatforms,
 	OrderConditionVariable::Reliability,
 	OrderConditionVariable::MaxReliability,
 	OrderConditionVariable::MaxSpeed,
@@ -164,6 +166,8 @@ static const OrderConditionVariable _order_conditional_variable[] = {
 	OrderConditionVariable::DrivingBackwards,
 	OrderConditionVariable::Unconditionally,
 };
+
+const Station *GetConditionStation(const Vehicle *v, VehicleOrderID index);
 
 static const StringID _order_conditional_condition[] = {
 	STR_ORDER_CONDITIONAL_COMPARATOR_EQUALS,
@@ -332,7 +336,15 @@ void DrawOrderString(const Vehicle *v, const Order *order, VehicleOrderID order_
 				uint value = order->GetConditionValue();
 				if (order->GetConditionVariable() == OrderConditionVariable::MaxSpeed) value = ConvertSpeedToDisplaySpeed(value, v->type);
 
-				line = GetString((occ == OrderConditionComparator::IsTrue || occ == OrderConditionComparator::IsFalse) ? STR_ORDER_CONDITIONAL_TRUE_FALSE : STR_ORDER_CONDITIONAL_NUM,
+				const Station *st = nullptr;
+				if (order->GetConditionVariable() == OrderConditionVariable::WaitingCargo || order->GetConditionVariable() == OrderConditionVariable::FreePlatforms) st = GetConditionStation(v, order_index);
+				if (st != nullptr) line = GetString(STR_ORDER_CONDITIONAL_STATION,
+					order->GetConditionSkipToOrder() + 1,
+					STR_ORDER_CONDITIONAL_LOAD_PERCENTAGE + to_underlying(order->GetConditionVariable()),
+					st->index,
+					STR_ORDER_CONDITIONAL_COMPARATOR_EQUALS + to_underlying(occ),
+					value);
+				else line = GetString((occ == OrderConditionComparator::IsTrue || occ == OrderConditionComparator::IsFalse) ? STR_ORDER_CONDITIONAL_TRUE_FALSE : STR_ORDER_CONDITIONAL_NUM,
 					order->GetConditionSkipToOrder() + 1,
 					STR_ORDER_CONDITIONAL_LOAD_PERCENTAGE + to_underlying(order->GetConditionVariable()),
 					STR_ORDER_CONDITIONAL_COMPARATOR_EQUALS + to_underlying(occ),
@@ -1313,6 +1325,7 @@ public:
 				DropDownList list;
 				for (const auto &ocv : _order_conditional_variable) {
 					if (ocv == OrderConditionVariable::DrivingBackwards && this->vehicle->type != VehicleType::Train) continue;
+					if (ocv == OrderConditionVariable::FreePlatforms && !this->vehicle->IsGroundVehicle()) continue;
 					list.push_back(MakeDropDownListStringItem(STR_ORDER_CONDITIONAL_LOAD_PERCENTAGE + to_underlying(ocv), to_underlying(ocv)));
 				}
 				ShowDropDownList(this, std::move(list), to_underlying(this->vehicle->GetOrder(this->OrderGetSel())->GetConditionVariable()), WID_O_COND_VARIABLE);

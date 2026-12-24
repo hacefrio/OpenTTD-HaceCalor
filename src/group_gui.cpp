@@ -26,6 +26,8 @@
 #include "company_gui.h"
 #include "gui.h"
 #include "group_cmd.h"
+#include "train.h"
+#include "engine_func.h"
 #include "group_gui.h"
 #include "vehicle_cmd.h"
 #include "gfx_func.h"
@@ -55,7 +57,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_group_widgets = {
 						SetFill(1, 0), SetResize(0, 1), SetScrollbar(WID_GL_LIST_GROUP_SCROLLBAR),
 				NWidget(NWID_VSCROLLBAR, Colours::Grey, WID_GL_LIST_GROUP_SCROLLBAR),
 			EndContainer(),
-			NWidget(WWT_PANEL, Colours::Grey, WID_GL_INFO), SetFill(1, 1), SetMinimalTextLines(3, WidgetDimensions::unscaled.framerect.Vertical()), EndContainer(),
+			NWidget(WWT_PANEL, Colours::Grey, WID_GL_INFO), SetFill(1, 1), SetMinimalTextLines(4, WidgetDimensions::unscaled.framerect.Vertical()), EndContainer(),
 			NWidget(NWID_HORIZONTAL),
 				NWidget(WWT_PUSHIMGBTN, Colours::Grey, WID_GL_CREATE_GROUP),
 						SetToolTip(STR_GROUP_CREATE_TOOLTIP),
@@ -210,6 +212,7 @@ private:
 	GroupID group_sel = GroupID::Invalid(); ///< Selected group (for drag/drop)
 	GroupID group_rename = GroupID::Invalid(); ///< Group being renamed, GroupID::Invalid() if none
 	GroupID group_over = GroupID::Invalid(); ///< Group over which a vehicle is dragged, GroupID::Invalid() if none
+	GroupID model_group = GroupID::Invalid(); ///< Group a model train is being chosen for
 	GroupID group_confirm = GroupID::Invalid(); ///< Group awaiting delete confirmation
 	GUIGroupList groups{}; ///< List of groups
 	uint tiny_step_height = 0; ///< Step height for the group list
@@ -676,6 +679,13 @@ public:
 					DrawString(tr, GetString(STR_GROUP_OCCUPANCY_VALUE, occupancy / vehicle_count), TextColour::Black, AlignmentH::End);
 				}
 
+				if (const std::vector<TrainModelUnit> *model = this->vli.vtype == VehicleType::Train ? GetTrainModel(this->vli.ToGroupID()) : nullptr; model != nullptr) {
+					tr.top += GetCharacterHeight(FontSize::Normal);
+					const auto engines = std::ranges::count_if(*model, [](const TrainModelUnit &unit) { return RailVehInfo(unit.engine)->railveh_type != RailVehicleType::Wagon; });
+					const auto waiting = std::ranges::count_if(this->vehicles, [](const Vehicle *v) { return !TrainFitsModel(Train::From(v)); });
+					DrawString(tr, GetString(STR_GROUP_MODEL, engines, model->size() - engines, waiting), TextColour::Black);
+				}
+
 				break;
 			}
 
@@ -1076,6 +1086,13 @@ public:
 
 						Command<Commands::RemoveAllVehiclesGroup>::Post(STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES, this->vli.ToGroupID());
 						break;
+					case ADI_SET_MODEL: // Choose the model train of the group
+						this->model_group = this->vli.ToGroupID();
+						SetObjectToPlaceWnd(SPR_CURSOR_CLONE_TRAIN, PAL_NONE, HT_VEHICLE, this);
+						break;
+					case ADI_CLEAR_MODEL: // No model train any more
+						Command<Commands::SetGroupModel>::Post(STR_ERROR_GROUP_CAN_T_SET_MODEL, this->vli.ToGroupID(), VehicleID::Invalid());
+						break;
 					default: NOT_REACHED();
 				}
 				break;
@@ -1084,6 +1101,17 @@ public:
 		}
 
 		this->SetDirty();
+	}
+
+	bool OnVehicleSelect(const Vehicle *v) override
+	{
+		if (!Group::IsValidID(this->model_group) || v == nullptr || v->type != VehicleType::Train) return false;
+		const GroupID group = this->model_group;
+		v = v->First();
+		if (v->owner != _local_company || !v->IsPrimaryVehicle()) return false;
+		ResetObjectToPlace();
+		Command<Commands::SetGroupModel>::Post(STR_ERROR_GROUP_CAN_T_SET_MODEL, group, v->index);
+		return true;
 	}
 
 	void OnGameTick() override
@@ -1095,6 +1123,7 @@ public:
 
 	void OnPlaceObjectAbort() override
 	{
+		this->model_group = GroupID::Invalid();
 		/* abort drag & drop */
 		this->vehicle_sel = VehicleID::Invalid();
 		this->DirtyHighlightedGroupWidget();
