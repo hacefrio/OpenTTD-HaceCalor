@@ -289,6 +289,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
 - **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
+- **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan y usan modelos más grandes; ayuda si el juego se pone lento en partidas largas.
 - **Estaciones de intercambio:** abren a todos sus aeropuertos y estaciones de tren, metro y viaducto. Los unen con un pasillo al paradero del pueblo o, si queda lejos, les construyen paradas y ponen buses hasta el centro. Otros rivales mandan ahí sus buses, comparten aeropuertos, y agregan paradas donde los buses hacen fila. Tú también puedes usarlas.
 - **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
 ![Aeropuerto abierto con buses de tres empresas](docs/underground/img/intercambio.png)
@@ -296,6 +297,12 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
+
+## Rendimiento
+
+En partidas largas con muchos rivales, cada paso del juego usa cerca de un 40 % menos de procesador que antes. Está medido en tres partidas reales con 14 rivales, una de ellas con los vehículos extra. No se quitó nada del juego.
+
+Si aun así va lento, lo que más ayuda es jugar con 6 a 8 rivales, poner el límite de buses y camiones por rival, y bajar el humo de los vehículos en las opciones del juego.
 
 ## Vehículos extra
 

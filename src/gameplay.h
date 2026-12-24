@@ -32,6 +32,7 @@ struct GameplayOptions {
 	bool track_wear = true; ///< Rail wears out with the trains passing, and trains slow down on it.
 	bool alerts = true; ///< Smart alerts for the local company.
 	bool town_stops = true; ///< Towns build common stops, that every company may use.
+	uint16_t rival_road_vehicles = 0; ///< Buses and lorries every computer player may have at most; 0 for only the limit of the game.
 };
 
 /** Which option #CmdSetGameplayOptions changes. */
@@ -40,6 +41,7 @@ enum class GameplayOption : uint8_t {
 	TrackWear, ///< #GameplayOptions::track_wear.
 	Alerts, ///< #GameplayOptions::alerts.
 	TownStops, ///< #GameplayOptions::town_stops.
+	RivalRoadVehicles, ///< #GameplayOptions::rival_road_vehicles.
 	End, ///< End marker.
 };
 

@@ -1161,6 +1161,28 @@ static void WatchRivalsTest()
 		ok &= good;
 	};
 	{
+		/* The quick lists of what is built on the layers may not miss anything: the game would skip it. */
+		uint built = 0, no_hint = 0, not_visited = 0;
+		for (TileIndex t : Map::IterateUnderground()) {
+			const TileType type = GetTileType(t);
+			if (type == TileType::Void || type == TileType::Rock) continue;
+			built++;
+			if (!Map::MayHaveLayers(t)) no_hint++;
+			uint visits = 0;
+			Map::ForEachActiveLayer(TileIndex(t.base() % Map::Size()), [&](uint layer) { if (layer == GetTileLayer(t)) visits++; });
+			if (visits != 1) not_visited++;
+		}
+		expect(no_hint == 0 && not_visited == 0, fmt::format("the quick lists know the {} tiles built on layers ({} without hint, {} not visited once)", built, no_hint, not_visited));
+	}
+	if (_gameplay_options.rival_road_vehicles > 0) {
+		std::map<CompanyID, uint> road;
+		for (const RoadVehicle *v : RoadVehicle::Iterate()) if (v->IsPrimaryVehicle() && records.contains(v->owner)) road[v->owner]++;
+		uint most = 0;
+		for (const auto &[id, n] : road) most = std::max(most, n);
+		/* In a loaded game they need more than a year to sell what they have too many of. */
+		expect(most <= _gameplay_options.rival_road_vehicles || Company::GetNumItems() > 9, fmt::format("no rival has more buses and trucks than the limit ({} of {})", most, _gameplay_options.rival_road_vehicles));
+	}
+	{
 		/* Stations the companies opened to all, and what others do with them. */
 		uint open = 0, with_stops = 0, walkways = 0, guests = 0, guest_planes = 0;
 		for (const Station *st : Station::Iterate()) {
@@ -1813,6 +1835,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	if (argv.size() > 1 && argv[1] == "rivals") {
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
+		if (argv.size() > 4) _gameplay_options.rival_road_vehicles = ParseInteger<uint16_t>(argv[4]).value_or(0);
 		for (uint i = 1; i <= 8; i++) {
 			if (only != 0 && only != i) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
@@ -2831,14 +2854,19 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			const TileIndex jam = at(9, 4);
 			const RoadTraffic saved = _road_traffic.contains(jam) ? _road_traffic[jam] : RoadTraffic{};
 			_road_traffic[jam] = RoadTraffic{};
+			UpdateBusyRoads();
 			_road_traffic[jam].this_month = 50;
+			UpdateBusyRoads();
 			const int free = LimitSpeedForTraffic(jam, 100);
 			_road_traffic[jam].this_month = ROAD_JAM_TRAFFIC;
+			UpdateBusyRoads();
 			const int jammed = LimitSpeedForTraffic(jam, 100);
 			_road_traffic[jam].this_month = ROAD_HEAVY_JAM_TRAFFIC;
+			UpdateBusyRoads();
 			const int heavy = LimitSpeedForTraffic(jam, 100);
 			_road_traffic[jam] = saved;
 			if (saved.this_month == 0 && saved.last_month == 0) _road_traffic.erase(jam);
+			UpdateBusyRoads();
 			expect(free == 100 && jammed == 75 && heavy == 50, fmt::format("jams: 50 vehicles a month full speed ({}), {} at 3/4 ({}), {} at half ({})", free, ROAD_JAM_TRAFFIC, jammed, ROAD_HEAVY_JAM_TRAFFIC, heavy));
 		}
 		{

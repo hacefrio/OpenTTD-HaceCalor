@@ -115,6 +115,7 @@ inline void ClearBridgeMiddle(Tile t)
 inline void SetBridgeMiddle(Tile t, Axis a)
 {
 	SetBit(t.type(), 2 + to_underlying(a));
+	Map::SetBuiltHint(static_cast<uint>(t));
 }
 
 /**

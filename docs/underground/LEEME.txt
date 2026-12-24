@@ -312,6 +312,8 @@ Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,
 y presiona "Que juegue". Ahí también puedes sacarlos del juego y elegir
 cuántos habrá en las partidas nuevas (entre 4 y 6 es buen número).
 Una noticia avisa cuando llegan a una ciudad donde tú tienes estaciones.
+Si el juego se pone lento en partidas largas, en Mi red > "Opciones del mod"
+puedes limitar los buses y camiones de cada rival. Viene sin límite.
 Incluye "MetroDemo", una IA de ejemplo que construye un metro. Para verla:
 abre la consola (tecla º o ~) y escribe: start_ai MetroDemo
 Las IA descargadas desde el juego no usan el subsuelo por su cuenta.

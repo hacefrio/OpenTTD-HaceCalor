@@ -823,14 +823,13 @@ uint64_t _underground_tile_loop_count = 0; ///< Number of underground tiles upda
 
 static inline void RunTileLoopBelow(TileIndex tile)
 {
-	for (uint layer : Map::StoredLayersBelow(tile)) {
-		TileIndex below = TileOnLayer(tile, layer);
-		TileType type = GetTileType(below);
-		if (type == TileType::Void) continue;
-		if (type == TileType::Rock && (IsRockExcavated(below) || GetRockDeposit(below) == RockDeposit::None)) continue; // Nothing happens in plain rock.
+	Map::ForEachActiveLayer(tile, [tile](uint layer) {
+		const TileIndex below = TileOnLayer(tile, layer);
+		const TileType type = GetTileType(below);
+		if (type == TileType::Void) return;
 		_tile_type_procs[type]->tile_loop_proc(below);
 		_underground_tile_loop_count++;
-	}
+	});
 }
 
 void RunTileLoop()

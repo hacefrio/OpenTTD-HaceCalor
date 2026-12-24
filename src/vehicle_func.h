@@ -213,6 +213,7 @@ void AgeVehicle(Vehicle *v);
 void RunVehicleCalendarDayProc();
 
 UnitID GetFreeUnitNumber(VehicleType type);
+uint GetRoadVehicleLimit(const Company *c);
 
 void VehicleEnterDepot(Vehicle *v);
 

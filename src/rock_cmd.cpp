@@ -33,10 +33,13 @@
 #include "elevated.h"
 #include "underground_draw.h"
 
+#include "timer/timer_game_tick.h"
 #include "table/strings.h"
 #include "table/sprites.h"
 
 #include "safeguards.h"
+
+static_assert(ROCK_TILE_TYPE == to_underlying(TileType::Rock)); // For Map::ForEachActiveLayer().
 
 /** How many times the price of clearing surface rocks it costs to dig out one underground tile. */
 static const uint EXCAVATION_PRICE_FACTOR = 4;
@@ -489,6 +492,7 @@ CommandCost CmdDigUnderground(DoCommandFlags flags, TileIndex tile, TileIndex st
 uint8_t GetUndergroundXrayTracks(TileIndex tile)
 {
 	TrackBits tracks{};
+	if (!Map::MayHaveLayers(tile)) return tracks.base();
 	const int ground = GetTileZ(TileOnLayer(tile, MAP_LAYER_SURFACE));
 	for (uint16_t layer : Map::StoredLayersBelow(tile)) {
 		if (GetLayerLevel(layer) >= ground) continue; // In the air: drawn as it is, not as x-ray.
@@ -548,6 +552,8 @@ CargoType GetRockDepositCargo(RockDeposit deposit)
 	return first;
 }
 
+bool _rock_stations_changed = true; ///< Whether TileLoop_Rock() must look for the stations again, also in the same tick.
+
 /** @copydoc TileLoopProc */
 static void TileLoop_Rock(TileIndex tile)
 {
@@ -560,7 +566,15 @@ static void TileLoop_Rock(TileIndex tile)
 	const uint layer = GetTileLayer(tile);
 	const TileIndex above = TileOnLayer(tile, MAP_LAYER_SURFACE);
 	StationList stations;
-	for (Station *st : Station::Iterate()) {
+	static std::vector<Station *> candidates; // Stations that are not on the surface; good for this run of the tile loop.
+	static uint64_t made = UINT64_MAX;
+	if (made != TimerGameTick::counter || _rock_stations_changed) {
+		made = TimerGameTick::counter;
+		_rock_stations_changed = false;
+		candidates.clear();
+		for (Station *st : Station::Iterate()) if (IsUndergroundTile(st->xy)) candidates.push_back(st);
+	}
+	for (Station *st : candidates) {
 		if (st->spread.IsEmpty() || GetTileLayer(st->xy) != layer) continue;
 		if (st->TileIsInCatchment(above)) stations.insert(st);
 	}

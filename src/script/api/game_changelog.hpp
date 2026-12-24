@@ -27,6 +27,7 @@
  * \li GSTunnel::CanBuildUnderground
  * \li GSTunnel::GetExcavationCost
  * \li GSTunnel::GetMonthlyMaintenanceCost
+ * \li GSVehicle::GetRoadVehicleLimit
  * \li GSTunnel::BuildUndergroundRamp
  * \li GSTunnel::BuildUndergroundRampUp
  * \li GSTunnel::DigUnderground

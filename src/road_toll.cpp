@@ -322,6 +322,29 @@ int GetTollTownRatingChange(const TollBooth &tb)
 
 RoadTrafficMap _road_traffic; ///< Road vehicles counted on each road tile.
 
+/** How slow the traffic makes a tile. */
+struct TrafficCacheEntry {
+	TileIndex tile = INVALID_TILE; ///< The tile.
+	uint8_t level = 0; ///< 0 for free, 1 for a jam, 2 for a heavy jam.
+};
+static std::array<TrafficCacheEntry, 1U << 14> _traffic_cache; ///< Every road vehicle asks for its tile every tick, so keep the answers at hand.
+
+/**
+ * Get the place for a tile in the cache.
+ * @param tile The tile.
+ * @return The entry; it may be of another tile.
+ */
+static inline TrafficCacheEntry &GetTrafficCacheEntry(TileIndex tile)
+{
+	return _traffic_cache[(tile.base() * 2654435761U) >> 18];
+}
+
+/** Forget the cached levels of traffic, after changing the counters. */
+void UpdateBusyRoads()
+{
+	_traffic_cache.fill({});
+}
+
 /**
  * Count road vehicles passing a tile.
  * @param tile The tile.
@@ -331,6 +354,10 @@ void CountRoadTraffic(TileIndex tile, uint32_t amount)
 {
 	RoadTraffic &rt = _road_traffic[tile];
 	rt.this_month = static_cast<uint32_t>(std::min<uint64_t>(UINT32_MAX, static_cast<uint64_t>(rt.this_month) + amount));
+	if (rt.this_month >= ROAD_JAM_TRAFFIC) {
+		TrafficCacheEntry &entry = GetTrafficCacheEntry(tile);
+		if (entry.tile == tile) entry.tile = INVALID_TILE;
+	}
 }
 
 /**
@@ -353,10 +380,13 @@ uint32_t GetRoadTraffic(TileIndex tile)
  */
 int LimitSpeedForTraffic(TileIndex tile, int max_speed)
 {
-	if (_road_traffic.empty()) return max_speed;
-	const uint32_t traffic = GetRoadTraffic(tile);
-	if (traffic >= ROAD_HEAVY_JAM_TRAFFIC) return std::max(1, max_speed / 2);
-	if (traffic >= ROAD_JAM_TRAFFIC) return std::max(1, max_speed * 3 / 4);
+	TrafficCacheEntry &entry = GetTrafficCacheEntry(tile);
+	if (entry.tile != tile) {
+		const uint32_t traffic = GetRoadTraffic(tile);
+		entry = {tile, static_cast<uint8_t>(traffic >= ROAD_HEAVY_JAM_TRAFFIC ? 2 : traffic >= ROAD_JAM_TRAFFIC ? 1 : 0)};
+	}
+	if (entry.level == 2) return std::max(1, max_speed / 2);
+	if (entry.level == 1) return std::max(1, max_speed * 3 / 4);
 	return max_speed;
 }
 
@@ -511,6 +541,7 @@ void RoadTrafficMonthlyLoop()
 			++it;
 		}
 	}
+	UpdateBusyRoads();
 }
 
 /**

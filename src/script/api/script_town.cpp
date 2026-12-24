@@ -12,6 +12,7 @@
 #include "script_map.hpp"
 #include "script_error.hpp"
 #include "../../town.h"
+#include "../../timer/timer_game_tick.h"
 #include "../../townname_func.h"
 #include "../../string_func.h"
 #include "../../strings_func.h"
@@ -94,11 +95,34 @@
 	return count;
 }
 
+/**
+ * Get the stations of a town. Rivals ask this for all towns, again and again, so do not look at all stations every time.
+ * @param town_id The town.
+ * @return Stations that were of this town a moment ago; check them again.
+ */
+static const std::vector<StationID> &GetStationsOfTown(TownID town_id)
+{
+	static std::map<TownID, std::vector<StationID>> stations;
+	static uint64_t made = UINT64_MAX;
+	static size_t count = 0;
+	static const std::vector<StationID> none;
+	if (TimerGameTick::counter < made || TimerGameTick::counter - made > 64 || count != ::Station::GetNumItems()) {
+		made = TimerGameTick::counter;
+		count = ::Station::GetNumItems();
+		stations.clear();
+		for (const Station *st : ::Station::Iterate()) if (st->town != nullptr) stations[st->town->index].push_back(st->index);
+	}
+	auto it = stations.find(town_id);
+	return it == stations.end() ? none : it->second;
+}
+
 /* static */ SQInteger ScriptTown::GetCommonStopCount(TownID town_id)
 {
 	if (!IsValidTown(town_id)) return -1;
 	SQInteger count = 0;
-	for (const Station *st : ::Station::Iterate()) {
+	for (StationID id : GetStationsOfTown(town_id)) {
+		const Station *st = ::Station::GetIfValid(id);
+		if (st == nullptr) continue;
 		if (st->town_stop && st->IsInUse() && st->town->index == town_id) count++;
 	}
 	return count;
@@ -107,7 +131,9 @@
 /* static */ StationID ScriptTown::GetCommonStop(TownID town_id, SQInteger index)
 {
 	if (!IsValidTown(town_id) || index < 0) return StationID::Invalid();
-	for (const Station *st : ::Station::Iterate()) {
+	for (StationID id : GetStationsOfTown(town_id)) {
+		const Station *st = ::Station::GetIfValid(id);
+		if (st == nullptr) continue;
 		if (st->town_stop && st->IsInUse() && st->town->index == town_id && index-- == 0) return st->index;
 	}
 	return StationID::Invalid();
@@ -117,7 +143,9 @@
 {
 	if (!IsValidTown(town_id)) return -1;
 	SQInteger count = 0;
-	for (const Station *st : ::Station::Iterate()) {
+	for (StationID id : GetStationsOfTown(town_id)) {
+		const Station *st = ::Station::GetIfValid(id);
+		if (st == nullptr) continue;
 		if (st->shared && !st->town_stop && st->IsInUse() && st->town->index == town_id) count++;
 	}
 	return count;
@@ -126,7 +154,9 @@
 /* static */ StationID ScriptTown::GetSharedStation(TownID town_id, SQInteger index)
 {
 	if (!IsValidTown(town_id) || index < 0) return StationID::Invalid();
-	for (const Station *st : ::Station::Iterate()) {
+	for (StationID id : GetStationsOfTown(town_id)) {
+		const Station *st = ::Station::GetIfValid(id);
+		if (st == nullptr) continue;
 		if (st->shared && !st->town_stop && st->IsInUse() && st->town->index == town_id && index-- == 0) return st->index;
 	}
 	return StationID::Invalid();

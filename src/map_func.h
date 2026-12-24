@@ -22,6 +22,8 @@
  * The wrapper is expected to be fully optimized away by the compiler, even
  * with low optimization levels except when completely disabling it.
  */
+static constexpr uint8_t ROCK_TILE_TYPE = 11; ///< Number of TileType::Rock, that is not known here; checked in rock_cmd.cpp.
+
 class Tile {
 private:
 	friend struct Map;
@@ -67,6 +69,8 @@ private:
 	static uint surface_size; ///< Number of surface tiles; tiles from here on are underground.
 	static std::vector<std::unique_ptr<std::unique_ptr<UndergroundPage>[]>> underground_pages; ///< Per underground layer (from 1), its pages or nullptr when it has none.
 	static std::vector<std::vector<uint16_t>> stored_layers; ///< Per page position, the underground layers that have a page there, sorted.
+	static std::vector<std::vector<UndergroundPage *>> stored_pages; ///< The pages of #stored_layers, in the same order.
+	static std::unique_ptr<uint8_t[]> built_hint; ///< Per surface tile, 0 when nothing at all is built on the layers at that place.
 
 	static UndergroundPage &GetUndergroundPage(uint index);
 	static uint GetUndergroundPageOffset(uint index);
@@ -504,6 +508,48 @@ public:
 
 	static bool IsStored(TileIndex tile);
 	static std::span<const uint16_t> StoredLayersBelow(TileIndex tile);
+	static void RebuildBuiltHints();
+
+	/**
+	 * Call a function for every layer with tiles stored at a place that may need the tile loop.
+	 * That leaves out untouched and excavated rock, and that is nearly all of it.
+	 * @param tile A tile on the surface.
+	 * @param func Function to call with the layer.
+	 */
+	template <typename Tfunc>
+	static inline void ForEachActiveLayer(TileIndex tile, Tfunc func)
+	{
+		const uint page = ((tile.base() >> (Map::log_x + UNDERGROUND_PAGE_BITS)) << (Map::log_x - UNDERGROUND_PAGE_BITS)) | ((tile.base() & (Map::size_x - 1)) >> UNDERGROUND_PAGE_BITS);
+		if (Tile::stored_pages[page].empty()) return;
+		const uint offset = Tile::GetUndergroundPageOffset(tile.base());
+		for (size_t i = 0; i < Tile::stored_pages[page].size(); i++) { // The function may add pages.
+			const Tile::TileBase &t = Tile::stored_pages[page][i]->base[offset];
+			/* The type is rock when nothing is built; m5 has bit 0 for excavated rock and the deposit from bit 1. */
+			if ((t.type >> 4) == ROCK_TILE_TYPE && ((t.m5 & 1) != 0 || (t.m5 & 6) == 0)) continue;
+			func(Tile::stored_layers[page][i]);
+		}
+	}
+
+	/**
+	 * Remember that something is built on a tile of a layer. Surface tiles are ignored.
+	 * @param index The tile index.
+	 */
+	[[debug_inline]] static inline void SetBuiltHint(uint index)
+	{
+		if (index >= Map::size) Tile::built_hint[index & Map::tile_mask] = 1;
+	}
+
+	/**
+	 * May there be a construction on some layer, in the rock or in the air, at the place of a tile?
+	 * This is only a quick test for drawing: it stays true after removing a construction, until the game is loaded again.
+	 * @param tile A tile on any layer; only its position counts.
+	 * @return False when there is certainly nothing.
+	 */
+	[[debug_inline]] static inline bool MayHaveLayers(TileIndex tile)
+	{
+		return Tile::built_hint[tile.base() & Map::tile_mask] != 0;
+	}
+
 	static void CompactUnderground();
 	static size_t CountUndergroundPages();
 	static bool LayerHasPages(uint layer);

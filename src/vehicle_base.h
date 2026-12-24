@@ -154,9 +154,12 @@ struct MutableSpriteCache {
 	Direction last_direction = Direction::Invalid; ///< Last direction we obtained sprites for
 	bool revalidate_before_draw = false; ///< We need to do a GetImage() and check bounds before drawing this sprite
 	bool is_viewport_candidate = false; ///< This vehicle can potentially be drawn on a viewport
+	uint8_t frame = 0; ///< #_vehicle_sprite_frame when the sprites were last obtained.
 	Rect old_coord{}; ///< Co-ordinates from the last valid bounding box
 	VehicleSpriteSeq sprite_seq{}; ///< Vehicle appearance.
 };
+
+extern uint8_t _vehicle_sprite_frame; ///< Number of the picture on the screen that is being prepared.
 
 /** A vehicle pool for a little over 1 million vehicles. */
 typedef Pool<Vehicle, VehicleID, 512> VehiclePool;
@@ -1244,7 +1247,18 @@ struct SpecializedVehicle : public Vehicle {
 		 * there won't be enough change in bounding box or offsets to need
 		 * to resolve a new sprite.
 		 */
-		if (this->direction != this->sprite_cache.last_direction || this->sprite_cache.is_viewport_candidate) {
+		/*
+		 * A moving vehicle on the screen only needs it once for every picture: fast trains take several steps
+		 * each tick, and there are many ticks between two pictures when fast forwarding.
+		 */
+		const bool again = force_update && this->sprite_cache.frame == _vehicle_sprite_frame;
+		/*
+		 * A vehicle that turns where nobody looks can wait until it comes near a viewport; the sprites are found again
+		 * before drawing anyway. Not for aircraft: their shadow has the same sprite and can be seen without them.
+		 */
+		const bool turned = this->direction != this->sprite_cache.last_direction &&
+				(Type == VehicleType::Aircraft || !force_update || this->sprite_cache.is_viewport_candidate || this->sprite_cache.last_direction == Direction::Invalid);
+		if (turned || (this->sprite_cache.is_viewport_candidate && !again)) {
 			VehicleSpriteSeq seq;
 
 			static_cast<T *>(this)->T::GetImage(this->direction, EngineImageType::OnMap, &seq);
@@ -1254,6 +1268,7 @@ struct SpecializedVehicle : public Vehicle {
 			}
 
 			this->sprite_cache.last_direction = this->direction;
+			this->sprite_cache.frame = _vehicle_sprite_frame;
 			this->sprite_cache.revalidate_before_draw = false;
 		} else {
 			/*

@@ -806,6 +806,9 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns bu
 STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Options of the mod
 STR_MOD_OPTIONS_GAME                                            :For the whole game and every player
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses and lorries of each rival, at most
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Every computer player may have this many road vehicles. With fewer, long games run faster: rivals sell those that earn least, and buy bigger ones. Your own vehicles do not count
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :No limit
 STR_MOD_OPTIONS_SCREEN                                          :Only on your screen
 STR_MOD_OPTIONS_FADE                                            :Fade when changing level
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings

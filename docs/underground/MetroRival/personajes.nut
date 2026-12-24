@@ -151,7 +151,7 @@ function MetroRival::CanKeepTrack(own, buses)
 /** La Conectora: une a su red el pueblo suelto que le quede más a mano, hasta que no falte ninguno. */
 function MetroRival::ConnectNext()
 {
-	if (this.Budget() < 25000) return false;
+	if (this.Budget() < 25000 || this.RoadRoom() < 2) return false;
 	local joined = {};
 	foreach (line in this.lines) {
 		if (line.kind != "bus" || line.closing) continue;

@@ -16,7 +16,7 @@
 CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count);
 CommandCost CmdRenewTrack(DoCommandFlags flags, TileIndex tile, TileIndex start_tile);
 CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id);
-CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, bool value);
+CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, uint16_t value);
 CommandCost CmdRenewAllTrack(DoCommandFlags flags, uint8_t percent);
 CommandCost CmdSetTrackRenewal(DoCommandFlags flags, bool enabled, uint8_t percent, Money budget);
 CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, uint16_t to);

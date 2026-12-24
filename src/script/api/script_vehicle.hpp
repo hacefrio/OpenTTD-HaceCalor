@@ -570,6 +570,13 @@ public:
 	static SQInteger GetCargoLoad(VehicleID vehicle_id, CargoType cargo);
 
 	/**
+	 * Get how many road vehicles your company may have. Players may set a limit for computer players only.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return The number, or -1 when there is no company.
+	 */
+	static SQInteger GetRoadVehicleLimit();
+
+	/**
 	 * Set the price of the tickets of your company, for all its lines or for one type of transport.
 	 * @param vehicle_type The type of transport, or VT_INVALID for all lines without a more specific price.
 	 * @param percent The price, in percent of the normal one, from 50 to 300. For a type of transport, 0 to use that of all lines.

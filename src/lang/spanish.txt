@@ -807,6 +807,9 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Los pueb
 STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opciones del mod
 STR_MOD_OPTIONS_GAME                                            :Para toda la partida y todos los jugadores
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses y camiones de cada rival, como máximo
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Cuántos vehículos de carretera puede tener cada rival. Con menos, las partidas largas andan más rápido: los rivales venden los que menos ganan y compran otros más grandes. Los tuyos no cuentan
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Sin límite
 STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
 STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse

@@ -11,6 +11,8 @@
 #include "gameplay.h"
 #include "gameplay_cmd.h"
 #include "window_gui.h"
+#include "dropdown_func.h"
+#include "dropdown_type.h"
 #include "window_func.h"
 #include "strings_func.h"
 #include "company_func.h"
@@ -254,12 +256,31 @@ struct ModOptionsWindow : Window {
 			case WID_MO_WEAR: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TrackWear, !_gameplay_options.track_wear); break;
 			case WID_MO_ALERTS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts); break;
 			case WID_MO_TOWN_STOPS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownStops, !_gameplay_options.town_stops); break;
+			case WID_MO_RIVAL_VEHICLES: {
+				DropDownList list;
+				for (uint number : {50, 100, 150, 250, 400}) list.push_back(MakeDropDownListStringItem(GetString(STR_JUST_COMMA, number), number));
+				list.push_back(MakeDropDownListStringItem(STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE, 0));
+				ShowDropDownList(this, std::move(list), _gameplay_options.rival_road_vehicles, WID_MO_RIVAL_VEHICLES);
+				break;
+			}
 			case WID_MO_FADE:
 				SetSettingValue(GetSettingFromName("gui.layer_fade")->AsIntSetting(), _settings_client.gui.layer_fade ? 0 : 1);
 				this->InvalidateData();
 				break;
 			default: break;
 		}
+	}
+
+	void OnDropdownSelect(WidgetID widget, int index, int) override
+	{
+		if (widget == WID_MO_RIVAL_VEHICLES) Command<Commands::SetGameplayOptions>::Post(GameplayOption::RivalRoadVehicles, static_cast<uint16_t>(index));
+	}
+
+	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
+	{
+		if (widget != WID_MO_RIVAL_VEHICLES) return this->Window::GetWidgetString(widget, stringid);
+		if (_gameplay_options.rival_road_vehicles == 0) return GetString(STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE);
+		return GetString(STR_JUST_COMMA, _gameplay_options.rival_road_vehicles);
 	}
 
 	void OnInvalidateData([[maybe_unused]] int data = 0, bool gui_scope = true) override
@@ -298,6 +319,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_TOWN_STOPS, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
 				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_TOWN_STOPS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_RIVAL_VEHICLES, STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
+				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_RIVAL_VEHICLES), SetMinimalSize(90, 0), SetToolTip(STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
 			EndContainer(),
 			NWidget(NWID_SPACER), SetMinimalSize(0, WidgetDimensions::unscaled.vsep_wide),
 			NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Gold), SetStringTip(STR_MOD_OPTIONS_SCREEN),

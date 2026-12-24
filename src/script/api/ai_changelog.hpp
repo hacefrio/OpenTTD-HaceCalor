@@ -27,6 +27,7 @@
  * \li AITunnel::CanBuildUnderground
  * \li AITunnel::GetExcavationCost
  * \li AITunnel::GetMonthlyMaintenanceCost
+ * \li AIVehicle::GetRoadVehicleLimit
  * \li AITunnel::BuildUndergroundRamp
  * \li AITunnel::BuildUndergroundRampUp
  * \li AITunnel::DigUnderground

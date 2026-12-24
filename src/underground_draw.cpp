@@ -392,6 +392,7 @@ void DrawMetroStation(const TileInfo *ti, const RailTypeInfo *rti, PaletteID pal
  */
 static int GetLowestElevated(TileIndex surface)
 {
+	if (!Map::MayHaveLayers(surface)) return 0;
 	const int ground = GetTileMaxZ(surface);
 	int height = 0;
 	for (uint16_t layer : Map::StoredLayersBelow(surface)) {

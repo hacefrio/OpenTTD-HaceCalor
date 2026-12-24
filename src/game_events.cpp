@@ -389,18 +389,20 @@ CommandCost CmdAnnounceLine(DoCommandFlags flags, LineKind kind, uint16_t from, 
  * Turn a gameplay feature on or off for the whole game.
  * @param flags Operation to perform.
  * @param option Which feature.
- * @param value On or off.
+ * @param value On (1) or off (0), or the number for #GameplayOption::RivalRoadVehicles.
  * @return The cost of this operation or an error.
  */
-CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, bool value)
+CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, uint16_t value)
 {
 	if (option >= GameplayOption::End) return CMD_ERROR;
+	if (value > (option == GameplayOption::RivalRoadVehicles ? 10000 : 1)) return CMD_ERROR;
 	if (flags.Test(DoCommandFlag::Execute)) {
 		switch (option) {
-			case GameplayOption::Events: _gameplay_options.events = value; break;
-			case GameplayOption::TrackWear: _gameplay_options.track_wear = value; break;
-			case GameplayOption::Alerts: _gameplay_options.alerts = value; break;
-			case GameplayOption::TownStops: _gameplay_options.town_stops = value; break;
+			case GameplayOption::Events: _gameplay_options.events = value != 0; break;
+			case GameplayOption::TrackWear: _gameplay_options.track_wear = value != 0; break;
+			case GameplayOption::Alerts: _gameplay_options.alerts = value != 0; break;
+			case GameplayOption::TownStops: _gameplay_options.town_stops = value != 0; break;
+			case GameplayOption::RivalRoadVehicles: _gameplay_options.rival_road_vehicles = value; break;
 			default: break;
 		}
 		InvalidateWindowClassesData(WindowClass::Contracts);

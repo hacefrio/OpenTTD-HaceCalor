@@ -111,7 +111,8 @@ public:
  */
 class PerformanceAccumulator {
 	PerformanceElement elem;
-	TimingMeasurement start_time;
+	bool active; ///< Whether this block is measured.
+	TimingMeasurement start_time{};
 public:
 	PerformanceAccumulator(PerformanceElement elem);
 	~PerformanceAccumulator();

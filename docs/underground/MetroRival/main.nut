@@ -38,6 +38,7 @@ class MetroRival extends AIController {
 	fees_date = 0;     // Cuándo toca revisar lo que cobra por sus estaciones.
 	trains = null;     // El mejor tren para cada vía y carga, y cuándo se buscó.
 	bad = null;        // Locomotoras y vagones que no sirvieron para armar un tren.
+	leaving = null;    // Buses y camiones que van a vender.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
@@ -50,6 +51,7 @@ class MetroRival extends AIController {
 		this.fees_date = 0;
 		this.trains = {};
 		this.bad = {};
+		this.leaving = [];
 	}
 }
 
@@ -60,10 +62,11 @@ require("expreso.nut");
 require("precios.nut");
 require("intercambio.nut");
 require("tarifas.nut");
+require("flota.nut");
 
 function MetroRival::Save()
 {
-	return { lines = this.lines, blocked = this.blocked, who = this.who };
+	return { lines = this.lines, blocked = this.blocked, who = this.who, leaving = this.leaving };
 }
 
 function MetroRival::Load(version, data)
@@ -71,6 +74,7 @@ function MetroRival::Load(version, data)
 	if ("lines" in data) this.lines = data.lines;
 	if ("blocked" in data) this.blocked = data.blocked;
 	if ("who" in data) this.who = data.who;
+	if ("leaving" in data) this.leaving = data.leaving;
 	this.loaded = true;
 }
 
@@ -97,6 +101,7 @@ function MetroRival::Start()
 	while (true) {
 		while (AIEventController.IsEventWaiting()) AIEventController.GetNextEvent();
 		this.ManageLines();
+		this.ManageFleet();
 		this.Rescue();
 		this.ManageFares();
 		this.ManageHubs();
@@ -236,6 +241,7 @@ function MetroRival::Expand()
 /** Prueba los mejores pares de pueblos para una línea; con only, solo los que incluyen ese pueblo. */
 function MetroRival::OpenLine(kind, only = null)
 {
+	if ((kind == "bus" || kind == "truck") && this.RoadRoom() < 3) return false;
 	if (kind == "rail" || kind == "truck") return this.OpenFreightLine(kind);
 	local train = kind == "metro" || kind == "viaduct";
 	if (this.Budget() < (train ? 60000 : kind == "air" ? 65000 : 25000)) return false;
@@ -458,7 +464,7 @@ function MetroRival::OpenFreight(industry, cargo, goal)
 function MetroRival::OpenTrucks(source, industry, cargo, goal)
 {
 	local truck = this.BestRoadVehicle(cargo);
-	if (truck == null) return false;
+	if (truck == null || this.RoadRoom() < 3) return false;
 	local ta = this.BuildTruckStop(source, cargo, true, AIIndustry.GetLocation(industry));
 	if (ta == null) {
 		this.Block("truck", source, industry, 3);
@@ -1251,7 +1257,7 @@ function MetroRival::ManageLines()
 		} else if (line.kind == "air") {
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
-			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity) this.AddVehicle(line, line.depots[0]);
+			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity && this.RoadRoom() > 0) this.AddVehicle(line, line.depots[0]);
 		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2 && this.YearResult() > this.Upkeep(line.paths[0])) {
 			if (!this.AddTrack(line)) line.added = today;
 		}

@@ -719,11 +719,14 @@ void CalcEngineReliability(Engine *e, bool new_month)
 	} else {
 		/* time's up for this engine.
 		 * We will now completely retire this design */
+		const bool was_available = e->company_avail.Any();
 		e->company_avail = CompanyMask{};
 		e->reliability = e->reliability_final;
-		/* Kick this engine out of the lists */
-		ClearLastVariant(e->index, e->type);
-		AddRemoveEngineFromAutoreplaceAndBuildWindows(e->type);
+		/* Kick this engine out of the lists. When it already was out, looking through all engines every month is only work. */
+		if (was_available) {
+			ClearLastVariant(e->index, e->type);
+			AddRemoveEngineFromAutoreplaceAndBuildWindows(e->type);
+		}
 	}
 
 }

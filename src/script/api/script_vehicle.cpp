@@ -21,6 +21,7 @@
 #include "../../train.h"
 #include "../../vehicle_func.h"
 #include "../../aircraft.h"
+#include "../../company_base.h"
 #include "../../roadveh_cmd.h"
 #include "../../train_cmd.h"
 #include "../../vehicle_cmd.h"
@@ -384,6 +385,12 @@
 	if (!IsPrimaryVehicle(vehicle_id)) return -1;
 
 	return ::Vehicle::Get(vehicle_id)->GetDisplayProfitThisYear();
+}
+
+/* static */ SQInteger ScriptVehicle::GetRoadVehicleLimit()
+{
+	EnforceCompanyModeValid(-1);
+	return ::GetRoadVehicleLimit(::Company::Get(ScriptObject::GetCompany()));
 }
 
 /* static */ bool ScriptVehicle::SetCompanyFare(VehicleType vehicle_type, SQInteger percent)

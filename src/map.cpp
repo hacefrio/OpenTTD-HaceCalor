@@ -30,6 +30,8 @@
 /* static */ uint Tile::surface_size; ///< Number of surface tiles.
 /* static */ std::vector<std::unique_ptr<std::unique_ptr<Tile::UndergroundPage>[]>> Tile::underground_pages; ///< Underground pages per layer.
 /* static */ std::vector<std::vector<uint16_t>> Tile::stored_layers; ///< Layers with a page, per page position.
+/* static */ std::vector<std::vector<Tile::UndergroundPage *>> Tile::stored_pages; ///< Those pages.
+/* static */ std::unique_ptr<uint8_t[]> Tile::built_hint; ///< Whether something may be built on the layers, per surface tile.
 
 /* static */ uint Map::layer_count; ///< Number of layers, surface included.
 /* static */ int Map::top_level; ///< Height level of underground layer 1.
@@ -86,7 +88,9 @@ static inline uint PageOfOffset(uint offset)
 	if (page == nullptr) [[unlikely]] {
 		page = std::make_unique<UndergroundPage>();
 		auto &layers = Tile::stored_layers[page_number];
-		layers.insert(std::ranges::upper_bound(layers, static_cast<uint16_t>(layer)), static_cast<uint16_t>(layer));
+		const auto where = std::ranges::upper_bound(layers, static_cast<uint16_t>(layer)) - layers.begin();
+		layers.insert(layers.begin() + where, static_cast<uint16_t>(layer));
+		Tile::stored_pages[page_number].insert(Tile::stored_pages[page_number].begin() + where, page.get());
 		/* Fill the new page; tiles of it already resolve to this page. */
 		const uint offset = index & (Map::Size() - 1);
 		const uint x0 = (offset & Map::MaxX()) & ~(UNDERGROUND_PAGE_SIZE - 1);
@@ -127,6 +131,17 @@ static inline uint PageOfOffset(uint offset)
 	return Tile::stored_layers[PageOfOffset(tile.base() & Map::tile_mask)];
 }
 
+/** Find again where something is built on the layers, after loading a game: loading writes the tiles directly. */
+/* static */ void Map::RebuildBuiltHints()
+{
+	std::fill_n(Tile::built_hint.get(), Map::size, static_cast<uint8_t>(0));
+	for (TileIndex t : Map::IterateUnderground()) {
+		const TileType type = GetTileType(t);
+		if (type == TileType::Void) continue;
+		if (type != TileType::Rock || GB(Tile(t).type(), 2, 2) != 0) Map::SetBuiltHint(t.base());
+	}
+}
+
 /**
  * Get the first stored tile at or after an index.
  * @param index The index to start at; must be underground.
@@ -163,6 +178,13 @@ static inline uint PageOfOffset(uint offset)
 			if (pages[p] == nullptr) continue;
 			/* Compare with a fresh page at the same place. */
 			auto stored = std::move(pages[p]);
+			auto forget = [p, layer]() {
+				auto &layers = Tile::stored_layers[p];
+				const auto where = std::ranges::find(layers, static_cast<uint16_t>(layer)) - layers.begin();
+				layers.erase(layers.begin() + where);
+				Tile::stored_pages[p].erase(Tile::stored_pages[p].begin() + where);
+			};
+			forget(); // The fresh page is listed instead.
 			const uint px = (p << UNDERGROUND_PAGE_BITS) & Map::MaxX();
 			const uint py = (p >> (Map::log_x - UNDERGROUND_PAGE_BITS)) << UNDERGROUND_PAGE_BITS;
 			Tile::GetUndergroundPage(TileXY(px, py + layer * Map::size_y).base());
@@ -174,10 +196,10 @@ static inline uint PageOfOffset(uint offset)
 			const bool same = bytes_equal(stored->base, pages[p]->base) && bytes_equal(stored->extended, pages[p]->extended);
 			if (same) {
 				pages[p] = nullptr;
-				auto &layers = Tile::stored_layers[p];
-				layers.erase(std::ranges::find(layers, static_cast<uint16_t>(layer)));
+				forget();
 			} else {
 				pages[p] = std::move(stored);
+				Tile::stored_pages[p][std::ranges::find(Tile::stored_layers[p], static_cast<uint16_t>(layer)) - Tile::stored_layers[p].begin()] = pages[p].get();
 				any = true;
 			}
 		}
@@ -253,6 +275,9 @@ static inline uint PageOfOffset(uint offset)
 	Tile::underground_pages.resize(Map::layer_count);
 	Tile::stored_layers.clear();
 	Tile::stored_layers.resize(PagesPerLayer());
+	Tile::stored_pages.clear();
+	Tile::stored_pages.resize(PagesPerLayer());
+	Tile::built_hint = std::make_unique<uint8_t[]>(Map::size);
 
 	AllocateWaterRegions();
 	InitializeUndergroundLayer();

@@ -1377,9 +1377,10 @@ void DrawUntouchedRock(TileInfo *ti);
 static void DrawElevatedAboveTile(const TileInfo &ground_ti)
 {
 	const TileIndex surface = ground_ti.tile;
-	const int ground = GetTileZ(surface);
 	/* First the shadow: it belongs to the ground. */
 	DrawElevatedShadow(&ground_ti);
+	if (!Map::MayHaveLayers(surface)) return;
+	const int ground = GetTileZ(surface);
 	for (uint16_t layer : Map::StoredLayersBelow(surface)) {
 		const int level = GetLayerLevel(layer);
 		if (level < ground && !_underground_see_through) break; // Highest first: the rest is in the rock.
@@ -1666,6 +1667,9 @@ static void ViewportAddSignStrings(DrawPixelInfo *dpi, const std::vector<const S
  * @param stations List of stations to add.
  * @param small Add small versions of strings.
  */
+static std::vector<StationID> _layer_stations; ///< Stations and waypoints that are not on the surface.
+static bool _layer_stations_changed = true; ///< Whether that list has to be made again.
+
 /**
  * Is the name of this station shown in the view of the surface, though the station is on another level?
  * @param st The station or waypoint.
@@ -1704,6 +1708,7 @@ static ViewportSign GetShownStationSign(const BaseStation *st)
  */
 void MarkStationNameSeenFromSurfaceDirty(const BaseStation *st)
 {
+	_layer_stations_changed = true; // This is called whenever a sign is placed.
 	if (_view_layer == MAP_LAYER_SURFACE && IsUndergroundTile(st->xy)) GetShownStationSign(st).MarkDirty();
 }
 
@@ -1800,8 +1805,14 @@ static void ViewportAddKdtreeSigns(DrawPixelInfo *dpi)
 
 	/* The names of the stations on viaducts, seen from the surface. */
 	if (_view_layer == MAP_LAYER_SURFACE) {
-		for (const BaseStation *st : BaseStation::Iterate()) {
-			if (!IsStationNameSeenFromSurface(st)) continue;
+		if (_layer_stations_changed) {
+			_layer_stations_changed = false;
+			_layer_stations.clear();
+			for (const BaseStation *st : BaseStation::Iterate()) if (IsUndergroundTile(st->xy)) _layer_stations.push_back(st->index);
+		}
+		for (StationID id : _layer_stations) {
+			const BaseStation *st = BaseStation::GetIfValid(id);
+			if (st == nullptr || !IsUndergroundTile(st->xy) || !IsStationNameSeenFromSurface(st)) continue;
 			const ViewportSign sign = GetShownStationSign(st);
 			if (IsInsideMM(sign.center, search_rect.left, search_rect.right + 1) && IsInsideMM(sign.top, search_rect.top, search_rect.bottom + 1)) stations.push_back(st);
 		}
@@ -2408,6 +2419,25 @@ static bool MarkViewportDirty(const Viewport &vp, int left, int top, int right, 
 }
 
 /**
+ * Is a place in, or close to, what one of the viewports shows?
+ * @param x World X coordinate.
+ * @param y World Y coordinate.
+ * @param z World Z coordinate.
+ * @return True when something there may be seen.
+ */
+bool IsSeenInViewport(int x, int y, int z)
+{
+	static constexpr int MARGIN = 128 * static_cast<int>(ZOOM_BASE);
+	const Point pt = RemapCoords(x, y, z);
+	for (const Window *w : Window::Iterate()) {
+		if (w->viewport == nullptr) continue;
+		const Viewport &vp = *w->viewport;
+		if (IsInsideBS(pt.x, vp.virtual_left - MARGIN, vp.virtual_width + 2 * MARGIN) && IsInsideBS(pt.y, vp.virtual_top - MARGIN, vp.virtual_height + 2 * MARGIN)) return true;
+	}
+	return false;
+}
+
+/**
  * Mark all viewports that display an area as dirty (in need of repaint).
  * @param left   Left   edge of area to repaint. (viewport coordinates, that is wrt. #ZoomLevel::Min)
  * @param top    Top    edge of area to repaint. (viewport coordinates, that is wrt. #ZoomLevel::Min)
@@ -2790,6 +2820,7 @@ void RebuildViewportKdtree()
 {
 	/* Reset biggest size sign seen */
 	_viewport_sign_maxwidth = 0;
+	_layer_stations_changed = true;
 
 	std::vector<ViewportSignKdtreeItem> items;
 	items.reserve(BaseStation::GetNumItems() + Town::GetNumItems() + Sign::GetNumItems());

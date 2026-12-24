@@ -50,6 +50,7 @@ bool IsRailBridgeBelowCursor();
 void UpdateViewportPosition(Window *w, uint32_t delta_ms);
 
 bool MarkAllViewportsDirty(int left, int top, int right, int bottom);
+bool IsSeenInViewport(int x, int y, int z);
 
 bool DoZoomInOutWindow(ZoomStateChange how, Window *w);
 void ZoomInOrOutToCursorWindow(bool in, Window * w);

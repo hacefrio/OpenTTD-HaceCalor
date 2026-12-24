@@ -32,5 +32,7 @@ Axis GetElevatedAxis(TileIndex tile);
 Point GetSurfaceShift(uint layer);
 bool IsSeenFromSurface(TileIndex tile);
 void ViewportAddElevatedVehicles(DrawPixelInfo *dpi);
+void StartLayerVehicles();
+void AddLayerVehicle(const struct Vehicle *v);
 
 #endif /* ELEVATED_H */

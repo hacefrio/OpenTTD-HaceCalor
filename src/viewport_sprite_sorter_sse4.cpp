@@ -14,6 +14,7 @@
 #include "smmintrin.h"
 #include "viewport_sprite_sorter.h"
 #include <forward_list>
+#include <memory_resource>
 #include <stack>
 
 #include "safeguards.h"
@@ -41,10 +42,12 @@ void ViewportSortParentSpritesSSE41(ParentSpriteToSortVector *psdv)
 	 */
 	const uint32_t ORDER_COMPARED = UINT32_MAX; // Sprite was compared but we still need to compare the ones preceding it
 	const uint32_t ORDER_RETURNED = UINT32_MAX - 1; // Mark sorted sprite in case there are other occurrences of it in the stack
-	std::stack<ParentSpriteToDraw *> sprite_order;
+	static std::vector<std::byte> buffer(1 << 20); // Reused for every call: only the drawing thread sorts.
+	std::pmr::monotonic_buffer_resource memory(buffer.data(), buffer.size());
+	std::stack<ParentSpriteToDraw *, std::pmr::vector<ParentSpriteToDraw *>> sprite_order{std::pmr::vector<ParentSpriteToDraw *>(&memory)};
 	uint32_t next_order = 0;
 
-	std::forward_list<std::pair<int64_t, ParentSpriteToDraw *>> sprite_list;  // We store sprites in a list sorted by xmin+ymin
+	std::pmr::forward_list<std::pair<int64_t, ParentSpriteToDraw *>> sprite_list{&memory};  // We store sprites in a list sorted by xmin+ymin
 
 	/* Initialize sprite list and order. */
 	for (auto p = psdv->rbegin(); p != psdv->rend(); p++) {

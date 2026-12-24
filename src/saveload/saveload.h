@@ -439,6 +439,7 @@ enum class SaveLoadVersion : uint16_t {
 	LegPayment, ///< Saveload version: 382, underground fork\n Every vehicle is paid for its own leg.
 	Fares, ///< Saveload version: 383, underground fork\n Prices of tickets.
 	Concessions, ///< Saveload version: 384, underground fork\n Fees of stations, and more kinds of income and costs.
+	RivalVehicles, ///< Saveload version: 385, underground fork\n Limit of the road vehicles of computer players.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

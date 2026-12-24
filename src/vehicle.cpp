@@ -11,6 +11,7 @@
 #include "concessions.h"
 #include "underground_draw.h"
 #include "elevated.h"
+#include "gameplay.h"
 #include "error.h"
 #include "roadveh.h"
 #include "ship.h"
@@ -404,7 +405,7 @@ Vehicle::Vehicle(VehicleID index, VehicleType type) : VehiclePool::PoolItem<&_ve
  * Size of the hash, 6 = 64 x 64, 7 = 128 x 128.
  * Larger sizes will (in theory) reduce hash lookup times at the expense of memory usage.
  */
-constexpr uint TILE_HASH_BITS = 7;
+constexpr uint TILE_HASH_BITS = 9;
 constexpr uint TILE_HASH_SIZE = 1 << TILE_HASH_BITS;
 constexpr uint TILE_HASH_MASK = TILE_HASH_SIZE - 1;
 constexpr uint TOTAL_TILE_HASH_SIZE = 1 << (TILE_HASH_BITS * 2);
@@ -457,6 +458,8 @@ static inline uint GetTileHash(uint x, uint y)
 {
 	return ComposeTileHash(GetTileHash1D(x), GetTileHash1D(y));
 }
+
+uint8_t _vehicle_sprite_frame = 1;
 
 static std::array<Vehicle *, TOTAL_TILE_HASH_SIZE> _vehicle_tile_hash{};
 
@@ -1006,6 +1009,7 @@ void CallVehicleTicks()
 	PerformanceAccumulator::Reset(PerformanceElement::GameLoopShips);
 	PerformanceAccumulator::Reset(PerformanceElement::GameLoopAircraft);
 
+	StartLayerVehicles();
 	for (Vehicle *v : Vehicle::Iterate()) {
 		[[maybe_unused]] VehicleID vehicle_index = v->index;
 
@@ -1025,6 +1029,7 @@ void CallVehicleTicks()
 			case VehicleType::Aircraft:
 			case VehicleType::Ship: {
 				Vehicle *front = v->First();
+				if ((v->type == VehicleType::Train || v->type == VehicleType::Road) && IsUndergroundTile(v->tile)) AddLayerVehicle(v);
 
 				if (v->vcache.cached_cargo_age_period != 0) {
 					v->cargo_age_counter = std::min(v->cargo_age_counter, v->vcache.cached_cargo_age_period);
@@ -1825,7 +1830,8 @@ void Vehicle::MarkUndergroundViewDirty(bool only_new) const
 		::MarkAllViewportsDirty(r.left - 80 * ZOOM_BASE, r.top - 40 * ZOOM_BASE, r.right + 80 * ZOOM_BASE, r.bottom + 40 * ZOOM_BASE);
 	} else if (_view_layer == MAP_LAYER_SURFACE) {
 		const Point d = RemapCoords(0, -static_cast<int>(layer * Map::SizeY() * TILE_SIZE), GetLayerLevel(layer) * static_cast<int>(TILE_HEIGHT));
-		::MarkAllViewportsDirty(r.left + d.x, r.top + d.y, r.right + d.x, r.bottom + d.y);
+		/* Seen from the surface: it needs its sprites as much as a vehicle on the surface. */
+		if (::MarkAllViewportsDirty(r.left + d.x, r.top + d.y, r.right + d.x, r.bottom + d.y) && IsSeenFromSurface(this->tile)) this->sprite_cache.is_viewport_candidate = true;
 	}
 }
 
@@ -1966,6 +1972,18 @@ void FreeUnitIDGenerator::ReleaseID(UnitID index)
 }
 
 /**
+ * How many road vehicles a company may have: computer players have a limit of their own, so long games stay fast.
+ * @param c The company.
+ * @return The number.
+ */
+uint GetRoadVehicleLimit(const Company *c)
+{
+	const uint limit = _settings_game.vehicle.max_roadveh;
+	if (!c->is_ai || _gameplay_options.rival_road_vehicles == 0) return limit;
+	return std::min<uint>(limit, _gameplay_options.rival_road_vehicles);
+}
+
+/**
  * Get an unused unit number for a vehicle (if allowed).
  * @param type Type of vehicle
  * @return A unused unit number for the given type of vehicle if it is allowed to build one, else \c UINT16_MAX.
@@ -1983,6 +2001,7 @@ UnitID GetFreeUnitNumber(VehicleType type)
 	}
 
 	const Company *c = Company::Get(_current_company);
+	if (type == VehicleType::Road) max_veh = GetRoadVehicleLimit(c);
 	if (c->group_all[type].num_vehicle >= max_veh) return UINT16_MAX; // Currently already at the limit, no room to make a new one.
 
 	return c->freeunits[type].NextID();
@@ -2802,6 +2821,20 @@ static constexpr DirectionIndexArray<int8_t> _vehicle_smoke_pos{
 };
 
 /**
+ * Create the smoke or sparks of a vehicle.
+ * In a network every player needs the same vehicles; when playing alone, smoke nobody sees is only work.
+ * @param v The vehicle.
+ * @param x The x offset to the vehicle.
+ * @param y The y offset to the vehicle.
+ * @param z The z offset to the vehicle.
+ * @param type The type of effect vehicle.
+ */
+static void CreateSmoke(const Vehicle *v, int x, int y, int z, EffectVehicleType type)
+{
+	if (_networking || IsSeenInViewport(v->x_pos, v->y_pos, v->z_pos)) CreateEffectVehicleRel(v, x, y, z, type);
+}
+
+/**
  * Call CBID_VEHICLE_SPAWN_VISUAL_EFFECT and spawn requested effects.
  * @param v Vehicle to create effects for.
  */
@@ -2849,9 +2882,9 @@ static void SpawnAdvancedVisualEffect(const Vehicle *v)
 
 		if (type >= 0xF0) {
 			switch (type) {
-				case 0xF1: CreateEffectVehicleRel(v, x_center + x, y_center + y, z, EV_STEAM_SMOKE); break;
-				case 0xF2: CreateEffectVehicleRel(v, x_center + x, y_center + y, z, EV_DIESEL_SMOKE); break;
-				case 0xF3: CreateEffectVehicleRel(v, x_center + x, y_center + y, z, EV_ELECTRIC_SPARK); break;
+				case 0xF1: CreateSmoke(v, x_center + x, y_center + y, z, EV_STEAM_SMOKE); break;
+				case 0xF2: CreateSmoke(v, x_center + x, y_center + y, z, EV_DIESEL_SMOKE); break;
+				case 0xF3: CreateSmoke(v, x_center + x, y_center + y, z, EV_ELECTRIC_SPARK); break;
 				case 0xFA: CreateEffectVehicleRel(v, x_center + x, y_center + y, z, EV_BREAKDOWN_SMOKE_AIRCRAFT); break;
 				default: break;
 			}
@@ -2906,6 +2939,12 @@ void Vehicle::ShowVisualEffect() const
 		return;
 	}
 
+	/* All kinds of smoke only start at the even ticks of a vehicle; nearly all the time there is nothing to do. */
+	auto may_smoke = [](const Vehicle *v) { return !HasBit(v->tick_counter, 0) && GB(v->vcache.cached_vis_effect, 0, VE_DISABLE_EFFECT + 1) != 1U << VE_DISABLE_EFFECT && !v->vehstatus.Test(VehState::Hidden); };
+	bool any = false;
+	for (const Vehicle *v = this; v != nullptr && !any; v = v->Next()) any = may_smoke(v);
+	if (!any) return;
+
 	/* Use the speed as limited by underground and orders. */
 	uint max_speed = this->GetCurrentMaxSpeed();
 
@@ -2926,6 +2965,7 @@ void Vehicle::ShowVisualEffect() const
 	const Vehicle *v = this;
 
 	do {
+		if (!may_smoke(v)) continue;
 		bool advanced = HasBit(v->vcache.cached_vis_effect, VE_ADVANCED_EFFECT);
 		int effect_offset = GB(v->vcache.cached_vis_effect, VE_OFFSET_START, VE_OFFSET_COUNT) - VE_OFFSET_CENTRE;
 		VisualEffectSpawnModel effect_model = VisualEffectSpawnModel::None;
@@ -2982,13 +3022,13 @@ void Vehicle::ShowVisualEffect() const
 				 * maximum speed no diesel_smoke is emitted.
 				 * REGULATION:
 				 * - up to which speed a diesel vehicle is emitting smoke (with reduced/small setting only until 1/2 of max_speed),
-				 * - in Chance16 - the last value is 512 / 2^smoke_amount (max. smoke when 128 = smoke_amount of 2). */
+				 * - in Chance16 - the last value is 256 / 2^smoke_amount (max. smoke when 64 = smoke_amount of 2), as this is only checked every second tick. */
 				int power_weight_effect = 0;
 				if (v->type == VehicleType::Train) {
 					power_weight_effect = (32 >> (Train::From(this)->gcache.cached_power >> 10)) - (32 >> (Train::From(this)->gcache.cached_weight >> 9));
 				}
 				if (this->cur_speed < (max_speed >> (2 >> _settings_game.vehicle.smoke_amount)) &&
-						Chance16((64 - ((this->cur_speed << 5) / max_speed) + power_weight_effect), (512 >> _settings_game.vehicle.smoke_amount))) {
+						Chance16((64 - ((this->cur_speed << 5) / max_speed) + power_weight_effect), (256 >> _settings_game.vehicle.smoke_amount))) {
 					evt = EV_DIESEL_SMOKE;
 				}
 				break;
@@ -3031,7 +3071,7 @@ void Vehicle::ShowVisualEffect() const
 				y = -y;
 			}
 
-			CreateEffectVehicleRel(v, x, y, 10, evt);
+			CreateSmoke(v, x, y, 10, evt);
 		}
 	} while ((v = v->Next()) != nullptr);
 

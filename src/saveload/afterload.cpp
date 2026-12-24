@@ -566,6 +566,8 @@ bool AfterLoadGame()
 	/* The LFSR used in RunTileLoop iteration cannot have a zeroed state, make it non-zeroed. */
 	if (_cur_tileloop_tile == 0) _cur_tileloop_tile = TileIndex{1};
 
+	Map::RebuildBuiltHints();
+
 	if (IsSavegameVersionBefore(SaveLoadVersion::Gamelog)) _gamelog.Oldver();
 
 	/* Games from before mineral deposits get them now. */

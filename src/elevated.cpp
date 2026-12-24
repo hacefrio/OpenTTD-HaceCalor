@@ -182,7 +182,7 @@ CommandCost CheckElevatedClearance(TileIndex surface, int new_max_z)
  */
 int GetElevatedPixelRise(TileIndex surface)
 {
-	if (IsUndergroundTile(surface)) return 0;
+	if (IsUndergroundTile(surface) || !Map::MayHaveLayers(surface)) return 0;
 	const int ground = GetTileZ(surface);
 	for (uint16_t layer : Map::StoredLayersBelow(surface)) {
 		const int level = GetLayerLevel(layer);
@@ -235,23 +235,33 @@ bool IsSeenFromSurface(TileIndex tile)
 	return IsUndergroundTile(tile) && (_underground_see_through || IsAirTile(tile));
 }
 
-/** Vehicles on elevated constructions, collected once a tick for drawing them from the surface. By number: they may be gone while the game is paused. */
-static std::vector<VehicleID> _elevated_vehicles;
-static uint64_t _elevated_vehicles_tick = UINT64_MAX; ///< Tick the list was made at.
-static bool _elevated_vehicles_all = false; ///< Whether the vehicles in the rock are in the list too.
+/** Trains and road vehicles that are not on the surface, for drawing them from there. By number: they may be gone while the game is paused. */
+static std::vector<VehicleID> _layer_vehicles;
+static uint64_t _layer_vehicles_tick = UINT64_MAX; ///< Tick the list was made at.
 
-/** Collect the trains and road vehicles that are in the air. */
-static void CollectElevatedVehicles()
+/** Start a new list of the vehicles on the layers. The loop over all vehicles fills it: another one for every frame is slow in a big game. */
+void StartLayerVehicles()
 {
-	if (_elevated_vehicles_tick == TimerGameTick::counter && _elevated_vehicles_all == _underground_see_through) return;
-	_elevated_vehicles_all = _underground_see_through;
-	_elevated_vehicles_tick = TimerGameTick::counter;
-	_elevated_vehicles.clear();
+	_layer_vehicles.clear();
+	_layer_vehicles_tick = TimerGameTick::counter;
+}
+
+/**
+ * Put a train or road vehicle in the list of those on the layers.
+ * @param v The vehicle; it is not on the surface.
+ */
+void AddLayerVehicle(const Vehicle *v)
+{
+	_layer_vehicles.push_back(v->index);
+}
+
+/** Collect the vehicles on the layers when the game did not do it in its last tick, for example after loading. */
+static void CollectLayerVehicles()
+{
+	if (_layer_vehicles_tick == TimerGameTick::counter) return;
+	StartLayerVehicles();
 	for (const Vehicle *v : Vehicle::Iterate()) {
-		if (v->type != VehicleType::Train && v->type != VehicleType::Road) continue;
-		if (v->vehstatus.Test(VehState::Hidden)) continue;
-		if (!IsSeenFromSurface(v->tile)) continue;
-		_elevated_vehicles.push_back(v->index);
+		if ((v->type == VehicleType::Train || v->type == VehicleType::Road) && IsUndergroundTile(v->tile)) AddLayerVehicle(v);
 	}
 }
 
@@ -262,14 +272,14 @@ static void CollectElevatedVehicles()
  */
 void ViewportAddElevatedVehicles(DrawPixelInfo *dpi)
 {
-	CollectElevatedVehicles();
-	if (_elevated_vehicles.empty()) return;
+	CollectLayerVehicles();
+	if (_layer_vehicles.empty()) return;
 	const int band = static_cast<int>(Map::SizeY() * TILE_SIZE);
 	const int margin = 64 * ZOOM_BASE;
-	for (VehicleID id : _elevated_vehicles) {
+	for (VehicleID id : _layer_vehicles) {
 		const Vehicle *v = Vehicle::GetIfValid(id);
 		if (v == nullptr || (v->type != VehicleType::Train && v->type != VehicleType::Road) || !IsUndergroundTile(v->tile)) continue;
-		if (!v->sprite_cache.sprite_seq.IsValid()) continue;
+		if (v->vehstatus.Test(VehState::Hidden) || !v->sprite_cache.sprite_seq.IsValid()) continue;
 		const uint layer = GetTileLayer(v->tile);
 		const int x = v->x_pos;
 		const int y = v->y_pos - static_cast<int>(layer) * band;
@@ -277,6 +287,18 @@ void ViewportAddElevatedVehicles(DrawPixelInfo *dpi)
 		const Point pt = RemapCoords(x, y, z);
 		if (pt.x < dpi->left - margin || pt.x > dpi->left + dpi->width + margin) continue;
 		if (pt.y < dpi->top - margin || pt.y > dpi->top + dpi->height + margin) continue;
+		if (!IsSeenFromSurface(v->tile)) continue;
+
+		if (v->sprite_cache.revalidate_before_draw) {
+			/* The same as in ViewportAddVehicles(). */
+			VehicleSpriteSeq seq;
+			v->GetImage(v->direction, EngineImageType::OnMap, &seq);
+			if (seq.IsValid() && v->sprite_cache.sprite_seq != seq) {
+				v->sprite_cache.sprite_seq = seq;
+				v->UpdateBoundingBoxCoordinates(false);
+			}
+			v->sprite_cache.revalidate_before_draw = false;
+		}
 
 		PaletteID pal = PAL_NONE;
 		if (v->vehstatus.Test(VehState::DefaultPalette)) pal = v->vehstatus.Test(VehState::Crashed) ? PALETTE_CRASH : GetVehiclePalette(v);

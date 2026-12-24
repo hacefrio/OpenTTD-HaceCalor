@@ -1498,6 +1498,9 @@ void DrawDirtyBlocks()
 	_invalid_rect.top = _screen.height;
 	_invalid_rect.right = 0;
 	_invalid_rect.bottom = 0;
+
+	extern uint8_t _vehicle_sprite_frame;
+	_vehicle_sprite_frame++; // This picture is done: moving vehicles need their sprites again.
 }
 
 /**

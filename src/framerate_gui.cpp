@@ -333,6 +333,9 @@ void PerformanceMeasurer::SetExpectedRate(double rate)
 }
 
 
+/** Reading the clock twice for each of thousands of vehicles takes time: only do it while somebody is looking at the measurements. */
+static bool _measure_vehicles = false;
+
 /**
  * Begin measuring one block of the accumulating value.
  * @param elem The element to be measured
@@ -342,13 +345,14 @@ PerformanceAccumulator::PerformanceAccumulator(PerformanceElement elem)
 	assert(elem < PerformanceElement::End);
 
 	this->elem = elem;
-	this->start_time = GetPerformanceTimer();
+	this->active = _measure_vehicles || elem < PerformanceElement::GameLoopTrains || elem > PerformanceElement::GameLoopAircraft;
+	if (this->active) this->start_time = GetPerformanceTimer();
 }
 
 /** Finish and add one block of the accumulating value. */
 PerformanceAccumulator::~PerformanceAccumulator()
 {
-	_pf_data[this->elem].AddAccumulate(GetPerformanceTimer() - this->start_time);
+	if (this->active) _pf_data[this->elem].AddAccumulate(GetPerformanceTimer() - this->start_time);
 }
 
 /**
@@ -358,6 +362,9 @@ PerformanceAccumulator::~PerformanceAccumulator()
  */
 void PerformanceAccumulator::Reset(PerformanceElement elem)
 {
+	if (elem == PerformanceElement::GameLoopTrains) {
+		_measure_vehicles = FindWindowByClass(WindowClass::FramerateDisplay) != nullptr || FindWindowByClass(WindowClass::FrametimeGraph) != nullptr;
+	}
 	_pf_data[elem].BeginAccumulate(GetPerformanceTimer());
 }
 

@@ -129,6 +129,7 @@ struct RoadTraffic {
 };
 using RoadTrafficMap = std::unordered_map<TileIndex, RoadTraffic>;
 extern RoadTrafficMap _road_traffic;
+void UpdateBusyRoads();
 
 static constexpr uint32_t ROAD_JAM_TRAFFIC = 200; ///< From this many vehicles a month on a road tile, road vehicles slow down to three quarters.
 static constexpr uint32_t ROAD_HEAVY_JAM_TRAFFIC = 400; ///< From this many vehicles a month, road vehicles drive at half speed.

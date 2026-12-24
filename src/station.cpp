@@ -168,6 +168,8 @@ Station::~Station()
 
 	CargoPacket::InvalidateAllFrom(this->index);
 
+	extern bool _rock_stations_changed;
+	_rock_stations_changed = true;
 	_station_kdtree.Remove(this->index);
 	if (this->sign.kdtree_valid) _viewport_sign_kdtree.Remove(ViewportSignKdtreeItem::MakeStation(this->index));
 }

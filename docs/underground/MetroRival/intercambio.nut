@@ -100,7 +100,7 @@ function MetroRival::BuildHub(line, station, town, near)
 {
 	this.broke = false;
 	local stop = this.StopTile(town, near), engine = this.BestBus();
-	if (stop == null || engine == null) return false;
+	if (stop == null || engine == null || (line.kind != "metro" && this.RoadRoom() < 2)) return false;
 	local join = line.kind == "metro" ? AIStation.STATION_NEW : station;
 
 	/* Casillas alrededor de la estación, las más cercanas al paradero primero. */

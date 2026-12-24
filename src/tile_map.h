@@ -28,7 +28,9 @@
  */
 [[debug_inline]] static inline uint TileHeight(Tile tile)
 {
+#ifdef _DEBUG // Too expensive for normal builds: this runs millions of times a second.
 	assert(tile < Map::TotalSize());
+#endif
 	/* Untouched underground rock is not stored; it is flat at height 0 like all underground tiles. */
 	if (static_cast<uint>(tile) >= Map::Size() && !Map::IsStored(tile)) [[unlikely]] return 0;
 	return tile.height();
@@ -97,7 +99,9 @@ inline uint TilePixelHeightOutsideMap(int x, int y)
  */
 [[debug_inline]] static inline TileType GetTileType(Tile tile)
 {
+#ifdef _DEBUG // Too expensive for normal builds: this runs millions of times a second.
 	assert(tile < Map::TotalSize());
+#endif
 	/* Untouched underground rock is not stored: answer without storing it. */
 	if (static_cast<uint>(tile) >= Map::Size() && !Map::IsStored(tile)) [[unlikely]] {
 		const uint x = TileX(tile);
@@ -145,6 +149,7 @@ inline void SetTileType(Tile tile, TileType type)
 	 * the upper edges of the map are also VOID tiles. */
 	assert(IsInnerTile(tile) == (type != TileType::Void));
 	SB(tile.type(), 4, TILE_TYPE_BITS, to_underlying(type));
+	if (type != TileType::Rock && type != TileType::Void) Map::SetBuiltHint(static_cast<uint>(tile));
 }
 
 /**

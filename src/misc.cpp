@@ -120,6 +120,9 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	_newgrf_profilers.clear();
 	_toll_booths.clear();
 	_road_traffic.clear();
+	UpdateBusyRoads();
+	extern bool _rock_stations_changed;
+	_rock_stations_changed = true;
 	_passenger_traffic.clear();
 	ClearGameStats();
 	ClearGameplay();
