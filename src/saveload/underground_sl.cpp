@@ -14,6 +14,8 @@
 #include "../town.h"
 #include "../passenger_map.h"
 #include "../concessions.h"
+#include "../signal_rules.h"
+#include "../rail_map.h"
 #include "../game_stats.h"
 #include "../gameplay.h"
 #include "../build_plan.h"
@@ -685,6 +687,55 @@ static const SaveLoad _contract_desc[] = {
 	SaveLoad::Variable<VarFileType::Bool>("warned", SLE_OBJECT_ADDRESS(ContractSave, warned)),
 };
 
+/** One rule of a signal, for saving. */
+struct SignalRuleSave {
+	TileIndex tile = INVALID_TILE; ///< Where the signal is.
+	uint8_t track = 0; ///< Its track.
+	uint8_t effect = 0; ///< What the rule does.
+	bool negate = false; ///< It is the other way round.
+	uint8_t condition = 0; ///< Which trains it is for.
+	uint32_t value = 0; ///< Value of the condition.
+};
+
+static const SaveLoad _signal_rule_desc[] = {
+	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(SignalRuleSave, tile)),
+	SaveLoad::Variable<VarFileType::U8>("track", SLE_OBJECT_ADDRESS(SignalRuleSave, track)),
+	SaveLoad::Variable<VarFileType::U8>("effect", SLE_OBJECT_ADDRESS(SignalRuleSave, effect)),
+	SaveLoad::Variable<VarFileType::Bool>("negate", SLE_OBJECT_ADDRESS(SignalRuleSave, negate)),
+	SaveLoad::Variable<VarFileType::U8>("condition", SLE_OBJECT_ADDRESS(SignalRuleSave, condition)),
+	SaveLoad::Variable<VarFileType::U32>("value", SLE_OBJECT_ADDRESS(SignalRuleSave, value)),
+};
+
+/** The rules of the signals. */
+struct SGRLChunkHandler : ChunkHandler {
+	SGRLChunkHandler() : ChunkHandler("SGRL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_signal_rule_desc);
+		int index = 0;
+		for (const auto &[place, rules] : _signal_rules) {
+			for (const SignalRule &r : rules) {
+				SignalRuleSave s{place.first, place.second, to_underlying(r.effect), r.negate, to_underlying(r.condition), r.value};
+				SlSetArrayIndex(index++);
+				SlObject(&s, _signal_rule_desc);
+			}
+		}
+	}
+
+	void Load() const override
+	{
+		SlTableHeader(_signal_rule_desc);
+		_signal_rules.clear();
+		while (SlIterateArray() != -1) {
+			SignalRuleSave s;
+			SlObject(&s, _signal_rule_desc);
+			if (s.effect >= to_underlying(SignalRuleEffect::End) || s.condition >= to_underlying(SignalRuleCondition::End) || s.track > to_underlying(Track::Right)) continue;
+			_signal_rules[{s.tile, s.track}].push_back({static_cast<SignalRuleEffect>(s.effect), s.negate, static_cast<SignalRuleCondition>(s.condition), s.value});
+		}
+	}
+};
+
 /** The contracts offered and accepted. */
 struct CNTRChunkHandler : ChunkHandler {
 	CNTRChunkHandler() : ChunkHandler("CNTR", ChunkType::Table) {}
@@ -978,6 +1029,7 @@ static const LSELChunkHandler LSEL;
 static const PLANChunkHandler PLAN;
 static const PLNOChunkHandler PLNO;
 static const TRNWChunkHandler TRNW;
+static const SGRLChunkHandler SGRL;
 static const ChunkHandlerRef underground_chunk_handlers[] = {
 	VENT,
 	TRAF,
@@ -1001,6 +1053,7 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	PLAN,
 	PLNO,
 	TRNW,
+	SGRL,
 };
 
 extern const ChunkHandlerTable _underground_chunk_handlers(underground_chunk_handlers);

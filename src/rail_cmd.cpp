@@ -8,6 +8,7 @@
 /** @file rail_cmd.cpp Handling of rail tiles. */
 
 #include "stdafx.h"
+#include "signal_rules.h"
 #include "rock_map.h"
 #include "sound_func.h"
 #include "core/random_func.hpp"
@@ -1602,6 +1603,7 @@ CommandCost CmdRemoveSingleSignal(DoCommandFlags flags, TileIndex tile, Track tr
 		}
 		Company::Get(GetTileOwner(tile))->infrastructure.signal -= CountBits(GetPresentSignals(tile));
 		SetPresentSignals(tile, GetPresentSignals(tile) & ~SignalOnTrack(track));
+		RemoveSignalRules(tile, track);
 		Company::Get(GetTileOwner(tile))->infrastructure.signal += CountBits(GetPresentSignals(tile));
 		DirtyCompanyInfrastructureWindows(GetTileOwner(tile));
 
@@ -2021,6 +2023,11 @@ static void DrawSingleSignal(TileIndex tile, const RailTypeInfo *rti, Track trac
 	}
 
 	AddSortableSpriteToDraw(sprite, PAL_NONE, x, y, GetSafeSlopeZ(x, y, track), {{}, {1, 1, BB_HEIGHT_UNDER_BRIDGE}, {}});
+
+	/* A dot at its foot shows that the signal has rules. */
+	if (!_signal_rules.empty() && _cur_dpi->zoom <= ZoomLevel::Out2x && GetSignalRules(tile, track) != nullptr) {
+		AddSortableSpriteToDraw(SPR_BLOT, PALETTE_TO_ORANGE, x, y, GetSafeSlopeZ(x, y, track), {{}, {1, 1, BB_HEIGHT_UNDER_BRIDGE}, {}});
+	}
 }
 
 /**

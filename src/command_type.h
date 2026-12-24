@@ -365,6 +365,7 @@ enum class Commands : uint8_t {
 	SetGroupFlag, ///< set/clear a flag for a group
 	SetGroupLivery, ///< set the livery for a group
 	SetGroupModel, ///< set the model train of a group
+	SetSignalRule, ///< change the rules of a signal
 
 	MoveOrder, ///< move an order
 	ChangeTimetable, ///< change the timetable for a vehicle

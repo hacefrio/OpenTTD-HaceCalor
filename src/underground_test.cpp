@@ -50,6 +50,7 @@
 #include "tunnel_map.h"
 #include "tunnelbridge_map.h"
 #include "tunnelbridge_cmd.h"
+#include "signal_rules.h"
 #include "bridge_map.h"
 #include "road_func.h"
 #include "road_cmd.h"
@@ -1534,7 +1535,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	uint ticks = 3000;
 	bool verify = argv.size() > 1 && argv[1] == "verify";
 	bool route = argv.size() > 1 && (argv[1] == "route" || argv[1] == "midramp");
-	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "platforms" || argv[1] == "orders" || argv[1] == "parts" || argv[1] == "tunnelsignals" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
+	size_t ticks_arg = (verify || route || (argv.size() > 1 && (argv[1] == "demolish" || argv[1] == "deep" || argv[1] == "levels" || argv[1] == "slopes" || argv[1] == "road" || argv[1] == "bridge" || argv[1] == "stress" || argv[1] == "ai" || argv[1] == "gameplay" || argv[1] == "toll" || argv[1] == "transfer" || argv[1] == "mine" || argv[1] == "autotunnel" || argv[1] == "sharedtracks" || argv[1] == "platforms" || argv[1] == "orders" || argv[1] == "parts" || argv[1] == "tunnelsignals" || argv[1] == "signalrules" || argv[1] == "viaduct" || argv[1] == "curvebridge" || argv[1] == "autoroute" || argv[1] == "townstops" || argv[1] == "airports" || argv[1] == "airportsload" || argv[1] == "rival" || argv[1] == "rivals" || argv[1] == "copypaste" || argv[1] == "features"))) ? 2 : 1;
 	if (argv.size() > ticks_arg) {
 		auto value = ParseInteger<uint>(argv[ticks_arg]);
 		if (value.has_value()) ticks = *value;
@@ -3884,6 +3885,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		}
 		UpdateSignalsInBuffer();
 		cur_company.Restore();
+		ScrollMainWindowToTile(at(19, 3), true);
 		left = ticks;
 		most_bridge = most_tunnel = 0;
 		closest = UINT_MAX;
@@ -3943,6 +3945,149 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			say(most_tunnel >= 2, fmt::format("{} trains at once in the tunnel", most_tunnel));
 			say(lowest >= 3, fmt::format("every train reached {} stations", lowest));
 			fmt::print(*out, "RESULT {}: signals in tunnels\n", ok ? "PASS" : "FAIL");
+			out.reset();
+			_exit_game = true;
+		});
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "signalrules") {
+		/* Two ways to the same station. The short one is closed for freight, so the freight train goes round and the other one straight on. */
+		Company *comp = DoStartupNewCompany(false);
+		if (comp == nullptr) {
+			log("FAIL no company to build with");
+			return true;
+		}
+		const CompanyID company = comp->index;
+		comp->money = 100000000;
+		static bool ok;
+		static std::optional<FileHandle> out;
+		static uint left;
+		static std::array<VehicleID, 2> trains;
+		static std::array<std::array<uint, 2>, 2> passed; ///< For each train, times on each way.
+		static std::array<TileIndex, 2> last;
+		static TileIndex short_way, long_way;
+		ok = true;
+		auto expect = [&](bool good, const std::string &what) {
+			log(fmt::format("{} {}", good ? "OK  " : "FAIL", what));
+			ok &= good;
+		};
+		if (_local_company != company) SetLocalCompany(company);
+		Backup<CompanyID> cur_company(_current_company, company);
+		const RailType rt = RAILTYPE_RAIL;
+		TileIndex origin = INVALID_TILE;
+		for (TileIndex tile : Map::Iterate()) {
+			if (DistanceFromEdge(tile) < 34) continue;
+			bool good = true;
+			for (int y = 0; y < 3 && good; y++) for (int x = 0; x < 20 && good; x++) {
+				const TileIndex t = TileAddXY(tile, x, y);
+				good = GetTileSlope(t) == SLOPE_FLAT && GetTileZ(t) == GetTileZ(tile) && IsTileType(t, TileType::Clear);
+			}
+			if (good) { origin = tile; break; }
+		}
+		if (origin == INVALID_TILE) {
+			log("RESULT FAIL: no flat land");
+			return true;
+		}
+		auto at = [&](int x, int y) { return TileAddXY(origin, x, y); };
+		auto rail = [&](int x, int y, Track track) { expect(Command<Commands::BuildRail>::Do(DoCommandFlag::Execute, at(x, y), rt, track, false).Succeeded(), fmt::format("rail {} {}", x, y)); };
+		expect(Command<Commands::BuildRailDepot>::Do(DoCommandFlag::Execute, at(0, 0), rt, DiagDirection::SW).Succeeded(), "depot");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(16, 0), rt, Axis::X, 1, 3, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "station");
+		expect(Command<Commands::BuildRailStation>::Do(DoCommandFlag::Execute, at(1, 0), rt, Axis::X, 1, 2, STAT_CLASS_DFLT, 0, NEW_STATION, true).Succeeded(), "station by the depot");
+		for (int x = 3; x < 16; x++) rail(x, 0, Track::X);
+		for (int x = 6; x < 12; x++) rail(x, 1, Track::X);
+		rail(5, 0, Track::Right);
+		rail(5, 1, Track::Left);
+		rail(12, 1, Track::Upper);
+		rail(12, 0, Track::Lower);
+		short_way = at(9, 0);
+		long_way = at(9, 1);
+		/* A normal path signal can be passed from behind, so the trains come back by either way. */
+		for (TileIndex tile : {short_way, long_way}) {
+			for (uint cycles = 0; cycles < 3 && GetPresentSignals(tile) != SignalAlongTrackdir(Trackdir::X_SW); cycles++) {
+				Command<Commands::BuildSignal>::Do(DoCommandFlag::Execute, tile, Track::X, SignalType::Path, SignalVariant::Electric, false, false, false, SignalType::Path, SignalType::Path, 0, 0);
+			}
+		}
+		auto rule = [&](SignalRuleAction action, uint8_t index, SignalRuleEffect effect, bool negate, SignalRuleCondition condition, uint32_t value) {
+			return Command<Commands::SetSignalRule>::Do(DoCommandFlag::Execute, short_way, Track::X, action, index, effect, negate, condition, value).Succeeded();
+		};
+		expect(!Command<Commands::SetSignalRule>::Do(DoCommandFlag::Execute, at(8, 0), Track::X, SignalRuleAction::Add, 0, SignalRuleEffect::Forbid, false, SignalRuleCondition::Freight, 0).Succeeded(), "no rules without a signal");
+		expect(!rule(SignalRuleAction::Add, 0, SignalRuleEffect::Forbid, false, SignalRuleCondition::NextStation, 60000), "no rule about a station that does not exist");
+		expect(rule(SignalRuleAction::Add, 0, SignalRuleEffect::Avoid, true, SignalRuleCondition::Length, 1), "a rule about the length");
+		expect(rule(SignalRuleAction::Add, 0, SignalRuleEffect::Forbid, false, SignalRuleCondition::Freight, 0), "a rule about freight");
+		expect(rule(SignalRuleAction::Remove, 0, SignalRuleEffect::Forbid, false, SignalRuleCondition::Freight, 0) && GetSignalRules(short_way, Track::X)->size() == 1 && GetSignalRules(short_way, Track::X)->front().condition == SignalRuleCondition::Freight, "the first one is removed");
+
+		auto buy = [&](EngineID engine) {
+			auto [ret, id, rc, rm, cc] = Command<Commands::BuildVehicle>::Do(DoCommandFlag::Execute, at(0, 0), engine, false, INVALID_CARGO, ClientID::Invalid);
+			expect(ret.Succeeded(), "vehicle bought");
+			return id;
+		};
+		for (int freight = 0; freight < 2; freight++) {
+			EngineID wagon = EngineID::Invalid();
+			for (const Engine *e : Engine::IterateType(VehicleType::Train)) {
+				if (e->VehInfo<RailVehicleInfo>().railveh_type != RailVehicleType::Wagon || e->GetDisplayDefaultCapacity() == 0 || !IsEngineBuildable(e->index, VehicleType::Train, company) || !e->VehInfo<RailVehicleInfo>().railtypes.Test(rt)) continue;
+				if (IsCargoInClass(e->GetDefaultCargoType(), {CargoClass::Passengers, CargoClass::Mail}) == (freight == 0)) { wagon = e->index; break; }
+			}
+			trains[freight] = buy(FindTrainEngine(company, rt));
+			expect(Command<Commands::MoveRailVehicle>::Do(DoCommandFlag::Execute, buy(wagon), trains[freight], false).Succeeded(), "wagon");
+			for (VehicleOrderID n = 0; n < 2; n++) {
+				Order order;
+				order.MakeGoToStation(GetStationIndex(n == 0 ? at(16, 0) : at(1, 0)));
+				order.SetStopLocation(OrderStopLocation::FarEnd);
+				expect(Command<Commands::InsertOrder>::Do(DoCommandFlag::Execute, trains[freight], n, order).Succeeded(), "order");
+			}
+		}
+		ScrollMainWindowToTile(short_way, true);
+		ShowSignalRulesWindow(short_way, Track::X);
+		if (Window *w = ShowBuildRailToolbar(rt); w != nullptr) w->OnClick({}, WID_RAT_BUILD_SIGNALS, 1);
+		expect(GetSignalRulePenalty(Train::Get(trains[0]), short_way, Trackdir::X_SW) == 0, "passengers may pass");
+		expect(GetSignalRulePenalty(Train::Get(trains[1]), short_way, Trackdir::X_SW) == SIGNAL_RULE_FORBIDDEN, "freight may not");
+		expect(GetSignalRulePenalty(Train::Get(trains[1]), short_way, Trackdir::X_NE) == 0, "from behind the signal says nothing");
+		expect(Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, trains[0], false).Succeeded(), "start");
+		UpdateSignalsInBuffer();
+		cur_company.Restore();
+		left = ticks;
+		passed = {};
+		last = {INVALID_TILE, INVALID_TILE};
+		out = std::move(file);
+		_ai_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) {
+			if (left == 0) return;
+			left--;
+			auto say = [](bool good, const std::string &what) {
+				fmt::print(*out, "{} {}\n", good ? "OK  " : "FAIL", what);
+				fflush(*out);
+				ok &= good;
+			};
+			for (int i = 0; i < 2; i++) {
+				const Train *t = Train::Get(trains[i]);
+				if (t->tile != last[i] && t->direction == Direction::SW) {
+					/* Just before the signals, as the second train has to wait there. */
+					if (t->tile == TileAddXY(short_way, -2, 0)) passed[i][0]++;
+					if (t->tile == TileAddXY(long_way, -2, 0)) passed[i][1]++;
+				}
+				last[i] = t->tile;
+			}
+			/* One after the other: there is a single track at the ends. */
+			Train *first = Train::Get(trains[0]);
+			if (passed[0][0] + passed[0][1] >= 1 && !first->vehstatus.Test(VehState::Stopped) && first->tile != last[1] && first->current_order.IsType(OT_LOADING) && passed[1][0] + passed[1][1] == 0) {
+				/* The passenger train disappears once it has shown its way. */
+				Backup<CompanyID> cur(_current_company, first->owner);
+				first->vehstatus.Set(VehState::Stopped);
+				first->cur_speed = 0;
+				_signal_rules.begin()->second.push_back({SignalRuleEffect::Avoid, false, SignalRuleCondition::Cargo, first->Next()->cargo_type});
+				Command<Commands::StartStopVehicle>::Do(DoCommandFlag::Execute, trains[1], false);
+				cur.Restore();
+			}
+			if (left > 0 && passed[1][0] + passed[1][1] == 0) return;
+			left = 0;
+			say(passed[0][0] >= 1 && passed[0][1] == 0, fmt::format("passengers went {} times straight on and {} round", passed[0][0], passed[0][1]));
+			say(passed[1][0] == 0 && passed[1][1] >= 1, fmt::format("freight went {} times straight on and {} round", passed[1][0], passed[1][1]));
+			Backup<CompanyID> cur(_current_company, Train::Get(trains[0])->owner);
+			Command<Commands::RemoveSignal>::Do(DoCommandFlag::Execute, short_way, Track::X);
+			UpdateSignalsInBuffer();
+			cur.Restore();
+			say(_signal_rules.empty(), "the rules go away with the signal");
+			fmt::print(*out, "RESULT {}: rules of signals\n", ok ? "PASS" : "FAIL");
 			out.reset();
 			_exit_game = true;
 		});

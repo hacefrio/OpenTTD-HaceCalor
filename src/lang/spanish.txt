@@ -824,6 +824,52 @@ STR_MOD_OPTIONS_FADE                                            :Fundido al camb
 STR_MOD_OPTIONS_FULL_MAP                                        :Mapa completo al alejar del todo
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 
+# Rules of signals
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}Reglas de la señal
+STR_SIGNAL_RULES_NONE                                           :Sin reglas: pasa cualquier tren. Agrega una abajo, por ejemplo "Prohibido si es de mercancías"
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}Afectan a los trenes que cumplan cualquiera de estas reglas. Haz clic en una para elegirla
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {RAW_STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :Prohibido
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :Evitar
+STR_SIGNAL_RULES_IF                                             :si
+STR_SIGNAL_RULES_IF_NOT                                         :si no
+STR_SIGNAL_RULES_CONDITION_CARGO                                :lleva vagones de
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :es de mercancías
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :va vacío
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :su próxima parada es
+STR_SIGNAL_RULES_CONDITION_GROUP                                :es del grupo
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :mide más de
+STR_SIGNAL_RULES_CONDITION_SPEED                                :puede ir a más de
+STR_SIGNAL_RULES_CONDITION_OTHER                                :es de otra empresa
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA} casilla{P "" s}
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :(ya no existe)
+STR_SIGNAL_RULES_CHOOSE                                         :Elegir...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}Todavía no hay nada que elegir
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}¿Más de cuántas casillas?
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}¿A más de qué velocidad?
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}Quitar
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}Quita la regla elegida
+STR_SIGNAL_RULES_COPY                                           :{BLACK}Copiar
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}Copia todas las reglas de esta señal
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}Pegar
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}Reemplaza las reglas de esta señal por las copiadas
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}Lleva la vista a la señal
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}Prohibido: esos trenes buscan otro camino y, si no hay, se pierden. Evitar: solo pasan si el otro camino es mucho más largo
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}Si la regla es para los trenes que cumplen la condición o para todos los demás
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}Para qué trenes es la regla
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}Elige la carga, la estación, el grupo, el largo o la velocidad
+STR_SIGNAL_RULES_ADD                                            :{BLACK}Agregar esta regla
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}Agrega la regla escrita arriba. Una señal admite hasta 8
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}Reglas
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}Presiónalo y haz clic en una señal para decidir qué trenes pasan: por carga, próxima parada, grupo, largo o velocidad. Sirven donde el tren puede elegir otro camino
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}Haz clic en una señal puesta en una vía para ver sus reglas
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}No se pueden cambiar las reglas de la señal...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}... una señal no admite más de 8 reglas
+
 # Window of the connections with other companies
 STR_FARES_CAPTION                                               :{WHITE}Precios de pasajes de {COMPANY}
 STR_FARES_ALL                                                   :Todas mis líneas

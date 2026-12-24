@@ -694,6 +694,12 @@ enum class WindowClass : uint16_t {
 	Concessions,
 
 	/**
+	 * Rules of a signal; %Window numbers:
+	 *   - 0 = #SignalRulesWidgets
+	 */
+	SignalRules,
+
+	/**
 	 * Metro map of a company; %Window numbers:
 	 *   - #CompanyID = #MetroMapWidgets
 	 */

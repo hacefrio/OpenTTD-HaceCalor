@@ -16,6 +16,7 @@
  */
 
 #include "stdafx.h"
+#include "signal_rules.h"
 #include "gameplay.h"
 #include "town_stops.h"
 #include "gameplay_cmd.h"
@@ -452,6 +453,7 @@ void ClearGameplay()
 	_gameplay_options = {};
 	_game_events.clear();
 	_contracts.clear();
+	_signal_rules.clear();
 	_next_contract_id = 1;
 	_track_wear.clear();
 	_track_renewal.clear();

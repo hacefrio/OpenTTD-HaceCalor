@@ -12,6 +12,7 @@
 
 
 #include "../../pbs.h"
+#include "../../signal_rules.h"
 #include "../../waypoint_base.h"
 #include "../follow_track.hpp"
 #include "../pathfinder_type.h"
@@ -504,6 +505,9 @@ no_entry_cost: // jump here at the beginning if the node has no parent (it is th
 				end_segment_reason.Set(EndSegmentReason::PathTooLong);
 			}
 
+			/* A signal with rules ends the segment, because what they say depends on the train. */
+			if (HasSignalRulesFor(cur.tile, cur.td)) end_segment_reason.Set(EndSegmentReason::SegmentTooLong);
+
 			/* Move to the next tile/trackdir. */
 			follower = &follower_local;
 			follower_local.Init(v, Yapf().GetCompatibleRailTypes());
@@ -596,6 +600,13 @@ no_entry_cost: // jump here at the beginning if the node has no parent (it is th
 			segment.end_segment_reason = end_segment_reason & ESRF_CACHED_MASK;
 			/* Save end of segment back to the node. */
 			n.SetLastTileTrackdir(cur.tile, cur.td);
+		}
+
+		/* What do the rules of the signal at the end of the segment say about this train? */
+		if (has_parent) {
+			const int penalty = GetSignalRulePenalty(v, cur.tile, cur.td);
+			if (penalty == SIGNAL_RULE_FORBIDDEN) return false;
+			extra_cost += penalty * YAPF_TILE_LENGTH;
 		}
 
 		/* Do we have an excuse why not to continue pathfinding in this direction? */

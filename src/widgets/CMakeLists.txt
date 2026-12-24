@@ -58,6 +58,7 @@ add_files(
     transparency_widget.h
     fares_widget.h
     concessions_widget.h
+    signal_rules_widget.h
     lines_widget.h
     game_stats_widget.h
     gameplay_widget.h

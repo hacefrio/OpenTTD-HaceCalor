@@ -49,6 +49,7 @@
 #include "terraform_cmd.h"
 #include "timetable_cmd.h"
 #include "gameplay_cmd.h"
+#include "signal_rules.h"
 #include "town_cmd.h"
 #include "train_cmd.h"
 #include "tree_cmd.h"

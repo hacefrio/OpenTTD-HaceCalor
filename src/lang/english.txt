@@ -823,6 +823,52 @@ STR_MOD_OPTIONS_FADE                                            :Fade when chang
 STR_MOD_OPTIONS_FULL_MAP                                        :Whole map when zooming out all the way
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
 
+# Rules of signals
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}Rules of the signal
+STR_SIGNAL_RULES_NONE                                           :No rules: every train may pass. Add one below, such as "Forbidden if it is a freight train"
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}The trains that meet any of these rules are affected. Click on a rule to choose it
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {RAW_STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :Forbidden
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :Avoid
+STR_SIGNAL_RULES_IF                                             :if
+STR_SIGNAL_RULES_IF_NOT                                         :unless
+STR_SIGNAL_RULES_CONDITION_CARGO                                :it has wagons for
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :it is a freight train
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :it is empty
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :its next stop is
+STR_SIGNAL_RULES_CONDITION_GROUP                                :it belongs to the group
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :it is longer than
+STR_SIGNAL_RULES_CONDITION_SPEED                                :it can go faster than
+STR_SIGNAL_RULES_CONDITION_OTHER                                :it belongs to another company
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA} tile{P "" s}
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :(no longer exists)
+STR_SIGNAL_RULES_CHOOSE                                         :Choose...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}There is nothing to choose from yet
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}Longer than how many tiles?
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}Faster than what speed?
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}Remove
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}Remove the chosen rule
+STR_SIGNAL_RULES_COPY                                           :{BLACK}Copy
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}Copy all rules of this signal
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}Paste
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}Replace the rules of this signal by the copied ones
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}Centre the view on the signal
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}Forbidden: those trains look for another way, and if there is none they get lost. Avoid: they pass only if the other way is much longer
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}Whether the rule is for the trains that meet the condition or for all the others
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}Which trains the rule is for
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}Choose the cargo, the station, the group, the length or the speed
+STR_SIGNAL_RULES_ADD                                            :{BLACK}Add this rule
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}Add the rule written above. A signal takes up to 8
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}Rules
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}Press it and click on a signal to decide which trains may pass: by cargo, next stop, group, length or speed. They matter where trains can choose another way
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}Click on a signal on a track to see its rules
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}Can't change the rules of the signal...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}... a signal takes no more than 8 rules
+
 # Window of the connections with other companies
 STR_FARES_CAPTION                                               :{WHITE}Ticket prices of {COMPANY}
 STR_FARES_ALL                                                   :All my lines

@@ -8,6 +8,7 @@
 /** @file rail_gui.cpp %File for dealing with rail construction user interface. */
 
 #include "stdafx.h"
+#include "signal_rules.h"
 #include "auto_route.h"
 #include "gui.h"
 #include "station_base.h"
@@ -66,6 +67,7 @@
 static RailType _cur_railtype;               ///< Rail type of the current build-rail toolbar.
 static bool _remove_button_clicked;          ///< Flag whether 'remove' toggle-button is currently enabled
 static DiagDirection _build_depot_direction; ///< Currently selected depot direction
+static bool _signal_rules_button;            ///< The next click on a signal shows its rules.
 static bool _convert_signal_button;          ///< convert signal button in the signal GUI pressed
 static SignalVariant _cur_signal_variant;    ///< set the signal variant (for signal GUI)
 static SignalType _cur_signal_type;          ///< set the signal type (for signal GUI)
@@ -271,6 +273,15 @@ static void GenericPlaceSignals(TileIndex tile, Point fract)
 	}
 
 	Track track = FindFirstTrack(trackbits);
+
+	if (_signal_rules_button && !_remove_button_clicked) {
+		if (IsPlainRailTile(tile) && IsValidTrack(track) && HasSignalOnTrack(tile, track)) {
+			ShowSignalRulesWindow(tile, track);
+		} else {
+			ShowErrorMessage(GetEncodedString(STR_SIGNAL_RULES_CLICK_A_SIGNAL), {}, WarningLevel::Info);
+		}
+		return;
+	}
 
 	if (_remove_button_clicked) {
 		Command<Commands::RemoveSignal>::Post(STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM, CcPlaySound_CONSTRUCTION_RAIL, tile, track);
@@ -1750,6 +1761,7 @@ public:
 	void Close([[maybe_unused]] int data = 0) override
 	{
 		_convert_signal_button = false;
+		_signal_rules_button = false;
 		this->PickerWindowBase::Close();
 	}
 
@@ -1841,6 +1853,13 @@ public:
 
 			case WID_BS_CONVERT:
 				_convert_signal_button = !_convert_signal_button;
+				_signal_rules_button = false;
+				SndClickBeep();
+				break;
+
+			case WID_BS_RULES:
+				_signal_rules_button = !_signal_rules_button;
+				_convert_signal_button = false;
 				SndClickBeep();
 				break;
 
@@ -1873,6 +1892,7 @@ public:
 		this->LowerWidget((_cur_signal_variant == SignalVariant::Electric ? WID_BS_ELECTRIC_NORM : WID_BS_SEMAPHORE_NORM) + to_underlying(_cur_signal_type));
 
 		this->SetWidgetLoweredState(WID_BS_CONVERT, _convert_signal_button);
+		this->SetWidgetLoweredState(WID_BS_RULES, _signal_rules_button);
 
 		this->SetWidgetDisabledState(WID_BS_DRAG_SIGNALS_DENSITY_DECREASE, _settings_client.gui.drag_signals_density == 1);
 		this->SetWidgetDisabledState(WID_BS_DRAG_SIGNALS_DENSITY_INCREASE, _settings_client.gui.drag_signals_density == 20);
@@ -1942,6 +1962,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_signal_builder_widge
 			EndContainer(),
 		EndContainer(),
 	EndContainer(),
+	NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_BS_RULES), SetFill(1, 0), SetStringTip(STR_SIGNAL_RULES_BUTTON, STR_SIGNAL_RULES_BUTTON_TOOLTIP),
 };
 
 /** Signal selection window description */

@@ -25,6 +25,7 @@
 #include "../error_func.h"
 #include "../goal_cmd.h"
 #include "../group_cmd.h"
+#include "../signal_rules.h"
 #include "../industry_cmd.h"
 #include "../landscape_cmd.h"
 #include "../league_cmd.h"

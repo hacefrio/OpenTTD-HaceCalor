@@ -214,6 +214,9 @@ add_files(
     concessions.cpp
     concessions.h
     concessions_gui.cpp
+    signal_rules.cpp
+    signal_rules.h
+    signal_rules_gui.cpp
     fares.cpp
     fares.h
     fares_gui.cpp
