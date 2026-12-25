@@ -154,6 +154,7 @@ struct MutableSpriteCache {
 	Direction last_direction = Direction::Invalid; ///< Last direction we obtained sprites for
 	bool revalidate_before_draw = false; ///< We need to do a GetImage() and check bounds before drawing this sprite
 	bool is_viewport_candidate = false; ///< This vehicle can potentially be drawn on a viewport
+	bool picture_known = false; ///< The picture found by GetCustomVehicleSprite is still remembered, see VehiclePicture.
 	uint8_t frame = 0; ///< #_vehicle_sprite_frame when the sprites were last obtained.
 	Rect old_coord{}; ///< Co-ordinates from the last valid bounding box
 	VehicleSpriteSeq sprite_seq{}; ///< Vehicle appearance.
@@ -499,6 +500,7 @@ public:
 	inline void InvalidateNewGRFCache()
 	{
 		this->grf_cache.cache_valid = 0;
+		this->sprite_cache.picture_known = false;
 	}
 
 	/**

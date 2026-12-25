@@ -116,4 +116,14 @@ EngineID GetNewEngineID(const GRFFile *file, VehicleType type, uint16_t internal
 
 void FillNewGRFVehicleCache(const Vehicle *v);
 
+/** How often the picture of a vehicle was remembered, for tests. */
+struct VehiclePictureStats {
+	bool check = false; ///< Also work out the pictures that are remembered, and compare them.
+	uint64_t known = 0; ///< Pictures that were remembered.
+	uint64_t found = 0; ///< Pictures that had to be worked out.
+	uint64_t wrong = 0; ///< Pictures that were remembered but are different now, only with #check.
+};
+extern VehiclePictureStats _vehicle_picture_stats;
+void ForgetVehiclePictures();
+
 #endif /* NEWGRF_ENGINE_H */

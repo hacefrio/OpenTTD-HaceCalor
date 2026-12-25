@@ -30,6 +30,7 @@
 #include "core/string_consumer.hpp"
 #include "engine_base.h"
 #include "engine_func.h"
+#include "newgrf_engine.h"
 #include "newgrf_config.h"
 #include "fileio_func.h"
 #include "rail_cmd.h"
@@ -1171,6 +1172,8 @@ static void WatchRivalsTest()
 		};
 		for (const auto &[id, f] : fleets) tell(records[id].name, f);
 		tell("ALL", all);
+		const VehiclePictureStats &pictures = _vehicle_picture_stats;
+		if (pictures.check) test.Log(fmt::format("PICTURES known {}, worked out {}, wrong {}", pictures.known, pictures.found, pictures.wrong));
 		uint made = 0, moved = 0;
 		for (const Town *t : Town::Iterate()) {
 			for (const auto &s : t->supplied) {
@@ -4139,6 +4142,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			out.reset();
 			_exit_game = true;
 		});
+		return true;
+	}
+
+	/* Compare the pictures of vehicles that are remembered with new ones, until the game is closed. */
+	if (argv.size() > 1 && argv[1] == "pictures") {
+		_vehicle_picture_stats.check = true;
 		return true;
 	}
 

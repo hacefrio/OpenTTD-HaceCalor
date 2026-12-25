@@ -14,6 +14,7 @@
 #include "company_func.h"
 #include "newgrf.h"
 #include "newgrf_badge.h"
+#include "newgrf_profiling.h"
 #include "newgrf_cargo.h"
 #include "newgrf_spritegroup.h"
 #include "timer/timer_game_calendar.h"
@@ -1135,9 +1136,242 @@ static void GetCustomEngineSprite(EngineID engine, const Vehicle *v, Direction d
 	}
 }
 
+/**
+ * Everything about a vehicle that its picture may depend on, as long as the NewGRF only looks at what
+ * #GetVariableSteadiness allows. The rest is steady until Vehicle::InvalidateNewGRFCache is called.
+ */
+struct VehiclePictureKey {
+	const SpriteGroup *override_group = nullptr; ///< Sprites for this wagon behind this engine.
+	int32_t date = 0; ///< Date.
+	int32_t age = 0; ///< Age of the vehicle.
+	int32_t max_age = 0; ///< Age at which the vehicle is old.
+	uint32_t cargo_count = 0; ///< Amount of cargo aboard.
+	EngineID engine = EngineID::Invalid(); ///< Model.
+	uint16_t cargo_cap = 0; ///< Capacity.
+	uint16_t random_bits = 0; ///< Random bits.
+	uint16_t order = 0; ///< Current order of the vehicle itself, as a NewGRF sees it.
+	uint16_t first_order = 0; ///< The same for the first vehicle of the chain.
+	uint16_t train_flags = 0; ///< State of the train.
+	uint16_t vehicle_flags = 0; ///< State of the vehicle.
+	uint8_t random_triggers = 0; ///< Random triggers that wait.
+	uint8_t track_type = 0; ///< Type of rail or road below the vehicle.
+	uint8_t subtype = 0; ///< Kind of part of the vehicle.
+	uint8_t spritenum = 0; ///< Sprite number, tells whether it is flipped.
+	CargoType cargo_type{}; ///< Cargo.
+	uint8_t cargo_subtype = 0; ///< Kind of cargo.
+	Direction direction{}; ///< Direction of the picture.
+	Direction own_direction{}; ///< Direction of the vehicle.
+	Direction previous{}; ///< Direction of the vehicle before this one.
+	Direction next{}; ///< Direction of the vehicle after this one.
+	EngineImageType image_type{}; ///< Where the picture is shown.
+	bool in_motion = false; ///< Whether to use the sprites for moving vehicles.
+	bool backwards = false; ///< Whether the vehicle drives backwards.
+
+	/**
+	 * Compare with another key.
+	 * @param other The other key.
+	 * @return Whether they are the same.
+	 */
+	bool operator==(const VehiclePictureKey &other) const = default;
+};
+
+/** A picture of a vehicle and what it was made for. */
+struct VehiclePicture {
+	VehiclePictureKey key; ///< For what the picture was made.
+	VehicleSpriteSeq seq; ///< The picture.
+	uint32_t generation = 0; ///< #_vehicle_picture_generation when it was made.
+	bool uses_speed = false; ///< The picture also depends on #speed.
+	uint16_t speed = 0; ///< Speed of the vehicle.
+};
+
+VehiclePictureStats _vehicle_picture_stats; ///< Numbers for tests.
+static std::vector<VehiclePicture> _vehicle_pictures; ///< Last picture of each vehicle, only right when MutableSpriteCache::picture_known.
+static uint32_t _vehicle_picture_generation = 1; ///< Changes when other NewGRFs are loaded.
+
+/** What the result of a group depends on. */
+enum class GroupSteadiness : uint8_t {
+	Steady, ///< Only on a VehiclePictureKey.
+	Speed, ///< Also on the speed of the vehicle.
+	Unsteady, ///< On things that are always different.
+};
+static std::unordered_map<const SpriteGroup *, GroupSteadiness> _steady_groups; ///< What the result of the groups depends on.
+
+/** Forget all pictures, as the NewGRFs that made them are gone. */
+void ForgetVehiclePictures()
+{
+	_vehicle_pictures.clear();
+	_steady_groups.clear();
+	_vehicle_picture_generation++;
+}
+
+/**
+ * Find out whether a variable stays the same as long as the VehiclePictureKey does.
+ * @param scope The vehicle that is asked.
+ * @param variable The variable.
+ * @param parameter The parameter, or \c std::nullopt when it is only known later.
+ * @return What the variable depends on.
+ */
+static GroupSteadiness GetVariableSteadiness(VarSpriteGroupScope scope, uint8_t variable, std::optional<uint8_t> parameter)
+{
+	switch (variable) {
+		/* The same for all vehicles, for a day at least. */
+		case 0x00: case 0x01: case 0x02: case 0x03: case 0x06: case 0x0B: case 0x0C: case 0x0D: case 0x0E:
+		case 0x10: case 0x12: case 0x18: case 0x1A: case 0x1B: case 0x1C: case 0x1D: case 0x1E:
+		case 0x20: case 0x21: case 0x22: case 0x23: case 0x24:
+		case 0x7D: case 0x7F:
+			return GroupSteadiness::Steady;
+
+		/* Only changes with the vehicles in the chain, their colours, their cargo type or their random bits. */
+		case 0x25: case 0x40: case 0x41: case 0x42: case 0x43: case 0x49: case 0x4D: case 0x5F: case 0x60: case 0x64: case 0x7A:
+		case 0x80: case 0xC4: case 0xC6: case 0xC7: case 0xDA:
+			return GroupSteadiness::Steady;
+
+		/* The same, for another vehicle of the chain. */
+		case 0x61:
+			if (!parameter.has_value()) return GroupSteadiness::Unsteady;
+			switch (*parameter) {
+				case 0x40: case 0x41: case 0x42: case 0x43: case 0x49: case 0x4D: case 0x5F: case 0x60: case 0x64: case 0x7A: case 0xC6: case 0xC7: return GroupSteadiness::Steady;
+				default: return GroupSteadiness::Unsteady;
+			}
+
+		/* These are in the key, for the vehicle itself. */
+		case 0x45: case 0x47: case 0x4A: case 0x63: case 0x9F: case 0xB9: case 0xBA: case 0xBB: case 0xBC: case 0xBD:
+		case 0xC0: case 0xC1: case 0xC2: case 0xC3: case 0xC8: case 0xF2: case 0xFA: case 0xFB: case 0xFE: case 0xFF:
+			return scope == VarSpriteGroupScope::Self ? GroupSteadiness::Steady : GroupSteadiness::Unsteady;
+
+		case 0x8A:
+			return scope != VarSpriteGroupScope::Relative ? GroupSteadiness::Steady : GroupSteadiness::Unsteady;
+
+		case 0xB4: case 0xB5:
+			return scope == VarSpriteGroupScope::Self ? GroupSteadiness::Speed : GroupSteadiness::Unsteady;
+
+		default: return GroupSteadiness::Unsteady;
+	}
+}
+
+/**
+ * Find out whether the result of a group stays the same as long as the VehiclePictureKey does.
+ * @param group The group.
+ * @return What the result depends on.
+ */
+static GroupSteadiness GetGroupSteadiness(const SpriteGroup *group)
+{
+	if (group == nullptr) return GroupSteadiness::Steady;
+	if (auto it = _steady_groups.find(group); it != _steady_groups.end()) return it->second;
+
+	GroupSteadiness steady = GroupSteadiness::Steady;
+	auto add = [&steady](GroupSteadiness part) { steady = std::max(steady, part); };
+	if (const auto *d = dynamic_cast<const DeterministicSpriteGroup *>(group); d != nullptr) {
+		for (const auto &a : d->adjusts) {
+			switch (a.variable) {
+				case 0x7E: add(GetGroupSteadiness(a.subroutine)); break;
+				case 0x7B: add(GetVariableSteadiness(d->var_scope, a.parameter, std::nullopt)); break;
+				default: add(GetVariableSteadiness(d->var_scope, a.variable, a.parameter)); break;
+			}
+		}
+		for (const auto &range : d->ranges) add(GetGroupSteadiness(range.result.group));
+		add(GetGroupSteadiness(d->default_result.group));
+		add(GetGroupSteadiness(d->error_group));
+	} else if (const auto *r = dynamic_cast<const RandomizedSpriteGroup *>(group); r != nullptr) {
+		for (const auto *part : r->groups) add(GetGroupSteadiness(part));
+	} else if (const auto *s = dynamic_cast<const RealSpriteGroup *>(group); s != nullptr) {
+		for (const auto *part : s->loaded) add(GetGroupSteadiness(part));
+		for (const auto *part : s->loading) add(GetGroupSteadiness(part));
+	}
+
+	_steady_groups[group] = steady;
+	return steady;
+}
+
+/**
+ * Make the key for the picture of a vehicle.
+ * @param v The vehicle.
+ * @param direction The direction of the picture.
+ * @param image_type Where the picture is shown.
+ * @return The key.
+ */
+static VehiclePictureKey GetVehiclePictureKey(const Vehicle *v, Direction direction, EngineImageType image_type)
+{
+	const Vehicle *first = v->First();
+	const Order &order = first->current_order;
+
+	VehiclePictureKey key;
+	key.date = TimerGameCalendar::date.base();
+	key.age = v->age.base();
+	key.max_age = v->max_age.base();
+	key.cargo_count = v->cargo.StoredCount();
+	key.engine = v->engine_type;
+	key.cargo_cap = v->cargo_cap;
+	key.random_bits = v->random_bits;
+	key.order = v->current_order.MapOldOrder();
+	key.first_order = first == v ? key.order : order.MapOldOrder();
+	key.vehicle_flags = v->vehicle_flags.base();
+	key.random_triggers = v->waiting_random_triggers.base();
+	key.subtype = v->subtype;
+	key.spritenum = v->spritenum;
+	key.cargo_type = v->cargo_type;
+	key.cargo_subtype = v->cargo_subtype;
+	key.direction = direction;
+	key.own_direction = v->direction;
+	key.previous = v->Previous() == nullptr ? Direction::Invalid : v->Previous()->direction;
+	key.next = v->Next() == nullptr ? Direction::Invalid : v->Next()->direction;
+	key.image_type = image_type;
+	key.in_motion = !order.IsType(OT_LOADING) || (order.GetUnloadType() == OrderUnloadType::NoUnload && order.GetLoadType() == OrderLoadType::NoLoad);
+	key.backwards = first->vehicle_flags.Test(VehicleFlag::DrivingBackwards);
+	if (v->type == VehicleType::Train) {
+		const Train *t = Train::From(v);
+		key.override_group = t->tcache.cached_override;
+		key.train_flags = t->flags.base();
+		key.track_type = to_underlying(GetTileRailType(v->tile));
+	} else {
+		const RoadVehicle *rv = RoadVehicle::From(v);
+		key.track_type = to_underlying(GetRoadType(v->tile, GetRoadTramType(rv->roadtype)));
+	}
+	return key;
+}
+
+/**
+ * Get the sprites of a vehicle with sprites of a NewGRF.
+ *
+ * Detailed sets go through hundreds of rules for each wagon, but most of those look at things that do not change while
+ * the vehicle drives. So the picture is remembered until something it may depend on is different.
+ * @param v The vehicle.
+ * @param direction The direction of the picture.
+ * @param image_type Where the picture is shown.
+ * @param[out] result The sprites.
+ */
 void GetCustomVehicleSprite(const Vehicle *v, Direction direction, EngineImageType image_type, VehicleSpriteSeq *result)
 {
+	if (!v->IsGroundVehicle() || image_type != EngineImageType::OnMap || !_newgrf_profilers.empty()) {
+		GetCustomEngineSprite(v->engine_type, v, direction, image_type, result);
+		return;
+	}
+
+	const size_t index = v->index.base();
+	const VehiclePictureKey key = GetVehiclePictureKey(v, direction, image_type);
+	if (v->sprite_cache.picture_known && index < _vehicle_pictures.size()) {
+		const VehiclePicture &known = _vehicle_pictures[index];
+		if (known.generation == _vehicle_picture_generation && (!known.uses_speed || known.speed == v->cur_speed) && known.key == key) {
+			_vehicle_picture_stats.known++;
+			*result = known.seq;
+			if (_vehicle_picture_stats.check) {
+				VehicleSpriteSeq now;
+				GetCustomEngineSprite(v->engine_type, v, direction, image_type, &now);
+				if (!(now == *result)) _vehicle_picture_stats.wrong++;
+			}
+			return;
+		}
+	}
+
+	_vehicle_picture_stats.found++;
+	const VehicleResolverObject object(v->engine_type, v, VehicleResolverObject::WagonOverride::Cached, false, CBID_NO_CALLBACK);
 	GetCustomEngineSprite(v->engine_type, v, direction, image_type, result);
+
+	const GroupSteadiness steady = GetGroupSteadiness(object.root_spritegroup);
+	v->sprite_cache.picture_known = steady != GroupSteadiness::Unsteady;
+	if (!v->sprite_cache.picture_known) return;
+	if (index >= _vehicle_pictures.size()) _vehicle_pictures.resize(std::max<size_t>(index + 1, Vehicle::GetPoolSize()));
+	_vehicle_pictures[index] = {key, *result, _vehicle_picture_generation, steady == GroupSteadiness::Speed, v->cur_speed};
 }
 
 void GetCustomVehicleIcon(EngineID engine, Direction direction, EngineImageType image_type, VehicleSpriteSeq *result)

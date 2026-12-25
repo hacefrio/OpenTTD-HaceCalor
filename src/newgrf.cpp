@@ -500,6 +500,7 @@ void ResetNewGRFData()
 	_grf_id_overrides.clear();
 
 	InitializeSoundPool();
+	ForgetVehiclePictures();
 	_spritegroup_pool.CleanPool();
 	ResetCallbacks(false);
 	ResetUnhandledVariableWarnings();
