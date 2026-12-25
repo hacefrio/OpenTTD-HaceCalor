@@ -48,6 +48,7 @@ void VideoDriver::GameThread()
 		this->GameLoop();
 
 		auto now = std::chrono::steady_clock::now();
+		this->game_is_late = this->next_game_tick <= now;
 		if (this->next_game_tick > now) {
 			std::this_thread::sleep_for(this->next_game_tick - now);
 		} else {
@@ -127,6 +128,7 @@ void VideoDriver::Tick()
 			/* Tell the game-thread to stop so we can have a go. */
 			std::lock_guard<std::mutex> lock_wait(this->game_thread_wait_mutex);
 			std::lock_guard<std::mutex> lock_state(this->game_state_mutex);
+			const auto start = std::chrono::steady_clock::now();
 
 			/* Keep the interactive randomizer a bit more random by requesting
 			 * new values when-ever we can. */
@@ -154,6 +156,7 @@ void VideoDriver::Tick()
 			}
 
 			this->PopulateSystemSprites();
+			this->draw_duration = (this->draw_duration * 7 + (std::chrono::steady_clock::now() - start)) / 8;
 		}
 
 		this->CheckPaletteAnim();

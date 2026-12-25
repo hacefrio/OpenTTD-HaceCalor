@@ -30,6 +30,7 @@
 #include "core/string_consumer.hpp"
 #include "engine_base.h"
 #include "engine_func.h"
+#include "gfx_func.h"
 #include "newgrf_engine.h"
 #include "newgrf_config.h"
 #include "fileio_func.h"
@@ -4142,6 +4143,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			out.reset();
 			_exit_game = true;
 		});
+		return true;
+	}
+
+	/* Go as fast as possible, also with a window. */
+	if (argv.size() > 1 && argv[1] == "fast") {
+		if (_game_speed == 100) ChangeGameSpeed(true);
 		return true;
 	}
 

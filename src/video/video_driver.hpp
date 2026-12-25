@@ -16,6 +16,7 @@
 #include "../core/math_func.hpp"
 #include "../gfx_func.h"
 #include "../settings_type.h"
+#include <atomic>
 #include <chrono>
 #include <mutex>
 #include <thread>
@@ -339,13 +340,25 @@ protected:
 		return std::chrono::microseconds(MILLISECONDS_PER_TICK * 1000 * 100 / _game_speed);
 	}
 
-	std::chrono::steady_clock::duration GetDrawInterval()
+	std::chrono::steady_clock::duration GetNormalDrawInterval()
 	{
 		TicToc::Tick("DrawTick");
 
 		/* If vsync, draw interval is decided by the display driver */
 		if (_video_vsync && this->uses_hardware_acceleration) return std::chrono::microseconds(0);
 		return std::chrono::microseconds(1000000 / _settings_client.gui.refresh_rate);
+	}
+
+	/**
+	 * Get the time between two draw ticks. The game loop has to wait during each of them, so when it cannot reach the
+	 * speed that was asked for, draw less often: a quarter of the time at most, but never below 30 pictures a second.
+	 * @return The time.
+	 */
+	std::chrono::steady_clock::duration GetDrawInterval()
+	{
+		const auto interval = this->GetNormalDrawInterval();
+		if (!this->is_game_threaded || !this->game_is_late) return interval;
+		return std::max(interval, std::min<std::chrono::steady_clock::duration>(this->draw_duration * 4, std::chrono::milliseconds(33)));
 	}
 
 	/** Execute all queued commands. */
@@ -367,6 +380,8 @@ protected:
 	}
 
 	std::chrono::steady_clock::time_point next_game_tick;
+	std::atomic<bool> game_is_late = false; ///< The game loop cannot reach the speed that was asked for.
+	std::chrono::steady_clock::duration draw_duration{}; ///< How long a draw tick keeps the game loop waiting, smoothed.
 	std::chrono::steady_clock::time_point next_draw_tick;
 
 	std::thread game_thread;
