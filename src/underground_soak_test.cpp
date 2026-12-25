@@ -27,6 +27,8 @@
 #include "gameplay_cmd.h"
 #include "gfx_func.h"
 #include "graph_gui.h"
+#include "group_cmd.h"
+#include "group_gui.h"
 #include "gui.h"
 #include "industry.h"
 #include "landscape_cmd.h"
@@ -43,6 +45,7 @@
 #include "rock_map.h"
 #include "section_copy.h"
 #include "signal_func.h"
+#include "signal_rules.h"
 #include "smallmap_gui.h"
 #include "station_base.h"
 #include "station_cmd.h"
@@ -99,7 +102,48 @@ static constexpr WindowClass _soak_classes[] = {
 	WindowClass::TollBooth, WindowClass::TollGraph, WindowClass::UndergroundLayers, WindowClass::UndergroundWorks,
 	WindowClass::UndergroundSection, WindowClass::UndergroundTutorial, WindowClass::SmallMap, WindowClass::StationView,
 	WindowClass::VehicleOrders, WindowClass::VehicleView, WindowClass::TownView, WindowClass::CompanyInfrastructure,
+	WindowClass::SignalRules, WindowClass::TrainList, WindowClass::RoadVehicleList,
 };
+
+/** Show the rules of the first signal of the company, and give it one more. */
+static void OpenSoakSignalRules()
+{
+	for (TileIndex t : Map::IterateAll()) {
+		if (!IsTileType(t, TileType::Railway) || !HasSignals(t) || GetTileOwner(t) != _local_company) continue;
+		for (Track track : GetTrackBits(t)) {
+			if (!HasSignalOnTrack(t, track)) continue;
+			ShowSignalRulesWindow(t, track);
+			Backup<CompanyID> cur(_current_company, _local_company);
+			for (const Station *st : Station::Iterate()) {
+				Command<Commands::SetSignalRule>::Do(DoCommandFlag::Execute, t, track, SignalRuleAction::Add, 0, SignalRuleEffect::Avoid, false, SignalRuleCondition::NextStation, st->index.base());
+				break;
+			}
+			for (const Group *g : Group::Iterate()) {
+				if (g->owner == _local_company && g->vehicle_type == VehicleType::Train) Command<Commands::SetSignalRule>::Do(DoCommandFlag::Execute, t, track, SignalRuleAction::Add, 0, SignalRuleEffect::Avoid, true, SignalRuleCondition::Group, g->index.base());
+			}
+			cur.Restore();
+			return;
+		}
+	}
+}
+
+/** Show the groups, one of them with a model train. */
+static void OpenSoakGroups()
+{
+	Backup<CompanyID> cur(_current_company, _local_company);
+	for (const Vehicle *v : Vehicle::Iterate()) {
+		if (!v->IsPrimaryVehicle() || v->owner != _local_company || v->type != VehicleType::Train) continue;
+		if (Group::GetNumItems() > 30) break;
+		auto [ret, group] = Command<Commands::CreateGroup>::Do(DoCommandFlag::Execute, VehicleType::Train, GroupID::Invalid());
+		if (ret.Succeeded()) {
+			Command<Commands::SetGroupModel>::Do(DoCommandFlag::Execute, group, v->index);
+			ShowCompanyGroup(_local_company, VehicleType::Train, group);
+		}
+		break;
+	}
+	cur.Restore();
+	ShowCompanyGroup(_local_company, VehicleType::Road);
+}
 
 /** Open the windows that are tested. */
 static void OpenSoakWindows()
@@ -111,6 +155,8 @@ static void OpenSoakWindows()
 		ShowMetroMapWindow(me);
 		ShowLineWaitingWindow(me);
 		ShowCompanyInfrastructure(me);
+		OpenSoakGroups();
+		OpenSoakSignalRules();
 	}
 	ShowLineProfitGraph();
 	ShowAlertsWindow();
@@ -232,7 +278,7 @@ static void ClearAsOwner(TileIndex tile)
 static void RemoveSomething(WindowSoak &s)
 {
 	auto front = [](const Vehicle *v) { return v->IsPrimaryVehicle(); };
-	switch (s.random.Next(8)) {
+	switch (s.random.Next(10)) {
 		case 0:
 		case 1:
 			if (Vehicle *v = PickItem<Vehicle>(s, front); v != nullptr) {
@@ -297,6 +343,25 @@ static void RemoveSomething(WindowSoak &s)
 			if (!_contracts.empty()) {
 				s.log("remove a contract");
 				_contracts.erase(_contracts.begin() + s.random.Next(static_cast<uint32_t>(_contracts.size())));
+			}
+			break;
+		case 8:
+			if (Group *g = PickItem<Group>(s, [](const Group *g) { return g->owner == _local_company; }); g != nullptr) {
+				s.log(fmt::format("remove group {}", g->index));
+				Backup<CompanyID> cur(_current_company, _local_company);
+				Command<Commands::DeleteGroup>::Do(DoCommandFlag::Execute, g->index);
+				cur.Restore();
+				s.removed++;
+			}
+			break;
+		case 9:
+			if (!_signal_rules.empty()) {
+				const TileIndex tile = _signal_rules.begin()->first.first;
+				s.log(fmt::format("remove the signal with rules at {}", tile));
+				ClearAsOwner(tile);
+				s.removed++;
+			} else {
+				ShowFullMap();
 			}
 			break;
 	}

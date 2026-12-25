@@ -748,6 +748,18 @@ public:
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
+		/* What is shown may have gone since it was drawn: wait for the next time. */
+		if (this->groups.NeedRebuild() && widget == WID_GL_LIST_GROUP) return;
+		if (this->vehgroups.NeedRebuild() && widget == WID_GL_LIST_VEHICLE) return;
+		if (const GroupID shown = this->vli.ToGroupID(); !IsAllGroupID(shown) && !IsDefaultGroupID(shown) && !Group::IsValidID(shown)) {
+			this->vli.SetIndex(ALL_GROUP);
+			this->vehgroups.ForceRebuild();
+			this->SetDirty();
+			return;
+		}
+		/* These need a group, and are only disabled once the window is drawn again. */
+		if ((widget == WID_GL_DELETE_GROUP || widget == WID_GL_RENAME_GROUP || widget == WID_GL_LIVERY_GROUP) && !Group::IsValidID(this->vli.ToGroupID())) return;
+
 		switch (widget) {
 			case WID_GL_SORT_BY_ORDER: // Flip sorting method ascending/descending
 				this->vehgroups.ToggleSortOrder();

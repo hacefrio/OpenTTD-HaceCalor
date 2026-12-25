@@ -2130,10 +2130,13 @@ public:
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
+		/* What is shown may have gone since it was drawn: wait for the next time. */
+		if (this->vehgroups.NeedRebuild() && (widget == WID_VL_LIST || widget == WID_VL_ORDER_VIEW)) return;
+
 		switch (widget) {
 		    case WID_VL_ORDER_VIEW: // Open the shared orders window
 				assert(this->vli.type == VehicleListType::VehicleSharedOrders);
-				assert(!this->vehicles.empty());
+				if (this->vehicles.empty()) return;
 				ShowOrdersWindow(this->vehicles[0]);
 				break;
 
