@@ -25,6 +25,8 @@
 #include "gameplay.h"
 #include "gameplay_cmd.h"
 
+#include "table/strings.h"
+
 #include "safeguards.h"
 
 /**
@@ -70,7 +72,7 @@ int64_t GetLineRoundTrip(const OrderList *ol)
 		if (o->IsType(OT_IMPLICIT)) continue;
 		if (o->GetTravelTime() == 0) return 0;
 		round_trip += o->GetTravelTime();
-		if (i != first) round_trip += o->GetWaitTime();
+		if (i != first && !o->HasDepartures()) round_trip += o->GetWaitTime();
 	}
 	return round_trip;
 }
@@ -90,12 +92,71 @@ uint GetLineTargetVehicles(const OrderList *ol)
 }
 
 /**
+ * How late a vehicle may still take a scheduled departure; a later one waits for the next.
+ * @param order The order with the schedule.
+ * @return Ticks: a quarter of the interval, but long enough to finish loading between two departures close to each other.
+ */
+static uint64_t GetDepartureGrace(const Order &order)
+{
+	const uint64_t interval = uint64_t{order.departure_interval} * Ticks::DAY_TICKS;
+	return std::max<uint64_t>(interval / 4, 60);
+}
+
+/**
+ * The scheduled departure the next vehicle takes. All schedules count from the same moment, so the departures
+ * of different lines with the same interval keep the same distance to each other for ever.
+ * @param order The order with the schedule.
+ * @return Tick of the departure; not later than now when a vehicle that is ready can leave.
+ */
+uint64_t GetNextDeparture(const Order &order)
+{
+	assert(order.departure_interval > 0);
+	const uint64_t now = TimerGameTick::counter;
+	const uint64_t interval = uint64_t{order.departure_interval} * Ticks::DAY_TICKS;
+	const uint64_t offset = uint64_t{order.departure_offset} * Ticks::DAY_TICKS;
+	if (now < offset) return offset;
+	const uint64_t last = offset + (now - offset) / interval * interval;
+	if (last > order.last_departure_slot && now - last <= GetDepartureGrace(order)) return last;
+	return last + interval;
+}
+
+/**
+ * The order with the schedule for the station a vehicle is loading at.
+ * @param v The vehicle.
+ * @return The order, or \c nullptr when the vehicle does not have to leave at a scheduled time.
+ */
+const Order *GetDepartureOrder(const Vehicle *v)
+{
+	if (v->orders == nullptr || !v->current_order.IsType(OT_LOADING)) return nullptr;
+	const Order *order = v->orders->GetOrderAt(v->cur_real_order_index);
+	if (order == nullptr || !order->HasDepartures()) return nullptr;
+	return order->GetDestination() == v->last_station_visited ? order : nullptr;
+}
+
+/**
+ * How many vehicles a line needs so that each scheduled departure has one.
+ * @param ol The orders of the line.
+ * @param order The order with the schedule.
+ * @return The number, or 0 when the time of a round trip is not known yet.
+ */
+uint GetDepartureVehicles(const OrderList *ol, const Order &order)
+{
+	const int64_t round_trip = GetLineRoundTrip(ol);
+	if (round_trip <= 0 || order.departure_interval == 0) return 0;
+	const int64_t interval = int64_t{order.departure_interval} * Ticks::DAY_TICKS;
+	return static_cast<uint>((round_trip + interval - 1) / interval);
+}
+
+/**
  * Whether the vehicle of a spread line has to wait longer at the first station, to keep its distance to the vehicle before it.
  * @param v The vehicle that finished loading.
  * @return True to keep waiting (and loading).
  */
 bool LineHoldsVehicle(const Vehicle *v)
 {
+	/* A schedule comes before keeping an even distance. */
+	if (const Order *order = GetDepartureOrder(v); order != nullptr) return GetNextDeparture(*order) > TimerGameTick::counter;
+
 	const OrderList *ol = v->orders;
 	if (ol == nullptr || !ol->spread || ol->GetNumVehicles() < 2) return false;
 	const int first = GetLineFirstStationOrder(ol);
@@ -114,6 +175,11 @@ void LineVehicleDeparted(Vehicle *v)
 {
 	OrderList *ol = v->orders;
 	if (ol == nullptr) return;
+	if (const Order *order = GetDepartureOrder(v); order != nullptr) {
+		/* The departure is taken: the next vehicle has to wait for the next one. */
+		const uint64_t slot = GetNextDeparture(*order);
+		if (slot <= TimerGameTick::counter) ol->GetOrderAt(v->cur_real_order_index)->last_departure_slot = slot;
+	}
 	const int first = GetLineFirstStationOrder(ol);
 	if (first < 0 || v->cur_real_order_index != first) return;
 	if (v->last_station_visited != ol->GetOrderAt(first)->GetDestination().ToStationID()) return;
@@ -260,6 +326,41 @@ CommandCost CmdSetLineTargetInterval(DoCommandFlags flags, VehicleID veh, uint16
 
 	if (flags.Test(DoCommandFlag::Execute)) {
 		v->orders->target_interval = days;
+		InvalidateWindowClassesData(WindowClass::Lines);
+	}
+	return CommandCost();
+}
+
+/**
+ * Set the scheduled departures of a line from one of its stations.
+ * @param flags Operation to perform.
+ * @param veh A vehicle of the line.
+ * @param order_number The order that sends the vehicles to the station.
+ * @param interval Days between two departures; 0 for no schedule.
+ * @param offset Days the departures are shifted, to coordinate them with those of other lines.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdSetDepartures(DoCommandFlags flags, VehicleID veh, VehicleOrderID order_number, uint16_t interval, uint16_t offset)
+{
+	Vehicle *v = Vehicle::GetIfValid(veh);
+	if (v == nullptr || !IsCompanyBuildableVehicleType(v) || !v->IsPrimaryVehicle() || v->orders == nullptr) return CMD_ERROR;
+	if (interval > LINE_TARGET_MAX_DAYS || offset >= std::max<uint16_t>(interval, 1)) return CMD_ERROR;
+
+	CommandCost ret = CheckOwnership(v->owner);
+	if (ret.Failed()) return ret;
+
+	Order *order = v->orders->GetOrderAt(order_number);
+	if (order == nullptr || !order->IsType(OT_GOTO_STATION)) return CMD_ERROR;
+	if (interval > 0 && order->GetNonStopType().Test(OrderNonStopFlag::GoVia)) return CommandCost(STR_ERROR_TIMETABLE_NOT_STOPPING_HERE);
+
+	if (flags.Test(DoCommandFlag::Execute)) {
+		order->departure_interval = interval;
+		order->departure_offset = offset;
+		order->last_departure_slot = 0;
+		for (const Vehicle *u = v->FirstShared(); u != nullptr; u = u->NextShared()) {
+			SetWindowDirty(WindowClass::VehicleTimetable, u->index);
+			SetWindowDirty(WindowClass::VehicleOrders, u->index);
+		}
 		InvalidateWindowClassesData(WindowClass::Lines);
 	}
 	return CommandCost();

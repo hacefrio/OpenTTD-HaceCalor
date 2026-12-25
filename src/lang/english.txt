@@ -712,6 +712,7 @@ STR_LINES_FLAG_SPREAD                                           : [spread]
 STR_LINES_FLAG_AUTO_ADD                                         : [adds]
 STR_LINES_FLAG_FREQUENCY                                        : [every {COMMA} day{P "" s}]
 STR_LINES_FLAG_FARE                                             : [tickets at {COMMA}%]
+STR_LINES_FLAG_DEPARTURES                                       : [scheduled]
 STR_LINES_ROW                                                   :{VEHICLE}: {RAW_STRING} | {COMMA} veh. | {COMMA} cargo last month | {CURRENCY_LONG} last year{RAW_STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Your lines: vehicles that share their orders. Click to choose one, double click to see its vehicles
 STR_LINES_INFO_NONE                                             :{BLACK}Choose a line in the list
@@ -5446,6 +5447,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}Current 
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}Loading / Unloading
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}Waiting for departure, in {COMMA} day{P "" s}
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}Leaving
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}Waiting to unbunch
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}Crashed!
@@ -5813,6 +5815,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}Reset th
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}Autofill
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}Fill the timetable automatically with the values from the next journey. Ctrl+Click to try to keep waiting times
+STR_TIMETABLE_DEPARTURES_FLAG                                   :, leaves every {COMMA} day{P "" s} (+{COMMA})
+STR_TIMETABLE_DEPARTURES                                        :Departures...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}Vehicles of this line leave the selected station every so many days, one each time. A vehicle that is ready early waits; a full load order still waits until it is full
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :Shift...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}Move the departures by some days. All lines use the same clock: with the same interval, a line shifted by 2 days always leaves 2 days after one shifted by 0
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}Days between two departures (0 for no schedule)
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}Days to shift the departures
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}Scheduled departures: select a station of the list
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}No scheduled departures from this station
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}Next departures in {COMMA}, {COMMA} and {COMMA} days
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}A vehicle has to drive the whole line once to know how many are needed
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}Needs {COMMA} vehicle{P "" s}, the line has {COMMA}
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}Needs {COMMA} vehicle{P "" s}, the line has {COMMA}: some departures will have none
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}Expected
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}Scheduled

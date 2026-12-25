@@ -713,6 +713,7 @@ STR_LINES_FLAG_SPREAD                                           : [reparte]
 STR_LINES_FLAG_AUTO_ADD                                         : [agrega]
 STR_LINES_FLAG_FREQUENCY                                        : [cada {COMMA} día{P "" s}]
 STR_LINES_FLAG_FARE                                             : [pasaje al {COMMA} %]
+STR_LINES_FLAG_DEPARTURES                                       : [horario]
 STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veh. | {COMMA} carga el mes pasado | {CURRENCY_LONG} el año pasado{STRING}
 STR_LINES_LIST_TOOLTIP                                          :{BLACK}Tus líneas: vehículos que comparten órdenes. Clic para elegir una, doble clic para ver sus vehículos
 STR_LINES_INFO_NONE                                             :{BLACK}Elige una línea de la lista
@@ -5447,6 +5448,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}Acción 
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}Cargando / Descargando
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}Esperando su salida, en {COMMA} día{P "" s}
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}Partiendo
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}Esperando para distanciarse
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}¡Siniestrado!
@@ -5814,6 +5816,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}Establec
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}Rellenar automáticamente
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}Rellena el horario automáticamente con los valores del siguiente recorrido. Ctrl+clic para intentar mantener los tiempos de permanencia en estación
+STR_TIMETABLE_DEPARTURES_FLAG                                   :, sale cada {COMMA} día{P "" s} (+{COMMA})
+STR_TIMETABLE_DEPARTURES                                        :Salidas...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}Los vehículos de esta línea salen de la estación elegida cada tantos días, uno por vez. El que está listo antes espera; con orden de carga completa, igual espera a llenarse
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :Desfase...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}Corre las salidas algunos días. Todas las líneas usan el mismo reloj: con igual intervalo, una línea con desfase 2 siempre sale 2 días después que una con desfase 0
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}Días entre dos salidas (0 para no usar horario)
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}Días que se corren las salidas
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}Salidas programadas: elige una estación de la lista
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}Esta estación no tiene salidas programadas
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}Próximas salidas en {COMMA}, {COMMA} y {COMMA} días
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}Un vehículo debe recorrer la línea completa para saber cuántos se necesitan
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}Necesita {COMMA} vehículo{P "" s}, la línea tiene {COMMA}
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}Necesita {COMMA} vehículo{P "" s}, la línea tiene {COMMA}: habrá salidas sin vehículo
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}Estimado
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}Programado

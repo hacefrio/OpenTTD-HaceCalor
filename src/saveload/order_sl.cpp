@@ -193,6 +193,9 @@ public:
 		SaveLoad::Variable<VarFileType::U16>("wait_time", SLE_OBJECT_ADDRESS(Order, wait_time)),
 		SaveLoad::Variable<VarFileType::U16>("travel_time", SLE_OBJECT_ADDRESS(Order, travel_time)),
 		SaveLoad::Variable<VarFileType::U16>("max_speed", SLE_OBJECT_ADDRESS(Order, max_speed)),
+		SaveLoad::Variable<VarFileType::U16>("departure_interval", SLE_OBJECT_ADDRESS(Order, departure_interval), SaveLoadVersion::Departures),
+		SaveLoad::Variable<VarFileType::U16>("departure_offset", SLE_OBJECT_ADDRESS(Order, departure_offset), SaveLoadVersion::Departures),
+		SaveLoad::Variable<VarFileType::U64>("last_departure_slot", SLE_OBJECT_ADDRESS(Order, last_departure_slot), SaveLoadVersion::Departures),
 	};
 	static inline const SaveLoadCompatTable compat_description = {};
 

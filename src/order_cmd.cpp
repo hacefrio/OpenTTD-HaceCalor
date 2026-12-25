@@ -246,6 +246,10 @@ void Order::AssignOrder(const Order &other)
 	this->wait_time   = other.wait_time;
 	this->travel_time = other.travel_time;
 	this->max_speed   = other.max_speed;
+
+	this->departure_interval  = other.departure_interval;
+	this->departure_offset    = other.departure_offset;
+	this->last_departure_slot = other.last_departure_slot;
 }
 
 /**

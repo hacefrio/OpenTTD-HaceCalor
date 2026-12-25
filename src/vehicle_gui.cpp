@@ -30,6 +30,7 @@
 #include "dropdown_type.h"
 #include "dropdown_func.h"
 #include "timetable.h"
+#include "lines.h"
 #include "articulated_vehicles.h"
 #include "core/geometry_func.hpp"
 #include "core/container_func.hpp"
@@ -3249,6 +3250,10 @@ public:
 			}
 
 			case OT_LOADING:
+				if (const Order *order = GetDepartureOrder(v); order != nullptr && v->vehicle_flags.Test(VehicleFlag::LoadingFinished)) {
+					const uint64_t next = GetNextDeparture(*order);
+					if (next > TimerGameTick::counter) return GetString(STR_VEHICLE_STATUS_WAITING_DEPARTURE, (next - TimerGameTick::counter + Ticks::DAY_TICKS - 1) / Ticks::DAY_TICKS);
+				}
 				return GetString(STR_VEHICLE_STATUS_LOADING_UNLOADING);
 
 			case OT_GOTO_WAYPOINT:

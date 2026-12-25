@@ -29,6 +29,9 @@ enum VehicleTimetableWidgets : WidgetID {
 	WID_VT_EXPECTED_SELECTION,          ///< Disable/hide the expected selection button.
 	WID_VT_CHANGE_SPEED,                ///< Change speed limit button.
 	WID_VT_CLEAR_SPEED,                 ///< Clear speed limit button.
+	WID_VT_DEPARTURES_PANEL,            ///< What the scheduled departures of the selected station are.
+	WID_VT_DEPARTURES,                  ///< Set how often a vehicle leaves the selected station.
+	WID_VT_DEPARTURES_OFFSET,           ///< Shift the scheduled departures of the selected station.
 };
 
 #endif /* WIDGETS_TIMETABLE_WIDGET_H */

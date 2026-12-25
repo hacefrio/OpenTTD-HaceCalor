@@ -11,6 +11,7 @@
 #define GAMEPLAY_CMD_H
 
 #include "command_type.h"
+#include "order_type.h"
 #include "gameplay.h"
 
 CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count);
@@ -25,6 +26,7 @@ CommandCost CmdSetFare(DoCommandFlags flags, uint8_t target, uint16_t percent);
 CommandCost CmdSetLineFare(DoCommandFlags flags, VehicleID veh, uint16_t percent);
 CommandCost CmdSetStationFee(DoCommandFlags flags, StationID station_id, uint8_t level);
 CommandCost CmdSetRoadStopReserved(DoCommandFlags flags, StationID station_id, TileIndex tile, uint8_t width, uint8_t height, bool reserved);
+CommandCost CmdSetDepartures(DoCommandFlags flags, VehicleID veh, VehicleOrderID order_number, uint16_t interval, uint16_t offset);
 
 DEF_CMD_TRAIT(Commands::UndoBuild, CmdUndoBuild, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RenewTrack, CmdRenewTrack, {}, CommandType::LandscapeConstruction)
@@ -38,5 +40,6 @@ DEF_CMD_TRAIT(Commands::SetFare, CmdSetFare, {}, CommandType::OtherManagement)
 DEF_CMD_TRAIT(Commands::SetLineFare, CmdSetLineFare, {}, CommandType::RouteManagement)
 DEF_CMD_TRAIT(Commands::SetStationFee, CmdSetStationFee, {}, CommandType::OtherManagement)
 DEF_CMD_TRAIT(Commands::SetRoadStopReserved, CmdSetRoadStopReserved, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::SetDepartures, CmdSetDepartures, {}, CommandType::RouteManagement)
 
 #endif /* GAMEPLAY_CMD_H */

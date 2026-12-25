@@ -249,6 +249,12 @@ Calles y peajes
   - Agregar solos: compra otro vehículo cuando se acumula carga.
   - Frecuencia: pide "un vehículo cada N días". Cada mes la línea agrega un
     vehículo o manda uno al depósito para venderlo, hasta cumplirla.
+- Salidas programadas (ventana de horario de un vehículo): elige una estación de
+  la lista y pulsa "Salidas..." para que salga un vehículo cada N días.
+  - "Desfase..." corre las salidas algunos días. Todas las líneas usan el mismo
+    reloj, así puedes coordinar los trasbordos entre ellas.
+  - La ventana muestra las próximas salidas y cuántos vehículos hacen falta.
+  - Mientras espera su salida, el vehículo ocupa el andén.
 - Pasajeros esperando por línea (menú "Mi red", o botón "Esperando" en la
   ventana de líneas): tus líneas, primero la que tiene más gente esperando, y las
   paradas de cada una con cuántos esperan ahí. Quien puede tomar cualquier

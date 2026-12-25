@@ -2541,9 +2541,12 @@ void Vehicle::HandleLoading(bool mode)
 
 			this->PlayLeaveStationSound();
 
+			const bool scheduled = !later_part && GetDepartureOrder(this) != nullptr;
 			if (!later_part) LineVehicleDeparted(this);
 			if (this->type == VehicleType::Train) Train::From(this)->PrepareNextLoadPart();
 			this->LeaveStation();
+			/* A vehicle leaving at its scheduled time is on time, however long it waited for it. */
+			if (scheduled && this->vehicle_flags.Test(VehicleFlag::TimetableStarted)) this->lateness_counter = 0;
 
 			/* The first part went on to the next order already. */
 			if (later_part) return;

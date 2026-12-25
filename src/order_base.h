@@ -55,6 +55,10 @@ private:
 	uint16_t max_speed = UINT16_MAX; ///< How fast the vehicle may go on the way to the destination.
 
 public:
+	uint16_t departure_interval = 0; ///< Days between two scheduled departures from this station; 0 for no schedule.
+	uint16_t departure_offset = 0; ///< Days the scheduled departures are shifted, less than #departure_interval.
+	uint64_t last_departure_slot = 0; ///< Tick of the last scheduled departure a vehicle took.
+
 	Order() {}
 	Order(uint8_t type, uint8_t flags, DestinationID dest) : type(type), flags(flags), dest(dest) {}
 
@@ -354,6 +358,15 @@ public:
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Whether vehicles leave this station at scheduled times.
+	 * @return True when there is a schedule and vehicles stop here.
+	 */
+	inline bool HasDepartures() const
+	{
+		return this->departure_interval > 0 && this->IsType(OT_GOTO_STATION) && !this->GetNonStopType().Test(OrderNonStopFlag::GoVia);
 	}
 
 	void AssignOrder(const Order &other);

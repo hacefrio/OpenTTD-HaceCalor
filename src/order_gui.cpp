@@ -268,10 +268,11 @@ void DrawOrderString(const Vehicle *v, const Order *order, VehicleOrderID order_
 			line = GetString(valid_station ? STR_ORDER_GO_TO_STATION : STR_ORDER_GO_TO_STATION_CAN_T_USE_STATION, STR_ORDER_GO_TO + (v->IsGroundVehicle() ? order->GetNonStopType() : OrderNonStopFlags{}).base(), order->GetDestination());
 			if (timetable) {
 				/* Show only wait time in the timetable window. */
-				if (order->GetWaitTime() > 0) {
+				if (order->GetWaitTime() > 0 && (order->IsWaitTimetabled() || !order->HasDepartures())) {
 					auto [str, value] = GetTimetableParameters(order->GetWaitTime());
 					line += GetString(order->IsWaitTimetabled() ? STR_TIMETABLE_STAY_FOR : STR_TIMETABLE_STAY_FOR_ESTIMATED, str, value);
 				}
+				if (order->HasDepartures()) line += GetString(STR_TIMETABLE_DEPARTURES_FLAG, order->departure_interval, order->departure_offset);
 			} else {
 				/* Show non-stop, refit and stop location only in the order window. */
 				if (!order->GetNonStopType().Test(OrderNonStopFlag::GoVia)) {

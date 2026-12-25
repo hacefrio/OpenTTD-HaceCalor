@@ -199,6 +199,15 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
   - **Repartir:** mantiene a los vehículos separados a la misma distancia;
   - **Agregar solos:** compra vehículos cuando se acumula carga;
   - **Frecuencia:** "un vehículo cada N días"; cada mes la línea agrega o vende vehículos para cumplirla.
+- **Salidas programadas**, en la ventana de horario de un vehículo:
+
+![Salidas programadas de una línea](docs/underground/img/salidas.png)
+
+  - elige una estación de la lista y usa **"Salidas..."** para que salga un vehículo cada N días, uno por vez;
+  - con **"Desfase..."** coordinas líneas: todas usan el mismo reloj, así que con igual intervalo una línea con desfase 2 siempre sale 2 días después que una con desfase 0;
+  - la ventana muestra las próximas salidas y cuántos vehículos hacen falta;
+  - el vehículo que llega un poco tarde sale igual; si llega muy tarde, espera la salida siguiente;
+  - mientras espera, el vehículo ocupa el andén, así que conviene tener más de uno.
 - **Pasajeros esperando por línea**, en el menú "Mi red" o con el botón "Esperando" de la ventana de líneas:
 
 ![Pasajeros esperando en cada línea](docs/underground/img/esperando.png)

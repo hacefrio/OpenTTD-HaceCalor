@@ -24,6 +24,8 @@
 #include "vehicle_gui.h"
 #include "settings_type.h"
 #include "timetable_cmd.h"
+#include "gameplay_cmd.h"
+#include "lines.h"
 #include "timetable.h"
 #include "core/string_consumer.hpp"
 
@@ -174,6 +176,7 @@ static void FillTimetableArrivalDepartureTable(const Vehicle *v, VehicleOrderID 
 struct TimetableWindow : Window {
 	int sel_index = -1;
 	VehicleTimetableWidgets query_widget{}; ///< Which button was clicked to open the query text input?
+	VehicleOrderID query_order = INVALID_VEH_ORDER_ID; ///< The order whose departures are asked.
 	const Vehicle *vehicle = nullptr; ///< Vehicle monitored by the window.
 	bool show_expected = true; ///< Whether we show expected arrival or scheduled.
 	Scrollbar *vscroll = nullptr; ///< The scrollbar.
@@ -196,6 +199,51 @@ struct TimetableWindow : Window {
 		this->FinishInitNested(window_number);
 
 		this->owner = this->vehicle->owner;
+	}
+
+	/**
+	 * The station order the scheduled departures are shown and changed of: the selected one.
+	 * @return Index of the order, or INVALID_VEH_ORDER_ID when no stop at a station is selected.
+	 */
+	VehicleOrderID GetDepartureOrderIndex() const
+	{
+		if (this->sel_index < 0 || this->sel_index % 2 != 0) return INVALID_VEH_ORDER_ID;
+		const VehicleOrderID index = this->sel_index / 2;
+		const Order *order = this->vehicle->GetOrder(index);
+		if (order == nullptr || !order->IsType(OT_GOTO_STATION) || order->GetNonStopType().Test(OrderNonStopFlag::GoVia)) return INVALID_VEH_ORDER_ID;
+		return index;
+	}
+
+	/**
+	 * Draw what the scheduled departures of the selected station are.
+	 * @param r The rect to draw within.
+	 */
+	void DrawDeparturesPanel(const Rect &r) const
+	{
+		const Rect tr = r.Shrink(WidgetDimensions::scaled.framerect);
+		const VehicleOrderID index = this->GetDepartureOrderIndex();
+		if (index == INVALID_VEH_ORDER_ID) {
+			DrawString(tr, STR_TIMETABLE_DEPARTURES_SELECT);
+			return;
+		}
+		const Order &order = *this->vehicle->GetOrder(index);
+		if (!order.HasDepartures()) {
+			DrawString(tr, STR_TIMETABLE_DEPARTURES_NONE);
+			return;
+		}
+		const uint64_t now = TimerGameTick::counter;
+		const uint64_t next = GetNextDeparture(order);
+		const uint64_t days = next > now ? (next - now + Ticks::DAY_TICKS - 1) / Ticks::DAY_TICKS : 0;
+		DrawString(tr, GetString(STR_TIMETABLE_DEPARTURES_NEXT, days, days + order.departure_interval, days + 2 * order.departure_interval));
+
+		const uint needed = GetDepartureVehicles(this->vehicle->orders, order);
+		const uint have = this->vehicle->orders->GetNumVehicles();
+		const Rect second = tr.Translate(0, GetCharacterHeight(FontSize::Normal));
+		if (needed == 0) {
+			DrawString(second, STR_TIMETABLE_DEPARTURES_UNKNOWN);
+		} else {
+			DrawString(second, GetString(needed > have ? STR_TIMETABLE_DEPARTURES_TOO_FEW : STR_TIMETABLE_DEPARTURES_ENOUGH, needed, have));
+		}
 	}
 
 	/**
@@ -245,6 +293,7 @@ struct TimetableWindow : Window {
 				size.height = 8 * resize.height + padding.height;
 				break;
 
+			case WID_VT_DEPARTURES_PANEL:
 			case WID_VT_SUMMARY_PANEL:
 				size.height = 2 * GetCharacterHeight(FontSize::Normal) + padding.height;
 				break;
@@ -372,6 +421,11 @@ struct TimetableWindow : Window {
 			this->DisableWidget(WID_VT_AUTOFILL);
 			this->DisableWidget(WID_VT_SHARED_ORDER_LIST);
 		}
+
+		const VehicleOrderID departures = this->GetDepartureOrderIndex();
+		const bool mine = v->owner == _local_company && departures != INVALID_VEH_ORDER_ID;
+		this->SetWidgetDisabledState(WID_VT_DEPARTURES, !mine);
+		this->SetWidgetDisabledState(WID_VT_DEPARTURES_OFFSET, !mine || v->GetOrder(departures)->departure_interval < 2);
 
 		this->SetWidgetLoweredState(WID_VT_AUTOFILL, v->vehicle_flags.Test(VehicleFlag::AutofillTimetable));
 
@@ -608,6 +662,10 @@ struct TimetableWindow : Window {
 				this->DrawSummaryPanel(r);
 				break;
 			}
+
+			case WID_VT_DEPARTURES_PANEL:
+				this->DrawDeparturesPanel(r);
+				break;
 		}
 	}
 
@@ -696,6 +754,18 @@ struct TimetableWindow : Window {
 				break;
 			}
 
+			case WID_VT_DEPARTURES:
+			case WID_VT_DEPARTURES_OFFSET: {
+				this->query_order = this->GetDepartureOrderIndex();
+				if (this->query_order == INVALID_VEH_ORDER_ID) break;
+				this->query_widget = static_cast<VehicleTimetableWidgets>(widget);
+				const Order *order = v->GetOrder(this->query_order);
+				const bool offset = widget == WID_VT_DEPARTURES_OFFSET;
+				ShowQueryString(GetString(STR_JUST_INT, offset ? order->departure_offset : order->departure_interval),
+					offset ? STR_TIMETABLE_DEPARTURES_OFFSET_QUERY : STR_TIMETABLE_DEPARTURES_QUERY, 4, this, CS_NUMERAL, QueryStringFlag::EnableDefault);
+				break;
+			}
+
 			case WID_VT_CLEAR_TIME: { // Clear waiting time.
 				auto [order_id, mtf] = PackTimetableArgs(v, this->sel_index, false);
 				if (IsCtrlPressed()) {
@@ -743,6 +813,22 @@ struct TimetableWindow : Window {
 
 		const Vehicle *v = this->vehicle;
 		uint64_t val = ParseInteger<uint64_t>(*str, 10, true).value_or(0);
+
+		if (this->query_widget == WID_VT_DEPARTURES || this->query_widget == WID_VT_DEPARTURES_OFFSET) {
+			const Order *order = v->GetOrder(this->query_order);
+			if (order == nullptr || !order->IsType(OT_GOTO_STATION)) return; // The orders changed meanwhile.
+			uint16_t interval = order->departure_interval;
+			uint16_t offset = order->departure_offset;
+			if (this->query_widget == WID_VT_DEPARTURES) {
+				interval = static_cast<uint16_t>(std::min<uint64_t>(val, LINE_TARGET_MAX_DAYS));
+			} else {
+				offset = static_cast<uint16_t>(std::min<uint64_t>(val, LINE_TARGET_MAX_DAYS));
+			}
+			offset = interval == 0 ? 0 : offset % interval;
+			Command<Commands::SetDepartures>::Post(STR_ERROR_CAN_T_TIMETABLE_VEHICLE, v->index, this->query_order, interval, offset);
+			return;
+		}
+
 		auto [order_id, mtf] = PackTimetableArgs(v, this->sel_index, query_widget == WID_VT_CHANGE_SPEED);
 
 		switch (query_widget) {
@@ -799,6 +885,8 @@ struct TimetableWindow : Window {
 	const IntervalTimer<TimerGameTick> redraw_interval = { { TimerGameTick::Priority::None, Ticks::TICKS_PER_SECOND }, [this](auto) {
 		if (_settings_client.gui.timetable_mode == TimetableMode::Seconds) {
 			this->SetDirty();
+		} else {
+			this->SetWidgetDirty(WID_VT_DEPARTURES_PANEL);
 		}
 	}};
 };
@@ -822,6 +910,13 @@ static constexpr std::initializer_list<NWidgetPart> _nested_timetable_widgets = 
 		NWidget(NWID_VSCROLLBAR, Colours::Grey, WID_VT_SCROLLBAR),
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Grey, WID_VT_SUMMARY_PANEL), SetResize(1, 0), EndContainer(),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Grey, WID_VT_DEPARTURES_PANEL), SetFill(1, 1), SetResize(1, 0), SetToolTip(STR_TIMETABLE_DEPARTURES_TOOLTIP), EndContainer(),
+		NWidget(NWID_VERTICAL, NWidContainerFlag::EqualSize),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_VT_DEPARTURES), SetFill(0, 1), SetStringTip(STR_TIMETABLE_DEPARTURES, STR_TIMETABLE_DEPARTURES_TOOLTIP),
+			NWidget(WWT_PUSHTXTBTN, Colours::Grey, WID_VT_DEPARTURES_OFFSET), SetFill(0, 1), SetStringTip(STR_TIMETABLE_DEPARTURES_OFFSET, STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP),
+		EndContainer(),
+	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
 		NWidget(NWID_HORIZONTAL),
 			NWidget(NWID_VERTICAL, NWidContainerFlag::EqualSize),

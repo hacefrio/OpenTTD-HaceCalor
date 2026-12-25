@@ -173,6 +173,7 @@ struct LinesWindow : Window {
 		if (row.spread) flags += GetString(STR_LINES_FLAG_SPREAD);
 		if (row.auto_add) flags += GetString(STR_LINES_FLAG_AUTO_ADD);
 		if (row.target_interval > 0) flags += GetString(STR_LINES_FLAG_FREQUENCY, row.target_interval);
+		if (const Vehicle *v = GetLineVehicle(row); v != nullptr && std::ranges::any_of(v->orders->GetOrders(), &Order::HasDepartures)) flags += GetString(STR_LINES_FLAG_DEPARTURES);
 		if (const Vehicle *v = GetLineVehicle(row); v != nullptr && v->orders->fare > 0) flags += GetString(STR_LINES_FLAG_FARE, v->orders->fare);
 		return GetString(STR_LINES_ROW, row.first, route, row.vehicles, row.delivered, row.profit_last_year, flags);
 	}

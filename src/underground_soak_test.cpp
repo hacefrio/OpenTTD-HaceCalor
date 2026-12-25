@@ -65,6 +65,7 @@
 #include "vehicle_cmd.h"
 #include "vehicle_func.h"
 #include "vehicle_gui.h"
+#include "timetable.h"
 #include "station_func.h"
 #include "tilehighlight_func.h"
 #include "viewport_func.h"
@@ -190,7 +191,7 @@ static void OpenSoakWindows()
 	for (const Vehicle *v : Vehicle::Iterate()) {
 		if (!v->IsPrimaryVehicle() || v->owner != me || count++ >= 4) continue;
 		ShowVehicleViewWindow(v);
-		ShowOrdersWindow(v);
+		if (count % 2 == 0) ShowTimetableWindow(v); else ShowOrdersWindow(v);
 	}
 	for (const Town *t : Town::Iterate()) {
 		ShowTownViewWindow(t->index);
@@ -759,6 +760,7 @@ static const IntervalTimer<TimerWindow> _net_play_interval = {std::chrono::milli
 			Command<Commands::SetLineOptions>::Post(v->index, true, true);
 			Command<Commands::SetLineTargetInterval>::Post(v->index, static_cast<uint16_t>(10));
 			Command<Commands::SetLineFare>::Post(v->index, static_cast<uint16_t>(130));
+			Command<Commands::SetDepartures>::Post(v->index, static_cast<VehicleOrderID>(0), static_cast<uint16_t>(6), static_cast<uint16_t>(1));
 			Command<Commands::SetFare>::Post(static_cast<uint8_t>(0), static_cast<uint16_t>(90));
 			p.Expect(GetTrackRenewal(me).enabled, "automatic renewal is on");
 			const auto it = std::ranges::find(_contracts, p.contract, &Contract::id);
@@ -775,7 +777,7 @@ static const IntervalTimer<TimerWindow> _net_play_interval = {std::chrono::milli
 		}
 		case 5: {
 			const Vehicle *v = GetNetTrain();
-			p.Expect(v != nullptr && v->orders != nullptr && v->orders->spread && v->orders->auto_add && v->orders->target_interval == 10 && v->orders->fare == 130 && Company::Get(me)->fares[0] == 90, "the options of the line changed");
+			p.Expect(v != nullptr && v->orders != nullptr && v->orders->spread && v->orders->auto_add && v->orders->target_interval == 10 && v->orders->GetOrderAt(0)->departure_interval == 6 && v->orders->GetOrderAt(0)->departure_offset == 1 && v->orders->fare == 130 && Company::Get(me)->fares[0] == 90, "the options of the line changed");
 			const size_t count = copy(0, GetLevelLayer(GetTileZ(p.origin) - 3)).pieces.size();
 			p.Expect(count == p.section.pieces.size(), fmt::format("pasted {} of {} pieces underground", count, p.section.pieces.size()));
 			p.Expect(IsTutorialStepDone(TutorialStep::SurfaceRail), "the tutorial saw the rail");

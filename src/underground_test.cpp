@@ -140,6 +140,8 @@
 #include "fileio_type.h"
 #include "widgets/game_stats_widget.h"
 #include "widgets/lines_widget.h"
+#include "widgets/timetable_widget.h"
+#include "timetable.h"
 #include "effectvehicle_func.h"
 #include "effectvehicle_base.h"
 #include <chrono>
@@ -1088,12 +1090,66 @@ struct RivalRecord {
 };
 
 /** Per tick check of the test of all the characters of the rival AI. */
+/** What the test of scheduled departures saw of one line. */
+struct DepartureRecord {
+	uint64_t slot = 0; ///< Last departure seen.
+	uint count = 0; ///< Departures taken.
+	uint late = 0; ///< Departures taken more than half a day late.
+	uint64_t worst = 0; ///< Most ticks late.
+};
+static std::map<OrderListID, DepartureRecord> _departure_records;
+static bool _test_departures = false; ///< Whether scheduled departures are given to the lines of the loaded game.
+
+/** Give every line with enough vehicles scheduled departures from its first station, and see that they are kept. */
+static void WatchDepartures(AiTestState &test, bool last)
+{
+	static bool started = false;
+	if (!started) {
+		started = true;
+		for (OrderList *ol : OrderList::Iterate()) {
+			const Vehicle *v = ol->GetFirstSharedVehicle();
+			const int first = GetLineFirstStationOrder(ol);
+			const int64_t round_trip = GetLineRoundTrip(ol);
+			if (v == nullptr || first < 0 || ol->GetNumVehicles() < 2 || round_trip <= 0 || ol->GetOrderAt(first)->GetNonStopType().Test(OrderNonStopFlag::GoVia)) continue;
+			const uint16_t interval = static_cast<uint16_t>(std::clamp<int64_t>(round_trip / ol->GetNumVehicles() / Ticks::DAY_TICKS + 1, 1, LINE_TARGET_MAX_DAYS));
+			Backup<CompanyID> cur_company(_current_company, v->owner);
+			if (Command<Commands::SetDepartures>::Do(DoCommandFlag::Execute, v->index, first, interval, ol->index.base() % interval).Succeeded()) _departure_records[ol->index] = {};
+			cur_company.Restore();
+		}
+		test.Log(fmt::format("INFO {} lines got scheduled departures", _departure_records.size()));
+	}
+	uint wrong = 0;
+	for (auto &[id, r] : _departure_records) {
+		const OrderList *ol = OrderList::GetIfValid(id);
+		if (ol == nullptr) continue;
+		for (const Order &o : ol->GetOrders()) {
+			if (!o.HasDepartures() || o.last_departure_slot == r.slot || o.last_departure_slot == 0) continue;
+			const uint64_t late = TimerGameTick::counter - o.last_departure_slot;
+			if (o.last_departure_slot < r.slot || o.last_departure_slot % (o.departure_interval * Ticks::DAY_TICKS) != static_cast<uint64_t>(o.departure_offset * Ticks::DAY_TICKS)) wrong++;
+			r.slot = o.last_departure_slot;
+			r.count++;
+			if (late > Ticks::DAY_TICKS / 2) r.late++;
+			r.worst = std::max(r.worst, late);
+		}
+	}
+	if (wrong > 0) test.Log(fmt::format("FAIL {} departures out of the schedule", wrong));
+	if (!last) return;
+	uint count = 0, late = 0, lines = 0;
+	for (const auto &[id, r] : _departure_records) {
+		count += r.count;
+		late += r.late;
+		if (r.count > 0) lines++;
+	}
+	test.Log(fmt::format("DEPARTURES {} lines, {} with departures, {} departures, {} more than half a day late", _departure_records.size(), lines, count, late));
+}
+
 static void WatchRivalsTest()
 {
 	static std::map<CompanyID, RivalRecord> records;
 	if (_ai_test == nullptr) return;
 	AiTestState &test = *_ai_test;
 	const bool last = --test.ticks_left <= 0;
+	if (_test_departures) WatchDepartures(test, last);
 	const bool quarter = test.ticks_left % (91 * Ticks::DAY_TICKS) == 0 || last;
 	if (!quarter && test.ticks_left % 16 != 0) return;
 
@@ -4153,6 +4209,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 	}
 
 	/* Compare the pictures of vehicles that are remembered with new ones, until the game is closed. */
+	if (argv.size() > 1 && argv[1] == "departures") {
+		_test_departures = true;
+		return true;
+	}
 	if (argv.size() > 1 && argv[1] == "pictures") {
 		_vehicle_picture_stats.check = true;
 		return true;
@@ -4936,6 +4996,42 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			ok &= check("a vehicle every 30 days", Command<Commands::SetLineTargetInterval>::Do(DoCommandFlag::Execute, vehicle, 30));
 			LinesMonthlyLoop();
 			expect(_line_vehicles_to_sell.size() == 1, fmt::format("one vehicle goes to be sold: {}", _line_vehicles_to_sell.size()));
+
+			/* Scheduled departures. */
+			auto set_departures = [&](VehicleOrderID index, uint16_t interval, uint16_t offset) { return Command<Commands::SetDepartures>::Do(DoCommandFlag::Execute, vehicle, index, interval, offset); };
+			expect(set_departures(0, 5, 5).Failed() && set_departures(9, 5, 0).Failed() && set_departures(0, LINE_TARGET_MAX_DAYS + 1, 0).Failed(), "a shift as long as the interval, a missing order and a long interval are refused");
+			{
+				Backup<CompanyID> other(_current_company, CompanyID{14});
+				expect(set_departures(0, 5, 0).Failed(), "another company can't set the departures");
+				other.Restore();
+			}
+			ok &= check("a departure every 5 days, shifted by 2", set_departures(0, 5, 2));
+			Vehicle *w = Vehicle::Get(vehicle);
+			Order *o = w->orders->GetOrderAt(0);
+			const uint64_t saved_counter = TimerGameTick::counter;
+			const Order saved_order = w->current_order;
+			const StationID saved_visited = w->last_station_visited;
+			const VehicleOrderID saved_index = w->cur_real_order_index;
+			const uint64_t slot = (100 * 5 + 2) * Ticks::DAY_TICKS;
+			w->cur_real_order_index = 0;
+			w->current_order.MakeLoading(true);
+			w->last_station_visited = o->GetDestination().ToStationID();
+			auto holds = [&](uint64_t tick) { TimerGameTick::counter = tick; return LineHoldsVehicle(w); };
+			expect(holds(slot - 1) && !holds(slot) && !holds(slot + 60) && holds(slot + 5 * Ticks::DAY_TICKS / 4 + 1), "a vehicle waits for the departure, leaves at it or a little late, and waits for the next when it is too late");
+			TimerGameTick::counter = slot + 3;
+			LineVehicleDeparted(w);
+			expect(o->last_departure_slot == slot && holds(slot + 4) && holds(slot + 5 * Ticks::DAY_TICKS - 1) && !holds(slot + 5 * Ticks::DAY_TICKS), "only one vehicle leaves at each departure");
+			expect(GetDepartureVehicles(w->orders, *o) == 4, fmt::format("a round trip of 20 days needs 4 vehicles for a departure every 5 days: {}", GetDepartureVehicles(w->orders, *o)));
+			w->last_station_visited = w->orders->GetOrderAt(1)->GetDestination().ToStationID();
+			expect(!holds(slot + 4), "other stations of the line are not affected");
+			TimerGameTick::counter = saved_counter;
+			w->current_order = saved_order;
+			w->last_station_visited = saved_visited;
+			w->cur_real_order_index = saved_index;
+			ok &= check("no more schedule", set_departures(0, 0, 0));
+			expect(!o->HasDepartures(), "the schedule is gone");
+			ok &= check("a schedule kept for the saved game", set_departures(1, 7, 3));
+			w->orders->GetOrderAt(1)->last_departure_slot = 3 * Ticks::DAY_TICKS;
 		} else {
 			ok = false;
 		}
@@ -6101,6 +6197,11 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 				_line_stats.size(), _vehicle_profit_marks.size(), _milestones.size(), _cargo_income.size(), _station_income.size()));
 			log(fmt::format("INFO after loading: milestones known of {} companies and {} towns (of {} towns)", _company_milestones.size(), _town_milestones.size(), Town::GetNumItems()));
 			{
+				for (const OrderList *ol : OrderList::Iterate()) {
+					for (const Order &o : ol->GetOrders()) {
+						if (o.HasDepartures()) log(fmt::format("INFO after loading: a departure every {} days, shifted by {}, the last at tick {}", o.departure_interval, o.departure_offset, o.last_departure_slot));
+					}
+				}
 				uint targets = 0;
 				for (const OrderList *ol : OrderList::Iterate()) targets += ol->target_interval > 0 ? 1 : 0;
 				log(fmt::format("INFO after loading: {} contracts, {} events, {} worn tiles, {} jam tiles, {} vehicles to sell, {} plan tiles, {} lines with a frequency, options {}/{}/{}",
@@ -6554,6 +6655,22 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 				break;
 			}
 		}
+	} else if (v.action == "timetable") {
+		for (OrderList *ol : OrderList::Iterate()) {
+			const Vehicle *veh = ol->GetFirstSharedVehicle();
+			if (veh == nullptr || ol->GetNumVehicles() < 3 || GetLineRoundTrip(ol) <= 0 || GetLineFirstStationOrder(ol) != 0) continue;
+			ol->GetOrderAt(0)->departure_interval = 5;
+			ol->GetOrderAt(0)->departure_offset = 2;
+			SetLocalCompany(veh->owner);
+			ShowTimetableWindow(veh);
+			if (Window *w = FindWindowById(WindowClass::VehicleTimetable, veh->index); w != nullptr) {
+				const NWidgetBase *panel = w->GetWidget<NWidgetBase>(WID_VT_TIMETABLE_PANEL);
+				w->GetScrollbar(WID_VT_SCROLLBAR)->SetCount(veh->GetNumOrders() * 2); // As drawing the window does.
+				w->OnClick({static_cast<int>(panel->pos_x) + 40, static_cast<int>(panel->pos_y) + 6}, WID_VT_TIMETABLE_PANEL, 1);
+				w->SetDirty();
+			}
+			break;
+		}
 	} else if (v.action == "tollgraph") {
 		for (const auto &[tile, booth] : _toll_booths) {
 			if (booth.history[LAST_MONTH].traffic == 0) continue;
@@ -6681,6 +6798,7 @@ static void WatchNetCheck()
 	for (const Contract &c : _contracts) NetHash(h, c.id | (uint64_t{c.company.base()} << 32) | (uint64_t{c.progress} << 40));
 	for (const GameEvent &e : _game_events) NetHash(h, to_underlying(e.kind) | (uint64_t{e.town.base()} << 8) | (uint64_t{e.industry.base()} << 24));
 	for (const OrderList *ol : OrderList::Iterate()) NetHash(h, ol->index.base() | (uint64_t{ol->spread} << 32) | (uint64_t{ol->auto_add} << 33) | (uint64_t{ol->target_interval} << 34) | (uint64_t{ol->fare} << 50));
+	for (const OrderList *ol : OrderList::Iterate()) for (const Order &o : ol->GetOrders()) NetHash(h, o.departure_interval | (uint64_t{o.departure_offset} << 16) | (o.last_departure_slot << 32));
 	for (const Station *st : Station::Iterate()) NetHash(h, st->index.base() | (uint64_t{st->fare_appeal} << 32));
 	for (VehicleID v : _line_vehicles_to_sell) NetHash(h, v.base());
 	for (const auto &[tile, booth] : _toll_booths) NetHash(h, tile.base() | (static_cast<uint64_t>(booth.vehicle_income_this_year.base()) << 32));

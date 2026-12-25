@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+struct Order;
 struct OrderList;
 
 static constexpr uint LINE_AUTO_ADD_MAX = 16; ///< A line with this many vehicles gets no more automatically.
@@ -31,6 +32,9 @@ TimerGameTick::Ticks GetLineInterval(const OrderList *ol);
 int64_t GetLineRoundTrip(const OrderList *ol);
 uint GetLineTargetVehicles(const OrderList *ol);
 bool LineHoldsVehicle(const Vehicle *v);
+uint64_t GetNextDeparture(const Order &order);
+const Order *GetDepartureOrder(const Vehicle *v);
+uint GetDepartureVehicles(const OrderList *ol, const Order &order);
 void LineVehicleDeparted(Vehicle *v);
 void LineCargoMoved(const Vehicle *front, uint amount);
 bool LineNeedsVehicle(const OrderList *ol);

@@ -411,6 +411,7 @@ enum class Commands : uint8_t {
 	SetLineFare, ///< change the price of the tickets of a line
 	SetStationFee, ///< change what other companies pay to stop at a station
 	SetRoadStopReserved, ///< reserve bus and lorry stops for the company that built them
+	SetDepartures, ///< set the scheduled departures of a line from a station
 
 	End, ///< @important Must ALWAYS be on the end of this list!! (period)
 };
