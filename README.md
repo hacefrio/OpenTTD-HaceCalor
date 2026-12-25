@@ -191,6 +191,7 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
   - Eligen el camino más rápido según la velocidad de la calle, los atascos y los peajes. Una buena carretera, un puente o un túnel que acorte el viaje atrae más autos.
   - Por no pagar un peaje con la tarifa normal aceptan un desvío de 5 a 15 casillas, según su apuro. Mientras más caro, más gente se queda en casa.
   - Se ven en las calles que estás mirando, también en los puentes en altura y bajo tierra. Son solo un dibujo: en "Mi red" > "Opciones del mod" eliges ninguno, algunos o muchos.
+- **Tus carreteras sin cruces ajenos:** los pueblos ya no unen sus calles a la mitad de las carreteras de las empresas. En "Mi red" > "Opciones del mod" > "Cruces en carreteras de empresas" eliges si pueden hacerlo solo la dueña, otras empresas o todos. Las puntas quedan abiertas, para que dejes un tramo corto donde quieras una conexión.
 - **Atascos:** con mucho tráfico en una calle, los vehículos van más lento.
 - **Vías abiertas con tarifa:** otras empresas pueden usar tus vías pagando.
 

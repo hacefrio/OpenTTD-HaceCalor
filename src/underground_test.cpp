@@ -2983,6 +2983,23 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(twice.paid < normal.paid && twice.income > normal.income, fmt::format("twice the normal fee: fewer cars ({}) but more money ({})", twice.paid, twice.income));
 		expect(dear.cars == 0 && dear.income == 0, "nobody drives at four times the normal fee");
 		{
+			/* Who may make a junction in the middle of the road. */
+			const RoadJoining before = _gameplay_options.road_joining;
+			const RoadType rt = GetRoadTypeRoad(at(8, 4));
+			auto join = [&](RoadJoining joining, bool town, CompanyID company, TileIndex tile, RoadBits bits) {
+				_gameplay_options.road_joining = joining;
+				Backup<CompanyID> cur(_current_company, town ? OWNER_TOWN : company);
+				const bool done = Command<Commands::BuildRoad>::Do({}, tile, bits, rt, {}, town ? t1->index : TownID::Invalid()).Succeeded();
+				cur.Restore();
+				return done;
+			};
+			const RoadBits side{RoadBit::NW};
+			expect(!join(RoadJoining::Nobody, true, a, at(8, 4), side) && !join(RoadJoining::Companies, true, a, at(8, 4), side) && join(RoadJoining::Everybody, true, a, at(8, 4), side), "towns join company roads only when everybody may");
+			expect(!join(RoadJoining::Nobody, false, b, at(8, 4), side) && join(RoadJoining::Companies, false, b, at(8, 4), side) && join(RoadJoining::Everybody, false, b, at(8, 4), side), "other companies join a road unless only its owner may");
+			expect(join(RoadJoining::Nobody, false, a, at(8, 4), side), "the owner always makes junctions on its own road");
+			_gameplay_options.road_joining = before;
+		}
+		{
 			/* A free road next to it, two tiles longer. */
 			bool side_road = road(a, 4, 4, RoadBits{RoadBit::NW}) && road(a, 10, 4, RoadBits{RoadBit::NW});
 			side_road &= road(a, 4, 3, RoadBits{RoadBit::SE, RoadBit::SW}) && road(a, 10, 3, RoadBits{RoadBit::SE, RoadBit::NE});
@@ -4282,6 +4299,44 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 	/* A month of private cars on the map of now: what they do to the roads, and how long it takes to work out. */
+	if (argv.size() > 1 && argv[1] == "roadlinks") {
+		/* Who joined something to the roads of each company? */
+		std::map<std::pair<Owner, Owner>, std::pair<uint, TileIndex>> links;
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsNormalRoadTile(t) || !HasTileRoadType(t, RoadTramType::Road)) continue;
+			const Owner owner = GetRoadOwner(t, RoadTramType::Road);
+			const RoadBits bits = GetRoadBits(t, RoadTramType::Road);
+			if (!Company::IsValidID(owner) || bits.Count() < 3) continue;
+			for (DiagDirection d = DiagDirection::Begin; d < DiagDirection::End; d++) {
+				if (!bits.Any(DiagDirToRoadBits(d))) continue;
+				const TileIndex n = TileAddByDiagDir(t, d);
+				if (!IsValidTile(n) || !Map::IsStored(n) || !IsNormalRoadTile(n) || !HasTileRoadType(n, RoadTramType::Road)) continue;
+				auto &[count, last] = links[{owner, GetRoadOwner(n, RoadTramType::Road)}];
+				count++;
+				last = n;
+			}
+		}
+		for (const auto &[owners, l] : links) {
+			log(fmt::format("INFO junctions of company {}{}: {} times next to a road of {}, the last at {}x{}", owners.first, owners.first == _local_company ? " (the player)" : "",
+				l.first, owners.second == OWNER_TOWN ? "a town" : owners.second == OWNER_NONE ? "nobody" : fmt::format("company {}", owners.second), TileX(l.second), TileY(l.second)));
+		}
+		/* Short links between two roads of the player. */
+		for (TileIndex t : Map::IterateAll()) {
+			if (!IsNormalRoadTile(t) || !HasTileRoadType(t, RoadTramType::Road)) continue;
+			const RoadBits bits = GetRoadBits(t, RoadTramType::Road);
+			for (DiagDirection d : {DiagDirection::NE, DiagDirection::NW}) {
+				if (bits != (DiagDirToRoadBits(d) | DiagDirToRoadBits(ReverseDiagDir(d)))) continue;
+				bool both = true;
+				for (DiagDirection e : {d, ReverseDiagDir(d)}) {
+					const TileIndex n = TileAddByDiagDir(t, e);
+					both &= IsValidTile(n) && Map::IsStored(n) && IsNormalRoadTile(n) && HasTileRoadType(n, RoadTramType::Road) && GetRoadOwner(n, RoadTramType::Road) == _local_company && GetRoadBits(n, RoadTramType::Road).Count() >= 3;
+				}
+				if (both) log(fmt::format("INFO link between two roads of the player at {}x{}: owner {}", TileX(t), TileY(t), GetRoadOwner(t, RoadTramType::Road)));
+			}
+		}
+		log(fmt::format("INFO towns may build roads: {}, {} towns", _settings_game.economy.allow_town_roads, Town::GetNumItems()));
+		return true;
+	}
 	if (argv.size() > 1 && argv[1] == "cars") {
 		auto show = [&](std::string_view name, double ms) {
 			uint jam = 0, heavy = 0;

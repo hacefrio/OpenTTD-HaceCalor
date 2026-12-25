@@ -272,6 +272,12 @@ struct ModOptionsWindow : Window {
 				ShowDropDownList(this, std::move(list), _gameplay_options.rival_road_vehicles, WID_MO_RIVAL_VEHICLES);
 				break;
 			}
+			case WID_MO_ROAD_JOINING: {
+				DropDownList list;
+				for (uint i = 0; i < to_underlying(RoadJoining::End); i++) list.push_back(MakeDropDownListStringItem(STR_MOD_OPTIONS_ROAD_JOINING_NOBODY + i, i));
+				ShowDropDownList(this, std::move(list), to_underlying(_gameplay_options.road_joining), WID_MO_ROAD_JOINING);
+				break;
+			}
 			case WID_MO_YEAR_LENGTH: {
 				DropDownList list;
 				for (const auto &[minutes, str] : YEAR_LENGTHS) list.push_back(MakeDropDownListStringItem(str, minutes));
@@ -299,6 +305,7 @@ struct ModOptionsWindow : Window {
 	void OnDropdownSelect(WidgetID widget, int index, int) override
 	{
 		if (widget == WID_MO_RIVAL_VEHICLES) Command<Commands::SetGameplayOptions>::Post(GameplayOption::RivalRoadVehicles, static_cast<uint16_t>(index));
+		if (widget == WID_MO_ROAD_JOINING) Command<Commands::SetGameplayOptions>::Post(GameplayOption::RoadJoining, static_cast<uint16_t>(index));
 		if (widget == WID_MO_CARS) {
 			SetSettingValue(GetSettingFromName("gui.private_cars_shown")->AsIntSetting(), index);
 			this->InvalidateData();
@@ -313,6 +320,7 @@ struct ModOptionsWindow : Window {
 			return GetString(STR_MOD_OPTIONS_YEAR_LENGTH_OTHER, _settings_game.economy.minutes_per_calendar_year);
 		}
 		if (widget == WID_MO_CARS) return GetString(STR_CONFIG_SETTING_PRIVATE_CARS_NONE + _settings_client.gui.private_cars_shown);
+		if (widget == WID_MO_ROAD_JOINING) return GetString(STR_MOD_OPTIONS_ROAD_JOINING_NOBODY + to_underlying(_gameplay_options.road_joining));
 		if (widget != WID_MO_RIVAL_VEHICLES) return this->Window::GetWidgetString(widget, stringid);
 		if (_gameplay_options.rival_road_vehicles == 0) return GetString(STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE);
 		return GetString(STR_JUST_COMMA, _gameplay_options.rival_road_vehicles);
@@ -359,6 +367,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_RIVAL_VEHICLES, STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
 				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_RIVAL_VEHICLES), SetMinimalSize(90, 0), SetToolTip(STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_ROAD_JOINING, STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP),
+				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_ROAD_JOINING), SetMinimalSize(130, 0), SetToolTip(STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP),
 			EndContainer(),
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_YEAR_LENGTH, STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP),

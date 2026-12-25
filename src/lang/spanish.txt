@@ -812,6 +812,11 @@ STR_MOD_OPTIONS_GAME                                            :Para toda la pa
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses y camiones de cada rival, como máximo
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Cuántos vehículos de carretera puede tener cada rival. Con menos, las partidas largas andan más rápido: los rivales venden los que menos ganan y compran otros más grandes. Los tuyos no cuentan
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Sin límite
+STR_MOD_OPTIONS_ROAD_JOINING                                    :Cruces en carreteras de empresas
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}Quién puede unir otra calle a la mitad de una carretera que es de una empresa. La dueña siempre puede. Las puntas de las carreteras quedan abiertas para todos, así que puedes dejar un tramo corto donde quieras que otros se conecten. Los cruces que ya existen no se quitan
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :Solo la dueña
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :Otras empresas
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :Todos, también pueblos
 STR_MOD_OPTIONS_YEAR_LENGTH                                     :Duración del año
 STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}Con años más largos, los modelos nuevos llegan más tarde y los vehículos demoran más en envejecer, así tienes más tiempo para construir en cada época. Los ingresos, costos, pueblos, industrias y contratos siguen a su ritmo. La contabilidad avanza año a año, así que en las finanzas de la empresa verás años más adelantados que en el calendario
 STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Normal

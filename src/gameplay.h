@@ -26,6 +26,14 @@
 #include <string>
 #include <vector>
 
+/** Who may join another road to the middle of a road of a company, which makes a junction. */
+enum class RoadJoining : uint8_t {
+	Nobody, ///< Only the company itself.
+	Companies, ///< Companies, but no towns.
+	Everybody, ///< Companies and towns.
+	End, ///< End marker.
+};
+
 /** What the gameplay features of a game do; changed with a command. */
 struct GameplayOptions {
 	bool events = true; ///< Random events: festivals, tourists, strikes and booms.
@@ -33,6 +41,7 @@ struct GameplayOptions {
 	bool alerts = true; ///< Smart alerts for the local company.
 	bool town_stops = true; ///< Towns build common stops, that every company may use.
 	uint16_t rival_road_vehicles = 0; ///< Buses and lorries every computer player may have at most; 0 for only the limit of the game.
+	RoadJoining road_joining = RoadJoining::Companies; ///< Who may make junctions on the roads of companies.
 };
 
 /** Which option #CmdSetGameplayOptions changes. */
@@ -42,6 +51,7 @@ enum class GameplayOption : uint8_t {
 	Alerts, ///< #GameplayOptions::alerts.
 	TownStops, ///< #GameplayOptions::town_stops.
 	RivalRoadVehicles, ///< #GameplayOptions::rival_road_vehicles.
+	RoadJoining, ///< #GameplayOptions::road_joining.
 	YearLength, ///< Minutes of a calendar year, 0 stops the calendar; the accounts keep their pace.
 	End, ///< End marker.
 };

@@ -811,6 +811,11 @@ STR_MOD_OPTIONS_GAME                                            :For the whole g
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses and lorries of each rival, at most
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Every computer player may have this many road vehicles. With fewer, long games run faster: rivals sell those that earn least, and buy bigger ones. Your own vehicles do not count
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :No limit
+STR_MOD_OPTIONS_ROAD_JOINING                                    :Junctions on roads of companies
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}Who may join another road to the middle of a road that belongs to a company. The company itself always may. The ends of roads stay open for everybody, so you can leave a stub where you want others to join. Junctions that exist are not removed
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :Only the owner
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :Other companies
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :Everybody, towns too
 STR_MOD_OPTIONS_YEAR_LENGTH                                     :Length of a year
 STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}With longer years, new models arrive later and vehicles take longer to get old, so there is more time to build in each epoch. Income, costs, towns, industries and contracts keep their pace. The accounts go on year by year, so in the company finances you will see later years than in the calendar
 STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Normal

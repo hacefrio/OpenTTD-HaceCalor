@@ -26,6 +26,7 @@ enum ModOptionsWidgets : WidgetID {
 	WID_MO_ALERTS, ///< Smart alerts on or off.
 	WID_MO_TOWN_STOPS, ///< Common stops of towns on or off.
 	WID_MO_RIVAL_VEHICLES, ///< How many road vehicles rivals may have.
+	WID_MO_ROAD_JOINING, ///< Who may make junctions on the roads of companies.
 	WID_MO_YEAR_LENGTH, ///< How long a calendar year takes.
 	WID_MO_FADE, ///< Fade when changing level on or off.
 	WID_MO_CARS, ///< How many private cars are drawn.

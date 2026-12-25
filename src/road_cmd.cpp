@@ -29,6 +29,7 @@
 #include "effectvehicle_func.h"
 #include "effectvehicle_base.h"
 #include "elrail_func.h"
+#include "gameplay.h"
 #include "roadveh.h"
 #include "train.h"
 #include "town.h"
@@ -684,6 +685,11 @@ CommandCost CmdBuildRoad(DoCommandFlags flags, TileIndex tile, RoadBits pieces, 
 							return CommandCost();
 						}
 						return CommandCost(STR_ERROR_ALREADY_BUILT);
+					}
+					/* A junction in the middle of the road of a company. Ends of roads stay open, to continue them. */
+					if (const Owner owner = GetRoadOwner(tile, rtt); existing.Count() >= 2 && owner != company && Company::IsValidID(owner)) {
+						if (company == OWNER_TOWN && _current_company == OWNER_TOWN && _gameplay_options.road_joining != RoadJoining::Everybody) return CMD_ERROR;
+						if (Company::IsValidID(company) && _gameplay_options.road_joining == RoadJoining::Nobody) return CheckOwnership(owner, tile);
 					}
 					/* Disallow breaking end-of-line of someone else
 					 * so trams can still reverse on this tile. */

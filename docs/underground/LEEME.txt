@@ -289,6 +289,10 @@ Mi red > "Contratos y eventos":
 Los eventos, el desgaste, las alertas y los paraderos nuevos de los pueblos se
 pueden apagar en Mi red > "Opciones del mod".
 
+Mi red > "Opciones del mod" > "Cruces en carreteras de empresas": elige quién
+puede unir calles a la mitad de tus carreteras: solo tú, otras empresas o todos.
+Los pueblos vienen bloqueados. Los cruces que ya existen no se quitan solos.
+
 Mi red > "Opciones del mod" > "Duración del año": hace el calendario más lento,
 para tener más tiempo en cada época. El dinero sigue a su ritmo normal.
 

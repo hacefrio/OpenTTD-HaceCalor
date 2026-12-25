@@ -407,7 +407,7 @@ TimerGameEconomy::Date GetShownDate(TimerGameEconomy::Date date)
  * Turn a gameplay feature on or off for the whole game.
  * @param flags Operation to perform.
  * @param option Which feature.
- * @param value On (1) or off (0), or the number for #GameplayOption::RivalRoadVehicles.
+ * @param value On (1) or off (0), or the number for the options that are more than a switch.
  * @return The cost of this operation or an error.
  */
 CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, uint16_t value)
@@ -415,6 +415,8 @@ CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, u
 	if (option >= GameplayOption::End) return CMD_ERROR;
 	if (option == GameplayOption::YearLength) {
 		if (value != CalendarTime::FROZEN_MINUTES_PER_YEAR && !IsInsideMM(value, CalendarTime::DEF_MINUTES_PER_YEAR, CalendarTime::MAX_MINUTES_PER_YEAR + 1)) return CMD_ERROR;
+	} else if (option == GameplayOption::RoadJoining) {
+		if (value >= to_underlying(RoadJoining::End)) return CMD_ERROR;
 	} else if (value > (option == GameplayOption::RivalRoadVehicles ? 10000 : 1)) {
 		return CMD_ERROR;
 	}
@@ -425,6 +427,7 @@ CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, u
 			case GameplayOption::Alerts: _gameplay_options.alerts = value != 0; break;
 			case GameplayOption::TownStops: _gameplay_options.town_stops = value != 0; break;
 			case GameplayOption::RivalRoadVehicles: _gameplay_options.rival_road_vehicles = value; break;
+			case GameplayOption::RoadJoining: _gameplay_options.road_joining = static_cast<RoadJoining>(value); break;
 			case GameplayOption::YearLength: _settings_game.economy.minutes_per_calendar_year = value; break;
 			default: break;
 		}

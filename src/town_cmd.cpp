@@ -1476,6 +1476,10 @@ static bool TownCanGrowRoad(TileIndex tile)
 {
 	if (!IsTileType(tile, TileType::Road)) return true;
 
+	/* No junctions in the middle of the roads of companies, unless the players want them. */
+	if (_gameplay_options.road_joining != RoadJoining::Everybody && IsNormalRoadTile(tile) && HasTileRoadType(tile, RoadTramType::Road) &&
+			Company::IsValidID(GetRoadOwner(tile, RoadTramType::Road)) && GetRoadBits(tile, RoadTramType::Road).Count() >= 2) return false;
+
 	/* Allow extending on roadtypes which can be built by town, or if the road type matches the type the town will build. */
 	RoadType rt = GetRoadTypeRoad(tile);
 	return GetRoadTypeInfo(rt)->flags.Test(RoadTypeFlag::TownBuild) || GetTownRoadType() == rt;
