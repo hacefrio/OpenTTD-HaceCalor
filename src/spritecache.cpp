@@ -22,6 +22,8 @@
 #include "table/sprites.h"
 #include "table/palette_convert.h"
 
+#include <unordered_map>
+
 #include "safeguards.h"
 
 /** Default of 4MB spritecache. */
@@ -537,7 +539,7 @@ struct GrfSpriteOffset {
 };
 
 /** Map from sprite numbers to position in the GRF file. */
-static std::map<uint32_t, GrfSpriteOffset> _grf_sprite_offsets;
+static std::unordered_map<uint32_t, GrfSpriteOffset> _grf_sprite_offsets;
 
 /**
  * Get the file offset for a specific sprite in the sprite section of a GRF.

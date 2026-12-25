@@ -333,6 +333,8 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 En partidas largas con muchos rivales, cada paso del juego usa cerca de un 40 % menos de procesador que antes. Está medido en tres partidas reales con 14 rivales, una de ellas con los vehículos extra. No se quitó nada del juego.
 
+Las partidas con vehículos extra también abren más rápido, porque sus archivos se leen en bloques grandes.
+
 Si aun así va lento, lo que más ayuda es jugar con 6 a 8 rivales, poner el límite de buses y camiones por rival, y bajar el humo de los vehículos en las opciones del juego.
 
 ## Vehículos extra

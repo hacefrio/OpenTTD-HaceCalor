@@ -91,6 +91,12 @@ void RandomAccessFile::SeekTo(size_t pos, int mode)
 {
 	if (mode == SEEK_CUR) pos += this->GetPos();
 
+	/* Already read? */
+	if (const size_t buffered = this->buffer_end - this->buffer_start; buffered > 0 && pos <= this->pos && pos + buffered >= this->pos) {
+		this->buffer = this->buffer_end - (this->pos - pos);
+		return;
+	}
+
 	this->pos = pos;
 	if (fseek(*this->file_handle, this->pos, SEEK_SET) < 0) {
 		Debug(Facility::Misc, Severity::Critical, "Seeking in {} failed", this->filename);
@@ -101,19 +107,26 @@ void RandomAccessFile::SeekTo(size_t pos, int mode)
 }
 
 /**
+ * Read the next part of the file into the empty buffer.
+ * @return True iff there is something in the buffer now.
+ */
+bool RandomAccessFile::FillBuffer()
+{
+	assert(this->buffer == this->buffer_end);
+	const size_t size = fread(this->buffer_start, 1, RandomAccessFile::BUFFER_SIZE, *this->file_handle);
+	this->pos += size;
+	this->buffer = this->buffer_start;
+	this->buffer_end = this->buffer_start + size;
+	return size != 0;
+}
+
+/**
  * Read a byte from the file.
  * @return Read byte.
  */
 uint8_t RandomAccessFile::ReadByte()
 {
-	if (this->buffer == this->buffer_end) {
-		this->buffer = this->buffer_start;
-		size_t size = fread(this->buffer, 1, RandomAccessFile::BUFFER_SIZE, *this->file_handle);
-		this->pos += size;
-		this->buffer_end = this->buffer_start + size;
-
-		if (size == 0) return 0;
-	}
+	if (this->buffer == this->buffer_end && !this->FillBuffer()) return 0;
 	return *this->buffer++;
 }
 
@@ -144,16 +157,22 @@ uint32_t RandomAccessFile::ReadDword()
  */
 void RandomAccessFile::ReadBlock(void *ptr, size_t size)
 {
-	if (this->buffer != this->buffer_end) {
+	while (size > 0) {
+		if (this->buffer == this->buffer_end) {
+			if (size >= RandomAccessFile::BUFFER_SIZE) {
+				/* Straight to where it has to go; the buffer has nothing from here. */
+				this->pos += fread(ptr, 1, size, *this->file_handle);
+				this->buffer = this->buffer_end = this->buffer_start;
+				return;
+			}
+			if (!this->FillBuffer()) return;
+		}
 		size_t to_copy = std::min<size_t>(size, this->buffer_end - this->buffer);
 		std::copy_n(this->buffer, to_copy, static_cast<uint8_t *>(ptr));
 		this->buffer += to_copy;
 		size -= to_copy;
-		if (size == 0) return;
 		ptr = static_cast<char *>(ptr) + to_copy;
 	}
-
-	this->pos += fread(ptr, 1, size, *this->file_handle);
 }
 
 /**

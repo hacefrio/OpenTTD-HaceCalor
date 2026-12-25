@@ -236,7 +236,11 @@ bool IsSeenFromSurface(TileIndex tile)
 }
 
 /** Trains and road vehicles that are not on the surface, for drawing them from there. By number: they may be gone while the game is paused. */
-static std::vector<VehicleID> _layer_vehicles;
+struct LayerVehicle {
+	VehicleID id; ///< The vehicle.
+	Point pt; ///< About where it is seen, in viewport coordinates: most are out of view, and that can be told without looking at them.
+};
+static std::vector<LayerVehicle> _layer_vehicles;
 static uint64_t _layer_vehicles_tick = UINT64_MAX; ///< Tick the list was made at.
 
 /** Start a new list of the vehicles on the layers. The loop over all vehicles fills it: another one for every frame is slow in a big game. */
@@ -252,7 +256,8 @@ void StartLayerVehicles()
  */
 void AddLayerVehicle(const Vehicle *v)
 {
-	_layer_vehicles.push_back(v->index);
+	const uint layer = GetTileLayer(v->tile);
+	_layer_vehicles.emplace_back(v->index, RemapCoords(v->x_pos, v->y_pos - static_cast<int>(layer * Map::SizeY() * TILE_SIZE), v->z_pos + GetLayerLevel(layer) * static_cast<int>(TILE_HEIGHT)));
 }
 
 /** Collect the vehicles on the layers when the game did not do it in its last tick, for example after loading. */
@@ -276,7 +281,10 @@ void ViewportAddElevatedVehicles(DrawPixelInfo *dpi)
 	if (_layer_vehicles.empty()) return;
 	const int band = static_cast<int>(Map::SizeY() * TILE_SIZE);
 	const int margin = 64 * ZOOM_BASE;
-	for (VehicleID id : _layer_vehicles) {
+	for (const auto &[id, about] : _layer_vehicles) {
+		/* Twice the margin, as it may have moved a bit since. */
+		if (about.x < dpi->left - 2 * margin || about.x > dpi->left + dpi->width + 2 * margin) continue;
+		if (about.y < dpi->top - 2 * margin || about.y > dpi->top + dpi->height + 2 * margin) continue;
 		const Vehicle *v = Vehicle::GetIfValid(id);
 		if (v == nullptr || (v->type != VehicleType::Train && v->type != VehicleType::Road) || !IsUndergroundTile(v->tile)) continue;
 		if (v->vehstatus.Test(VehState::Hidden) || !v->sprite_cache.sprite_seq.IsValid()) continue;

@@ -53,6 +53,19 @@ struct GRFTextEntry {
 
 
 static TypedIndexContainer<std::vector<GRFTextEntry>, StringIndexInTab> _grf_text;
+static std::map<std::pair<GrfID, GRFStringID>, size_t> _grf_text_index; ///< Where each text is in #_grf_text.
+
+/**
+ * Find a text, without going through the thousands there may be.
+ * @param grfid The GRF of the text.
+ * @param stringid The GRF-local identifier of the text.
+ * @return Iterator to it, or to the end.
+ */
+static auto FindGRFText(GrfID grfid, GRFStringID stringid)
+{
+	auto found = _grf_text_index.find({grfid, stringid});
+	return found == std::end(_grf_text_index) ? std::end(_grf_text) : std::begin(_grf_text) + found->second;
+}
 
 /**
  * Get the mapping from the NewGRF supplied ID to OpenTTD's internal ID.
@@ -520,12 +533,13 @@ void AddGRFTextToList(GRFTextWrapper &list, std::string_view text_to_add)
  */
 static StringID AddGRFString(GrfID grfid, GRFStringID stringid, GRFLanguage langid_to_add, bool allow_newlines, std::string_view text_to_add, StringID def_string)
 {
-	auto it = std::ranges::find_if(_grf_text, [&grfid, &stringid](const GRFTextEntry &grf_text) { return grf_text.grfid == grfid && grf_text.stringid == stringid; });
+	auto it = FindGRFText(grfid, stringid);
 	if (it == std::end(_grf_text)) {
 		/* Too many strings allocated, return empty. */
 		if (_grf_text.size() == TAB_SIZE_NEWGRF) return STR_EMPTY;
 
 		/* We didn't find our stringid and grfid in the list, allocate a new id. */
+		_grf_text_index.emplace(std::pair{grfid, stringid}, _grf_text.size());
 		it = _grf_text.emplace(std::end(_grf_text));
 		it->grfid      = grfid;
 		it->stringid   = stringid;
@@ -581,7 +595,7 @@ StringID AddGRFString(GrfID grfid, GRFStringID stringid, uint8_t langid_to_add, 
  */
 StringID GetGRFStringID(GrfID grfid, GRFStringID stringid)
 {
-	auto it = std::ranges::find_if(_grf_text, [&grfid, &stringid](const GRFTextEntry &grf_text) { return grf_text.grfid == grfid && grf_text.stringid == stringid; });
+	auto it = FindGRFText(grfid, stringid);
 	if (it != std::end(_grf_text)) {
 		StringIndexInTab id(it - std::begin(_grf_text));
 		return MakeStringID(TEXT_TAB_NEWGRF_START, id);
@@ -670,6 +684,7 @@ bool CheckGrfLangID(uint8_t lang_id, uint8_t grf_version)
 void CleanUpStrings()
 {
 	_grf_text.clear();
+	_grf_text_index.clear();
 }
 
 struct TextRefStack {

@@ -20,8 +20,8 @@
  * files to load the sprites from when needed.
  */
 class RandomAccessFile {
-	/** The number of bytes to allocate for the buffer. */
-	static constexpr int BUFFER_SIZE = 512;
+	/** The number of bytes to allocate for the buffer. Large, as every read from the disk takes its time however small it is. */
+	static constexpr size_t BUFFER_SIZE = 64 * 1024;
 
 	std::string filename;            ///< Full name of the file; relative path to subdir plus the extension of the file.
 	std::string simplified_filename; ///< Simplified lowercase name of the file; only the name, no path or extension.
@@ -31,9 +31,12 @@ class RandomAccessFile {
 	size_t start_pos; ///< Start position of file. May be non-zero if file is within a tar file.
 	size_t end_pos; ///< End position of file.
 
-	uint8_t *buffer;                    ///< Current position within the local buffer.
-	uint8_t *buffer_end;                ///< Last valid byte of buffer.
-	uint8_t buffer_start[BUFFER_SIZE];  ///< Local buffer when read from file.
+	std::unique_ptr<uint8_t[]> buffer_data = std::make_unique<uint8_t[]>(BUFFER_SIZE); ///< Memory of the local buffer.
+	uint8_t *buffer_start = buffer_data.get(); ///< Local buffer when read from file. What is in it always ends at #pos.
+	uint8_t *buffer = buffer_start; ///< Current position within the local buffer.
+	uint8_t *buffer_end = buffer_start; ///< Last valid byte of buffer.
+
+	bool FillBuffer();
 
 public:
 	RandomAccessFile(std::string_view filename, Subdirectory subdir);
