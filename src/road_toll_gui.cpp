@@ -50,7 +50,7 @@ struct TollBoothWindow : Window {
 	void UpdateTraffic()
 	{
 		const TollBooth *tb = GetTollBooth(TileIndex(static_cast<uint32_t>(this->window_number)));
-		if (tb != nullptr) this->traffic = GetTollTraffic(tb->tile, tb->fee_level);
+		if (tb != nullptr) this->traffic = GetTollTraffic(tb->tile);
 	}
 
 	void UpdateButtons()
@@ -80,12 +80,11 @@ struct TollBoothWindow : Window {
 		const TollBooth *tb = this->Booth();
 		if (tb == nullptr) return lines;
 
-		const Money fee = GetTollFee(tb->fee_level);
 		lines.push_back(GetString(STR_TOLL_VEHICLES, tb->vehicles_this_year, tb->vehicle_income_this_year, tb->vehicles_last_year, tb->vehicle_income_last_year));
 		lines.push_back(GetString(STR_TOLL_CARS, tb->cars_this_year, tb->car_income_this_year, tb->cars_last_year, tb->car_income_last_year));
 		lines.push_back(GetString(STR_TOLL_SIDE, 1, this->SideText(this->traffic.biggest_a, this->traffic.population_a)));
 		lines.push_back(GetString(STR_TOLL_SIDE, 2, this->SideText(this->traffic.biggest_b, this->traffic.population_b)));
-		lines.push_back(GetString(STR_TOLL_ESTIMATE, this->traffic.cars, fee * this->traffic.cars, this->traffic.cars_free));
+		lines.push_back(GetString(STR_TOLL_ESTIMATE, tb->cars_last_month, tb->cars_this_month));
 		if (this->traffic.other_booths > 0) lines.push_back(GetString(STR_TOLL_SHARED, this->traffic.other_booths));
 		if (const Town *t = GetTollTown(tb->tile); t == nullptr) {
 			lines.push_back(GetString(STR_TOLL_OPINION_NONE));

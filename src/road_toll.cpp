@@ -145,32 +145,11 @@ void ChangeTollBoothOwner(TileIndex tile, Owner old_owner, Owner new_owner)
 }
 
 /**
- * Private cars a month that pay a toll.
- * @param population_a People on one side.
- * @param population_b People on the other side.
- * @param fee_level The fee.
- * @param other_booths Other booths in the same network, that get part of the traffic.
- * @return Cars a month.
- */
-uint32_t GetPrivateCars(uint32_t population_a, uint32_t population_b, uint8_t fee_level, uint other_booths)
-{
-	/* People travel between the towns on both sides, and a little bit to anywhere. */
-	uint64_t through = IntSqrt(static_cast<uint32_t>(std::min<uint64_t>(static_cast<uint64_t>(population_a) * population_b, UINT32_MAX))) / 80;
-	uint64_t local = (static_cast<uint64_t>(population_a) + population_b) / 2000;
-	uint64_t cars = through + local;
-	/* A higher fee keeps people at home. */
-	if (fee_level >= TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL) return 0;
-	cars = cars * (TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL - fee_level) / TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL;
-	return static_cast<uint32_t>(cars / (1 + other_booths));
-}
-
-/**
  * Look along the roads on both sides of a booth for the towns it connects.
  * @param tile The tile of the booth.
- * @param fee_level The fee to work out the private cars for.
  * @return What the booth sees.
  */
-TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level)
+TollTraffic GetTollTraffic(TileIndex tile)
 {
 	TollTraffic result;
 	if (!IsNormalRoadTile(tile)) return result; // Rail may cross the road of an old booth.
@@ -234,8 +213,6 @@ TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level)
 		}
 	}
 	result.other_booths = static_cast<uint>(booths.size());
-	result.cars = GetPrivateCars(result.population_a, result.population_b, fee_level, result.other_booths);
-	result.cars_free = GetPrivateCars(result.population_a, result.population_b, 0, result.other_booths);
 	return result;
 }
 
@@ -361,6 +338,18 @@ void CountRoadTraffic(TileIndex tile, uint32_t amount)
 }
 
 /**
+ * Count private cars passing a tile.
+ * @param tile The tile.
+ * @param amount How many cars.
+ */
+void CountPrivateCars(TileIndex tile, uint32_t amount)
+{
+	CountRoadTraffic(tile, amount);
+	RoadTraffic &rt = _road_traffic[tile];
+	rt.cars_this_month = static_cast<uint32_t>(std::min<uint64_t>(UINT32_MAX, static_cast<uint64_t>(rt.cars_this_month) + amount));
+}
+
+/**
  * The traffic of a tile to show: the last full month, or this month if it is already busier.
  * @param tile The tile.
  * @return Vehicles a month.
@@ -447,94 +436,14 @@ Money GetTollRoadValue(TileIndex tile, uint &booths)
 	return value;
 }
 
-/** Whether a car can drive on a tile. */
-static bool IsCarRoad(TileIndex t)
-{
-	return Map::IsStored(t) && GetAnyRoadBits(t, RoadTramType::Road).Any();
-}
-
-/**
- * Once a month: simulated private cars drive inside each town and between neighbouring towns,
- * along the roads, and are counted on the road tiles they use.
- */
-void SimulatePrivateTraffic()
-{
-	static constexpr uint MAX_TOWN_TILES = 2000; ///< Road tiles looked at inside one town.
-	static constexpr uint MAX_TRIP_TILES = 6000; ///< Road tiles looked at for a trip between two towns.
-	static constexpr uint NEIGHBOURS = 2; ///< Trips from each town to this many of the closest towns.
-	static constexpr uint MAX_TRIP_DISTANCE = 96; ///< Towns further apart than this are not neighbours.
-
-	/* Inside each town: many cars in the centre, fewer towards the edge. */
-	for (const Town *t : Town::Iterate()) {
-		const uint32_t pop = t->cache.population;
-		if (pop == 0 || !IsCarRoad(t->xy)) continue;
-		const uint radius = 4 + IntSqrt(pop) / 4;
-		std::unordered_map<TileIndex, uint> dist;
-		std::vector<TileIndex> queue{t->xy};
-		dist[t->xy] = 0;
-		for (size_t i = 0; i < queue.size() && dist.size() < MAX_TOWN_TILES; i++) {
-			const TileIndex cur = queue[i];
-			const uint d = dist[cur];
-			const uint32_t cars = pop / (16 + 4 * d);
-			if (cars > 0) CountRoadTraffic(cur, cars);
-			if (d >= radius) continue;
-			ForEachRoadNeighbour(cur, [&](TileIndex n) {
-				if (dist.contains(n)) return;
-				dist[n] = d + 1;
-				queue.push_back(n);
-			});
-		}
-	}
-
-	/* Between towns: each town to its closest neighbours, along the shortest road. */
-	std::set<std::pair<TownID, TownID>> pairs;
-	for (const Town *a : Town::Iterate()) {
-		std::vector<std::pair<uint, TownID>> close;
-		for (const Town *b : Town::Iterate()) {
-			if (a == b) continue;
-			const uint d = DistanceManhattan(a->xy, b->xy);
-			if (d <= MAX_TRIP_DISTANCE) close.emplace_back(d, b->index);
-		}
-		std::ranges::sort(close);
-		for (size_t i = 0; i < close.size() && i < NEIGHBOURS; i++) pairs.emplace(std::min(a->index, close[i].second), std::max(a->index, close[i].second));
-	}
-	for (const auto &[ia, ib] : pairs) {
-		const Town *a = Town::Get(ia);
-		const Town *b = Town::Get(ib);
-		if (!IsCarRoad(a->xy) || !IsCarRoad(b->xy)) continue;
-		const uint32_t cars = GetPrivateCars(a->cache.population, b->cache.population, 0, 0);
-		if (cars == 0) continue;
-		const uint direct = DistanceManhattan(a->xy, b->xy);
-		const uint limit = direct + direct / 2 + 10;
-		std::unordered_map<TileIndex, TileIndex> parent;
-		std::vector<TileIndex> queue{a->xy};
-		parent[a->xy] = INVALID_TILE;
-		bool found = false;
-		for (size_t i = 0; i < queue.size() && parent.size() < MAX_TRIP_TILES && !found; i++) {
-			ForEachRoadNeighbour(queue[i], [&](TileIndex n) {
-				if (found || parent.contains(n)) return;
-				const TileIndex surface = TileOnLayer(n, MAP_LAYER_SURFACE);
-				if (DistanceManhattan(surface, a->xy) + DistanceManhattan(surface, b->xy) > limit) return;
-				parent[n] = queue[i];
-				if (n == b->xy) {
-					found = true;
-					return;
-				}
-				queue.push_back(n);
-			});
-		}
-		if (!found) continue;
-		/* Leave out both town centres, they already have their own traffic. */
-		for (TileIndex t = parent[b->xy]; t != INVALID_TILE && t != a->xy; t = parent[t]) CountRoadTraffic(t, cars);
-	}
-}
-
 /** Once a month: a new month of traffic starts; tiles without traffic are forgotten. */
 void RoadTrafficMonthlyLoop()
 {
 	for (auto it = _road_traffic.begin(); it != _road_traffic.end();) {
 		it->second.last_month = it->second.this_month;
 		it->second.this_month = 0;
+		it->second.cars_last_month = it->second.cars_this_month;
+		it->second.cars_this_month = 0;
 		if (it->second.last_month == 0) {
 			it = _road_traffic.erase(it);
 		} else {
@@ -561,7 +470,7 @@ TollHistory SumHistory(std::span<const TollHistory> history)
 	return {ClampTo<uint32_t>(traffic / count), ClampTo<uint32_t>(paid / count)};
 }
 
-/** Once a month: private cars pay, and the statistics of a new year start. */
+/** Once a month: the towns give their opinion, and the statistics of a new month and year start. */
 void TollMonthlyLoop()
 {
 	const bool new_year = TimerGameEconomy::month == 0;
@@ -592,22 +501,12 @@ void TollMonthlyLoop()
 			}
 		}
 
-		if (tb.fee_level != 0) {
-			TollTraffic traffic = GetTollTraffic(tile, tb.fee_level);
-			if (traffic.cars != 0) {
-				Money income = GetTollFee(tb.fee_level) * traffic.cars;
-				PayInfraFee(InfraKind::Toll, nullptr, tb.owner, income);
-				tb.cars_this_year += traffic.cars;
-				tb.car_income_this_year += income;
-				tb.paid_this_month += traffic.cars;
-				CountRoadTraffic(tile, traffic.cars);
-			}
-		}
-
 		/* The month that ended, for the traffic graph of the booth. */
 		auto it = _road_traffic.find(tile);
 		tb.history.front() = TollHistory{it != _road_traffic.end() ? it->second.this_month : 0, tb.paid_this_month};
 		tb.paid_this_month = 0;
+		tb.cars_last_month = tb.cars_this_month;
+		tb.cars_this_month = 0;
 		UpdateValidHistory(tb.history_valid, HISTORY_YEAR, TimerGameEconomy::month);
 		RotateHistory(tb.history, tb.history_valid, HISTORY_YEAR, TimerGameEconomy::month);
 	}
@@ -615,10 +514,9 @@ void TollMonthlyLoop()
 	InvalidateWindowClassesData(WindowClass::TollBooth);
 	InvalidateWindowClassesData(WindowClass::TollGraph);
 
-	/* A new month of traffic, starting with the private cars. */
+	/* A new month of traffic. */
 	RoadTrafficMonthlyLoop();
 	PassengerTrafficMonthlyLoop();
-	SimulatePrivateTraffic();
 }
 
 /**

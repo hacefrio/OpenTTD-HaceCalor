@@ -108,6 +108,7 @@
 
 #include "build_plan.h"
 #include "build_ghost.h"
+#include "private_cars.h"
 #include "road_func.h"
 
 #include "safeguards.h"
@@ -2150,6 +2151,7 @@ void ViewportDoDraw(const Viewport &vp, int left, int top, int right, int bottom
 	ViewportAddLandscape();
 	ViewportAddVehicles(&_vd.dpi);
 	if (_view_layer == MAP_LAYER_SURFACE) ViewportAddElevatedVehicles(&_vd.dpi);
+	ViewportAddPrivateCars(&_vd.dpi);
 
 	ViewportAddKdtreeSigns(&_vd.dpi);
 

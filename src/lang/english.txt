@@ -624,9 +624,9 @@ STR_TOLL_CARS                                                   :{BLACK}Private 
 STR_TOLL_SIDE                                                   :{BLACK}Side {NUM}: {RAW_STRING}
 STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} inhabitants on this side in total)
 STR_TOLL_SIDE_NONE                                              :no town (dead end or a road that leads nowhere)
-STR_TOLL_ESTIMATE                                               :{BLACK}Expected private traffic: {NUM} cars a month, {CURRENCY_LONG} a month. If the road were free, {NUM} cars would drive here
-STR_TOLL_SHARED                                                 :{BLACK}Other toll booths in this road network: {NUM}. They share the private traffic
-STR_TOLL_HINT                                                   :{BLACK}Private cars pay most at twice the normal fee; at four times nobody drives through. Vehicles of other companies drive around the booth when the detour is cheaper. More than one and a half times the normal fee annoys the town nearby
+STR_TOLL_ESTIMATE                                               :{BLACK}Private cars that paid: {NUM} last month, {NUM} so far this month
+STR_TOLL_SHARED                                                 :{BLACK}Other toll booths in this road network: {NUM}. Cars that pass several pay each of them
+STR_TOLL_HINT                                                   :{BLACK}Private cars choose the fastest road and count the toll: the normal fee is worth a detour of 5 to 15 tiles to them. At four times the normal fee nobody drives through. Vehicles of other companies drive around the booth when the detour is cheaper. More than one and a half times the normal fee annoys the town nearby
 STR_TOLL_NOT_OWNER                                              :{BLACK}Only the company that owns the booth can change the fee
 STR_TOLL_KIND_CARS                                              :Private cars
 STR_TOLL_KIND_BUSES                                             :Buses of other companies
@@ -643,7 +643,7 @@ STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Raise th
 STR_TOLL_FEE_NORMAL                                             :{BLACK}Normal
 STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Set the normal fee: the base fee for cars and buses, twice that for trucks
 STR_TOLL_FEE_BEST                                               :{BLACK}Best for cars
-STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Set the fee private traffic pays most with: twice the normal fee
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Set twice the normal fee, the one private cars pay most with when there is no other road nearby
 STR_TOLL_GOTO                                                   :{BLACK}Go to booth
 STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centre the main view on the booth. Ctrl+Click: open a new viewport on it
 STR_TOLL_GRAPH                                                  :Graph
@@ -822,6 +822,7 @@ STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} minutes
 STR_MOD_OPTIONS_SCREEN                                          :Only on your screen
 STR_MOD_OPTIONS_FADE                                            :Fade when changing level
 STR_MOD_OPTIONS_FULL_MAP                                        :Whole map when zooming out all the way
+STR_MOD_OPTIONS_CARS                                            :Private cars on the roads
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Darken the view for a moment when going to another level, to keep your bearings
 
 # Rules of signals
@@ -2516,6 +2517,13 @@ STR_CONFIG_SETTING_LAYER_FADE                                   :Fade when chang
 STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Darken the view for a moment when going to another level, to keep your bearings
 STR_CONFIG_SETTING_FULL_MAP                                     :Whole map when zooming out all the way: {STRING2}
 STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :With the mouse wheel, going further away than the view allows shows the map of the world over the whole screen. Going closer again or a double click takes you to that place
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :Private cars on the roads: {STRING2}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :Cars drive on the roads where there is private traffic. They are only a picture: they do not change the game, and only move where you are looking
+###length 3
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :None
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :Some
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :Many
+
 
 STR_CONFIG_SETTING_VIADUCT_STYLE                                :Viaduct style: {STRING2}
 STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :What the viaducts of the company look like

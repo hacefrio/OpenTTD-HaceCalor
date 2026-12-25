@@ -282,6 +282,12 @@ struct ModOptionsWindow : Window {
 				SetSettingValue(GetSettingFromName("gui.layer_fade")->AsIntSetting(), _settings_client.gui.layer_fade ? 0 : 1);
 				this->InvalidateData();
 				break;
+			case WID_MO_CARS: {
+				DropDownList list;
+				for (uint i = 0; i < 3; i++) list.push_back(MakeDropDownListStringItem(STR_CONFIG_SETTING_PRIVATE_CARS_NONE + i, i));
+				ShowDropDownList(this, std::move(list), _settings_client.gui.private_cars_shown, WID_MO_CARS);
+				break;
+			}
 			case WID_MO_FULL_MAP:
 				SetSettingValue(GetSettingFromName("gui.full_map_on_zoom_out")->AsIntSetting(), _settings_client.gui.full_map_on_zoom_out ? 0 : 1);
 				this->InvalidateData();
@@ -293,6 +299,10 @@ struct ModOptionsWindow : Window {
 	void OnDropdownSelect(WidgetID widget, int index, int) override
 	{
 		if (widget == WID_MO_RIVAL_VEHICLES) Command<Commands::SetGameplayOptions>::Post(GameplayOption::RivalRoadVehicles, static_cast<uint16_t>(index));
+		if (widget == WID_MO_CARS) {
+			SetSettingValue(GetSettingFromName("gui.private_cars_shown")->AsIntSetting(), index);
+			this->InvalidateData();
+		}
 		if (widget == WID_MO_YEAR_LENGTH) Command<Commands::SetGameplayOptions>::Post(GameplayOption::YearLength, static_cast<uint16_t>(index));
 	}
 
@@ -302,6 +312,7 @@ struct ModOptionsWindow : Window {
 			for (const auto &[minutes, str] : YEAR_LENGTHS) if (minutes == _settings_game.economy.minutes_per_calendar_year) return GetString(str);
 			return GetString(STR_MOD_OPTIONS_YEAR_LENGTH_OTHER, _settings_game.economy.minutes_per_calendar_year);
 		}
+		if (widget == WID_MO_CARS) return GetString(STR_CONFIG_SETTING_PRIVATE_CARS_NONE + _settings_client.gui.private_cars_shown);
 		if (widget != WID_MO_RIVAL_VEHICLES) return this->Window::GetWidgetString(widget, stringid);
 		if (_gameplay_options.rival_road_vehicles == 0) return GetString(STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE);
 		return GetString(STR_JUST_COMMA, _gameplay_options.rival_road_vehicles);
@@ -358,6 +369,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_FADE, STR_MOD_OPTIONS_FADE_TOOLTIP),
 				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_FADE), SetAlternateColourTip(Colours::Grey, STR_MOD_OPTIONS_FADE_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_CARS, STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT),
+				NWidget(WWT_DROPDOWN, Colours::Brown, WID_MO_CARS), SetMinimalSize(90, 0), SetToolTip(STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT),
 			EndContainer(),
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_FULL_MAP, STR_CONFIG_SETTING_FULL_MAP_HELPTEXT),

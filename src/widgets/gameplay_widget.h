@@ -28,6 +28,7 @@ enum ModOptionsWidgets : WidgetID {
 	WID_MO_RIVAL_VEHICLES, ///< How many road vehicles rivals may have.
 	WID_MO_YEAR_LENGTH, ///< How long a calendar year takes.
 	WID_MO_FADE, ///< Fade when changing level on or off.
+	WID_MO_CARS, ///< How many private cars are drawn.
 	WID_MO_FULL_MAP, ///< Whole map when zooming out further than the view on or off.
 };
 

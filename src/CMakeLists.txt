@@ -632,6 +632,9 @@ add_files(
     lines_gui.cpp
     passenger_map.cpp
     passenger_map.h
+    private_cars.cpp
+    private_cars.h
+    private_cars_view.cpp
     road_toll.cpp
     road_toll.h
     road_toll_gui.cpp

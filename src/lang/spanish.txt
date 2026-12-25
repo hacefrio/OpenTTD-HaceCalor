@@ -625,9 +625,9 @@ STR_TOLL_CARS                                                   :{BLACK}Tráfico
 STR_TOLL_SIDE                                                   :{BLACK}Lado {NUM}: {STRING}
 STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} habitantes en total a este lado)
 STR_TOLL_SIDE_NONE                                              :ningún pueblo (calle sin salida o que no lleva a ninguna parte)
-STR_TOLL_ESTIMATE                                               :{BLACK}Tráfico particular esperado: {NUM} autos al mes, {CURRENCY_LONG} al mes. Si la calle fuera gratis pasarían {NUM} autos
-STR_TOLL_SHARED                                                 :{BLACK}Otros peajes en esta red de calles: {NUM}. Se reparten el tráfico particular
-STR_TOLL_HINT                                                   :{BLACK}Los autos particulares pagan más con el doble de la tarifa normal; con 4 veces ya no pasa nadie. Los vehículos de otras empresas rodean el peaje si el desvío les sale más barato. Más de 1,5 veces la tarifa normal molesta al pueblo cercano
+STR_TOLL_ESTIMATE                                               :{BLACK}Autos particulares que pagaron: {NUM} el mes pasado, {NUM} en lo que va de este mes
+STR_TOLL_SHARED                                                 :{BLACK}Otros peajes en esta red de calles: {NUM}. Los autos que pasan por varios pagan en cada uno
+STR_TOLL_HINT                                                   :{BLACK}Los autos particulares eligen el camino más rápido y cuentan el peaje: por no pagar la tarifa normal aceptan un desvío de 5 a 15 casillas. Con 4 veces la tarifa normal ya no pasa nadie. Los vehículos de otras empresas rodean el peaje si el desvío les sale más barato. Más de 1,5 veces la tarifa normal molesta al pueblo cercano
 STR_TOLL_NOT_OWNER                                              :{BLACK}Solo la empresa dueña del peaje puede cambiar la tarifa
 STR_TOLL_KIND_CARS                                              :Autos particulares
 STR_TOLL_KIND_BUSES                                             :Buses de otras empresas
@@ -644,7 +644,7 @@ STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Sube est
 STR_TOLL_FEE_NORMAL                                             :{BLACK}Normal
 STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Pone la tarifa normal: la base para autos y buses, el doble para camiones
 STR_TOLL_FEE_BEST                                               :{BLACK}La mejor para autos
-STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Pone la tarifa con la que el tráfico particular paga más: el doble de la normal
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Pone el doble de la tarifa normal: la que más deja con los autos particulares si no hay otra calle cerca
 STR_TOLL_GOTO                                                   :{BLACK}Ir al peaje
 STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centra la vista en el peaje. Ctrl+clic: abre una vista nueva sobre él
 STR_TOLL_GRAPH                                                  :Gráfico
@@ -823,6 +823,7 @@ STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} minutos
 STR_MOD_OPTIONS_SCREEN                                          :Solo en tu pantalla
 STR_MOD_OPTIONS_FADE                                            :Fundido al cambiar de nivel
 STR_MOD_OPTIONS_FULL_MAP                                        :Mapa completo al alejar del todo
+STR_MOD_OPTIONS_CARS                                            :Autos particulares en las calles
 STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 
 # Rules of signals
@@ -2517,6 +2518,13 @@ STR_CONFIG_SETTING_LAYER_FADE                                   :Fundido al camb
 STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Oscurecer la vista un instante al subir o bajar de nivel, para no desorientarse
 STR_CONFIG_SETTING_FULL_MAP                                     :Mapa completo al alejar del todo: {STRING}
 STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :Con la rueda del ratón, al alejarte más de lo que permite la vista aparece el mapa del mundo a pantalla completa. Al acercarte otra vez, o con doble clic, vas a ese lugar
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :Autos particulares en las calles: {STRING}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :Dibuja autos en las calles donde hay tráfico particular. Son solo un dibujo: no cambian la partida, y solo se mueven donde estás mirando
+###length 3
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :Ninguno
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :Algunos
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :Muchos
+
 
 STR_CONFIG_SETTING_VIADUCT_STYLE                                :Estilo de viaductos: {STRING}
 STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :De qué se ven hechos los viaductos de la empresa

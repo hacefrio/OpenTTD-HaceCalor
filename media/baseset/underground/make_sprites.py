@@ -572,6 +572,46 @@ ink = {k: nearest(np.array([v], float))[0] for k, v in {
 icon = np.array([[ink.get(ch, 0) for ch in row] for row in ICON.split()], np.uint8)
 sprites.append((icon.shape[1], icon.shape[0], 0, 0, icon))
 
+group('CAR')  # Private cars in the colours of a company: a car, then a van, for the eight directions, N first.
+for van in (False, True):
+	for vx, vy in VEC:
+		n = np.hypot(vx, vy)
+		ux, uy = vx / n, vy / n  # Forwards.
+		wx, wy = -uy, ux  # Sideways.
+		c = Canvas()
+
+		def block(a0, a1, half, z0, z1, top, front, side):
+			"""A box along the car: its two or three visible faces, from the back to the front."""
+			def at(a, b, z):
+				return (ux * a + wx * b, uy * a + wy * b, z)
+			length, height = a1 - a0, (0, 0, z1 - z0)
+			for sign in (-1, 1):
+				if (ux + uy) * sign > 1e-6:  # The front or the back of the car.
+					c.face(at(a1 if sign > 0 else a0, -half, z0), (wx * 2 * half, wy * 2 * half, 0), height, front[sign > 0])
+				if (wx + wy) * sign > 1e-6:
+					c.face(at(a0, half * sign, z0), (ux * length, uy * length, 0), height, side)
+			c.face(at(a0, -half, z1), (ux * length, uy * length, 0), (wx * 2 * half, wy * 2 * half, 0), top)
+
+		glass = flat((58, 74, 96), 2)
+		dark = flat((34, 34, 38), 2)
+		body = index(201 if vx > vy else 202)
+		ends = (index(200), index(203))
+		block(-2.7, 2.7, 1.25, 0, .6, dark, (dark, dark), dark)
+		if van:
+			block(-2.7, 2.7, 1.35, .6, 2.2, index(204), ends, body)
+			block(-2.7, 1.7, 1.3, 2.2, 3.8, index(205), (index(201), glass), body)
+			block(.5, 1.7, 1.32, 2.4, 3.4, index(205), (index(201), glass), glass)
+		else:
+			block(-2.7, 2.7, 1.3, .6, 1.9, index(204), ends, body)
+			block(-1.9, 1.0, 1.15, 1.9, 3.1, index(205), (glass, glass), glass)
+		# Lights.
+		lamp = flat((252, 240, 170), 0) if ux + uy > 1e-6 else flat((196, 36, 28), 0)
+		if abs(ux + uy) > 1e-6:
+			a = 2.72 if ux + uy > 0 else -2.72
+			for b in (-1.25, .65):
+				c.face((ux * a + wx * b, uy * a + wy * b, 1.0), (wx * .6, wy * .6, 0), (0, 0, .7), lamp)
+		add(c)
+
 # ---- Output: a container version 1 GRF ------------------------------------------------------------
 out = bytearray()
 for s in sprites:

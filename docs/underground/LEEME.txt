@@ -235,9 +235,14 @@ Calles y peajes
   ellos, ni en los paraderos de los pueblos.
 - Finanzas: peajes, uso de vías y estaciones, contratos y subsuelo aparecen
   en líneas separadas, lo que cobras y lo que pagas.
-- Cada mes circulan autos particulares simulados dentro de los pueblos y
-  entre pueblos vecinos. Con mucho tráfico hay atascos y los vehículos van
-  más lento.
+- Autos particulares: cada mes la gente viaja dentro de su pueblo y hacia los
+  pueblos grandes o cercanos. Eligen el camino más rápido según la velocidad
+  de la calle, los atascos y los peajes. Si tu carretera, puente o túnel
+  acorta el viaje, atrae más autos, y en tu peaje pagan. Con la tarifa normal,
+  algunos dan una vuelta de 5 a 15 casillas para no pagar.
+- Los autos se ven en las calles que estás mirando. Son solo un dibujo: en
+  Mi red > "Opciones del mod" eliges ninguno, algunos o muchos.
+- Con mucho tráfico hay atascos y los vehículos van más lento.
 
 
 Órdenes y líneas

@@ -32,6 +32,7 @@
 #include "newgrf_profiling.h"
 #include "3rdparty/monocypher/monocypher.h"
 
+#include "private_cars.h"
 #include "road_toll.h"
 #include "underground_economy.h"
 #include "game_stats.h"
@@ -120,6 +121,7 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	_newgrf_profilers.clear();
 	_toll_booths.clear();
 	_road_traffic.clear();
+	ResetViewCars();
 	UpdateBusyRoads();
 	extern bool _rock_stations_changed;
 	_rock_stations_changed = true;

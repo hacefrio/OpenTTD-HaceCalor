@@ -187,9 +187,14 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
 ![Finanzas con detalle](docs/underground/img/finanzas.png)
 
 **Tráfico**
-- **Autos particulares simulados** dentro de cada pueblo y entre pueblos vecinos.
+- **Autos particulares:** cada mes la gente viaja dentro de su pueblo y hacia los pueblos grandes o cercanos.
+  - Eligen el camino más rápido según la velocidad de la calle, los atascos y los peajes. Una buena carretera, un puente o un túnel que acorte el viaje atrae más autos.
+  - Por no pagar un peaje con la tarifa normal aceptan un desvío de 5 a 15 casillas, según su apuro. Mientras más caro, más gente se queda en casa.
+  - Se ven en las calles que estás mirando, también en los puentes en altura y bajo tierra. Son solo un dibujo: en "Mi red" > "Opciones del mod" eliges ninguno, algunos o muchos.
 - **Atascos:** con mucho tráfico en una calle, los vehículos van más lento.
 - **Vías abiertas con tarifa:** otras empresas pueden usar tus vías pagando.
+
+![Autos particulares en una calle en altura](docs/underground/img/autos.png)
 
 ## Órdenes y líneas
 

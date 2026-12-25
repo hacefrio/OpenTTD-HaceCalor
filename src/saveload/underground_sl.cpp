@@ -64,12 +64,16 @@ struct RoadTrafficSave {
 	TileIndex tile = INVALID_TILE; ///< The road tile.
 	uint32_t this_month = 0; ///< Vehicles so far this month.
 	uint32_t last_month = 0; ///< Vehicles in the last full month.
+	uint32_t cars_this_month = 0; ///< Private cars so far this month.
+	uint32_t cars_last_month = 0; ///< Private cars in the last full month.
 };
 
 static const SaveLoad _road_traffic_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("tile", SLE_OBJECT_ADDRESS(RoadTrafficSave, tile)),
 	SaveLoad::Variable<VarFileType::U32>("this_month", SLE_OBJECT_ADDRESS(RoadTrafficSave, this_month)),
 	SaveLoad::Variable<VarFileType::U32>("last_month", SLE_OBJECT_ADDRESS(RoadTrafficSave, last_month)),
+	SaveLoad::Variable<VarFileType::U32>("cars_this_month", SLE_OBJECT_ADDRESS(RoadTrafficSave, cars_this_month)),
+	SaveLoad::Variable<VarFileType::U32>("cars_last_month", SLE_OBJECT_ADDRESS(RoadTrafficSave, cars_last_month)),
 };
 
 /** Road vehicles counted on each road tile. */
@@ -81,7 +85,7 @@ struct TRAFChunkHandler : ChunkHandler {
 		SlTableHeader(_road_traffic_desc);
 		int index = 0;
 		for (const auto &[tile, rt] : _road_traffic) {
-			RoadTrafficSave s{tile, rt.this_month, rt.last_month};
+			RoadTrafficSave s{tile, rt.this_month, rt.last_month, rt.cars_this_month, rt.cars_last_month};
 			SlSetArrayIndex(index++);
 			SlObject(&s, _road_traffic_desc);
 		}
@@ -89,12 +93,12 @@ struct TRAFChunkHandler : ChunkHandler {
 
 	void Load() const override
 	{
-		SlTableHeader(_road_traffic_desc);
+		const std::vector<SaveLoad> slt = SlTableHeader(_road_traffic_desc);
 		_road_traffic.clear();
 		while (SlIterateArray() != -1) {
 			RoadTrafficSave s;
-			SlObject(&s, _road_traffic_desc);
-			_road_traffic[s.tile] = RoadTraffic{s.this_month, s.last_month};
+			SlObject(&s, slt);
+			_road_traffic[s.tile] = RoadTraffic{s.this_month, s.last_month, s.cars_this_month, s.cars_last_month};
 		}
 		UpdateBusyRoads();
 	}
@@ -117,11 +121,11 @@ struct PAXTChunkHandler : ChunkHandler {
 
 	void Load() const override
 	{
-		SlTableHeader(_road_traffic_desc);
+		const std::vector<SaveLoad> slt = SlTableHeader(_road_traffic_desc);
 		_passenger_traffic.clear();
 		while (SlIterateArray() != -1) {
 			RoadTrafficSave s;
-			SlObject(&s, _road_traffic_desc);
+			SlObject(&s, slt);
 			_passenger_traffic[s.tile] = PassengerTraffic{s.this_month, s.last_month};
 		}
 	}

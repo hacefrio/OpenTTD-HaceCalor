@@ -40,6 +40,7 @@
 #include "settings_func.h"
 #include "genworld.h"
 #include "progress.h"
+#include "private_cars.h"
 #include "strings_func.h"
 #include "vehicle_func.h"
 #include "gamelog.h"
@@ -1250,6 +1251,8 @@ void StateGameLoop()
 		}
 		TimerManager<TimerGameEconomy>::Elapsed({});
 		TimerManager<TimerGameTick>::Elapsed(1);
+		RunPrivateCarsTick();
+		CountViewCarTick();
 		RunTileLoop();
 		CallVehicleTicks();
 		CallLandscapeTick();

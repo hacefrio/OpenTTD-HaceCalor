@@ -80,6 +80,8 @@ struct TollBooth {
 	Money car_income_this_year = 0; ///< Money paid by private cars this year.
 	Money car_income_last_year = 0; ///< Money paid by private cars last year.
 
+	uint32_t cars_this_month = 0; ///< Simulated private cars that paid so far this month.
+	uint32_t cars_last_month = 0; ///< Simulated private cars that paid in the last full month.
 	uint32_t paid_this_month = 0; ///< Vehicles and cars that paid so far this month.
 	HistoryData<TollHistory> history{}; ///< Traffic of each month, for the graph.
 	ValidHistoryMask history_valid = 0; ///< Mask of valid history records.
@@ -93,9 +95,7 @@ struct TollTraffic {
 	uint32_t population_b = 0; ///< People in the towns reached on the other side.
 	TownID biggest_a = TownID::Invalid(); ///< Biggest town on one side.
 	TownID biggest_b = TownID::Invalid(); ///< Biggest town on the other side.
-	uint other_booths = 0; ///< Other toll booths in the same road network; they share the traffic.
-	uint32_t cars = 0; ///< Private cars a month at the current fee.
-	uint32_t cars_free = 0; ///< Private cars a month if the road were free.
+	uint other_booths = 0; ///< Other toll booths in the same road network.
 };
 
 using TollBoothMap = std::map<TileIndex, TollBooth>;
@@ -108,8 +108,7 @@ Money GetTollRoadValue(TileIndex tile, uint &booths);
 bool IsTollBoothSite(TileIndex tile, Owner owner);
 TollBooth *GetTollBooth(TileIndex tile);
 bool HasValidTollBooth(TileIndex tile);
-TollTraffic GetTollTraffic(TileIndex tile, uint8_t fee_level);
-uint32_t GetPrivateCars(uint32_t population_a, uint32_t population_b, uint8_t fee_level, uint other_booths);
+TollTraffic GetTollTraffic(TileIndex tile);
 
 void ChargeRoadToll(RoadVehicle *v, TileIndex tile);
 TollFeeKind GetTollFeeKind(const RoadVehicle *v);
@@ -126,6 +125,8 @@ void ShowTollBoothWindow(TileIndex tile);
 struct RoadTraffic {
 	uint32_t this_month = 0; ///< Vehicles so far this month.
 	uint32_t last_month = 0; ///< Vehicles in the last full month.
+	uint32_t cars_this_month = 0; ///< Of them, private cars so far this month.
+	uint32_t cars_last_month = 0; ///< Of them, private cars in the last full month.
 };
 using RoadTrafficMap = std::unordered_map<TileIndex, RoadTraffic>;
 extern RoadTrafficMap _road_traffic;
@@ -135,8 +136,8 @@ static constexpr uint32_t ROAD_JAM_TRAFFIC = 200; ///< From this many vehicles a
 static constexpr uint32_t ROAD_HEAVY_JAM_TRAFFIC = 400; ///< From this many vehicles a month, road vehicles drive at half speed.
 
 void CountRoadTraffic(TileIndex tile, uint32_t amount = 1);
+void CountPrivateCars(TileIndex tile, uint32_t amount);
 int LimitSpeedForTraffic(TileIndex tile, int max_speed);
-void SimulatePrivateTraffic();
 void ShowTollGraph(TileIndex tile);
 uint32_t GetRoadTraffic(TileIndex tile);
 void RoadTrafficMonthlyLoop();

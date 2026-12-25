@@ -27,6 +27,8 @@ static const SaveLoad _toll_booth_desc[] = {
 	SaveLoad::Variable<VarFileType::U32>("cars_last_year", SLE_OBJECT_ADDRESS(TollBooth, cars_last_year)),
 	SaveLoad::Variable<VarFileType::I64>("car_income_this_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_this_year)),
 	SaveLoad::Variable<VarFileType::I64>("car_income_last_year", SLE_OBJECT_ADDRESS(TollBooth, car_income_last_year)),
+	SaveLoad::Variable<VarFileType::U32>("cars_this_month", SLE_OBJECT_ADDRESS(TollBooth, cars_this_month)),
+	SaveLoad::Variable<VarFileType::U32>("cars_last_month", SLE_OBJECT_ADDRESS(TollBooth, cars_last_month)),
 	SaveLoad::Variable<VarFileType::U32>("paid_this_month", SLE_OBJECT_ADDRESS(TollBooth, paid_this_month), SaveLoadVersion::TrafficLines),
 	SaveLoad::Variable<VarFileType::U64>("history_valid", SLE_OBJECT_ADDRESS(TollBooth, history_valid), SaveLoadVersion::TrafficLines),
 	SaveLoad::Array<VarFileType::U32, HISTORY_RECORDS>("history_traffic", SLE_OBJECT_ADDRESS(TollBooth, saved_traffic), SaveLoadVersion::TrafficLines),
@@ -54,12 +56,12 @@ struct TOLLChunkHandler : ChunkHandler {
 
 	void Load() const override
 	{
-		SlTableHeader(_toll_booth_desc);
+		const std::vector<SaveLoad> slt = SlTableHeader(_toll_booth_desc);
 
 		_toll_booths.clear();
 		while (SlIterateArray() != -1) {
 			TollBooth tb;
-			SlObject(&tb, _toll_booth_desc);
+			SlObject(&tb, slt);
 			if (IsSavegameVersionBefore(SaveLoadVersion::UndergroundExtras)) {
 				/* There was one fee for everybody. */
 				tb.bus_fee_level = tb.fee_level;

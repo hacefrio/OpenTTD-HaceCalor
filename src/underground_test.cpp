@@ -103,6 +103,7 @@
 #include "newgrf_roadstop.h"
 #include "road_toll.h"
 #include "passenger_map.h"
+#include "private_cars.h"
 #include "town_destinations.h"
 #include "section_copy.h"
 #include "lines.h"
@@ -639,6 +640,7 @@ struct TollTestState {
 		}
 	}
 };
+static Money _toll_test_old_income = 0; ///< What cars paid in the toll test at a booth that is gone, or in a year the booths forgot.
 static std::unique_ptr<TollTestState> _toll_test; ///< The running toll test, if any.
 static std::unique_ptr<IntervalTimer<TimerGameTick>> _toll_timer; ///< Timer that watches the toll test.
 
@@ -812,11 +814,11 @@ static void WatchTollTest()
 			const Company *ca = Company::Get(test.owner), *cb = Company::Get(b);
 			auto year = [](const Company *c, ExpensesType type) { return c->yearly_expenses[0][type]; };
 			expect(year(ca, ExpensesType::StationFeeRevenue) == -common->visit_income_this_year && year(cb, ExpensesType::StationFeeCosts) == common->visit_income_this_year, fmt::format("the finances show it apart: income {} for company A, cost {} for company B", -year(ca, ExpensesType::StationFeeRevenue), year(cb, ExpensesType::StationFeeCosts)));
-			Money booths = 0, cars = 0;
+			Money booths = 0, cars = _toll_test_old_income;
 			for (const auto &[t, booth] : _toll_booths) {
 				if (booth.owner != test.owner) continue;
 				booths += booth.vehicle_income_this_year;
-				cars += booth.car_income_this_year + booth.car_income_last_year; // The test starts new months itself, one of them a January.
+				cars += booth.car_income_this_year + booth.car_income_last_year;
 			}
 			expect(year(ca, ExpensesType::TollRevenue) == -(booths + cars) && year(cb, ExpensesType::TollCosts) == booths, fmt::format("and the tolls: income {}, of which company B paid {}", -year(ca, ExpensesType::TollRevenue), year(cb, ExpensesType::TollCosts)));
 			const InfraAccount account = _infra_accounts[{test.owner, b}];
@@ -2932,25 +2934,88 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do({}, at(7, 4)); }).Failed(), "no second toll booth on the same tile");
 
 		const uint32_t p1 = t1->cache.population, p2 = t2->cache.population;
-		TollTraffic traffic = GetTollTraffic(at(7, 4), TOLL_DEFAULT_LEVEL);
+		TollTraffic traffic = GetTollTraffic(at(7, 4));
 		const bool sides = (traffic.population_a == p1 && traffic.population_b == p2) || (traffic.population_a == p2 && traffic.population_b == p1);
 		expect(sides, fmt::format("the booth sees both towns, {} and {} inhabitants (saw {} and {})", p1, p2, traffic.population_a, traffic.population_b));
-		const uint32_t cars = GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 0);
-		expect(cars > 0 && traffic.cars == cars, fmt::format("{} private cars a month at the normal fee", traffic.cars));
-		expect(GetTollTraffic(at(7, 4), TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL).cars == 0, "nobody drives at four times the normal fee");
-		const Money income_normal = GetTollFee(TOLL_DEFAULT_LEVEL) * GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 0);
-		const Money income_best = GetTollFee(TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2) * GetPrivateCars(p1, p2, TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL / 2, 0);
-		expect(income_best > income_normal, fmt::format("twice the normal fee earns more from cars ({} against {} a month)", income_best, income_normal));
 
-		const Money money_before = comp_a->money;
-		TollMonthlyLoop();
+		/* Pretend that the towns are at both ends of the road, and let their cars out. */
 		const TollBooth *tb = GetTollBooth(at(7, 4));
-		const Money income = GetTollFee(TOLL_DEFAULT_LEVEL) * cars;
-		expect(tb != nullptr && tb->cars_this_year == cars && tb->car_income_this_year == income, fmt::format("a month of private traffic: {} cars paid {}", tb != nullptr ? tb->cars_this_year : 0, tb != nullptr ? tb->car_income_this_year : Money(0)));
-		expect(comp_a->money - money_before == income, fmt::format("the company got {} from private traffic", comp_a->money - money_before));
-		expect(GetRoadTraffic(at(7, 4)) >= cars, fmt::format("the traffic map counts the cars at the booth: {} a month", GetRoadTraffic(at(7, 4))));
+		struct Month {
+			uint64_t cars; ///< Cars between the towns.
+			uint32_t paid; ///< Cars that paid at the booth.
+			Money income; ///< What they paid.
+			uint64_t bypass; ///< Cars that did not pass the booth.
+		};
+		auto month_of_cars = [&](uint8_t fee_level) {
+			as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Cars, fee_level); });
+			const TileIndex xy1 = t1->xy, xy2 = t2->xy;
+			t1->xy = at(1, 4);
+			t2->xy = at(13, 4);
+			_private_car_stats = {};
+			for (int x = 1; x <= 13; x++) {
+				for (int y : {3, 4}) _road_traffic.erase(at(x, y));
+			}
+			UpdateBusyRoads();
+			const uint32_t paid = tb->cars_this_year;
+			const Money money = comp_a->money;
+			SimulateTownCars(t1->index);
+			SimulateTownCars(t2->index);
+			t1->xy = xy1;
+			t2->xy = xy2;
+			return Month{_private_car_stats.cars, tb->cars_this_year - paid, comp_a->money - money, _private_car_stats.cars - (tb->cars_this_year - paid)};
+		};
+		/* The months of the test may all be a January, and a booth remembers only two years. */
+		_toll_test_old_income = 0;
+		auto month_loop = [&] {
+			if (TimerGameEconomy::month == 0) {
+				for (const auto &[tile, booth] : _toll_booths) {
+					if (booth.owner == a) _toll_test_old_income += booth.car_income_last_year;
+				}
+			}
+			TollMonthlyLoop();
+		};
+		const Month free_month = month_of_cars(0);
+		const Month normal = month_of_cars(TOLL_DEFAULT_LEVEL);
+		const Month twice = month_of_cars(TOLL_DEFAULT_LEVEL * 2);
+		const Month dear = month_of_cars(TOLL_PRIVATE_TRAFFIC_ZERO_LEVEL);
+		expect(free_month.cars > 0 && free_month.paid == 0 && free_month.income == 0, fmt::format("without a fee {} cars drive between the towns and nobody pays", free_month.cars));
+		expect(normal.cars > 0 && normal.paid == normal.cars && normal.income == GetTollFee(TOLL_DEFAULT_LEVEL) * normal.paid, fmt::format("a month at the normal fee: {} cars paid {}", normal.paid, normal.income));
+		expect(twice.paid < normal.paid && twice.income > normal.income, fmt::format("twice the normal fee: fewer cars ({}) but more money ({})", twice.paid, twice.income));
+		expect(dear.cars == 0 && dear.income == 0, "nobody drives at four times the normal fee");
+		{
+			/* A free road next to it, two tiles longer. */
+			bool side_road = road(a, 4, 4, RoadBits{RoadBit::NW}) && road(a, 10, 4, RoadBits{RoadBit::NW});
+			side_road &= road(a, 4, 3, RoadBits{RoadBit::SE, RoadBit::SW}) && road(a, 10, 3, RoadBits{RoadBit::SE, RoadBit::NE});
+			for (int x = 5; x <= 9; x++) side_road &= road(a, x, 3, ROAD_X);
+			const Month cheap = month_of_cars(1);
+			const Month bypassed = month_of_cars(TOLL_DEFAULT_LEVEL);
+			expect(side_road && cheap.paid == cheap.cars && cheap.cars > 0 && cheap.bypass == 0, fmt::format("a low fee is worth not driving around: {} of {} cars pay", cheap.paid, cheap.cars));
+			expect(bypassed.paid == 0 && bypassed.cars > 0 && bypassed.bypass == bypassed.cars, fmt::format("at the normal fee {} of {} cars take the free road next to it", bypassed.bypass, bypassed.cars));
+			const Month split = month_of_cars(3);
+			expect(split.paid > 0 && split.bypass > 0, fmt::format("in between, {} cars in a hurry pay and {} with time drive around", split.paid, split.bypass));
+			/* One way: closed against the cars of one town. */
+			for (int x = 4; x <= 10; x++) as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, at(x, 3)); });
+			for (int x : {4, 10}) {
+				as(a, [&] { return Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, at(x, 4)); });
+				side_road &= road(a, x, 4, ROAD_X);
+			}
+			SetDisallowedRoadDirections(at(6, 4), DisallowedRoadDirection::Southbound);
+			const Month one_way = month_of_cars(TOLL_DEFAULT_LEVEL);
+			SetDisallowedRoadDirections(at(6, 4), {});
+			expect(side_road && one_way.paid > 0 && one_way.paid < normal.paid, fmt::format("on a one way road only one town gets through: {} cars", one_way.paid));
+		}
+
+		tb = GetTollBooth(at(7, 4));
+		month_loop();
+		month_of_cars(TOLL_DEFAULT_LEVEL);
+		const uint32_t cars = tb->cars_this_month;
+		month_loop();
+		tb = GetTollBooth(at(7, 4));
+		expect(tb != nullptr && cars > 0 && tb->cars_last_month == cars && tb->cars_this_month == 0, fmt::format("the window of the booth shows the {} cars of last month", cars));
+		expect(GetRoadTraffic(at(7, 4)) >= cars && _road_traffic[at(7, 4)].cars_last_month >= cars, fmt::format("the traffic map counts the cars at the booth: {} a month", GetRoadTraffic(at(7, 4))));
 		expect(tb != nullptr && HasBit(tb->history_valid, LAST_MONTH) && tb->history[LAST_MONTH].paid == cars && tb->history[LAST_MONTH].traffic >= cars,
 			fmt::format("the traffic graph of the booth recorded the month: {} vehicles, {} paid", tb != nullptr ? tb->history[LAST_MONTH].traffic : 0, tb != nullptr ? tb->history[LAST_MONTH].paid : 0));
+		SimulateAllPrivateCars();
 		{
 			/* Private cars inside the towns, on every road and not only at booths. */
 			const bool centre_road = GetAnyRoadBits(t1->xy, RoadTramType::Road).Any();
@@ -2997,7 +3062,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		if (Town *opinion_town = GetTollTown(at(7, 4)); opinion_town != nullptr) {
 			const int rating_before = opinion_town->ratings[a];
 			const bool had = opinion_town->have_ratings.Test(a);
-			TollMonthlyLoop();
+			month_loop();
 			const int rating_after = opinion_town->ratings[a];
 			expect(rating_after == std::max(had ? rating_before - 50 : RATING_INITIAL - 50, RATING_VERYPOOR) || (!had && rating_after < RATING_INITIAL), fmt::format("the town {} lowers the rating: {} to {}", opinion_town->index, had ? rating_before : RATING_INITIAL, rating_after));
 		} else {
@@ -3007,9 +3072,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		as(a, [&] { return Command<Commands::SetTollFee>::Do(DoCommandFlag::Execute, at(7, 4), TollFeeKind::Trucks, 20); });
 
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(5, 4)); }).Succeeded(), "a second toll booth on the same road");
-		traffic = GetTollTraffic(at(7, 4), TOLL_DEFAULT_LEVEL);
-		expect(traffic.other_booths == 1 && traffic.cars == GetPrivateCars(p1, p2, TOLL_DEFAULT_LEVEL, 1), fmt::format("two booths share the traffic: {} cars each", traffic.cars));
+		traffic = GetTollTraffic(at(7, 4));
+		const Month two_booths = month_of_cars(TOLL_DEFAULT_LEVEL);
+		expect(traffic.other_booths == 1 && two_booths.paid == two_booths.cars && two_booths.income == GetTollFee(TOLL_DEFAULT_LEVEL) * two_booths.paid * 2 && two_booths.paid == twice.paid,
+			fmt::format("the {} cars pay at both booths, and as many stay at home as with twice the fee", two_booths.paid));
 		expect(as(b, [&] { return Command<Commands::RemoveTollBooth>::Do({}, at(5, 4)); }).Failed(), "another company cannot remove the booth");
+		if (const TollBooth *second = GetTollBooth(at(5, 4)); second != nullptr) _toll_test_old_income += second->car_income_this_year + second->car_income_last_year;
 		expect(as(a, [&] { return Command<Commands::RemoveTollBooth>::Do(DoCommandFlag::Execute, at(5, 4)); }).Succeeded() && GetTollBooth(at(5, 4)) == nullptr, "the company removes its second booth");
 		expect(as(a, [&] { return Command<Commands::BuildTollBooth>::Do(DoCommandFlag::Execute, at(10, 4)); }).Succeeded(), "a booth to bulldoze");
 		{
@@ -4213,6 +4281,53 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test_departures = true;
 		return true;
 	}
+	/* A month of private cars on the map of now: what they do to the roads, and how long it takes to work out. */
+	if (argv.size() > 1 && argv[1] == "cars") {
+		auto show = [&](std::string_view name, double ms) {
+			uint jam = 0, heavy = 0;
+			uint64_t sum = 0;
+			uint32_t busiest = 0;
+			for (const auto &[t, rt] : _road_traffic) {
+				if (rt.this_month >= ROAD_HEAVY_JAM_TRAFFIC) heavy++; else if (rt.this_month >= ROAD_JAM_TRAFFIC) jam++;
+				sum += rt.this_month;
+				busiest = std::max(busiest, rt.this_month);
+			}
+			log(fmt::format("INFO {}: {:.0f} ms, {} road tiles with cars, {} with a jam and {} with a heavy one, the busiest {}, {} car tiles", name, ms, _road_traffic.size(), jam, heavy, busiest, sum));
+		};
+		const RoadTrafficMap before = _road_traffic;
+		uint jam = 0, heavy = 0;
+		for (const auto &[t, rt] : before) {
+			if (rt.last_month >= ROAD_HEAVY_JAM_TRAFFIC) heavy++; else if (rt.last_month >= ROAD_JAM_TRAFFIC) jam++;
+		}
+		log(fmt::format("INFO in the game: {} road tiles with traffic, {} with a jam and {} with a heavy one", before.size(), jam, heavy));
+		/* Without what the month has so far, only with the last one, as on the first day of a month. */
+		for (auto &[t, rt] : _road_traffic) rt.this_month = 0;
+		UpdateBusyRoads();
+		uint used = 0;
+		std::map<TileIndex, std::pair<uint32_t, Money>> paid;
+		for (const auto &[tile, tb] : _toll_booths) paid[tile] = {tb.cars_this_year, tb.car_income_this_year};
+		_private_car_stats = {};
+		double worst = 0;
+		const auto t0 = std::chrono::steady_clock::now();
+		for (size_t i = 0; i < Town::GetPoolSize(); i++) {
+			const auto t1 = std::chrono::steady_clock::now();
+			SimulateTownCars(static_cast<TownID>(static_cast<uint16_t>(i)));
+			worst = std::max(worst, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count());
+		}
+		show("now", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+		const PrivateCarStats &ps = _private_car_stats;
+		log(fmt::format("INFO now: {} trips and {} without a way, {} cars, {} searches of {} tiles, the slowest town {:.1f} ms", ps.trips, ps.unreachable, ps.cars, ps.searches, ps.nodes / std::max(ps.searches, 1U), worst));
+		Money income = 0;
+		uint64_t payers = 0;
+		for (const auto &[tile, tb] : _toll_booths) {
+			const uint32_t n = tb.cars_this_year - paid[tile].first;
+			if (n > 0) used++;
+			payers += n;
+			income += tb.car_income_this_year - paid[tile].second;
+		}
+		log(fmt::format("INFO {} booths, now: {} with cars, {} cars, {} a month", _toll_booths.size(), used, payers, income));
+		return true;
+	}
 	if (argv.size() > 1 && argv[1] == "pictures") {
 		_vehicle_picture_stats.check = true;
 		return true;
@@ -4806,7 +4921,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			expect(IsLevelCrossingTile(crossing), "the rail crosses the road");
 			Command<Commands::BuildRailLong>::Post(at(5, 8), at(0, 8), rt, Track::X, false, false);
 			expect(!CopySection(crossing, crossing).Empty(), "a crossing can be copied");
-			GetTollTraffic(crossing, 10);
+			GetTollTraffic(crossing);
 			Command<Commands::UndoBuild>::Post(static_cast<uint8_t>(1));
 			expect(IsNormalRoadTile(crossing) && GetRoadBits(crossing, RoadTramType::Road) == ROAD_Y && !IsPlainRailTile(at(2, 8)), "undo takes the rail away and leaves the road");
 			ok &= check("clear the road", Command<Commands::LandscapeClear>::Do(DoCommandFlag::Execute, crossing));
@@ -6395,6 +6510,72 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			GetMainWindow()->viewport->follow_vehicle = t->index;
 			break;
 		}
+	} else if (v.action.starts_with("cars")) {
+		/* The busiest road with private cars: of a town, or on a bridge (b), on another level (e) or of a company (c). */
+		SimulateAllPrivateCars();
+		const char kind = v.action.size() > 4 ? v.action[4] : ' ';
+		if (kind == 'e') {
+			/* A road up to a viaduct, around a corner there, and another one that goes down again. */
+			TileIndex base = INVALID_TILE;
+			for (TileIndex tile : Map::Iterate()) {
+				if (DistanceFromEdge(tile) < 30) continue;
+				bool flat = true;
+				for (int x = 0; x < 15 && flat; x++) {
+					for (int y = 0; y < 5 && flat; y++) {
+						auto [slope, z] = GetTileSlopeZ(TileAddXY(tile, x, y));
+						flat = slope == SLOPE_FLAT && z == GetTileZ(tile) && IsTileType(TileAddXY(tile, x, y), TileType::Clear);
+					}
+				}
+				if (flat) { base = tile; break; }
+			}
+			if (base != INVALID_TILE) {
+				auto file = FileHandle::Open(_personal_dir + "cars_scene.txt", "w");
+				AutoRestoreBackup cur_company(_current_company, _local_company);
+				Company::Get(_local_company)->money += 100000000;
+				auto at = [&](int x, int y, uint layer = MAP_LAYER_SURFACE) { return TileOnLayer(TileAddXY(base, x, y), layer); };
+				auto done = [&](std::string_view what, const CommandCost &c) { fmt::print(*file, "{}: {}\n", what, c.Succeeded() ? "ok" : GetString(c.GetErrorMessage())); };
+				auto road = [&](TileIndex tile, RoadBits bits) { done("road", Command<Commands::BuildRoad>::Do(DoCommandFlag::Execute, tile, bits, ROADTYPE_ROAD, {}, TownID::Invalid())); };
+				for (int x = 0; x < 3; x++) road(at(x, 0), ROAD_X);
+				TileIndex start;
+				DiagDirection dir;
+				done("ramp up fits", FindLayerRampUp(at(3, 0), start, dir, TransportType::Road, RoadTramType::Road, DiagDirection::Invalid));
+				done("ramp up", Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Execute, start, ROADTYPE_ROAD, dir));
+				const uint air = GetLevelLayer(GetTileZ(base) + 1);
+				for (int x = 5; x < 8; x++) road(at(x, 0, air), ROAD_X);
+				road(at(8, 0, air), RoadBits{RoadBit::NE, RoadBit::SE});
+				for (int y = 1; y < 4; y++) road(at(8, y, air), ROAD_Y);
+				road(at(8, 4, air), RoadBits{RoadBit::NW, RoadBit::SW});
+				road(at(9, 4, air), ROAD_X);
+				done("ramp down", Command<Commands::BuildLayerRoadTunnel>::Do(DoCommandFlag::Execute, at(10, 4, air), ROADTYPE_ROAD, DiagDirection::Invalid));
+				for (int x = 12; x < 15; x++) road(at(x, 4), ROAD_X);
+				for (int x : {0, 1, 2}) CountPrivateCars(at(x, 0), 400);
+				for (int x : {12, 13, 14}) CountPrivateCars(at(x, 4), 400);
+				CountPrivateCars(at(3, 0), 400);
+				CountPrivateCars(at(11, 4), 400);
+			}
+		}
+		if (kind == 'e' || kind == 'u') {
+			/* Few games have busy roads on other levels: pretend that all of them are. */
+			for (TileIndex t : Map::IterateUnderground()) {
+				if (GetAnyRoadBits(t, RoadTramType::Road).Any() && IsAirTile(t) == (kind == 'e')) CountPrivateCars(t, 400 + t.base() % 100);
+			}
+		}
+		TileIndex best = INVALID_TILE;
+		uint32_t most = 0;
+		for (const auto &[t, rt] : _road_traffic) {
+			const bool other_level = GetTileLayer(t) != MAP_LAYER_SURFACE;
+			if (kind == 'e' ? !other_level || !IsAirTile(t) : kind == 'u' ? !other_level || IsAirTile(t) : other_level) continue;
+			if (kind == 'b' && !IsBridgeTile(t)) continue;
+			if (kind == 'c' && (!IsNormalRoadTile(t) || GetRoadOwner(t, RoadTramType::Road) == OWNER_TOWN)) continue;
+			if (rt.cars_this_month > most) {
+				best = t;
+				most = rt.cars_this_month;
+			}
+		}
+		if (best != INVALID_TILE && kind == 'u') SetViewLayer(GetTileLayer(best));
+		if (best != INVALID_TILE) ScrollMainWindowToTile(kind == 'u' ? best : TileOnLayer(best, MAP_LAYER_SURFACE), true);
+		if (v.action.size() > 5 && v.action[5] == '+') DoZoomInOutWindow(ZOOM_IN, GetMainWindow());
+		if (v.action.size() > 5 && v.action[5] == '-') DoZoomInOutWindow(ZOOM_OUT, GetMainWindow());
 	} else if (v.action == "fullmap") {
 		ShowFullMap();
 	} else if (v.action == "traffic") {
@@ -6802,6 +6983,17 @@ static void WatchNetCheck()
 	for (const Station *st : Station::Iterate()) NetHash(h, st->index.base() | (uint64_t{st->fare_appeal} << 32));
 	for (VehicleID v : _line_vehicles_to_sell) NetHash(h, v.base());
 	for (const auto &[tile, booth] : _toll_booths) NetHash(h, tile.base() | (static_cast<uint64_t>(booth.vehicle_income_this_year.base()) << 32));
+	for (const auto &[tile, booth] : _toll_booths) NetHash(h, booth.cars_this_month | (static_cast<uint64_t>(booth.car_income_this_year.base()) << 32));
+	/* The order of this map differs between computers, so add it up. */
+	uint64_t traffic = 0;
+	for (const auto &[tile, rt] : _road_traffic) {
+		uint64_t one = 0xCBF29CE484222325ULL;
+		NetHash(one, tile.base() | (uint64_t{rt.this_month} << 32));
+		NetHash(one, rt.last_month | (uint64_t{rt.cars_this_month} << 32));
+		NetHash(one, rt.cars_last_month);
+		traffic += one;
+	}
+	NetHash(h, traffic);
 
 	std::string line = fmt::format("tick {} hash {:016x} underground_tiles {} vehicles {} underground_vehicles {}", tick, h, ug_tiles, vehicles, ug_vehicles);
 	IConsolePrint(CC_DEFAULT, line);
