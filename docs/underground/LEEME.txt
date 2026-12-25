@@ -329,6 +329,8 @@ Hay ocho rivales, cada uno con su manera de jugar:
 - El Expreso: una línea de tren muy larga, que va sumando ciudades.
 Cada tres meses revisan el precio de sus pasajes, y prefieren parar donde
 ya paran otras empresas, también la tuya.
+Ajustan sus buses y camiones a la gente que llevan: venden los que andan medio
+vacíos y cambian los chicos por modelos más grandes.
 Abren a todos sus aeropuertos y estaciones, con paradas de bus: tú también
 puedes mandar ahí tus buses y aviones, o unir tu metro con un pasillo.
 Para jugar contra ellos: "Mi red" > "Rivales...", elige uno y su dificultad,

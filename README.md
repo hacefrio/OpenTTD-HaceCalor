@@ -320,7 +320,8 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
 - **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
-- **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan y usan modelos más grandes; ayuda si el juego se pone lento en partidas largas.
+- **Menos buses y más grandes:** compran otro bus solo si los que tienen van llenos, venden los que andan medio vacíos y cambian los chicos cuando sale un modelo más grande. Mueven a la misma gente con menos vehículos.
+- **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan; ayuda si el juego se pone lento en partidas largas.
 - **Estaciones de intercambio:** abren a todos sus aeropuertos y estaciones de tren, metro y viaducto. Los unen con un pasillo al paradero del pueblo o, si queda lejos, les construyen paradas y ponen buses hasta el centro. Otros rivales mandan ahí sus buses, comparten aeropuertos, y agregan paradas donde los buses hacen fila. Tú también puedes usarlas.
 - **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
 ![Aeropuerto abierto con buses de tres empresas](docs/underground/img/intercambio.png)

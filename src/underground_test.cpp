@@ -15,6 +15,7 @@
  */
 
 #include "stdafx.h"
+#include "articulated_vehicles.h"
 #include "concessions.h"
 #include "command_func.h"
 #include "company_base.h"
@@ -1140,6 +1141,53 @@ static void WatchRivalsTest()
 				TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, r.name, c->money.base(), c->current_loan.base(), CalculateCompanyValue(c).base(),
 				r.trains, r.road, r.planes, r.freight, r.metro.size(), r.air.size(), r.contracts.size(), r.profit.base(), r.freight_profit.base(), r.towns.size(), Town::GetNumItems(), r.longest));
 	}
+	{
+		/* How big and how full the road vehicles are. */
+		struct Fleet {
+			uint number = 0, parts = 0, capacity = 0, load = 0;
+			Money profit = 0;
+			std::map<EngineID, uint> models;
+		};
+		std::map<CompanyID, Fleet> fleets;
+		Fleet all;
+		for (const Vehicle *v : Vehicle::Iterate()) {
+			if (v->type != VehicleType::Road || !v->IsPrimaryVehicle() || !records.contains(v->owner)) continue;
+			for (Fleet *f : {&fleets[v->owner], &all}) {
+				f->number++;
+				f->profit += v->profit_last_year;
+				f->models[v->engine_type]++;
+				for (const Vehicle *u = v; u != nullptr; u = u->Next()) {
+					f->parts++;
+					f->capacity += u->cargo_cap;
+					f->load += u->cargo.StoredCount();
+				}
+			}
+		}
+		auto tell = [&test](const std::string &name, const Fleet &f) {
+			if (f.number == 0) return;
+			auto most = std::ranges::max_element(f.models, {}, &std::pair<const EngineID, uint>::second);
+			test.Log(fmt::format("FLEET {}-{:02} {}: {} road vehicles of {} parts, room for {} each, {}% full, profit last year {}, {} models, most {} of {}", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, name,
+					f.number, f.parts, f.capacity / f.number, f.load * 100 / std::max(1U, f.capacity), f.profit.base() / 256, f.models.size(), most->second, GetString(STR_ENGINE_NAME, PackEngineNameDParam(most->first, EngineNameContext::Generic))));
+		};
+		for (const auto &[id, f] : fleets) tell(records[id].name, f);
+		tell("ALL", all);
+		uint made = 0, moved = 0;
+		for (const Town *t : Town::Iterate()) {
+			for (const auto &s : t->supplied) {
+				made += s.history[LAST_MONTH].production;
+				moved += s.history[LAST_MONTH].transported;
+			}
+		}
+		test.Log(fmt::format("MOVED {}-{:02} {} of {} from towns last month", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, moved, made));
+		static bool told = false;
+		if (!told) {
+			told = true;
+			for (const Engine *e : Engine::IterateType(VehicleType::Road)) {
+				if (e->company_avail.None()) continue;
+				test.Log(fmt::format("MODEL {}: {} of cargo {}, speed {}, {}", GetString(STR_ENGINE_NAME, PackEngineNameDParam(e->index, EngineNameContext::Generic)), e->GetDisplayDefaultCapacity(), e->GetDefaultCargoType(), e->GetDisplayMaxSpeed(), IsArticulatedEngine(e->index) ? "articulated" : "single"));
+			}
+		}
+	}
 	/* Where the trains of long lines are, to see that they keep moving; and a picture of one. */
 	for (const Vehicle *v : Vehicle::Iterate()) {
 		if (v->type != VehicleType::Train || !v->IsPrimaryVehicle() || !records.contains(v->owner) || records[v->owner].character != 9) continue;
@@ -1224,7 +1272,7 @@ static void WatchRivalsTest()
 		if (!test.long_run) continue;
 		switch (r.character) {
 			case 1: expect(r.trains > 0 && r.metro.size() >= 2, fmt::format("{} runs metros: {} stations", r.name, r.metro.size())); break;
-			case 2: expect(r.road >= 30, fmt::format("{} fills the towns: {} buses", r.name, r.road)); break;
+			case 2: expect(r.road >= 20, fmt::format("{} fills the towns: {} buses", r.name, r.road)); break;
 			case 3: expect(r.freight > 0 && r.trains > 0 && r.freight == r.trains + r.road + r.planes, fmt::format("{} carries only freight: {} vehicles, {} trains", r.name, r.freight, r.trains)); break;
 			case 4: expect(r.planes >= 4, fmt::format("{} flies: {} aircraft", r.name, r.planes)); break;
 			case 5: expect(r.trains > 0 && r.air.size() >= 2, fmt::format("{} runs on viaducts: {} stations", r.name, r.air.size())); break;

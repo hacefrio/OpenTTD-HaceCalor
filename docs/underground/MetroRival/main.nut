@@ -39,6 +39,7 @@ class MetroRival extends AIController {
 	trains = null;     // El mejor tren para cada vía y carga, y cuándo se buscó.
 	bad = null;        // Locomotoras y vagones que no sirvieron para armar un tren.
 	leaving = null;    // Buses y camiones que van a vender.
+	models = null;     // El mejor bus o camión para cada carga, cuánto le cabe, y cuándo se buscó.
 	saving = false;    // Junta plata para cumplir un contrato: mientras, no abre otras líneas.
 
 	constructor()
@@ -52,6 +53,7 @@ class MetroRival extends AIController {
 		this.trains = {};
 		this.bad = {};
 		this.leaving = [];
+		this.models = {};
 	}
 }
 
@@ -565,7 +567,7 @@ function MetroRival::OpenBus(a, b)
 		return false;
 	}
 	local line = this.AddLine("bus", a, b, ta, tb, [depot], AIVehicle.VT_ROAD, [ta, tb], []);
-	for (local i = 0; i < (this.who == 8 ? 2 : 3); i++) {
+	for (local i = 0; i < 2; i++) {
 		this.AddVehicle(line, depot);
 		this.Sleep(74);
 	}
@@ -745,17 +747,35 @@ function MetroRival::BestBus()
 /** El mejor vehículo de carretera para una carga. */
 function MetroRival::BestRoadVehicle(cargo)
 {
+	local today = AIDate.GetCurrentDate();
+	if (cargo in this.models) {
+		local known = this.models[cargo];
+		if (today - known.date < (known.engine == null ? 20 : 90) && (known.engine == null || AIEngine.IsBuildable(known.engine))) return known.engine;
+	}
+	/* Un depósito dice cuánto le cabe de esta carga a un modelo que viene para otra. */
+	local depot = null;
+	foreach (line in this.lines) if (line.kind == "bus" || line.kind == "truck") depot = line.depots[0];
 	local engines = AIEngineList(AIVehicle.VT_ROAD);
-	local best = null, best_score = 0;
+	local best = null, best_score = 0, best_room = 0;
 	foreach (engine, _ in engines) {
 		if (!AIEngine.IsBuildable(engine) || !AIEngine.CanRefitCargo(engine, cargo) || AIEngine.IsArticulated(engine)) continue;
 		if (!AIRoad.RoadVehCanRunOnRoad(AIEngine.GetRoadType(engine), AIRoad.GetCurrentRoadType())) continue;
-		local score = AIEngine.GetMaxSpeed(engine) * (AIEngine.GetCargoType(engine) == cargo ? AIEngine.GetCapacity(engine) : 5);
+		local room = 5;
+		if (AIEngine.GetCargoType(engine) == cargo) {
+			room = AIEngine.GetCapacity(engine);
+		} else if (depot != null) {
+			room = AIVehicle.GetBuildWithRefitCapacity(depot, engine, cargo);
+			if (room < 5) room = 5;
+		}
+		/* Entre dos que mueven casi lo mismo, el más grande: hacen falta menos. */
+		local score = this.RoadScore(engine, room) * (room + 100);
 		if (score > best_score) {
 			best = engine;
 			best_score = score;
+			best_room = room;
 		}
 	}
+	this.models[cargo] <- { engine = best, room = best_room, date = today };
 	return best;
 }
 
@@ -1202,7 +1222,7 @@ function MetroRival::ManageLines()
 		}
 
 		/* Cierra la línea si en su último año completo perdió plata. */
-		local profit = 0, grown = 0, capacity = 0;
+		local profit = 0, grown = 0, capacity = 0, room = 0, aboard = 0;
 		foreach (vehicle, _ in vehicles) {
 			if (AIVehicle.GetAge(vehicle) > 2 * 365) {
 				profit += AIVehicle.GetProfitLastYear(vehicle);
@@ -1210,6 +1230,8 @@ function MetroRival::ManageLines()
 			}
 			local load = AIVehicle.GetCapacity(vehicle, this.Cargo(line));
 			if (load > capacity) capacity = load;
+			room += load;
+			aboard += AIVehicle.GetCargoLoad(vehicle, this.Cargo(line));
 		}
 		/* Un metro también paga su túnel. Mientras a la empresa le vaya bien, aguanta uno que pierde poco. */
 		if (line.kind == "metro" && grown > 0) {
@@ -1233,7 +1255,9 @@ function MetroRival::ManageLines()
 
 		/* Vende los viejos; más abajo se compra el reemplazo. */
 		foreach (vehicle, _ in vehicles) {
-			if (AIVehicle.GetAgeLeft(vehicle) < 100) this.SellVehicle(vehicle);
+			if (AIVehicle.GetAgeLeft(vehicle) >= 100) continue;
+			local seats = AIVehicle.GetCapacity(vehicle, this.Cargo(line));
+			if (this.SellVehicle(vehicle)) this.Owe(line, seats);
 		}
 
 		local count = vehicles.Count();
@@ -1247,8 +1271,14 @@ function MetroRival::ManageLines()
 			continue;
 		}
 
+		if (this.IsRoad(line)) {
+			this.CountAboard(line, aboard, room);
+			if (this.PayBack(line)) continue;
+		}
+
 		/* Más vehículos donde espera mucha gente. */
 		local contract = this.HelpsContract(line);
+		if (this.IsRoad(line) && !contract && this.TrimLine(line, vehicles)) continue;
 		if (this.saving && !contract) continue;
 		if (today - line.added < (line.kind == "express" ? 60 : this.IsTrain(line) ? 300 : line.kind == "air" ? 120 : contract ? 20 : 45) || (grown > 0 && profit <= 0 && !contract && line.kind != "express" && line.kind != "feeder")) continue;
 		local waiting = AIStation.GetCargoWaiting(AIStation.GetStationID(line.ta), this.Cargo(line)) + (this.IsFreight(line) ? 0 : AIStation.GetCargoWaiting(AIStation.GetStationID(line.tb), this.passengers));
@@ -1257,7 +1287,9 @@ function MetroRival::ManageLines()
 		} else if (line.kind == "air") {
 			this.ManageAir(line, count, waiting, capacity);
 		} else if (!this.IsTrain(line)) {
-			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && waiting > (contract ? 1 : 2) * capacity && this.RoadRoom() > 0) this.AddVehicle(line, line.depots[0]);
+			/* Otro más solo si los que hay van llenos. */
+			local busy = contract || count < 2 || this.IsFreight(line) || line.full >= 45;
+			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && busy && waiting > (contract || count < 2 ? 1 : 2) * capacity && this.RoadRoom() > 0) this.AddVehicle(line, line.depots[0]);
 		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2 && this.YearResult() > this.Upkeep(line.paths[0])) {
 			if (!this.AddTrack(line)) line.added = today;
 		}
