@@ -577,8 +577,8 @@ private:
 	{
 		int32_t sel = this->vscroll->GetScrolledRowFromWidget(y, this, WID_O_ORDER_LIST, WidgetDimensions::scaled.framerect.top);
 		if (sel == INT32_MAX) return INVALID_VEH_ORDER_ID;
-		/* One past the orders is the 'End of Orders' line. */
-		assert(IsInsideBS(sel, 0, vehicle->GetNumOrders() + 1));
+		/* One past the orders is the 'End of Orders' line. Orders may just have been removed, before the list knows. */
+		if (!IsInsideBS(sel, 0, vehicle->GetNumOrders() + 1)) return INVALID_VEH_ORDER_ID;
 		return sel;
 	}
 
@@ -1186,6 +1186,9 @@ public:
 
 	void OnClick([[maybe_unused]] Point pt, WidgetID widget, [[maybe_unused]] int click_count) override
 	{
+		/* The orders just changed and the window has not been told yet: its buttons are for orders that may be gone. */
+		if (this->vscroll->GetCount() != static_cast<Scrollbar::size_type>(this->vehicle->GetNumOrders() + 1)) return;
+
 		switch (widget) {
 			case WID_O_ORDER_LIST: {
 				if (this->goto_type == OPOS_CONDITIONAL) {
@@ -1361,6 +1364,7 @@ public:
 		VehicleOrderID sel = this->OrderGetSel();
 		auto value = ParseInteger(*str, 10, true);
 		if (!value.has_value()) return;
+		if (sel >= this->vehicle->GetNumOrders()) return; // The order was removed meanwhile.
 
 		switch (this->vehicle->GetOrder(sel)->GetConditionVariable()) {
 			case OrderConditionVariable::MaxSpeed:
