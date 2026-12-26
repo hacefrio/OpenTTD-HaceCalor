@@ -156,7 +156,7 @@ function MetroRival::ManageFleet()
 		this.leaving.append(vehicle);
 		this.SellVehicle(vehicle);
 	}
-	if (n > 0) AILog.Info("Hay " + fleet.Count() + " buses y camiones, el máximo es " + limit + ": vendo " + n);
+	if (n > 0) AILog.Info("There are " + fleet.Count() + " buses and lorries, the limit is " + limit + ": selling " + n);
 	else if (this.leaving.len() == 0) this.CloseWorstRoadLine();
 }
 
@@ -177,6 +177,6 @@ function MetroRival::CloseWorstRoadLine()
 		worst_profit = profit;
 	}
 	if (worst == null) return;
-	AILog.Info("Demasiados buses y camiones: cierro la línea entre " + this.LineName(worst));
+	AILog.Info("Too many buses and lorries: closing the line between " + this.LineName(worst));
 	worst.closing = true;
 }

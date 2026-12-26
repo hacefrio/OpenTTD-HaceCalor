@@ -107,7 +107,7 @@ function MetroRival::Start()
 	if (this.max_lines < 2) this.max_lines = 2;
 	/* Una línea por pueblo, y algunas para reforzar. */
 	if (this.who == 8) this.max_lines = AITown.GetTownCount() * this.level / 2 + 5;
-	AILog.Info(this.me.name + ": " + this.me.motto + ". Dificultad " + this.level);
+	AILog.Info(this.me.name + ": " + this.me.motto + ". Difficulty " + this.level);
 	this.ChooseRail();
 	AIRoad.SetCurrentRoadType(AIRoadTypeList(AIRoad.ROADTRAMTYPES_ROAD).Begin());
 
@@ -208,7 +208,7 @@ function MetroRival::Rescue()
 		worst_result = result;
 	}
 	if (worst == null) return;
-	AILog.Info("Falta plata: cierro la línea entre " + this.LineName(worst) + ", que perdió " + (-worst_result));
+	AILog.Info("Short of money: closing the line between " + this.LineName(worst) + ", which lost " + (-worst_result));
 	worst.closing = true;
 }
 
@@ -368,8 +368,8 @@ function MetroRival::Cargo(line)
 
 function MetroRival::LineName(line)
 {
-	if (this.IsFreight(line)) return AIIndustry.GetName(line.a) + " y " + AIIndustry.GetName(line.b);
-	return AITown.GetName(line.a) + " y " + AITown.GetName(line.b);
+	if (this.IsFreight(line)) return AIIndustry.GetName(line.a) + " and " + AIIndustry.GetName(line.b);
+	return AITown.GetName(line.a) + " and " + AITown.GetName(line.b);
 }
 
 /* ---- Contratos ---- */
@@ -449,7 +449,7 @@ function MetroRival::ManageContracts()
 		}
 		if (!AIContract.IsValidContract(c) || AIContract.GetCompany(c) != AICompany.COMPANY_INVALID || !AIContract.Accept(c)) continue;
 		mine++;
-		AILog.Info("Contrato " + c + ": " + AIContract.GetGoal(c) + " de " + AICargo.GetCargoLabel(AIContract.GetCargo(c)) + ", premio " + AIContract.GetReward(c));
+		AILog.Info("Contract " + c + ": " + AIContract.GetGoal(c) + " of " + AICargo.GetCargoLabel(AIContract.GetCargo(c)) + ", reward " + AIContract.GetReward(c));
 		if (mine >= 3) return;
 	}
 }
@@ -472,7 +472,7 @@ function MetroRival::OpenFreight(industry, cargo, goal)
 	sources.RemoveBelowValue(0);
 	sources.Sort(AIList.SORT_BY_VALUE, AIList.SORT_DESCENDING);
 	sources.KeepTop(3);
-	if (sources.IsEmpty()) AILog.Info("Sin origen de " + AICargo.GetCargoLabel(cargo) + " para " + AIIndustry.GetName(industry));
+	if (sources.IsEmpty()) AILog.Info("No source of " + AICargo.GetCargoLabel(cargo) + " for " + AIIndustry.GetName(industry));
 	foreach (source, _ in sources) {
 		if (!this.IsBlocked("truck", source, industry) && this.OpenTrucks(source, industry, cargo, goal)) return true;
 	}
@@ -494,7 +494,7 @@ function MetroRival::OpenTrucks(source, industry, cargo, goal)
 	if (tb != null) path = this.BuildRoadRoute(ta, tb, 4 * AIEngine.GetPrice(truck));
 	if (path != null) depot = this.BuildRoadDepotNear(path);
 	if (depot == null) {
-		AILog.Info("Sin camiones para " + AIIndustry.GetName(industry) + ": " + (tb == null ? "paradero" : path == null ? "camino" : "depósito") + ", " + AIError.GetLastErrorString());
+		AILog.Info("No lorries for " + AIIndustry.GetName(industry) + ": " + (tb == null ? "stop" : path == null ? "road" : "depot") + ", " + AIError.GetLastErrorString());
 		AIRoad.RemoveRoadStation(ta);
 		if (tb != null) AIRoad.RemoveRoadStation(tb);
 		this.Block("truck", source, industry, 3);
@@ -515,7 +515,7 @@ function MetroRival::OpenTrucks(source, industry, cargo, goal)
 		line.closing = true;
 		return false;
 	}
-	AILog.Info("Camiones entre " + this.LineName(line) + " (" + count + ")");
+	AILog.Info("Lorries between " + this.LineName(line) + " (" + count + ")");
 	this.Announce(AICompany.LK_TRUCK, line);
 	return true;
 }
@@ -552,12 +552,12 @@ function MetroRival::OpenBus(a, b)
 {
 	local ta = this.StopTile(a, AITown.GetLocation(b)), tb = this.StopTile(b, AITown.GetLocation(a));
 	if (ta == null || tb == null) {
-		AILog.Info("Falta un paradero en " + AITown.GetName(ta == null ? a : b));
+		AILog.Info("A stop is missing in " + AITown.GetName(ta == null ? a : b));
 		return false;
 	}
 	local engine = this.BestBus();
 	if (engine == null) {
-		AILog.Info("No hay buses para comprar");
+		AILog.Info("There are no buses to buy");
 		return false;
 	}
 
@@ -567,14 +567,14 @@ function MetroRival::OpenBus(a, b)
 		path = this.BuildRoadRoute(hub_a != null ? hub_a : ta, hub_b != null ? hub_b : tb, 3 * AIEngine.GetPrice(engine));
 		if (path != null) {
 			if (hub_a != null) ta = hub_a; else tb = hub_b;
-			AILog.Info("Buses hasta la estación abierta " + AIBaseStation.GetName(AIStation.GetStationID(hub_a != null ? hub_a : hub_b)));
+			AILog.Info("Buses to the open station " + AIBaseStation.GetName(AIStation.GetStationID(hub_a != null ? hub_a : hub_b)));
 		}
 	}
 	if (path == null) path = this.BuildRoadRoute(ta, tb, 3 * AIEngine.GetPrice(engine));
 	/* Si faltó plata, se junta y se prueba de nuevo. */
 	if (path == null && this.broke && this.who == 8) return false;
 	if (path == null) {
-		AILog.Info("Sin camino para buses entre " + AITown.GetName(a) + " y " + AITown.GetName(b));
+		AILog.Info("No road for buses between " + AITown.GetName(a) + " and " + AITown.GetName(b));
 		this.Block("bus", a, b, 2);
 		return false;
 	}
@@ -588,7 +588,7 @@ function MetroRival::OpenBus(a, b)
 		this.AddVehicle(line, depot);
 		this.Sleep(74);
 	}
-	AILog.Info("Buses entre los paraderos de " + AITown.GetName(a) + " y " + AITown.GetName(b) + " (" + path.len() + " casillas)");
+	AILog.Info("Buses between the stops of " + AITown.GetName(a) + " and " + AITown.GetName(b) + " (" + path.len() + " tiles)");
 	this.Announce(AICompany.LK_BUS, line);
 	return true;
 }
@@ -615,7 +615,7 @@ function MetroRival::BuildRoadRoute(ta, tb, extra)
 	foreach (bridges in [true, false]) for (local i = 1; i < path.len(); i++) {
 		if (bridges != (AIMap.DistanceManhattan(path[i - 1], path[i]) > 1)) continue;
 		if (!this.BuildRoadPiece(path[i - 1], path[i])) {
-			AILog.Info("Camino cortado: " + AIError.GetLastErrorString());
+			AILog.Info("Road cut: " + AIError.GetLastErrorString());
 			return null;
 		}
 	}
@@ -873,7 +873,7 @@ function MetroRival::OpenMetro(a, b)
 {
 	local ta = this.StopTile(a, AITown.GetLocation(b)), tb = this.StopTile(b, AITown.GetLocation(a));
 	if (ta == null || tb == null) {
-		AILog.Info("Falta un paradero en " + AITown.GetName(ta == null ? a : b));
+		AILog.Info("A stop is missing in " + AITown.GetName(ta == null ? a : b));
 		return false;
 	}
 	local viaducts = 0;
@@ -883,7 +883,7 @@ function MetroRival::OpenMetro(a, b)
 	if (high_first && this.OpenViaduct(a, b, ta, tb)) return true;
 	local surface = this.MetroTiles(ta, tb, 0);
 	if (surface == null) {
-		AILog.Info("Sin trazado de metro entre " + AITown.GetName(a) + " y " + AITown.GetName(b));
+		AILog.Info("No metro route between " + AITown.GetName(a) + " and " + AITown.GetName(b));
 		this.Block("metro", a, b, 20);
 		return false;
 	}
@@ -904,7 +904,7 @@ function MetroRival::OpenMetro(a, b)
 	}
 	if (cost < 0 && this.who != 1 && this.level > 1 && !high_first && this.OpenViaduct(a, b, ta, tb)) return true;
 	if (cost < 0) {
-		AILog.Info("Sin lugar para un metro entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + (tiles == null ? "roca ocupada" : AIError.GetLastErrorString()));
+		AILog.Info("No room for a metro between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ": " + (tiles == null ? "the rock is taken" : AIError.GetLastErrorString()));
 		this.Block("metro", a, b, AIError.GetLastError() == AIError.ERR_NOT_ENOUGH_CASH ? 1 : 6);
 		return false;
 	}
@@ -913,14 +913,14 @@ function MetroRival::OpenMetro(a, b)
 		return false;
 	}
 	if (!this.BuildTrack(tiles, AIStation.STATION_NEW, AIStation.STATION_NEW)) {
-		AILog.Info("Metro no terminado: " + AIError.GetLastErrorString());
+		AILog.Info("Metro not finished: " + AIError.GetLastErrorString());
 		this.ClearTrack(tiles);
 		this.Block("metro", a, b, 2);
 		return false;
 	}
 	local line = this.AddLine("metro", a, b, tiles[1], tiles[tiles.len() - 1], [tiles[0]], AIVehicle.VT_RAIL, [ta, tb], [tiles]);
 	this.AddVehicle(line, tiles[0]);
-	AILog.Info("Metro entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ", nivel " + AITunnel.GetTileLevel(tiles[0]) + ", " + tiles.len() + " casillas, costo " + cost);
+	AILog.Info("Metro between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ", level " + AITunnel.GetTileLevel(tiles[0]) + ", " + tiles.len() + " tiles, cost " + cost);
 	this.Announce(AICompany.LK_METRO, line);
 	return true;
 }
@@ -995,22 +995,22 @@ function MetroRival::TryViaduct(a, b, ta, tb, train_cost)
 			continue;
 		}
 		if (!this.Need(cost * 11 / 10 + train_cost)) {
-			reason = "cuesta " + cost;
+			reason = "costs " + cost;
 			continue;
 		}
 		if (!this.BuildTrack(tiles, AIStation.STATION_NEW, AIStation.STATION_NEW)) {
-			AILog.Info("Viaducto no terminado: " + AIError.GetLastErrorString());
+			AILog.Info("Viaduct not finished: " + AIError.GetLastErrorString());
 			this.ClearTrack(tiles);
 			return false;
 		}
 		local line = this.AddLine("metro", a, b, tiles[1], tiles[n - 1], [tiles[0]], AIVehicle.VT_RAIL, [from, to], [tiles]);
 		line.high = true;
 		this.AddVehicle(line, tiles[0]);
-		AILog.Info("Viaducto entre " + this.LineName(line) + ", nivel " + (top + 1) + ", " + n + " casillas, costo " + cost);
+		AILog.Info("Viaduct between " + this.LineName(line) + ", level " + (top + 1) + ", " + n + " tiles, cost " + cost);
 		this.Announce(AICompany.LK_VIADUCT, line);
 		return true;
 	}
-	AILog.Info("Sin viaducto entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + starts.Count() + " y " + ends.Count() + " lugares, " + held + " trazados " + reason);
+	AILog.Info("No viaduct between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ": " + starts.Count() + " and " + ends.Count() + " places, " + held + " routes " + reason);
 	return false;
 }
 
@@ -1041,7 +1041,7 @@ function MetroRival::AddTrack(line)
 	}
 	line.depots.append(tiles[0]);
 	line.paths.append(tiles);
-	AILog.Info("Vía " + line.paths.len() + " del metro entre " + this.LineName(line));
+	AILog.Info("Track " + line.paths.len() + " of the metro between " + this.LineName(line));
 	return this.AddVehicle(line, tiles[0]);
 }
 
@@ -1087,7 +1087,7 @@ function MetroRival::BestTrain(cargo = null)
 	if (key in this.trains && today - this.trains[key].date < 120) return this.trains[key].train;
 	local train = this.FindTrain(cargo);
 	this.trains.rawset(key, { train = train, date = today });
-	AILog.Info("Trenes para " + AICargo.GetCargoLabel(cargo) + " en " + AIRail.GetName(AIRail.GetCurrentRailType()) + ": " + (train == null ? "ninguno" : AIEngine.GetName(train[0]) + " (" + AIEngine.GetPrice(train[0]) + ") con " + AIEngine.GetName(train[1]) + " (" + AIEngine.GetPrice(train[1]) + ")"));
+	AILog.Info("Trains for " + AICargo.GetCargoLabel(cargo) + " on " + AIRail.GetName(AIRail.GetCurrentRailType()) + ": " + (train == null ? "none" : AIEngine.GetName(train[0]) + " (" + AIEngine.GetPrice(train[0]) + ") with " + AIEngine.GetName(train[1]) + " (" + AIEngine.GetPrice(train[1]) + ")"));
 	return train;
 }
 
@@ -1129,7 +1129,7 @@ function MetroRival::BuyTrain(depot, cargo)
 		if (train == null || !this.Need(this.TrainCost(cargo))) return null;
 		local vehicle = AIVehicle.BuildVehicle(depot, train[0]);
 		if (!AIVehicle.IsValidVehicle(vehicle)) {
-			AILog.Info("Tren no comprado: " + AIError.GetLastErrorString());
+			AILog.Info("Train not bought: " + AIError.GetLastErrorString());
 			return null;
 		}
 		local broke = false;
@@ -1180,7 +1180,7 @@ function MetroRival::AddVehicle(line, depot)
 		if (engine == null || !this.Need(AIEngine.GetPrice(engine))) return false;
 		vehicle = AIVehicle.BuildVehicle(depot, engine);
 		if (!AIVehicle.IsValidVehicle(vehicle)) {
-			AILog.Info("Avión no comprado: " + AIError.GetLastErrorString());
+			AILog.Info("Aircraft not bought: " + AIError.GetLastErrorString());
 			return false;
 		}
 		if (AIEngine.GetCargoType(engine) != cargo) AIVehicle.RefitVehicle(vehicle, cargo);
@@ -1206,7 +1206,7 @@ function MetroRival::AddVehicle(line, depot)
 		AIOrder.AppendOrder(vehicle, line.tb, base | (this.IsFreight(line) ? AIOrder.OF_NO_LOAD : 0));
 	}
 	if (AIOrder.GetOrderCount(vehicle) < 2) {
-		AILog.Info("Órdenes rechazadas: " + AIError.GetLastErrorString());
+		AILog.Info("Orders refused: " + AIError.GetLastErrorString());
 		AIVehicle.SellVehicle(vehicle);
 		return false;
 	}
@@ -1259,13 +1259,13 @@ function MetroRival::ManageLines()
 			else if (net < 0) profit = 0;
 		}
 		if (grown > 0 && today - line.since > 3 * 365 && profit < 0 && ((this.who != 8 && line.kind != "feeder") || this.Budget() < 20000)) {
-			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": perdió " + (-profit));
+			AILog.Info("Closing the line between " + this.LineName(line) + ": it lost " + (-profit));
 			line.closing = true;
 			continue;
 		}
 
 		if (this.LostItsStation(line)) {
-			AILog.Info("Cierro la línea entre " + this.LineName(line) + ": ya no está la estación");
+			AILog.Info("Closing the line between " + this.LineName(line) + ": the station is gone");
 			line.closing = true;
 			continue;
 		}

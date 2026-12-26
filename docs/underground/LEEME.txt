@@ -1,5 +1,6 @@
 OpenTTD Subterráneo
 ===================
+(English guide: README.txt)
 
 Una versión modificada de OpenTTD (https://www.openttd.org) en la que se puede
 construir bajo tierra: vías, curvas, señales, estaciones, depósitos, calles,
@@ -19,6 +20,13 @@ el OpenTTD normal.
 
 Para tener sonido (y el eco de los trenes en los túneles), descarga OpenSFX
 desde el juego: menú principal > "Contenido en línea" > busca "OpenSFX".
+
+
+Idioma
+------
+Se elige en "Opciones de juego". Lo nuevo está en inglés, español, portugués de
+Brasil, francés, alemán, italiano, polaco, ruso, chino simplificado y japonés.
+En los demás idiomas aparece en inglés.
 
 
 Tutorial
@@ -140,7 +148,7 @@ puentes":
 - Girar / Espejo: da un cuarto de vuelta o refleja lo copiado antes de pegar.
   Bajo el ratón se ve en azul lo que cabe y en rojo lo que no.
 - Guardar / Plantillas: guarda lo copiado con un nombre y úsalo después en
-  cualquier partida. Quedan en Documentos\OpenTTD\plantillas.
+  cualquier partida. Quedan en Documentos\OpenTTD\templates.
 - Deshacer (o Ctrl+Z): quita lo último que construiste y devuelve el 75 % de
   lo pagado. Un pegado completo se deshace de una vez. Guarda las últimas 30
   acciones. No funciona en multijugador, y se olvida al cerrar la partida.
@@ -352,7 +360,7 @@ Estadísticas y mapas
     Comparar: los últimos 12 períodos sobre los 12 anteriores (con guiones).
 - Estadísticas: comparar empresas, ingresos y gastos, panel del subsuelo,
   línea de tiempo con hitos y exportar a Excel (CSV, en
-  Documentos\OpenTTD\estadisticas).
+  Documentos\OpenTTD\statistics).
 - Informe anual, con noticia cada 2 de enero.
 - Minimapa, botones nuevos: tráfico, pasajeros, ganancias, estaciones
   saturadas y atascos.

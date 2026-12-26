@@ -46,6 +46,38 @@ static constexpr uint RIVAL_CHARACTERS = 10; ///< Characters to choose from.
 static constexpr std::array<int, RIVAL_CHARACTERS> RIVAL_PERSONALITIES = {1, 2, 3, 4, 5, 6, 8, 9, 10, 11}; ///< Setting "personality" of each; 7 is the rival of old games.
 static constexpr uint RIVAL_MAX_NEW_GAMES = 8; ///< Highest number of rivals to choose for new games.
 
+/** What the AI calls each character, in English for everyone; the game shows them in the language of the player. */
+static constexpr std::array<std::string_view, RIVAL_CHARACTERS> RIVAL_NAMES = {
+	"The Metro", "Budget Buses", "The Hauler", "The Airline", "The Bridge Builder", "The Shark", "The Connector", "The Express", "The Intercity", "The Toll Company",
+};
+/** The names of older versions, that are still in saved games. */
+static constexpr std::array<std::string_view, RIVAL_CHARACTERS> RIVAL_OLD_NAMES = {
+	"El Metro", "Buses Baratos", "El Carguero", "La Aerol\u00ednea", "El Puentero", "El Tibur\u00f3n", "La Conectora", "El Expreso", "El Interurbano", "El Concesionario",
+};
+
+/**
+ * Find the character that belongs to the name of a company of an AI.
+ * @param name The name of the company.
+ * @return The character, from 1, and what follows its name, like the number of a second one; or 0 when it is no character.
+ */
+std::pair<uint, std::string_view> FindRivalName(std::string_view name)
+{
+	for (uint i = 0; i < RIVAL_CHARACTERS; i++) {
+		for (std::string_view known : {RIVAL_NAMES[i], RIVAL_OLD_NAMES[i]}) {
+			if (!name.starts_with(known)) continue;
+			const std::string_view rest = name.substr(known.size());
+			if (rest.empty() || (rest.size() > 1 && rest[0] == ' ' && rest.find_first_not_of("0123456789", 1) == std::string_view::npos)) return {i + 1, rest};
+		}
+	}
+	return {0, {}};
+}
+
+/** The English name of a character, for scripts: they must not depend on the language of whoever runs them. */
+std::string_view GetRivalScriptName(uint character)
+{
+	return RIVAL_NAMES[character - 1];
+}
+
 /**
  * Start a rival.
  * @param character The character, from 1; 0 for one that is not playing yet.

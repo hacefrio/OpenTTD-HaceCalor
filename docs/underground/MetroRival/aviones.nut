@@ -113,7 +113,7 @@ function MetroRival::OpenAir(a, b)
 	if (!old_a) ta = this.BuildAirportAt(a, false);
 	if (ta != null && !old_b) tb = this.BuildAirportAt(b, false);
 	if (ta == null || tb == null || AIEngine.GetPrice(engine) > this.Budget()) {
-		AILog.Info("Aeropuertos no terminados entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + AIError.GetLastErrorString());
+		AILog.Info("Airports not finished between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ": " + AIError.GetLastErrorString());
 		if (!old_a && ta != null) AIAirport.RemoveAirport(ta);
 		if (!old_b && tb != null) AIAirport.RemoveAirport(tb);
 		this.Block("air", a, b, 2);
@@ -125,7 +125,7 @@ function MetroRival::OpenAir(a, b)
 		line.closing = true;
 		return false;
 	}
-	AILog.Info("Aviones entre " + this.LineName(line) + (guest ? " (con el aeropuerto abierto de otra empresa)" : old_a || old_b ? " (con aeropuerto que ya tenía)" : ""));
+	AILog.Info("Aircraft between " + this.LineName(line) + (guest ? " (with the open airport of another company)" : old_a || old_b ? " (with an airport it already had)" : ""));
 	this.Announce(AICompany.LK_AIR, line);
 	return true;
 }
@@ -145,7 +145,7 @@ function MetroRival::GrowAirport(line, airport)
 			local tile = AIMap.GetTileIndex(x, y);
 			if (!AITile.IsBuildableRectangle(tile, w, h) || !AIAirport.BuildAirport(tile, type, station)) continue;
 			line.extra.append(tile);
-			AILog.Info("Otro aeropuerto en " + AIBaseStation.GetName(station));
+			AILog.Info("Another airport at " + AIBaseStation.GetName(station));
 			return true;
 		}
 	}

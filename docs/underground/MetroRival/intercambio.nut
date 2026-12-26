@@ -61,7 +61,7 @@ function MetroRival::ManageHubs()
 			if (!("hubs" in line)) line.hubs <- {};
 			line.hubs[key] <- today + 365;
 			if (!this.AddBay(station)) continue;
-			AILog.Info("Otra parada en " + AIBaseStation.GetName(station) + ": " + buses + " buses para " + bays + " paradas");
+			AILog.Info("Another stop at " + AIBaseStation.GetName(station) + ": " + buses + " buses for " + bays + " stops");
 			return;
 		}
 	}
@@ -90,7 +90,7 @@ function MetroRival::JoinHub(line, station)
 	if (!AIBaseStation.IsValidBaseStation(other) && !AIStation.IsCommonStation(other)) {
 		if (!AIStation.BuildWalkway(station)) return false;
 		other = AIStation.GetWalkway(station);
-		AILog.Info("Pasillo de transbordo en " + AIBaseStation.GetName(station));
+		AILog.Info("Transfer corridor at " + AIBaseStation.GetName(station));
 	}
 	return line.kind == "metro" || !AIStation.HasStationType(other, AIStation.STATION_AIRPORT) && !AIStation.HasStationType(other, AIStation.STATION_TRAIN);
 }
@@ -138,7 +138,7 @@ function MetroRival::BuildHub(line, station, town, near)
 		if (line.kind == "metro") {
 			/* Lo normal es que el juego ya las haya unido al construir. */
 			if (!AIStation.IsValidStation(AIStation.GetWalkway(bays))) AIStation.BuildWalkway(bays);
-			AILog.Info("Paradas abiertas a todos en " + AIBaseStation.GetName(station));
+			AILog.Info("Stops open to everyone at " + AIBaseStation.GetName(station));
 			return true;
 		}
 		local depot = this.BuildRoadDepotNear(path);
@@ -148,7 +148,7 @@ function MetroRival::BuildHub(line, station, town, near)
 			this.AddVehicle(feeder, depot);
 			this.Sleep(37);
 		}
-		AILog.Info("Paradas abiertas a todos en " + AIBaseStation.GetName(station) + ", con buses al centro de " + AITown.GetName(town));
+		AILog.Info("Stops open to everyone at " + AIBaseStation.GetName(station) + ", with buses to the centre of " + AITown.GetName(town));
 		return true;
 	}
 	return false;

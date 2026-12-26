@@ -10,60 +10,60 @@
 PERSONAJES <- [
 	null,
 	{
-		name = "El Metro", president = "Doña Rosa Túnez", female = true, colour = AICompany.COLOUR_PURPLE,
+		name = "The Metro", president = "Doña Rosa Túnez", female = true, colour = AICompany.COLOUR_PURPLE,
 		kinds = ["metro"], fallback = "bus", lines = 40, buses = 4, tracks = 4, loan = 100, contracts = 1, pace = 1, per_town = 3, fare = 110,
-		motto = "Pocas líneas, profundas y en las ciudades grandes"
+		motto = "Few lines, deep, and in the big towns"
 	},
 	{
-		name = "Buses Baratos", president = "Lucho Micro", female = false, colour = AICompany.COLOUR_YELLOW,
+		name = "Budget Buses", president = "Lucho Micro", female = false, colour = AICompany.COLOUR_YELLOW,
 		kinds = ["bus"], fallback = "bus", lines = 200, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 3, per_town = 6, fare = 70,
-		motto = "Un bus en cada esquina"
+		motto = "A bus on every corner"
 	},
 	{
-		name = "El Carguero", president = "Ramón Carbón", female = false, colour = AICompany.COLOUR_BROWN,
+		name = "The Hauler", president = "Ramón Carbón", female = false, colour = AICompany.COLOUR_BROWN,
 		kinds = ["rail", "truck"], fallback = "truck", lines = 100, buses = 14, tracks = 1, loan = 60, contracts = 2, pace = 1, per_town = 3, fare = 100,
-		motto = "Los pasajeros reclaman, el carbón no"
+		motto = "Passengers complain, coal does not"
 	},
 	{
-		name = "La Aerolínea", president = "Amelia Vuelo", female = true, colour = AICompany.COLOUR_LIGHT_BLUE,
+		name = "The Airline", president = "Amelia Vuelo", female = true, colour = AICompany.COLOUR_LIGHT_BLUE,
 		kinds = ["air"], fallback = "bus", lines = 60, buses = 6, tracks = 1, loan = 100, contracts = 0, pace = 1, per_town = 4, fare = 140,
-		motto = "Lejos y rápido"
+		motto = "Far and fast"
 	},
 	{
-		name = "El Puentero", president = "Gustavo Pilares", female = false, colour = AICompany.COLOUR_ORANGE,
+		name = "The Bridge Builder", president = "Gustavo Pilares", female = false, colour = AICompany.COLOUR_ORANGE,
 		kinds = ["viaduct"], fallback = "bus", lines = 50, buses = 4, tracks = 3, loan = 80, contracts = 1, pace = 1, per_town = 3, fare = 110,
-		motto = "Por encima de todo, también del mar"
+		motto = "Above everything, even the sea"
 	},
 	{
-		name = "El Tiburón", president = "Max Colmillo", female = false, colour = AICompany.COLOUR_RED,
+		name = "The Shark", president = "Max Colmillo", female = false, colour = AICompany.COLOUR_RED,
 		kinds = ["metro", "bus"], fallback = "bus", lines = 130, buses = 16, tracks = 3, loan = 100, contracts = 2, pace = 2, per_town = 5, fare = 90,
-		motto = "Tu mejor ruta también es mía"
+		motto = "Your best route is mine too"
 	},
 	{
 		/* El de siempre: hace de todo un poco. */
 		name = "Metro Rival", president = null, female = false, colour = null,
 		kinds = null, fallback = "bus", lines = 100, buses = 12, tracks = 3, loan = 100, contracts = 2, pace = 1, per_town = 3, fare = 100,
-		motto = "De todo un poco"
+		motto = "A bit of everything"
 	},
 	{
-		name = "La Conectora", president = "Carmen Rutas", female = true, colour = AICompany.COLOUR_GREEN,
+		name = "The Connector", president = "Carmen Rutas", female = true, colour = AICompany.COLOUR_GREEN,
 		kinds = ["bus"], fallback = "bus", lines = 100, buses = 6, tracks = 1, loan = 100, contracts = 1, pace = 2, per_town = 8, fare = 90,
-		motto = "Ningún pueblo sin su bus"
+		motto = "No town without its bus"
 	},
 	{
-		name = "El Expreso", president = "Ernesto Rieles", female = false, colour = AICompany.COLOUR_WHITE,
+		name = "The Express", president = "Ernesto Rieles", female = false, colour = AICompany.COLOUR_WHITE,
 		kinds = ["express"], fallback = "bus", lines = 60, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 4, fare = 100,
-		motto = "Una sola línea, todas las ciudades"
+		motto = "One single line, every town"
 	},
 	{
-		name = "El Interurbano", president = "Nelson Ruta", female = false, colour = AICompany.COLOUR_MAUVE,
+		name = "The Intercity", president = "Nelson Ruta", female = false, colour = AICompany.COLOUR_MAUVE,
 		kinds = ["long"], fallback = "bus", lines = 80, buses = 12, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 6, fare = 100,
-		motto = "De punta a punta por la autopista"
+		motto = "End to end on the highway"
 	},
 	{
-		name = "El Concesionario", president = "Arturo Peaje", female = false, colour = AICompany.COLOUR_DARK_GREEN,
+		name = "The Toll Company", president = "Arturo Peaje", female = false, colour = AICompany.COLOUR_DARK_GREEN,
 		kinds = ["highway"], fallback = "bus", lines = 40, buses = 6, tracks = 1, loan = 100, contracts = 0, pace = 1, per_town = 3, fare = 100,
-		motto = "Pase nomás, son dos moneditas"
+		motto = "Go right ahead, just two coins"
 	}
 ];
 
@@ -209,7 +209,7 @@ function MetroRival::ConnectNext()
 		if (best != null) pairs.Insert([best, town], best_distance - (people > 3000 ? 30 : people / 100));
 	}
 	if (left == 0) {
-		if (!this.complete) AILog.Info("Todos los pueblos conectados: " + joined.len());
+		if (!this.complete) AILog.Info("Every town is connected: " + joined.len());
 		this.complete = true;
 		return this.OpenLine("bus");
 	}

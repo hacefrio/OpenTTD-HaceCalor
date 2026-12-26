@@ -250,9 +250,9 @@ function MetroRival::StartExpress(a, b)
 		local path = this.ExpressPath(from, to);
 		if (path == null) continue;
 		if (!this.PayExpress(path, [from, to], this.TrainCost())) return null;
-		local step = !this.BuildExpressStation(from, true) ? "primera estación" : !this.BuildExpressStation(to, false) ? "segunda estación" : !this.BuildExpressPath(path) ? "vía" : null;
+		local step = !this.BuildExpressStation(from, true) ? "first station" : !this.BuildExpressStation(to, false) ? "second station" : !this.BuildExpressPath(path) ? "track" : null;
 		if (step != null) {
-			AILog.Info("Tren largo no terminado, " + step + ": " + AIError.GetLastErrorString());
+			AILog.Info("Long railway not finished, " + step + ": " + AIError.GetLastErrorString());
 			this.ClearTrack(path);
 			this.ClearExpress(from);
 			this.ClearExpress(to);
@@ -261,10 +261,10 @@ function MetroRival::StartExpress(a, b)
 		local line = this.AddLine("express", a, b, this.Spot(from, 0, 0), this.Spot(to, 0, 0), [this.Spot(from, -1, 0), this.Spot(from, -1, 1)], AIVehicle.VT_RAIL, [], [path]);
 		line.towns <- [a, b];
 		line.sites <- [from, to];
-		AILog.Info("Tren largo entre " + this.LineName(line) + ", " + path.len() + " casillas");
+		AILog.Info("Long railway between " + this.LineName(line) + ", " + path.len() + " tiles");
 		return line;
 	}
-	AILog.Info("Sin tren largo entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": " + starts.len() + " y " + ends.len() + " lugares");
+	AILog.Info("No long railway between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ": " + starts.len() + " and " + ends.len() + " places");
 	this.Block("express", a, b, 4);
 	return null;
 }
@@ -300,9 +300,9 @@ function MetroRival::ExtendExpress(line)
 			local path = this.ExpressPath(from, to);
 			if (path == null) continue;
 			if (!this.PayExpress(path, [to], this.TrainCost())) return false;
-			local step = !this.BuildExpressStation(to, false) ? "estación" : !this.BuildExpressPath(path) ? "vía" : null;
+			local step = !this.BuildExpressStation(to, false) ? "station" : !this.BuildExpressPath(path) ? "track" : null;
 			if (step != null) {
-				AILog.Info("Extensión no terminada, " + step + ": " + AIError.GetLastErrorString());
+				AILog.Info("Extension not finished, " + step + ": " + AIError.GetLastErrorString());
 				this.ClearTrack(path.slice(1));
 				this.ClearExpress(to);
 				continue;
@@ -319,7 +319,7 @@ function MetroRival::ExtendExpress(line)
 				AIOrder.InsertOrder(one, at, line.tb, AIOrder.OF_NON_STOP_INTERMEDIATE);
 				if (at > 1) AIOrder.InsertOrder(one, at + 1, this.Spot(from, 0, 0), AIOrder.OF_NON_STOP_INTERMEDIATE);
 			}
-			AILog.Info("La línea de " + AITown.GetName(line.a) + " llega a " + AITown.GetName(town) + ": " + line.towns.len() + " ciudades");
+			AILog.Info("The line from " + AITown.GetName(line.a) + " reaches " + AITown.GetName(town) + ": " + line.towns.len() + " towns");
 			return true;
 		}
 		this.Block("express", last, town, 2);

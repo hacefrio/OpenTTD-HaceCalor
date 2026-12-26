@@ -414,7 +414,7 @@ static std::string CsvMonth(uint months_ago)
  */
 std::string ExportStatistics()
 {
-	const std::string dir = _personal_dir + "estadisticas" PATHSEP;
+	const std::string dir = _personal_dir + "statistics" PATHSEP;
 	FioCreateDirectory(dir);
 	bool ok = true;
 	auto write = [&](const std::string &name, const std::string &text) {
@@ -428,7 +428,7 @@ std::string ExportStatistics()
 	};
 
 	/* Population: each town and the whole map, each of the last 24 months. */
-	std::string text = "Pueblo";
+	std::string text = GetString(STR_STATS_CSV_TOWN);
 	for (uint i = HISTORY_PERIODS; i >= 1; i--) text += ";" + CsvMonth(i);
 	text += "\n";
 	auto population_row = [&](const std::string &name, const HistoryData<Town::PopulationHistory> &history, ValidHistoryMask valid) {
@@ -440,24 +440,24 @@ std::string ExportStatistics()
 		}
 		text += "\n";
 	};
-	population_row("Todo el mapa", _world_population_history, _world_population_valid);
+	population_row(GetString(STR_STATS_CSV_WHOLE_MAP), _world_population_history, _world_population_valid);
 	for (const Town *t : Town::Iterate()) population_row(GetString(STR_TOWN_NAME, t->index), t->population_history, t->population_valid);
-	write("poblacion.csv", text);
+	write("population.csv", text);
 
 	/* Companies: the last quarters. */
-	text = "Empresa;Trimestre;Ingresos;Gastos;Carga entregada;Valor de la empresa;Puntaje\n";
+	text = GetString(STR_STATS_CSV_COMPANIES) + "\n";
 	for (const Company *c : Company::Iterate()) {
 		for (int q = 0; q < c->num_valid_stat_ent && q < MAX_HISTORY_QUARTERS; q++) {
 			const CompanyEconomyEntry &e = c->old_economy[q];
-			text += fmt::format("{};hace {} trimestre(s);{};{};{};{};{}\n", CsvText(GetString(STR_COMPANY_NAME, c->index)), q + 1,
+			text += fmt::format("{};{};{};{};{};{};{}\n", CsvText(GetString(STR_COMPANY_NAME, c->index)), CsvText(GetString(STR_STATS_CSV_QUARTERS_AGO, q + 1)),
 				CsvMoney(e.income), CsvMoney(e.expenses), e.delivered_cargo.GetSum<uint>(), CsvMoney(e.company_value), e.performance_history);
 		}
 	}
-	write("empresas.csv", text);
+	write("companies.csv", text);
 
 	/* Lines: totals, and the profit of each month. */
-	text = "Empresa;Linea;Ruta;Vehiculos;Ganancia este año;Ganancia año pasado;Ocupacion mes pasado (%)";
-	for (uint i = HISTORY_PERIODS; i >= 1; i--) text += ";Ganancia " + CsvMonth(i);
+	text = GetString(STR_STATS_CSV_LINES);
+	for (uint i = HISTORY_PERIODS; i >= 1; i--) text += ";" + GetString(STR_STATS_CSV_PROFIT_OF, CsvMonth(i));
 	text += "\n";
 	for (const Company *c : Company::Iterate()) {
 		for (const LineRow &row : CollectLines(c->index)) {
@@ -473,19 +473,19 @@ std::string ExportStatistics()
 			text += "\n";
 		}
 	}
-	write("lineas.csv", text);
+	write("lines.csv", text);
 
 	/* Stations. */
-	text = "Estacion;Empresa;Ingresos mes pasado;Carga esperando\n";
+	text = GetString(STR_STATS_CSV_STATIONS) + "\n";
 	for (const Station *st : Station::Iterate()) {
 		text += fmt::format("{};{};{};{}\n", CsvText(GetString(STR_STATION_NAME, st->index)),
 			Company::IsValidID(st->owner) ? CsvText(GetString(STR_COMPANY_NAME, st->owner)) : std::string{},
 			CsvMoney(GetStationIncomeLastMonth(st->index)), GetStationWaitingCargo(st->index));
 	}
-	write("estaciones.csv", text);
+	write("stations.csv", text);
 
 	/* Income of each cargo. */
-	text = "Empresa;Carga;Ingresos este año;Ingresos año pasado\n";
+	text = GetString(STR_STATS_CSV_CARGO) + "\n";
 	for (const auto &[company, ci] : _cargo_income) {
 		for (const CargoSpec *cs : _sorted_standard_cargo_specs) {
 			const CargoType c = cs->Index();
@@ -493,12 +493,12 @@ std::string ExportStatistics()
 			text += fmt::format("{};{};{};{}\n", CsvText(GetString(STR_COMPANY_NAME, company)), CsvText(GetString(cs->name)), CsvMoney(ci.this_year[c]), CsvMoney(ci.last_year[c]));
 		}
 	}
-	write("ingresos_por_carga.csv", text);
+	write("income_by_cargo.csv", text);
 
 	/* Milestones. */
-	text = "Fecha;Hito\n";
+	text = GetString(STR_STATS_CSV_MILESTONES) + "\n";
 	for (const Milestone &m : _milestones) text += fmt::format("{};{}\n", CsvText(GetString(STR_JUST_DATE_LONG, m.date)), CsvText(GetMilestoneText(m)));
-	write("hitos.csv", text);
+	write("milestones.csv", text);
 
 	return ok ? dir : std::string{};
 }

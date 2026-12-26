@@ -23,11 +23,11 @@ function MetroDemo::Load(version, data)
 
 function MetroDemo::Start()
 {
-	AICompany.SetName("Metro de ejemplo");
+	AICompany.SetName("Example Metro");
 	AICompany.SetLoanAmount(AICompany.GetMaxLoanAmount());
 	local types = AIRailTypeList();
 	AIRail.SetCurrentRailType(types.Begin());
-	AILog.Info("Subsuelo: niveles " + AITunnel.GetHighestUndergroundLevel() + " a " + AITunnel.GetLowestUndergroundLevel());
+	AILog.Info("Underground: levels " + AITunnel.GetHighestUndergroundLevel() + " to " + AITunnel.GetLowestUndergroundLevel());
 
 	local towns = AITownList();
 	towns.Valuate(AITown.GetPopulation);
@@ -38,7 +38,7 @@ function MetroDemo::Start()
 			break;
 		}
 	}
-	AILog.Info(this.built ? "Metro construido" : "No se encontro donde construir el metro");
+	AILog.Info(this.built ? "Metro built" : "Found no place to build the metro");
 	while (true) this.Sleep(500);
 }
 
@@ -66,12 +66,12 @@ function MetroDemo::TryRamp(ramp)
 	{
 		local test = AITestMode();
 		if (!AITunnel.BuildUndergroundRamp(AIVehicle.VT_RAIL, ramp)) {
-			if (this.tries++ < 5) AILog.Info("Rampa no posible en " + AIMap.GetTileX(ramp) + "x" + AIMap.GetTileY(ramp) + ": " + AIError.GetLastErrorString());
+			if (this.tries++ < 5) AILog.Info("No ramp possible at " + AIMap.GetTileX(ramp) + "x" + AIMap.GetTileY(ramp) + ": " + AIError.GetLastErrorString());
 			return false;
 		}
 	}
 	if (!AITunnel.BuildUndergroundRamp(AIVehicle.VT_RAIL, ramp)) {
-		AILog.Info("Rampa no construida: " + AIError.GetLastErrorString());
+		AILog.Info("Ramp not built: " + AIError.GetLastErrorString());
 		return false;
 	}
 
@@ -87,13 +87,13 @@ function MetroDemo::TryRamp(ramp)
 		/* Try everything first, so nothing is left half built. */
 		local test = AITestMode();
 		local failed = null;
-		if (!AIRail.BuildRail(exit, u1, u2)) failed = "via bajo tierra";
-		else if (!AIRail.BuildRailStation(u2 < u4 ? u2 : u4, track, 1, 3, AIStation.STATION_NEW)) failed = "estacion bajo tierra";
-		else if (!AIRail.BuildRailDepot(depot, u4)) failed = "deposito";
-		else if (!AIRail.BuildRail(ramp, s1, s2)) failed = "via en superficie";
-		else if (!AIRail.BuildRailStation(s2 < s4 ? s2 : s4, track, 1, 3, AIStation.STATION_NEW)) failed = "estacion en superficie";
+		if (!AIRail.BuildRail(exit, u1, u2)) failed = "track below the ground";
+		else if (!AIRail.BuildRailStation(u2 < u4 ? u2 : u4, track, 1, 3, AIStation.STATION_NEW)) failed = "station below the ground";
+		else if (!AIRail.BuildRailDepot(depot, u4)) failed = "depot";
+		else if (!AIRail.BuildRail(ramp, s1, s2)) failed = "track on the surface";
+		else if (!AIRail.BuildRailStation(s2 < s4 ? s2 : s4, track, 1, 3, AIStation.STATION_NEW)) failed = "station on the surface";
 		if (failed != null) {
-			if (this.tries++ < 8) AILog.Info("Aqui no: no se puede construir " + failed + " (" + AIError.GetLastErrorString() + ")");
+			if (this.tries++ < 8) AILog.Info("Not here: cannot build " + failed + " (" + AIError.GetLastErrorString() + ")");
 			ok = false;
 		}
 	}
@@ -101,7 +101,7 @@ function MetroDemo::TryRamp(ramp)
 		AITunnel.RemoveTunnel(ramp);
 		return false;
 	}
-	AILog.Info("Rampa en " + AIMap.GetTileX(ramp) + "x" + AIMap.GetTileY(ramp) + ", sale en el nivel " + AITunnel.GetTileLevel(exit));
+	AILog.Info("Ramp at " + AIMap.GetTileX(ramp) + "x" + AIMap.GetTileY(ramp) + ", comes out at level " + AITunnel.GetTileLevel(exit));
 	AIRail.BuildRail(exit, u1, u2);
 	AIRail.BuildRailStation(u2 < u4 ? u2 : u4, track, 1, 3, AIStation.STATION_NEW);
 	AIRail.BuildRailDepot(depot, u4);
@@ -132,12 +132,12 @@ function MetroDemo::BuildTrain(depot, under, surface)
 		}
 	}
 	if (loco == null) {
-		AILog.Warning("No hay locomotora");
+		AILog.Warning("There is no engine");
 		return;
 	}
 	local train = AIVehicle.BuildVehicle(depot, loco);
 	if (!AIVehicle.IsValidVehicle(train)) {
-		AILog.Warning("No se pudo comprar el tren: " + AIError.GetLastErrorString());
+		AILog.Warning("Could not buy the train: " + AIError.GetLastErrorString());
 		return;
 	}
 	if (wagon != null) {
@@ -152,5 +152,5 @@ function MetroDemo::BuildTrain(depot, under, surface)
 	AIOrder.AppendOrder(train, under, AIOrder.OF_NONE);
 	AIOrder.AppendOrder(train, surface, AIOrder.OF_NONE);
 	AIVehicle.StartStopVehicle(train);
-	AILog.Info("Tren en marcha entre el subsuelo y la superficie");
+	AILog.Info("Train running between the underground and the surface");
 }

@@ -523,6 +523,7 @@ STR_TOOLBAR_TOOLTIP_DISPLAY_STORY_BOOK                          :{BLACK}Исто
 STR_TOOLBAR_TOOLTIP_DISPLAY_GOALS_LIST                          :{BLACK}Список задач
 STR_TOOLBAR_TOOLTIP_DISPLAY_GRAPHS                              :{BLACK}Графики различных показателей деятельности компаний и оплаты грузоперевозок
 STR_TOOLBAR_TOOLTIP_DISPLAY_COMPANY_LEAGUE                      :{BLACK}Рейтинги компаний
+STR_TOOLBAR_TOOLTIP_DISPLAY_NETWORK                             :{BLACK}Моя сеть: линии, подземелье и мосты, контракты, предупреждения и настройки мода
 STR_TOOLBAR_TOOLTIP_FUND_CONSTRUCTION_OF_NEW                    :{BLACK}Показать список предприятий и производственные цепочки; профинансировать строительство нового предприятия
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_TRAINS              :{BLACK}Списки поездов по компаниям. Ctrl+щелчок - показать/скрыть группы.
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_ROAD_VEHICLES       :{BLACK}Списки автомобильного транспорта по компаниям. Ctrl+щелчок - показать/скрыть группы.
@@ -602,9 +603,221 @@ STR_FILE_MENU_EXIT                                              :Выход
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :Карта мира
+STR_MAP_MENU_FULL_MAP                                           :Карта на весь экран
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Доп. окно просмотра
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Схема грузопотоков
 STR_MAP_MENU_SIGN_LIST                                          :Список табличек
+STR_MAP_MENU_LAYERS_WINDOW                                      :Подземелье и мосты...
+STR_MAP_MENU_SHOW_SURFACE                                       :Показать поверхность (Ctrl+Shift+U: вверх)
+STR_NETWORK_MENU_FARES                                          :Цены на билеты...
+STR_NETWORK_MENU_CONNECTIONS                                    :Пересадки с другими компаниями...
+STR_NETWORK_MENU_CONCESSIONS                                    :Концессии: пошлины и сборы...
+STR_NETWORK_MENU_WORKS                                          :Список подземных сооружений...
+STR_NETWORK_MENU_SECTION                                        :Боковой разрез грунта...
+STR_NETWORK_MENU_RIVALS                                         :Соперники...
+STR_NETWORK_MENU_CHALLENGES                                     :Испытания...
+STR_NETWORK_MENU_OPTIONS                                        :Настройки мода...
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}ПОДЗЕМЕЛЬЕ, УРОВЕНЬ {NUM} {SILVER}(уровень моря - 0) - Ctrl+U: вниз, Ctrl+Shift+U: вверх
+STR_UL_CAPTION                                                  :{WHITE}Подземелье и мосты
+STR_UL_LEVEL_SURFACE                                            :{BLACK}Показано: {WHITE}поверхность{}{BLACK}Нажмите «Вниз», чтобы заглянуть под землю
+STR_UL_LEVEL                                                    :{BLACK}Показано: {WHITE}подземный уровень {NUM}{}{BLACK}(грунт в центре на уровне {NUM})
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Показано: {WHITE}уровень {NUM}{}{BLACK}Грунт в центре на уровне {NUM}: здесь воздух (чёрный). Здесь можно строить эстакады на опорах; спуститесь ниже, чтобы увидеть скалу
+STR_UL_UP                                                       :На 1 уровень вверх
+STR_UL_DOWN                                                     :На 1 уровень вниз
+STR_UL_UP_TOOLTIP                                               :{BLACK}Показать уровень выше. С поверхности - к уровням в воздухе, для эстакад. Клавиши: Ctrl+Shift+U
+STR_UL_DOWN_TOOLTIP                                             :{BLACK}Показать уровень глубже. С поверхности - к первому уровню под грунтом в центре обзора. Клавиши: Ctrl+U
+STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Вернуться на поверхность
+STR_UL_RAMP_SURFACE                                             :Вход под землю
+STR_UL_SURFACE                                                  :Поверхность
+STR_UL_RAMP                                                     :Рампа: вниз на уровень {NUM}
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}На склоне: туннель прямо в холм. На ровной земле или под землёй: рампа на один уровень вниз, продолжающая рельсы, дорогу или трамвай
+STR_UL_RAMP_UP                                                  :Рампа: вверх на уровень {NUM}
+STR_UL_RAMP_UP_SURFACE                                          :Рампа: вверх на эстакаду
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Рампа на один уровень вверх, продолжающая рельсы, дорогу или трамвай. Щёлкните по клетке за их концом; рампа выйдет на следующей. Под землёй: если прямо над ней ровная поверхность, она выходит наружу. На поверхности: поднимается на эстакаду, на уровень выше земли, где строят дальше на опорах (смотрите этот уровень стрелками). Можно ставить несколько подряд, как лестницу
+STR_UL_RAIL                                                     :Строить рельсы на этом уровне
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}Открыть панель строительства железных дорог. Строит на том уровне, который вы видите
+STR_UL_BUILT                                                    :{BLACK}Рядом построено на уровнях: {WHITE}{STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}Рядом под землёй ничего не построено
+STR_UL_BUILT_NONE                                               :{BLACK}Под землёй ещё ничего не построено
+STR_UL_PREV_BUILT                                               :Построено выше
+STR_UL_NEXT_BUILT                                               :Построено глубже
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Перейти к ближайшему уровню выше, где что-то построено: сначала рядом с обзором, иначе туда, где это на карте
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Перейти к ближайшему уровню глубже, где что-то построено: сначала рядом с обзором, иначе туда, где это на карте
+STR_UL_GAUGE_SURFACE                                            :Поверхность
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Шкала глубины. Чёрный: воздух. Серый: скала. Тёмно-серый: ниже уровня моря. Зелёная линия: грунт в центре обзора. Синяя линия: уровень моря. Оранжевый: уровни с постройками рядом. Жёлтая рамка: показанный уровень.{}Щёлкните или тяните, чтобы перейти на уровень; колесо мыши - вверх и вниз
+STR_UL_GHOSTS                                                   :Соседние уровни
+STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Показать синим рельсы уровня выше (приподняты) и ниже (опущены), чтобы выровнять туннели и понять, почему что-то нельзя построить
+STR_UL_SECTION                                                  :Боковой разрез
+STR_UL_DIG                                                      :Выкопать область
+STR_UL_DIG_TOOLTIP                                              :{BLACK}Протяните, чтобы выкопать скалу в области на этом уровне: останется пещера, готовая к застройке. Копается только сплошная скала, постройки не трогаются. Чем глубже, тем дороже, а под водой втрое дороже. Ctrl: диагональная область
+STR_UL_VENT                                                     :Вентиляционная шахта
+STR_UL_VENT_TOOLTIP                                             :{BLACK}Построить вентиляционную шахту на поверхности (земля покупается при необходимости). Она даёт свежий воздух всем уровням ниже, до 6 клеток вокруг. Без него паровозы, тепловозы, автобусы и грузовики едут под землёй вдвое медленнее; электропоездам и трамваям он не нужен
+STR_UL_WORKS                                                    :Список сооружений
+STR_UL_WORKS_TOOLTIP                                            :{BLACK}Открыть список ваших подземных сооружений: станций, рамп, депо и вентиляционных шахт с их уровнем
+STR_UL_AUTO_TUNNEL                                              :Автоматический туннель
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Протяните по прямой от одной ровной клетки поверхности до другой: в начале рампы идут вниз, прямые рельсы проходят на 2 уровня ниже нижнего конца (на 4 с Ctrl), а в конце рампы выходят вверх. Подведите рельсы к обоим концам. Для поворотов щёлкайте по точкам, через которые он должен пройти, и ещё раз по последней: он сам обойдёт препятствия
+STR_UL_AUTO_VIADUCT                                             :Автоматическая эстакада
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Протяните по прямой от одной ровной клетки поверхности до другой: в начале рампы идут вверх, прямые рельсы на опорах проходят на уровень выше самой высокой земли (на два с Ctrl), а в конце рампы спускаются. Подведите рельсы к обоим концам. Для поворотов щёлкайте по точкам, через которые она должна пройти, и ещё раз по последней: она сама обойдёт препятствия
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Рампа вверх
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Рампа вниз
+STR_LEVEL_TOOLS_LEVEL                                           :Уровень {NUM}
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}Ещё...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}Показать уровень выше. С поверхности - к первому уровню в воздухе, где строят мосты на опорах. Клавиши: Ctrl+Shift+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}Показать уровень глубже. С поверхности - под землю. Клавиши: Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}Уровень, который вы видите и на котором строите. Щёлкните, чтобы вернуться на поверхность
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Открыть окно уровней: копание, копирование и вставка, план, боковой разрез, вентиляция и обучение
+STR_UL_COPY                                                     :Копировать
+STR_UL_COPY_TOOLTIP                                             :{BLACK}Протяните по области показанного уровня, чтобы скопировать её рельсы, сигналы, депо, станции, остановки, дороги, мосты и рампы
+STR_UL_PASTE                                                    :Вставить
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}Построить скопированную область ещё раз: щёлкните там, где будет её северный угол, на этом или любом другом уровне. Shift+щелчок только показывает цену. Части, которым что-то мешает, пропускаются. Предпросмотр синий, где подходит, и красный, где нет
+STR_UL_COPY_DONE                                                :{WHITE}Скопировано частей: {COMMA}, область {COMMA}x{COMMA} клеток: теперь нажмите «Вставить»
+STR_UL_COPY_NOTHING                                             :{WHITE}Здесь нечего копировать
+STR_UL_PASTE_ESTIMATE                                           :{WHITE}Предполагаемая цена: {CURRENCY_LONG}. Можно построить частей: {COMMA}, нельзя: {COMMA}
+STR_UL_PASTE_PREVIEW                                            :{BLACK}Цена: {CURRENCY_LONG}. Можно построить частей: {COMMA}, нельзя: {COMMA}
+STR_UL_ROTATE                                                   :Повернуть
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Повернуть скопированную область на четверть оборота, чтобы вставить в другом направлении. Рельсы, сигналы, депо, дороги и рампы поворачиваются вместе с ней. Работает и во время вставки
+STR_UL_ROTATE_DONE                                              :{WHITE}Скопированная область повёрнута: теперь {COMMA}x{COMMA} клеток
+STR_UL_MIRROR                                                   :Отразить
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}Отразить скопированную область перед вставкой: поворот налево станет поворотом направо
+STR_UL_MIRROR_DONE                                              :{WHITE}Скопированная область отражена
+STR_UL_SAVE_TEMPLATE                                            :Сохранить
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}Сохранить скопированную область как шаблон с именем, чтобы вставлять её в любой игре
+STR_UL_TEMPLATES                                                :Шаблоны
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}Выберите сохранённый шаблон: он станет скопированной областью, готовой к вставке
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}Сначала скопируйте область, затем сохраните её как шаблон
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}Имя шаблона
+STR_UL_TEMPLATES_NONE                                           :{WHITE}Шаблонов пока нет. Они хранятся в папке {STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}Шаблон «{STRING}» сохранён в {STRING}
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}Не удалось сохранить шаблон
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}Не удалось прочитать шаблон
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}Шаблон «{STRING}»: частей: {COMMA}, {COMMA}x{COMMA} клеток. Нажмите «Вставить», чтобы построить
+STR_UL_PLAN_MODE                                                :Чертить план
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Режим плана: всё, что вы строите обычными инструментами (рельсы, дороги, станции, депо, сигналы, мосты, туннели, рампы), бесплатно чертится синим как план. Инструмент сноса стирает из плана. Постройте всё позже кнопкой «Построить план»
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Режим плана включён: всё, что вы строите, чертится синим и ничего не стоит. Снова нажмите «Чертить план», чтобы строить как обычно
+STR_UL_PLAN_BUILD                                               :Построить план
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Построить весь план. Что построить нельзя, останется в плане. Shift+щелчок показывает только цену
+STR_UL_PLAN_CLEAR                                               :Стереть план
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}Выбросить план
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}Постройка плана стоит {CURRENCY_LONG}. Можно построить частей: {COMMA}, нельзя: {COMMA}
+STR_UL_PLAN_BUILT                                               :{WHITE}Построено частей плана: {COMMA}; не удалось: {COMMA}, они остались в плане
+STR_UL_UNDO                                                     :Отменить
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}Отменить последнюю постройку (Ctrl+Z): она убирается, а три четверти цены возвращаются. Рельсы, дороги, сигналы, депо, станции, мосты и рампы
+STR_UL_REDO                                                     :Повторить
+STR_UL_REDO_TOOLTIP                                             :{BLACK}Снова построить последнее отменённое (Ctrl+Y) по полной цене. Если построить что-то другое, отменённое уже не вернуть
+STR_UL_RENEW                                                    :Обновить рельсы
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}Обновить изношенные рельсы в области: протяните по ней. По изношенным рельсам поезда едут медленнее
+STR_UL_STYLE                                                    :Стиль эстакад: {STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}Как выглядят все эстакады вашей компании. Только внешний вид: меняйте когда угодно, бесплатно
+STR_UL_TAB_VIEW                                                 :Вид
+STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}Что показывать: уровни с постройками, соседние уровни, боковой разрез и список сооружений
+STR_UL_TAB_BUILD                                                :Строить
+STR_UL_TAB_BUILD_TOOLTIP                                        :{BLACK}Инструменты строительства: рампы, рельсы, копание, автоматические туннель и эстакада, вентиляция
+STR_UL_TAB_COPY                                                 :Копия
+STR_UL_TAB_COPY_TOOLTIP                                         :{BLACK}Копировать и вставлять области, поворачивать или отражать их, и шаблоны
+STR_UL_TAB_PLAN                                                 :План
+STR_UL_TAB_PLAN_ON                                              :{YELLOW}План
+STR_UL_TAB_PLAN_TOOLTIP                                         :{BLACK}Сначала бесплатно начертите постройку, а постройте потом. Жёлтый, пока режим плана включён
+STR_UL_TUTORIAL                                                 :{BLACK}Обучение: учитесь шаг за шагом
+STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}Научитесь строить под землёй, шаг за шагом, в этой же игре
+STR_UL_PASTE_DONE                                               :{WHITE}Вставлено частей: {COMMA}; не удалось: {COMMA}: что-то мешает или не помещается
+STR_UW_CAPTION                                                  :{WHITE}Подземные сооружения
+STR_UW_LIST_TOOLTIP                                             :{BLACK}Щелчок: перейти туда (меняет уровень). Ctrl+щелчок: открыть новый обзор
+STR_UW_STATION                                                  :{BLACK}Уровень {NUM}: станция {STATION}
+STR_UW_RAMP                                                     :{BLACK}Уровень {NUM}: рампа вниз на уровень {NUM}
+STR_UW_RAMP_SURFACE                                             :{BLACK}Уровень {NUM}: рампа вверх на поверхность
+STR_UW_RAMP_FROM_SURFACE                                        :{BLACK}Поверхность: вход вниз на уровень {NUM}
+STR_UW_DEPOT                                                    :{BLACK}Уровень {NUM}: депо
+STR_UW_SHAFT                                                    :{BLACK}Поверхность: вентиляционная шахта
+STR_UW_SUMMARY                                                  :{BLACK}{NUM} станци{P я и й}, {NUM} рамп{P а ы ""}, {NUM} депо, {NUM} шахт{P а ы ""}
+STR_UW_EMPTY                                                    :{BLACK}У вас ещё нет подземных сооружений
+STR_UL_XRAY                                                     :Туннели сверху
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}На поверхности чертить синим то, что построено под каждой клеткой, на любой глубине
+STR_UL_SEE_THROUGH                                              :Бледная поверхность
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}При виде сверху приглушить землю и города, чтобы видеть туннели, станции и поезда на их настоящей глубине
+STR_UL_CURSOR_DIG                                               :{BLACK}Уровень {NUM}: {STRING}{}Скалы сверху: {NUM} уров{P ень ня ней}{}Выкопать: {CURRENCY_LONG}{}{STRING}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Уровень {NUM}: {STRING}{}Скалы сверху: {NUM} уров{P ень ня ней}{}Выкопать: {CURRENCY_LONG}{}{LTBLUE}Под водой: втрое дороже{}{STRING}
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}Открыть профиль: рельеф и всё подземное вдоль линии через центр обзора
+STR_US_CAPTION                                                  :{WHITE}Боковой разрез подземелья
+STR_US_AXIS_X                                                   :Линия: юго-запад - северо-восток
+STR_US_AXIS_Y                                                   :Линия: северо-запад - юго-восток
+STR_US_AXIS_TOOLTIP                                             :{BLACK}Повернуть разрез на четверть оборота
+STR_US_ZOOM                                                     :Ширина: {NUM} клеток
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}Показать больше или меньше клеток вдоль линии
+STR_TOLL_CAPTION                                                :{WHITE}Пункт оплаты: {COMPANY}
+STR_TOLL_FEE                                                    :{BLACK}Пошлина: {GOLD}{CURRENCY_LONG}{BLACK} с машины ({NUM}% обычной)
+STR_TOLL_FEE_FREE                                               :{BLACK}Пошлина: {GOLD}бесплатно{BLACK}, никто не платит
+STR_TOLL_VEHICLES                                               :{BLACK}Транспорт других компаний: {NUM} в этом году ({CURRENCY_LONG}), {NUM} в прошлом ({CURRENCY_LONG})
+STR_TOLL_CARS                                                   :{BLACK}Частный транспорт: {NUM} машин в этом году ({CURRENCY_LONG}), {NUM} в прошлом ({CURRENCY_LONG})
+STR_TOLL_SIDE                                                   :{BLACK}Сторона {NUM}: {STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN} (всего жителей с этой стороны: {NUM})
+STR_TOLL_SIDE_NONE                                              :нет города (тупик или дорога в никуда)
+STR_TOLL_ESTIMATE                                               :{BLACK}Заплатили частные машины: {NUM} в прошлом месяце, {NUM} пока в этом
+STR_TOLL_SHARED                                                 :{BLACK}Другие пункты оплаты в этой сети дорог: {NUM}. Машины, проезжающие несколько, платят в каждом
+STR_TOLL_HINT                                                   :{BLACK}Частные машины выбирают самую быструю дорогу и учитывают пошлину: обычная пошлина для них стоит объезда в 5-15 клеток. При четырёхкратной пошлине никто не едет. Транспорт других компаний объезжает пункт, если объезд дешевле. Пошлина больше полуторной раздражает ближайший город
+STR_TOLL_NOT_OWNER                                              :{BLACK}Менять пошлину может только компания - владелец пункта
+STR_TOLL_KIND_CARS                                              :Частные машины
+STR_TOLL_KIND_BUSES                                             :Автобусы других компаний
+STR_TOLL_KIND_TRUCKS                                            :Грузовики других компаний
+STR_TOLL_KIND_FEE                                               :{BLACK}{STRING}: {GOLD}{CURRENCY_LONG}{BLACK} ({NUM}% обычной)
+STR_TOLL_KIND_FREE                                              :{BLACK}{STRING}: {GOLD}бесплатно
+STR_TOLL_OPINION_GOOD                                           :{BLACK}Мнение города {TOWN}: пошлины в порядке
+STR_TOLL_OPINION_BAD                                            :{RED}Мнение города {TOWN}: пошлины слишком высокие; ваш рейтинг в городе падает каждый месяц на {NUM}
+STR_TOLL_OPINION_NONE                                           :{BLACK}Ни один город не стоит достаточно близко, чтобы иметь мнение об этом пункте
+STR_TOLL_FEE_DOWN                                               :{BLACK}-
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Снизить эту пошлину на 10% базовой. Ctrl+щелчок: на 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}+
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Поднять эту пошлину на 10% базовой. Ctrl+щелчок: на 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}Обычная
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Установить обычную пошлину: базовую для машин и автобусов, двойную для грузовиков
+STR_TOLL_FEE_BEST                                               :{BLACK}Для машин
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Установить двойную обычную пошлину: с ней частные машины приносят больше всего, если рядом нет другой дороги
+STR_TOLL_GOTO                                                   :{BLACK}К пункту
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Навести главный обзор на пункт. Ctrl+щелчок: открыть новый обзор
+STR_TOLL_GRAPH                                                  :График
+STR_TOLL_GRAPH_TOOLTIP                                          :{BLACK}Показать график движения через этот пункт по месяцам
+STR_TOLL_REMOVE                                                 :{BLACK}Убрать пункт
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}Убрать пункт оплаты; дорога останется
+STR_US_SOUTH_WEST                                               :ЮЗ
+STR_US_NORTH_EAST                                               :СВ
+STR_US_NORTH_WEST                                               :СЗ
+STR_US_SOUTH_EAST                                               :ЮВ
+STR_US_CENTRE                                                   :центр обзора
+STR_US_TOOLTIP                                                  :{BLACK}Профиль рельефа и подземелья вдоль пунктирной линии (центр обзора). Серый: скала. Тёмно-серый: ниже уровня моря. Чёрный: воздух. Зелёный: поверхность. Белый: рельсы. Тёмно-синий: дороги. Оранжевый: станции. Жёлтый: рампы. Красный: поезда и автотранспорт. Жёлтая рамка: показанный уровень.{}Щёлкните, чтобы перейти к этой клетке и уровню
+STR_UL_CURSOR                                                   :{BLACK}Уровень {NUM}: {STRING}{}Скалы сверху: {NUM} уров{P ень ня ней}{}{STRING}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}Уровень {NUM}: {STRING}{}Скалы сверху: {NUM} уров{P ень ня ней}{}{RED}Нельзя строить: {STRING}{}{STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}Уровень {NUM}: воздух, грунт на уровне {NUM}{}{RED}Здесь эстакада невозможна: {STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}Уровень {NUM}: воздух{}{GREEN}Здесь можно построить эстакаду на опорах высотой {NUM} уров{P ень ня ней}. Опоры: {CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}Уровень {NUM}: эстакада на опорах высотой {NUM} уров{P ень ня ней}
+STR_UL_CURSOR_ROCK                                              :скала
+STR_UL_CURSOR_VENT_YES                                          :{GREEN}Проветривается
+STR_UL_CURSOR_VENT_NO                                           :{ORANGE}Нет вентиляции: паровозы, тепловозы, автобусы и грузовики едут вдвое медленнее
+STR_UL_CURSOR_DEPOSIT_COAL                                      :залежь угля (её добывает станция этого уровня рядом с ней)
+STR_UL_CURSOR_DEPOSIT_ORE                                       :залежь руды (её добывает станция этого уровня рядом с ней)
+STR_UL_CURSOR_EXCAVATED                                         :выкопанный туннель
+STR_UL_CURSOR_BUILT                                             :постройка
+STR_UL_CURSOR_RAIL                                              :рельсы
+STR_UL_CURSOR_ROAD                                              :дорога
+STR_UL_CURSOR_DEPOT                                             :депо
+STR_UL_CURSOR_STATION                                           :станция
+STR_UL_CURSOR_RAMP                                              :въезд на рампу
+STR_UL_HELP_SURFACE                                             :{BLACK}Как попасть под землю:{}1. На вкладке «Строить» нажмите кнопку входа.{}2а. На склоне: туннель идёт прямо в холм, на высоте подножия.{}2б. На ровной земле: сначала подведите туда рельсы, дорогу или трамвай и щёлкните по следующей клетке; вход спускается на один уровень.{}3. Нажмите «Вниз», чтобы увидеть уровень, где он выходит, и стройте там рельсы, станции и сигналы.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Уровень {NUM}. Серый: скала, которую можно копать (форма холма на этой высоте). Чёрный: на этой высоте земли нет. Коричневый: под городами и рельсами. Гладкий тёмно-серый: выкопанная пещера. Синий: постройки на соседних уровнях.{}Чтобы спуститься на уровень {NUM}: подведите рельсы, дорогу или трамвай к месту рампы, нажмите «Рампа вниз» и щёлкните по клетке за концом рельсов.{}Оставляйте один уровень скалы между туннелями.
+STR_UL_HELP_DEEPEST                                             :{BLACK}Уровень {NUM}, самый глубокий: ниже спуститься нельзя.{}Стройте здесь рельсы, станции и сигналы, как на поверхности.
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Выходит на подземном уровне {NUM}, под отмеченной клеткой. Цена: {CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Здесь нельзя построить рампу: {STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}Так построить нельзя: {STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}Отметьте следующую точку
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}Уровень {NUM}, цена: {CURRENCY_LONG}{}Щёлкните, чтобы отметить эту точку, и ещё раз по ней, чтобы построить
+STR_AUTO_ROUTE_READY                                            :{BLACK}Уровень {NUM}, цена: {CURRENCY_LONG}{}Щёлкните ещё раз, чтобы построить, или отметьте другую точку
+STR_ROAD_TOOLBAR_HIGHWAY                                        :{BLACK}Автомагистраль
+STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP                                :{BLACK}Построить целую автомагистраль: две односторонние дороги рядом. Щёлкните по её началу, по точкам на пути и по концу, а затем ещё раз по последней точке, чтобы построить. Начните или закончите на дороге, чтобы присоединить её. Она сама поворачивает и проходит над рельсами, дорогами и водой. Shift показывает только цену
+STR_ROAD_TOOLBAR_INTERCHANGE                                    :{BLACK}Развязка
+STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP                            :{BLACK}Построить развязку на прямом участке автомагистрали: мост над ней, со съездами и въездами в обоих направлениях. Нужны три свободные клетки вдоль магистрали и две с каждой стороны. Дороги, которые заканчиваются рядом, присоединяются. Shift показывает только цену
+STR_HIGHWAY_PREVIEW                                             :{BLACK}Клеток: {NUM}, переходов по мосту: {NUM}, цена: {CURRENCY_LONG}{}Щёлкните, чтобы отметить эту точку, и ещё раз по ней, чтобы построить
+STR_HIGHWAY_READY                                               :{BLACK}Клеток: {NUM}, переходов по мосту: {NUM}, цена: {CURRENCY_LONG}{}Щёлкните ещё раз, чтобы построить, или отметьте другую точку
+STR_INTERCHANGE_READY                                           :{BLACK}Развязка, цена: {CURRENCY_LONG}{}Щёлкните, чтобы построить
+STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Поднимается на уровень {NUM}, на отмеченную клетку. Цена: {CURRENCY_LONG}
+STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Выходит на поверхность на отмеченной клетке. Цена: {CURRENCY_LONG}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Список городов
@@ -620,6 +833,617 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :График д
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :График рейтинга компаний
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :График стоимости компаний
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :График оплаты перевозок
+STR_GRAPH_MENU_POPULATION                                       :График населения
+STR_GRAPH_MENU_LINE_PROFIT                                      :График прибыли линий
+STR_GRAPH_MENU_LINES                                            :Линии...
+STR_GRAPH_MENU_LINE_WAITING                                     :Ожидающие по линиям...
+STR_LINES_CAPTION                                               :{WHITE}Линии: {COMPANY} ({COMMA})
+STR_LINES_NONE                                                  :{BLACK}Линий пока нет: дайте машине задания и сделайте их общими с другими машинами, чтобы получилась линия
+STR_LINES_NO_STATION                                            :нет станции
+STR_LINES_ONE_STATION                                           :{STATION}
+STR_LINES_ROUTE                                                 :{STATION} - {STATION} (остановок: {COMMA})
+STR_LINES_FLAG_SPREAD                                           : [интервал]
+STR_LINES_FLAG_AUTO_ADD                                         : [добавляет]
+STR_LINES_FLAG_FREQUENCY                                        : [каждые {COMMA} дн.]
+STR_LINES_FLAG_FARE                                             : [билеты {COMMA}%]
+STR_LINES_FLAG_DEPARTURES                                       : [расписание]
+STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} маш. | {COMMA} груза за прошлый месяц | {CURRENCY_LONG} за прошлый год{STRING}
+STR_LINES_LIST_TOOLTIP                                          :{BLACK}Ваши линии: транспорт с общими заданиями. Щёлкните, чтобы выбрать линию, дважды - чтобы увидеть её транспорт
+STR_LINES_INFO_NONE                                             :{BLACK}Выберите линию в списке
+STR_LINES_INFO_PROFIT                                           :{BLACK}Прибыль в этом году: {CURRENCY_LONG}, в прошлом: {CURRENCY_LONG}. Перевезено за прошлый месяц: {COMMA}. Средняя загрузка: {NUM}%
+STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}Одна машина: распределять нечего. Скопируйте её с общими заданиями, чтобы увеличить линию
+STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Расстояние между машинами пока неизвестно: машина должна один раз проехать всю линию
+STR_LINES_INFO_SPREAD                                           :{BLACK}Машина каждые {COMMA} дн., всего машин: {COMMA}
+STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}Добавление машин: вкл. (добавлено {COMMA}). Раз в месяц, если на станции ждёт {2:COMMA} загрузок и линия прибыльна; не больше {1:COMMA} машин
+STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}Добавление машин: выкл. (пока добавлено {COMMA})
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}Частота: не задана. Кнопка «Частота» задаёт, через сколько дней идёт машина
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}Частота: машина каждые {COMMA} дн. Машины добавляются или убираются, когда одна проедет всю линию
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}Частота: машина каждые {COMMA} дн.; нужно машин: {COMMA}, есть: {COMMA}. Каждый месяц одна добавляется или продаётся, пока не станет сколько нужно
+STR_LINES_SPREAD                                                :Распределить
+STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}Держать машины линии на равном расстоянии: на первой станции машина ждёт (и догружается), пока предыдущая не уедет достаточно далеко
+STR_LINES_AUTO_ADD                                              :Добавлять само
+STR_LINES_AUTO_ADD_TOOLTIP                                      :{BLACK}Раз в месяц покупать ещё одну машину с теми же заданиями, если на станции линии ждёт много груза и линия прибыльна
+STR_LINES_VEHICLES                                              :Транспорт
+STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}Показать транспорт линии
+STR_LINES_ORDERS                                                :Задания
+STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Показать задания линии
+STR_LINES_GRAPH                                                 :График
+STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Показать прибыль линии по месяцам
+STR_LINES_FREQUENCY                                             :Частота
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Задать, как часто должна приходить машина линии. Каждый месяц машина добавляется или продаётся самая убыточная, пока не станет сколько нужно. 0: не задана
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Дней между двумя машинами (0: не задано)
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}: ожидающие по линиям
+STR_LINE_WAITING_NONE                                           :Этого пока не возит ни одна линия
+STR_LINE_WAITING_NOBODY                                         :Никто не ждёт
+STR_LINE_WAITING_MOST                                           :Больше всего ждут: {VEHICLE}, {STRING}: {COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}: машин: {COMMA}, каждая берёт {COMMA}
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION} (линий: {COMMA})
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}Ваши линии, сначала та, где ждут больше всего. Полоса зелёная, если один рейс всех машин заберёт всех, оранжевая - до двух рейсов, красная - больше. Щёлкните по линии, чтобы увидеть остановки, дважды - её транспорт
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}Остановки линии и сколько там её ждут. Зелёный: поместятся в одну машину; оранжевый: в две; красный: больше. «линий: 2» значит, что там останавливаются и другие линии: кто садится в любую машину, считается для каждой. Щёлкните, чтобы перейти, дважды - станция
+STR_LINE_WAITING_PASSENGERS                                     :Только пассажиры
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}Считать только пассажиров или всё, что возит линия
+STR_LINE_WAITING_OPTIONS                                        :Все линии...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}Показать список линий с прибылью и настройками
+STR_LINES_WAITING                                               :Ожидающие
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}Показать, сколько ждёт каждую линию и на каких остановках
+STR_GRAPH_MENU_REPORT                                           :Годовой отчёт
+STR_GRAPH_MENU_STATISTICS                                       :Статистика...
+STR_GRAPH_MENU_CONTRACTS                                        :Контракты и события...
+STR_GRAPH_MENU_METRO_MAP                                        :Карта линий...
+STR_GRAPH_MENU_ALERTS                                           :Предупреждения...
+STR_GRAPH_MENU_TRACK_MAINTENANCE                                :Обслуживание рельсов...
+STR_STATS_CAPTION                                               :{WHITE}Статистика
+STR_STATS_LINES                                                 :Прибыль каждой линии
+STR_STATS_LINES_TOOLTIP                                         :{BLACK}График прибыли каждой линии вашей компании по месяцам и загрузка её транспорта
+STR_STATS_COMPANIES                                             :Сравнить компании
+STR_STATS_COMPANIES_TOOLTIP                                     :{BLACK}Расставить компании по стоимости, результату, грузу, пассажирам, транспорту, линиям, рельсам, дорогам, станциям или рейтингу
+STR_STATS_INCOME                                                :Доходы и расходы
+STR_STATS_INCOME_TOOLTIP                                        :{BLACK}Откуда приходят деньги вашей компании, по видам транспорта и грузам, и куда уходят
+STR_STATS_UNDERGROUND                                           :Сводка подземелья
+STR_STATS_UNDERGROUND_TOOLTIP                                   :{BLACK}Что есть у вашей компании на каждом уровне под землёй и на эстакадах и сколько стоит содержание
+STR_STATS_MILESTONES                                            :Летопись
+STR_STATS_MILESTONES_BUTTON_TOOLTIP                             :{BLACK}Вехи игры: первые линии и туннели, рекорды, стоимость компаний и рост городов
+STR_STATS_EXPORT                                                :Экспорт в таблицу (CSV)
+STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}Записать население, компании, линии, станции, доход по грузам и вехи в файлы CSV, которые открывает электронная таблица
+STR_STATS_INFO                                                  :{BLACK}На мини-карте есть также кнопки «Доход» (станции по заработку) и «Ожидающий груз» (переполненные станции).
+STR_STATS_EXPORT_DONE                                           :{WHITE}Статистика записана в папку {STRING}
+STR_STATS_EXPORT_FAILED                                         :{WHITE}Не удалось записать статистику
+STR_CONTRACTS_CAPTION                                           :{WHITE}Контракты и события
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}Ваши контракты, предложенные контракты и текущие события. Щёлкните, чтобы выбрать, дважды - чтобы перейти туда
+STR_CONTRACTS_HEADING_MINE                                      :Ваши контракты
+STR_CONTRACTS_HEADING_OFFERED                                   :Предложенные: достанутся первой согласившейся компании
+STR_CONTRACTS_HEADING_OTHERS                                    :Контракты других компаний
+STR_CONTRACTS_HEADING_EVENTS                                    :Текущие события
+STR_CONTRACTS_NONE_MINE                                         :  Нет: примите один ниже
+STR_CONTRACTS_NONE_OFFERED                                      :  Сейчас нет: города и предприятия время от времени предлагают новые
+STR_CONTRACTS_ROW_MINE                                          :  {STRING}: {COMMA}/{COMMA}, награда {CURRENCY_LONG}, осталось {COMMA} дн.
+STR_CONTRACTS_ROW_OFFERED                                       :  {STRING} за год, награда {CURRENCY_LONG}; предложение кончится через {COMMA} дн.
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}: {STRING}, {COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  Сейчас нет
+STR_CONTRACTS_EVENTS_OFF                                        :  Случайные события выключены
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  Праздник: {TOWN}: вдвое больше пассажиров и почты, осталось {COMMA} дн.
+STR_CONTRACTS_EVENT_TOURISTS                                    :  Туристы: {TOWN}: в полтора раза больше пассажиров и почты, осталось {COMMA} дн.
+STR_CONTRACTS_EVENT_STRIKE                                      :  Забастовка: {INDUSTRY} ничего не производит, осталось {COMMA} дн.
+STR_CONTRACTS_EVENT_BOOM                                        :  Подъём: {INDUSTRY} производит вдвое больше, осталось {COMMA} дн.
+STR_CONTRACTS_ACCEPT                                            :Принять
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Принять выбранный контракт: на него есть год. Не больше 3 контрактов сразу
+STR_CONTRACTS_GOTO                                              :Перейти туда
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Показать город или предприятие выбранной строки
+STR_CONTRACTS_HEADING_TENDERS                                   :Тендеры: побеждает самая дешёвая заявка
+STR_CONTRACTS_NONE_TENDERS                                      :  Пока нет: города время от времени объявляют их
+STR_CONTRACTS_ROW_TENDER                                        :  {STRING}: до {CURRENCY_LONG}, закроется через {COMMA} дн., заявок: {COMMA}
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {STRING}: до {CURRENCY_LONG}, закроется через {COMMA} дн., заявок: {COMMA}, ваша {CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {STRING}: готово на {COMMA}%, {CURRENCY_LONG} по завершении, осталось {COMMA} дн.
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}: {STRING}, готово на {COMMA}%
+STR_CONTRACTS_BID                                               :Заявка...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}Укажите, за сколько вы это построите. Вашу заявку никто не видит. Побеждает самая дешёвая, а хороший рейтинг в городе даёт до 10%. Введите 0, чтобы отозвать заявку
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}Сколько вы за это просите?
+STR_CONTRACTS_OPTION_EVENTS                                     :Случайные события
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Праздники, туристы, забастовки и подъёмы, для всей игры
+STR_CONTRACTS_OPTION_WEAR                                       :Износ рельсов
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}Рельсы изнашиваются от проходящих поездов: после 2 500 поездов скорость падает до 3/4, после 5 000 - до половины. Обновляйте их в окне «Подземелье и мосты»
+STR_CONTRACTS_OPTION_ALERTS                                     :Умные предупреждения
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Новости о транспорте, стоящем неделями, полных станциях, убыточных линиях, изношенных рельсах и контрактах, у которых кончается срок
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :Общие остановки городов
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Города строят на улицах общие остановки для автобусов и грузовиков с почтой и грузом, тем больше, чем сильнее растут. Ими может пользоваться любая компания, добавляя остановки автобусов, грузовиков и трамваев. При отключении построенные остаются
+STR_CONTRACTS_INFO                                              :{BLACK}Контракты дают награду сверх обычного дохода, и город лучше относится к компании. Не выполнили в срок - хуже. Субсидии другие: они платят больше за один маршрут.{}В тендере вы получаете 25% при победе и остальное по готовности; при опоздании возвращаете аванс и платите штраф 10%. Автомагистрали нужна проезжая часть в каждую сторону, в основном ваша. Поезд должен заработать деньги. Проверка каждый месяц
+STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Настройки мода
+STR_MOD_OPTIONS_GAME                                            :Для всей игры и всех игроков
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Автобусов и грузовиков у каждого соперника, не больше
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Столько автотранспорта может иметь каждый компьютерный игрок. Чем меньше, тем быстрее идут долгие игры: соперники продают наименее прибыльные машины и покупают более вместительные. Ваш транспорт не считается
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Без ограничения
+STR_MOD_OPTIONS_ROAD_JOINING                                    :Примыкания к дорогам компаний
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}Кто может присоединять другую дорогу к середине дороги, принадлежащей компании. Сама компания может всегда. Концы дорог открыты для всех: оставьте отрезок там, где к вам должны присоединиться. Уже существующие примыкания не убираются
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :Только владелец
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :Другие компании
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :Все, и города
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :Длина года
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}При более длинных годах новые модели появляются позже, а транспорт стареет медленнее, поэтому в каждой эпохе больше времени на стройку. Доходы, расходы, города, предприятия и контракты сохраняют свой темп. Бухгалтерия идёт год за годом, поэтому в финансах компании годы будут позже, чем в календаре
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Обычная
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :В 2 раза длиннее
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :В 4 раза длиннее
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :В 8 раз длиннее
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :Календарь остановлен
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} мин.
+STR_MOD_OPTIONS_SCREEN                                          :Только на вашем экране
+STR_MOD_OPTIONS_FADE                                            :Затемнение при смене уровня
+STR_MOD_OPTIONS_FULL_MAP                                        :Вся карта при самом дальнем масштабе
+STR_MOD_OPTIONS_CARS                                            :Частные машины на дорогах
+STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Ненадолго затемнять обзор при переходе на другой уровень, чтобы не потерять ориентацию
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}Правила сигнала
+STR_SIGNAL_RULES_NONE                                           :Правил нет: может пройти любой поезд. Добавьте правило ниже, например «Запрещено, если это грузовой поезд»
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}Касаются поездов, которые подходят под любое из этих правил. Щёлкните по правилу, чтобы выбрать его
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :Запрещено
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :Избегать
+STR_SIGNAL_RULES_IF                                             :если
+STR_SIGNAL_RULES_IF_NOT                                         :если только не
+STR_SIGNAL_RULES_CONDITION_CARGO                                :есть вагоны для
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :это грузовой поезд
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :он пуст
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :следующая остановка -
+STR_SIGNAL_RULES_CONDITION_GROUP                                :он в группе
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :он длиннее
+STR_SIGNAL_RULES_CONDITION_SPEED                                :он может ехать быстрее
+STR_SIGNAL_RULES_CONDITION_OTHER                                :он другой компании
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA} клет{P ка ки ок}
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :(больше не существует)
+STR_SIGNAL_RULES_CHOOSE                                         :Выбрать...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}Пока не из чего выбирать
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}Длиннее скольких клеток?
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}Быстрее какой скорости?
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}Убрать
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}Убрать выбранное правило
+STR_SIGNAL_RULES_COPY                                           :{BLACK}Копировать
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}Скопировать все правила этого сигнала
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}Вставить
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}Заменить правила этого сигнала скопированными
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}Навести обзор на сигнал
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}Запрещено: такие поезда ищут другой путь, а если его нет, теряются. Избегать: проходят, только если другой путь намного длиннее
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}Действует ли правило для поездов, подходящих под условие, или для всех остальных
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}Для каких поездов это правило
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}Выберите груз, станцию, группу, длину или скорость
+STR_SIGNAL_RULES_ADD                                            :{BLACK}Добавить это правило
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}Добавить правило, записанное выше. Сигнал вмещает до 8
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}Правила
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}Нажмите и щёлкните по сигналу, чтобы решить, какие поезда могут пройти: по грузу, следующей остановке, группе, длине или скорости. Правила важны там, где поезд может выбрать другой путь
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}Щёлкните по сигналу на пути, чтобы увидеть его правила
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}Нельзя изменить правила сигнала...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}... сигнал вмещает не больше 8 правил
+STR_FARES_CAPTION                                               :{WHITE}Цены на билеты: {COMPANY}
+STR_FARES_ALL                                                   :Все мои линии
+STR_FARES_TRAINS                                                :   Поезда и метро
+STR_FARES_ROAD                                                  :   Автобусы и трамваи
+STR_FARES_SHIPS                                                 :   Корабли
+STR_FARES_AIRCRAFT                                              :   Самолёты
+STR_FARES_LINE                                                  :{VEHICLE}: {STRING}
+STR_FARES_PERCENT                                               :{COMMA}%
+STR_FARES_PERCENT_GENERAL                                       :({COMMA}%)
+STR_FARES_HEADER_NAME                                           :Линия
+STR_FARES_HEADER_FARE                                           :Цена
+STR_FARES_HEADER_RIVAL                                          :Самый дешёвый соперник
+STR_FARES_HEADER_APPEAL                                         :Пассажиры
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}Выберите, что изменить. Цена в скобках взята из более общей. Её платят только пассажиры; за груз платят обычную цену
+STR_FARES_HELP_ALL                                              :100% - обычная цена за каждую проеханную клетку. Просите меньше - придёт больше людей, но каждый заплатит меньше; просите больше - придёт меньше. Эта цена действует для всего, у чего нет своей.
+STR_FARES_HELP_TYPE                                             :Эта цена действует для линий этого вида транспорта, у которых нет своей. Без неё действует цена всех ваших линий.
+STR_FARES_INFO_LINE                                             :Ваша линия: {COMMA}% обычной цены, до {VELOCITY}. Она привлекает {COMMA}% обычного числа пассажиров.
+STR_FARES_INFO_ALONE                                            :Больше никто не предлагает эту поездку: сколько людей придёт, решает только ваша цена.
+STR_FARES_INFO_CHEAPEST                                         :Самый дешёвый соперник: {COMPANY}, {COMMA}%, до {VELOCITY}. Половина людей смотрит на цену; другая половина платит больше за скорость.
+STR_FARES_INFO_FASTEST                                          :Самый быстрый соперник: {COMPANY}, {COMMA}%, до {VELOCITY}.
+STR_FARES_DOWN                                                  :{BLACK}Дешевле
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}Снизить цену на 10 пунктов. Ctrl+щелчок: на 1 пункт
+STR_FARES_UP                                                    :{BLACK}Дороже
+STR_FARES_UP_TOOLTIP                                            :{BLACK}Поднять цену на 10 пунктов. Ctrl+щелчок: на 1 пункт
+STR_FARES_DEFAULT                                               :{BLACK}Общая цена
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}Убрать собственную цену. Для всех линий: вернуться к 100%
+STR_FARES_UNDERCUT                                              :{BLACK}Обойти соперника
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}Просить на 5 пунктов меньше самого дешёвого соперника этой линии
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}Нельзя изменить эту цену...
+STR_CONNECTIONS_CAPTION                                         :{WHITE}Пересадки с другими компаниями
+STR_CONNECTIONS_HELP                                            :Каждой компании платят за её часть поездки, когда её транспорт высаживает пассажиров или выгружает груз
+STR_CONNECTIONS_NONE                                            :Ни одна другая компания пока не делит с вами пассажиров или груз
+STR_CONNECTIONS_FROM                                            :{BLACK}Вам привезли {GOLD}{COMMA}{BLACK}, вы заработали {GOLD}{CURRENCY_LONG}{BLACK} (в прошлом году {COMMA}, {CURRENCY_LONG})
+STR_CONNECTIONS_TO                                              :{BLACK}Вы привезли им {GOLD}{COMMA}{BLACK}, они заработали {GOLD}{CURRENCY_LONG}{BLACK} (в прошлом году {COMMA}, {CURRENCY_LONG})
+STR_CONCESSIONS_CAPTION                                         :{WHITE}Концессии: {COMPANY}
+STR_CONCESSIONS_EARNED                                          :В этом году другие заплатили вам {CURRENCY_LONG} за ваши сооружения (в прошлом {CURRENCY_LONG})
+STR_CONCESSIONS_EARNED_KINDS                                    :   Пошлины {CURRENCY_LONG}, пути {CURRENCY_LONG}, станции {CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :Вы заплатили другим компаниям {CURRENCY_LONG} (в прошлом году {CURRENCY_LONG})
+STR_CONCESSIONS_NO_CLIENTS                                      :Вам пока не платила ни одна другая компания
+STR_CONCESSIONS_CLIENT                                          :{COMPANY} ({CURRENCY_LONG})
+STR_CONCESSIONS_CLIENTS                                         :Лучшие клиенты, этот и прошлый год: {STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :Открытые пути (сбор за клетку)
+STR_CONCESSIONS_TOLL                                            :Пункт оплаты: {TOWN}
+STR_CONCESSIONS_FREE                                            :бесплатно
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA} {P год года лет}
+STR_CONCESSIONS_HEADER_NAME                                     :Сооружение
+STR_CONCESSIONS_HEADER_FEE                                      :Сбор
+STR_CONCESSIONS_HEADER_USES                                     :Проездов
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :Этот год
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :Прошлый год
+STR_CONCESSIONS_HEADER_PAYBACK                                  :Окупится за
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}Ваши пункты оплаты, общие станции и открытые пути и сколько за них платят другие. Показан сбор с автобуса. «Окупится за» сравнивает сегодняшнюю цену постройки с доходом за год. Щёлкните дважды, чтобы посмотреть
+STR_CONCESSIONS_NONE                                            :Пока брать плату не за что. Поставьте пункт оплаты на своей дороге, сделайте станцию общей в её окне или откройте свои пути в окне инфраструктуры
+STR_CONCESSIONS_INFO_TRACKS                                     :Поезда других компаний платят за каждую клетку. Компьютерные игроки пока не ищут открытые пути
+STR_CONCESSIONS_INFO_STATION                                    :За остановку: автобус или грузовик {CURRENCY_LONG}, корабль {CURRENCY_LONG}, самолёт {CURRENCY_LONG}. Ваш транспорт не платит
+STR_CONCESSIONS_INFO_TOLL                                       :За проезд: частная машина {CURRENCY_LONG}, автобус {CURRENCY_LONG}, грузовик {CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :Построить сегодня стоило бы около {CURRENCY_LONG}. Использований в прошлом году: {COMMA}
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}Снизить сбор на 10% обычного. Ctrl+щелчок: на 50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}Поднять сбор на 10% обычного. Ctrl+щелчок: на 50%. Если слишком дорого, другие поедут в другое место
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}Обычный сбор
+STR_CONCESSIONS_GOTO                                            :{BLACK}Посмотреть
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}Навести главный обзор на сооружение
+STR_CONCESSIONS_OPEN                                            :{BLACK}Открыть
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}Открыть окно пункта оплаты или станции, а для путей - окно инфраструктуры
+STR_RIVALS_CAPTION                                              :{WHITE}Соперники
+STR_RIVALS_NONE                                                 :Соперников в игре нет. Выберите ниже
+STR_RIVALS_ROW                                                  :{COMPANY}: стоимость {CURRENCY_LONG}, транспорта: {COMMA}
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}: стоимость {CURRENCY_LONG}, транспорта: {COMMA} ({STRING})
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}Компании под управлением компьютера, самая дорогая первой. Двойной щелчок открывает её окно
+STR_RIVALS_COMPANY                                              :Смотреть компанию
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}Открыть окно выбранной компании
+STR_RIVALS_REMOVE                                               :Убрать из игры...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}Закрыть выбранную компанию со всем, что она построила
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}Убрать соперника из игры
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}Закрыть {COMPANY}? Всё, что она построила, исчезнет. Это нельзя отменить
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}Персонажи. Щёлкните, чтобы выбрать, дважды - чтобы ввести в игру
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING} (в игре)
+STR_RIVALS_DIFFICULTY                                           :Сложность: {STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}Как быстро растёт следующий соперник и сколько он строит
+STR_RIVALS_EASY                                                 :лёгкая
+STR_RIVALS_NORMAL                                               :обычная
+STR_RIVALS_HARD                                                 :трудная
+STR_RIVALS_ADD                                                  :Ввести в игру
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}Основать компанию с выбранным персонажем. Один персонаж может играть несколько раз
+STR_RIVALS_NEW_GAMES                                            :Соперников в новых играх: {NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}Сколько соперников играет в играх, начатых с этого момента, каждый - свой персонаж, пока их хватает. 4-6 - хорошее число
+STR_RIVAL_NAME_1                                                :Метро
+STR_RIVAL_NAME_2                                                :Дешёвые Автобусы
+STR_RIVAL_NAME_3                                                :Грузовик
+STR_RIVAL_NAME_4                                                :Авиалиния
+STR_RIVAL_NAME_5                                                :Строитель Мостов
+STR_RIVAL_NAME_6                                                :Акула
+STR_RIVAL_NAME_7                                                :Связной
+STR_RIVAL_NAME_8                                                :Экспресс
+STR_RIVAL_NAME_9                                                :Междугородний
+STR_RIVAL_NAME_10                                               :Концессионер
+STR_RIVAL_STYLE_1                                               :Мало линий, глубоких и дорогих, в больших городах
+STR_RIVAL_STYLE_2                                               :Заполняет города автобусами и быстро растёт
+STR_RIVAL_STYLE_3                                               :Уголь, нефть и заводы, поездами и грузовиками; без пассажиров
+STR_RIVAL_STYLE_4                                               :Соединяет далёкие города по воздуху и расширяет свои аэропорты
+STR_RIVAL_STYLE_5                                               :Поезда на эстакадах, над морем и долинами
+STR_RIVAL_STYLE_6                                               :Идёт туда, где вы уже есть, и хочет все контракты
+STR_RIVAL_STYLE_7                                               :Соединяет автобусами все города карты, один за другим
+STR_RIVAL_STYLE_8                                               :Поезда через много городов, по одной линии, которая всё растёт
+STR_RIVAL_STYLE_9                                               :Автобусы между далёкими городами, по дорогам и магистралям всех компаний
+STR_RIVAL_STYLE_10                                              :Платные магистрали и мосты и цены ниже ваших
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING}: открыт новый маршрут: {STRING}, {TOWN} - {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{STRING} хочет ваших пассажиров!{}{}Новый маршрут: {STRING}, {TOWN} - {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING}: открыт новый маршрут: {STRING}, {INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}{STRING} хочет ваш груз!{}{}Новый маршрут: {STRING}, {INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :автобусная линия
+STR_NEWS_RIVAL_METRO                                            :метро
+STR_NEWS_RIVAL_VIADUCT                                          :линия на эстакаде
+STR_NEWS_RIVAL_AIR                                              :авиалиния
+STR_NEWS_RIVAL_TRUCK                                            :линия грузовиков
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :грузовой поезд
+STR_NEWS_RIVAL_EXPRESS                                          :длинная железнодорожная линия
+STR_NEWS_RIVAL_HIGHWAY                                          :платная автомагистраль
+STR_CHALLENGE_NAME_TOLLS                                        :Жизнь на пошлины
+STR_CHALLENGE_NAME_METRO                                        :Метро для десяти городов
+STR_CHALLENGE_NAME_VIADUCTS                                     :Высоко в воздухе
+STR_CHALLENGE_NAME_TENDERS                                      :Строитель городов
+STR_CHALLENGE_NAME_PASSENGERS                                   :Полные автобусы и поезда
+STR_CHALLENGE_NAME_GROWTH                                       :От деревни до города
+STR_CHALLENGE_NAME_LEADER                                       :Номер один
+STR_CHALLENGE_NAME_NODEBT                                       :Без долгов
+STR_CHALLENGE_TEXT_TOLLS                                        :Заработать {CURRENCY_LONG} на пошлинах и сборах (лет: {COMMA}), без единой машины
+STR_CHALLENGE_TEXT_METRO                                        :Станции метро с поездами ещё в {COMMA} городах (лет: {COMMA})
+STR_CHALLENGE_TEXT_VIADUCTS                                     :Надземные станции с поездами ещё в {COMMA} городах (лет: {COMMA})
+STR_CHALLENGE_TEXT_TENDERS                                      :Выиграть тендеры и построить их в срок: {COMMA} (лет: {COMMA})
+STR_CHALLENGE_TEXT_PASSENGERS                                   :Перевезти пассажиров: {COMMA} (лет: {COMMA})
+STR_CHALLENGE_TEXT_GROWTH                                       :Вырастить маленький город на {COMMA} жителей (лет: {COMMA})
+STR_CHALLENGE_TEXT_LEADER                                       :Достичь {COMMA}% стоимости лучшей компании и обойти её (лет: {COMMA})
+STR_CHALLENGE_TEXT_NODEBT                                       :Заработать {CURRENCY_LONG} за четыре квартала без кредита (лет: {COMMA})
+STR_CHALLENGE_GROWTH_TOWN                                       :Вырастить {TOWN} на {COMMA} жителей (лет: {COMMA})
+STR_CHALLENGE_MEDAL_NONE                                        :нет медали
+STR_CHALLENGE_MEDAL_BRONZE                                      :бронзовая медаль
+STR_CHALLENGE_MEDAL_SILVER                                      :серебряная медаль
+STR_CHALLENGE_MEDAL_GOLD                                        :золотая медаль
+STR_TOWN_RANK_VILLAGE                                           :Деревня
+STR_TOWN_RANK_TOWN                                              :Городок
+STR_TOWN_RANK_CITY                                              :Город
+STR_TOWN_RANK_BIG_CITY                                          :Большой город
+STR_TOWN_RANK_METROPOLIS                                        :Мегаполис
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN} - деревня
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}{TOWN} - теперь городок!
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}{TOWN} - теперь город! Появляются первые офисные здания
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}{TOWN} - теперь большой город! Он строит высотки и хочет поездов, чтобы и дальше быстро расти
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}{TOWN} - теперь мегаполис! Он строит небоскрёбы и хочет метро или надземных поездов, чтобы и дальше быстро расти
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN} начинает новую стройку: {STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :Штаб-квартира компаний
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :Жилая высотка
+STR_TOWN_BUILDING_TOWER_GLASS                                   :Стеклянная офисная башня
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :Смотровая башня
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :Небоскрёб
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :Финансовый центр
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :Города растут вместе с транспортом
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}Чем лучше транспорт, тем быстрее растут города, а с ростом в них появляются офисы, высотки и небоскрёбы. Без этого считается только число станций, как в оригинальной игре
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN} ({STRING})
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}Рост
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}Показать, как быстро растёт этот город, что его сдерживает и что делать
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}Рост города {TOWN}
+STR_TOWN_GROWTH_RANK                                            :{STRING}, жителей: {COMMA}, высоких зданий: {COMMA}
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}Деревня, городок, город, большой город и мегаполис. Города строят офисы, большие города - высотки, мегаполисы - небоскрёбы. Большому городу нужны поезда, мегаполису - метро или надземные поезда
+STR_TOWN_GROWTH_NEXT_RANK                                       :Дальше: {STRING}, от {COMMA} жителей
+STR_TOWN_GROWTH_TOP_RANK                                        :Выше ранга нет
+STR_TOWN_GROWTH_NOT_GROWING                                     :Сейчас не растёт
+STR_TOWN_GROWTH_SPEED                                           :Пытается построить дом каждые {COMMA} дн.
+STR_TOWN_GROWTH_SCORE                                           :Оценка транспорта: {COMMA} из 100
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}Чем лучше транспорт, тем быстрее растёт город. Работа всех компаний считается вместе
+STR_TOWN_GROWTH_CARRIED                                         :Перевезено пассажиров: {COMMA}% (очки: {COMMA} из {COMMA})
+STR_TOWN_GROWTH_DESTINATIONS                                    :Города без пересадки: {COMMA} из {COMMA} (очки: {COMMA} из {COMMA})
+STR_TOWN_GROWTH_SERVICE                                         :Рейтинг станций: {COMMA}% (очки: {COMMA} из {COMMA})
+STR_TOWN_GROWTH_JAMS                                            :Сильные пробки в центре: клеток {COMMA} (очки: -{COMMA})
+STR_TOWN_GROWTH_ADVICE                                          :Что помогло бы больше всего
+STR_TOWN_GROWTH_OFF                                             :Этот город растёт, как в оригинальной игре (см. настройки мода)
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- Его пассажиров никто не возит: соедините его с другим городом автобусом или поездом
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- Большому городу нужны поезда: без станции оценка не выше {COMMA}
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- Мегаполису нужно метро или надземные поезда: без них оценка не выше {COMMA}
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- У {COMMA}% домов рядом нет остановки, больше всего их здесь: {STRING}
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- Перевозится только {COMMA}% пассажиров: добавьте транспорт или остановки
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- Соедините его напрямую ещё с городами: {COMMA}
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- Транспорт ходит слишком редко или слишком стар: улучшите частоту
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- В центре сильные пробки (клеток дорог: {COMMA}): постройте объезд или возите людей под землёй
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- Ничего: в этом городе отличный транспорт
+STR_TOWN_GROWTH_NORTH                                           :север
+STR_TOWN_GROWTH_EAST                                            :восток
+STR_TOWN_GROWTH_SOUTH                                           :юг
+STR_TOWN_GROWTH_WEST                                            :запад
+STR_CHALLENGES_CAPTION                                          :{WHITE}Испытания
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING} (идёт сейчас)
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING} ({STRING})
+STR_CHALLENGES_NONE_DOING                                       :Выберите испытание и нажмите «Начать». За половину времени даётся золото, за три четверти - серебро, а если успеть в срок - бронза. Цвет квадрата - ваша лучшая медаль за все игры.
+STR_CHALLENGES_DOING                                            :Идёт: {STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA} из {COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG} из {CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :У вас {COMMA}% стоимости лучшей компании
+STR_CHALLENGES_TIME                                             :До {1:DATE_SHORT}: {0:STRING}. Испытание закончится {2:DATE_SHORT}
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}Испытания. Щёлкните дважды, чтобы начать
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}Зелёный: сколько сделано. Красный: прошедшее время. Отметки - конец золотой и серебряной медалей. Щёлкните, чтобы увидеть город испытания, если он есть
+STR_CHALLENGES_START                                            :{BLACK}Начать
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}Начать выбранное испытание. Только одно за раз; работает в любой игре
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}Сдаться
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}Отказаться от испытания. Это ничего не стоит, и можно начать заново с нуля
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}Отказаться от испытания? Всё сделанное пропадёт
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}Испытание выполнено!{}{}Награда: {STRING} за «{STRING}»
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}Время вышло{}{}Испытание «{STRING}» закончилось. Попробуйте снова: Моя сеть > Испытания
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}Нельзя начать испытание...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}... уже идёт другое
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}... сначала продайте транспорт: здесь только дороги, пути и станции
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}... нужно не меньше трёх компаний
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}... на карте больше нет маленького города
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}... это уже достигнуто
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}Нельзя запустить этого соперника...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... это может только сервер, и только если он разрешает компьютерных игроков
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... компаний уже 15
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}... в папке «ai» нет MetroRival
+STR_METRO_CAPTION                                               :{WHITE}Карта линий: {COMPANY}
+STR_METRO_EMPTY                                                 :{BLACK}Линий пока нет. Линия - это транспорт с заданиями на две станции или больше
+STR_METRO_STOP                                                  :{STATION}
+STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
+STR_METRO_LINE                                                  :{COMMA}x {STRING}
+STR_METRO_STOP_TOOLTIP                                          :{BLACK}{STRING}
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}Линии и число машин на них. Щёлкните по линии, чтобы выделить её{}{}Щёлкните по станции на карте, чтобы перейти к ней; двойной щелчок открывает её окно. Колесо меняет масштаб, правая кнопка двигает карту. Число после названия - уровень, если станция не на земле. Точка внутри станции: две станции, соединённые переходом
+STR_METRO_SCHEMATIC                                             :{BLACK}Схема
+STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}Вкл.: ровно и аккуратно, как на схеме метро. Выкл.: настоящие места
+STR_METRO_NAMES                                                 :{BLACK}Названия
+STR_METRO_NAMES_TOOLTIP                                         :{BLACK}Показать названия станций; те, что не помещаются, пропускаются
+STR_METRO_TRAINS                                                :{BLACK}Поезда
+STR_METRO_TRAINS_TOOLTIP                                        :{BLACK}Показать линии поездов
+STR_METRO_ROAD                                                  :{BLACK}Авто, трамвай
+STR_METRO_ROAD_TOOLTIP                                          :{BLACK}Показать линии автобусов, грузовиков и трамваев
+STR_METRO_OTHER                                                 :{BLACK}Суда, авиа
+STR_METRO_OTHER_TOOLTIP                                         :{BLACK}Показать линии кораблей и самолётов
+STR_ALERTS_CAPTION                                              :{WHITE}Предупреждения ({COMMA})
+STR_ALERTS_NONE                                                 :{BLACK}Всё в порядке: сейчас проблем нет
+STR_ALERTS_LIST_TOOLTIP                                         :{BLACK}Текущие проблемы, худшие первыми. Щёлкните, чтобы перейти туда, дважды - чтобы открыть нужное окно. Решённые исчезают из списка
+STR_ALERTS_GOTO                                                 :{BLACK}Перейти
+STR_ALERTS_GOTO_TOOLTIP                                         :{BLACK}Перейти к месту проблемы
+STR_ALERTS_OPEN                                                 :{BLACK}Открыть
+STR_ALERTS_OPEN_TOOLTIP                                         :{BLACK}Открыть окно транспорта, станции, линии, контракта или рельсов
+STR_ALERTS_IGNORE                                               :{BLACK}Скрыть
+STR_ALERTS_IGNORE_TOOLTIP                                       :{BLACK}Скрыть эту проблему, пока вы не нажмёте «Показать все» или не загрузите игру
+STR_ALERTS_SHOW_ALL                                             :{BLACK}Показать все (скрыто: {COMMA})
+STR_ALERTS_SHOW_ALL_TOOLTIP                                     :{BLACK}Снова показать скрытые проблемы
+STR_ALERTS_CRASHED                                              :{VEHICLE}: разбился
+STR_ALERTS_STOPPED                                              :{VEHICLE}: не движется {COMMA} дн.
+STR_ALERTS_LOST                                                 :{VEHICLE}: заблудился, не находит путь
+STR_ALERTS_NO_ORDERS                                            :{VEHICLE}: меньше двух заданий
+STR_ALERTS_OLD                                                  :Старый транспорт пора заменить: {COMMA}; самый старый: {VEHICLE}
+STR_ALERTS_CONTRACT                                             :Контракт: {STRING} - {COMMA}/{COMMA}, осталось {COMMA} дн.
+STR_ALERTS_STATION_FULL                                         :{STATION}: ждёт груза: {COMMA}, нужно больше транспорта
+STR_ALERTS_LINE_LOSING                                          :Линия {VEHICLE}: убыток {CURRENCY_LONG} за 3 месяца (машин: {COMMA})
+STR_ALERTS_TRACK_WORN                                           :{COMMA} клет{P ка ки ок} изношенных рельсов: поезда едут медленнее
+STR_TRACKM_CAPTION                                              :{WHITE}Обслуживание рельсов
+STR_TRACKM_OFF                                                  :{BLACK}Износ рельсов выключен. Включите: Моя сеть > Настройки мода
+STR_TRACKM_WEAR                                                 :{BLACK}Рельсы с износом: {COMMA} клет{P ка ки ок}. Медленные (3/4 и меньше): {COMMA}. Вполовину: {COMMA}
+STR_TRACKM_DUE                                                  :{BLACK}{COMMA} клет{P ка ки ок} с износом от {COMMA}%; обновление стоит {CURRENCY_LONG}
+STR_TRACKM_LAST_MONTH                                           :{BLACK}В прошлом месяце обновлено: {COMMA} клет{P ка ки ок} за {CURRENCY_LONG}
+STR_TRACKM_NOT_AUTOMATIC                                        :{BLACK}Сами рельсы не обновляются
+STR_TRACKM_AUTO                                                 :{BLACK}Обновлять автоматически
+STR_TRACKM_AUTO_TOOLTIP                                         :{BLACK}Каждый месяц сначала обновляет самые изношенные рельсы, в пределах заданной суммы. Поезда замедляются с 50% износа, поэтому при 45% - никогда
+STR_TRACKM_PERCENT                                              :{BLACK}С {COMMA}% износа
+STR_TRACKM_PERCENT_ITEM                                         :{COMMA}%
+STR_TRACKM_PERCENT_TOOLTIP                                      :{BLACK}Насколько изношены должны быть рельсы, чтобы их обновить
+STR_TRACKM_BUDGET                                               :{BLACK}Не больше {CURRENCY_LONG} в месяц
+STR_TRACKM_BUDGET_TOOLTIP                                       :{BLACK}Наибольший расход в месяц
+STR_TRACKM_BUDGET_QUERY                                         :{WHITE}Наибольший расход в месяц
+STR_TRACKM_RENEW_ALL                                            :{BLACK}Обновить всё сейчас
+STR_TRACKM_RENEW_ALL_TOOLTIP                                    :{BLACK}Сразу обновить все рельсы с таким износом, без месячного предела. Shift+щелчок показывает только цену
+STR_TRACKM_WORST                                                :{BLACK}К самым изношенным
+STR_TRACKM_WORST_TOOLTIP                                        :{BLACK}Перейти к самым изношенным рельсам
+STR_TUTORIAL_CAPTION                                            :{WHITE}Обучение подземелью - шаг {COMMA} из {COMMA}
+STR_TUTORIAL_PREVIOUS                                           :{BLACK}Назад
+STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}Предыдущий шаг
+STR_TUTORIAL_SHOW                                               :{BLACK}Покажи
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}Отмечает нужную кнопку в окне «Подземелье и мосты»
+STR_TUTORIAL_NEXT                                               :{BLACK}Далее
+STR_TUTORIAL_SKIP                                               :{BLACK}Пропустить
+STR_TUTORIAL_CLOSE                                              :{BLACK}Закрыть
+STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}Следующий шаг
+STR_TUTORIAL_DONE                                               :{GREEN}Готово! Нажмите «Далее»
+STR_TUTORIAL_PENDING                                            :{ORANGE}Ждём, пока вы это сделаете...
+STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}Добро пожаловать в подземелье!{}{}У грунта есть уровни, по одному на каждую высоту. Уровень 0 - море; внутри горы уровни 1, 2, 3..., а под морем -1, -2, -3...{}{}Вы всегда видите один уровень: поверхность или срез на этой высоте. Строите обычными инструментами на том уровне, который видите.{}{}Делайте это здесь, в своей игре. Стройка, как всегда, стоит денег.
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}Загляните под землю.{}{}Нажмите «На 1 уровень вниз» в окне «Подземелье и мосты» или Ctrl+U.{}{}Серое - скала, которую можно копать. Чёрное - воздух: на этой высоте грунта нет. Коричневое - под городами и рельсами.
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}Вернитесь наверх.{}{}Нажмите «Поверхность». Можно также щёлкнуть по шкале глубины слева в окне «Подземелье и мосты» или покрутить над ней колесо мыши.
+STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}Подведите рельсы ко входу.{}{}На ровной земле поверхности постройте прямые рельсы на 4 или 5 клеток. Вход будет сразу за их концом, поэтому оставьте впереди 3 свободные клетки.{}{}«Строить рельсы на этом уровне» открывает железнодорожные инструменты.
+STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}Постройте вход.{}{}Нажмите «Вход под землю» и щёлкните по клетке сразу за концом рельсов. Рампа спускается на один уровень, и обзор идёт за ней.{}{}В холм проще: щёлкните по склону, и туннель пойдёт прямо, без рельсов перед ним.
+STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}Продолжайте внизу.{}{}Теперь виден уровень, где выходит рампа. Стройте рельсы оттуда: прямо, с поворотами, как угодно. Скала копается сама; чем глубже, тем дороже.{}{}Красные клетки использовать нельзя; рамка у мыши объясняет почему.
+STR_TUTORIAL_STEP_STATION                                       :{BLACK}Постройте там станцию.{}{}Теми же железнодорожными инструментами выберите станцию и поставьте её на подземные рельсы. Лучше под городом: она обслуживает дома наверху, как на поверхности.{}{}У очень глубоких станций меньше пассажиров; помогают эскалаторы, в окне станции.
+STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Выйдите наружу или спуститесь глубже.{}{}Нажмите «Рампа: вверх» и щёлкните по клетке сразу за концом подземных рельсов, чтобы выйти в другом месте. Или нажмите «Рампа», чтобы спуститься ещё на уровень.{}{}Между двумя туннелями, один над другим, должен быть уровень скалы.
+STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}Посмотрите сбоку.{}{}Нажмите «Боковой разрез»: он показывает грунт сбоку, с туннелями на их глубине. Помогает, если вы запутались в уровнях.
+STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Полезно знать:{}{}- Паровозы, тепловозы, автобусы и грузовики едут под землёй вдвое медленнее без вентиляционной шахты в пределах 6 клеток. Электрическим она не нужна.{}- Под водой оставляйте один уровень скалы; копать там втрое дороже.{}- «Автоматический туннель» строит входы, рампы и рельсы одним движением.
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Стройте без страха:{}{}- Ctrl+Z отменяет последнюю постройку и возвращает 75% денег.{}- «Чертить план» бесплатно чертит всё синим: рельсы, станции, сигналы, рампы... «Построить план» строит это позже.{}- «Копировать» и «Вставить» повторяют участок на любом уровне.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}Вот и всё!{}{}Теперь постройте депо, купите поезд и дайте ему задания на ваши станции; под землёй всё работает, как на поверхности.{}{}Свою сеть смотрите в Моя сеть > Карта линий, а то, что требует внимания, в Моя сеть > Предупреждения.{}{}Открывайте это обучение когда угодно, из окна «Подземелье и мосты» или из меню помощи.
+STR_CONTRACT_TOWN                                               :Доставить {CARGO_LONG} на станции города {TOWN}
+STR_CONTRACT_INDUSTRY                                           :Доставить {CARGO_LONG}, получатель: {INDUSTRY}
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Нельзя принять контракт...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... его уже взяли или он закончился
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... у вас уже 3 контракта
+STR_TENDER_HIGHWAY                                              :Автомагистраль {TOWN} - {TOWN}
+STR_TENDER_RAIL                                                 :Пассажирский поезд {TOWN} - {TOWN}
+STR_ERROR_CAN_T_BID                                             :{WHITE}Нельзя подать заявку на этот тендер...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}... он уже закрыт
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}... город платит не больше {CURRENCY_LONG}
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}... вы уже строите 2 тендера
+STR_ERROR_UNDO_FAILED                                           :{WHITE}Нельзя отменить...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... только в игре без сети
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}... нет постройки, которую можно отменить
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... это используется или было изменено
+STR_ERROR_REDO_FAILED                                           :{WHITE}Нельзя повторить...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}... ничего не отменяли
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}... что-то мешает или не хватает денег
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}Нельзя обновить рельсы...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... здесь нет ваших изношенных рельсов
+STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Выберите, что показывать
+STR_STATS_REFRESH                                               :Пересчитать
+STR_STATS_NO_COMPANY                                            :У вас нет компании
+STR_STATS_NO_COMPANIES                                          :Компаний нет
+STR_STATS_NOTHING_YET                                           :Пока ничего
+STR_STATS_MONEY_PERCENT                                         :{CURRENCY_LONG} ({NUM}%)
+STR_STATS_COMPARE_CAPTION                                       :{WHITE}Сравнение компаний
+STR_STATS_COMPARE_METRIC_VALUE                                  :Стоимость компании
+STR_STATS_COMPARE_METRIC_RESULT                                 :Результат за последние 12 месяцев
+STR_STATS_COMPARE_METRIC_CARGO                                  :Груз, доставленный за последние 12 месяцев
+STR_STATS_COMPARE_METRIC_PASSENGERS                             :Пассажиры за последние 12 месяцев
+STR_STATS_COMPARE_METRIC_VEHICLES                               :Транспорт
+STR_STATS_COMPARE_METRIC_LINES                                  :Линии
+STR_STATS_COMPARE_METRIC_RAIL                                   :Участки рельсов
+STR_STATS_COMPARE_METRIC_ROAD                                   :Участки дорог и трамвая
+STR_STATS_COMPARE_METRIC_STATIONS                               :Станции
+STR_STATS_COMPARE_METRIC_RATING                                 :Рейтинг деятельности
+STR_STATS_COMPARE_ROW                                           :{NUM}. {COMPANY}
+STR_STATS_COMPARE_ROW_YOU                                       :{NUM}. {COMPANY} (вы)
+STR_STATS_COMPARE_QUARTERS                                      :Считается за последние четыре полных квартала
+STR_STATS_INCOME_CAPTION                                        :{WHITE}Доходы и расходы: {COMPANY}
+STR_STATS_INCOME_THIS_YEAR                                      :Этот год (щёлкните: прошлый)
+STR_STATS_INCOME_LAST_YEAR                                      :Прошлый год (щёлкните: этот)
+STR_STATS_INCOME_BY_VEHICLE                                     :Доход по видам: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_CARGO                                       :Доход по грузам
+STR_STATS_COSTS                                                 :Расходы: {CURRENCY_LONG}
+STR_STATS_RESULT_PROFIT                                         :Результат: прибыль {CURRENCY_LONG}
+STR_STATS_RESULT_LOSS                                           :Результат: убыток {CURRENCY_LONG}
+STR_STATS_EXPENSE_CONSTRUCTION                                  :Строительство
+STR_STATS_EXPENSE_NEW_VEHICLES                                  :Новый транспорт
+STR_STATS_EXPENSE_TRAIN_RUN                                     :Эксплуатация поездов
+STR_STATS_EXPENSE_ROAD_RUN                                      :Эксплуатация автотранспорта
+STR_STATS_EXPENSE_AIRCRAFT_RUN                                  :Эксплуатация самолётов
+STR_STATS_EXPENSE_SHIP_RUN                                      :Эксплуатация кораблей
+STR_STATS_EXPENSE_PROPERTY                                      :Содержание инфраструктуры
+STR_STATS_EXPENSE_TRAIN_REVENUE                                 :Поезда
+STR_STATS_EXPENSE_ROAD_REVENUE                                  :Автотранспорт
+STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :Самолёты
+STR_STATS_EXPENSE_SHIP_REVENUE                                  :Корабли
+STR_STATS_EXPENSE_LOAN_INTEREST                                 :Проценты по кредиту
+STR_STATS_EXPENSE_OTHER                                         :Прочее
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :Пошлины
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :Пользование путями
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :Пользование станциями
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :Контракты и награды
+STR_STATS_EXPENSE_TOLL_COSTS                                    :Уплаченные пошлины
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :Пользование чужими путями
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :Пользование чужими станциями
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :Содержание и ремонт подземелья
+STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}Подземелье: {COMPANY}
+STR_STATS_UNDERGROUND_TOTAL                                     :Уровней с постройками: {COMMA}; содержание {CURRENCY_LONG} в месяц
+STR_STATS_UNDERGROUND_DETAIL                                    :Рельсы {COMMA}, дороги {COMMA}, клетки станций {COMMA}, рампы {COMMA}, депо {COMMA}, транспорта там сейчас {COMMA}
+STR_STATS_UNDERGROUND_NONE                                      :Под землёй и на эстакадах пока ничего
+STR_STATS_UNDERGROUND_LEVELS                                    :Каждый уровень
+STR_STATS_UNDERGROUND_LEVEL                                     :Уровень {NUM}
+STR_STATS_UNDERGROUND_PIECES                                    :Частей: {COMMA}, {CURRENCY_LONG}/мес.
+STR_STATS_LINE_GRAPH_CAPTION                                    :{WHITE}Прибыль каждой линии: {COMPANY}
+STR_STATS_LINE_GRAPH_ROW                                        :{VEHICLE}: {STRING}, загрузка {NUM}%
+STR_STATS_LINE_GRAPH_NONE                                       :Линий пока нет
+STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP                           :{BLACK}Показать все линии
+STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP                           :{BLACK}Скрыть все линии
+STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP                             :{BLACK}Щёлкните по линии, чтобы показать или скрыть её. Процент - загрузка её транспорта за прошлый месяц
+STR_STATS_MILESTONES_CAPTION                                    :{WHITE}Летопись игры
+STR_STATS_MILESTONES_NONE                                       :Вех пока нет: они проверяются раз в месяц
+STR_STATS_MILESTONES_MINE                                       :Только моя компания и города
+STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}Скрыть вехи других компаний
+STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}Вехи игры, новые первыми. Щёлкните по городу, чтобы перейти туда
+STR_STATS_MILESTONE_GONE_COMPANY                                :Компания, которой больше нет
+STR_STATS_CSV_TOWN                                              :Город
+STR_STATS_CSV_WHOLE_MAP                                         :Вся карта
+STR_STATS_CSV_COMPANIES                                         :Компания;Квартал;Доходы;Расходы;Доставлено груза;Стоимость компании;Рейтинг
+STR_STATS_CSV_QUARTERS_AGO                                      :{COMMA} кв. назад
+STR_STATS_CSV_LINES                                             :Компания;Линия;Маршрут;Транспорт;Прибыль в этом году;Прибыль в прошлом году;Загрузка за прошлый месяц (%)
+STR_STATS_CSV_PROFIT_OF                                         :Прибыль {STRING}
+STR_STATS_CSV_STATIONS                                          :Станция;Компания;Доход за прошлый месяц;Ожидающий груз
+STR_STATS_CSV_CARGO                                             :Компания;Груз;Доход в этом году;Доход в прошлом году
+STR_STATS_CSV_MILESTONES                                        :Дата;Веха
+STR_STATS_MILESTONE_START                                       :Летопись начинается
+STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING} покупает первый поезд
+STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING} покупает первый автотранспорт
+STR_STATS_MILESTONE_FIRST_SHIP                                  :{STRING} покупает первый корабль
+STR_STATS_MILESTONE_FIRST_AIRCRAFT                              :{STRING} покупает первый самолёт
+STR_STATS_MILESTONE_FIRST_LINE                                  :{STRING} создаёт первую линию
+STR_STATS_MILESTONE_FIRST_UNDERGROUND                           :{STRING} строит первый вход под землю
+STR_STATS_MILESTONE_COMPANY_VALUE                               :{STRING} стоит больше {CURRENCY_LONG}
+STR_STATS_MILESTONE_RECORD_PROFIT                               :{STRING}: рекордный год: {CURRENCY_LONG}
+STR_STATS_MILESTONE_TOWN                                        :{TOWN}: уже {COMMA} жителей
+STR_STATS_MILESTONE_GONE_TOWN                                   :В городе уже {COMMA} жителей
+STR_REPORT_CAPTION                                              :{WHITE}Годовой отчёт: {COMPANY}, {NUM}
+STR_REPORT_RESULT                                               :{BLACK}Результат года (доходы минус все расходы): {CURRENCY_LONG}
+STR_REPORT_VEHICLES                                             :{BLACK}Транспорт: {COMMA}, заработано {CURRENCY_LONG}; убыточных: {COMMA}
+STR_REPORT_CARGO                                                :{BLACK}Перевезено пассажиров: {COMMA}, другого груза: {COMMA}
+STR_REPORT_TOLLS                                                :{BLACK}Заплатили другие: пошлины {CURRENCY_LONG}, пути {CURRENCY_LONG}, станции {CURRENCY_LONG}
+STR_REPORT_BEST                                                 :{BLACK}Лучшие линии:
+STR_REPORT_WORST                                                :{BLACK}Линии с наименьшим заработком:
+STR_REPORT_LINE                                                 :- {VEHICLE}: {STRING} | {COMMA} маш. | {CURRENCY_LONG}
+STR_REPORT_NO_LINES                                             :{BLACK}- Линий пока нет
+STR_REPORT_ADVICE                                               :{BLACK}Советы:
+STR_REPORT_ADVICE_LOSING                                        :- {VEHICLE}: убыток {CURRENCY_LONG}: проверьте задания или продайте часть машин
+STR_REPORT_ADVICE_AUTO_ADD                                      :- Много груза ждёт {VEHICLE}: включите «Добавлять само» в линиях
+STR_REPORT_ADVICE_SPREAD                                        :- {VEHICLE}: {COMMA} машин могут сбиваться в кучу: нажмите «Распределить» в линиях
+STR_REPORT_ADVICE_NONE                                          :- Всё хорошо: в этом году советов нет
+STR_REPORT_ADVICE_NO_LINES                                      :- Давайте транспорту общие задания, чтобы получались линии: их можно распределять и пополнять автоматически
+STR_REPORT_SHOW_LINES                                           :Линии
+STR_REPORT_SHOW_LINES_TOOLTIP                                   :{BLACK}Показать линии компании
+STR_NEWS_ANNUAL_REPORT                                          :{BIG_FONT}{BLACK}Годовой отчёт {NUM}: {COMPANY}{}{}Результат: {CURRENCY_LONG}, перевезено пассажиров: {COMMA}. Лучшая линия: {VEHICLE}, {CURRENCY_LONG}.{}См. Графики > Годовой отчёт
+STR_NEWS_ANNUAL_REPORT_NO_LINES                                 :{BIG_FONT}{BLACK}Годовой отчёт {NUM}: {COMPANY}{}{}Результат: {CURRENCY_LONG}, перевезено пассажиров: {COMMA}.{}См. Графики > Годовой отчёт
+STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}Нельзя изменить линию...
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :Табель о рангах
@@ -664,6 +1488,7 @@ STR_NEWS_MENU_DELETE_ALL_MESSAGES                               :Удалить 
 # About menu
 STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :Информация об участке земли
 STR_ABOUT_MENU_HELP                                             :Помощь и документация
+STR_ABOUT_MENU_UNDERGROUND_TUTORIAL                             :Обучение подземелью
 STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE                           :Режим сохранения экрана
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :Консоль
 STR_ABOUT_MENU_AI_DEBUG                                         :Отладка ИИ / скриптов
@@ -769,6 +1594,23 @@ STR_GRAPH_LAST_288_MINUTES_TIME_LABEL                           :{TINY_FONT}{BLA
 STR_GRAPH_LAST_24_MONTHS                                        :{TINY_FONT}{BLACK}2 года (помесячно)
 STR_GRAPH_LAST_24_QUARTERS                                      :{TINY_FONT}{BLACK}6 лет (поквартально)
 STR_GRAPH_LAST_24_YEARS                                         :{TINY_FONT}{BLACK}24 года
+STR_CHART_STYLE                                                 :{BLACK}Стиль
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}Как рисовать все графики. Наведите мышь на график, чтобы увидеть точные значения. Колесо мыши меняет масштаб, Ctrl+колесо двигает по времени, двойной щелчок показывает всё
+STR_CHART_COMPARE                                               :{BLACK}Сравнить
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}Рисовать последние 12 периодов поверх 12 предыдущих (пунктиром или бледно)
+STR_CHART_STYLE_LINES                                           :Линии
+STR_CHART_STYLE_SMOOTH                                          :Плавные линии
+STR_CHART_STYLE_AREAS                                           :Области
+STR_CHART_STYLE_BARS                                            :Столбцы
+STR_CHART_STYLE_PIE                                             :Круговая
+STR_CHART_PIE_SUM                                               :сумма видимых периодов ({COMMA})
+STR_CHART_PIE_LAST                                              :последний из видимых периодов ({COMMA})
+STR_CHART_PIE_OTHERS                                            :Прочие
+STR_CHART_PIE_EMPTY                                             :Нет ничего больше нуля, чтобы делить
+STR_CHART_MINUTES_AGO                                           :{COMMA} мин. назад
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{STRING} (раньше: {STRING})
+STR_CHART_MORE                                                  :и ещё {COMMA}
 
 STR_GRAPH_SELECT_SCALE                                          :Сменить горизонтальный масштаб графика
 
@@ -794,6 +1636,20 @@ STR_GRAPH_INDUSTRY_RANGE_WAITING                                :В ожидан
 STR_GRAPH_INDUSTRY_RANGE_WAITING_TOOLTIP                        :Переключить отображение графика грузов, ожидающих погрузки
 
 STR_GRAPH_TOWN_CARGO_CAPTION                                    :{WHITE}{TOWN} - Пассажиры и грузы
+STR_GRAPH_POPULATION_CAPTION                                    :{WHITE}Население по времени - сейчас жителей: {COMMA}
+STR_GRAPH_POPULATION_TOTAL                                      :{BLACK}Вся карта
+STR_GRAPH_POPULATION_TOWN                                       :{BLACK}{TOWN} ({COMMA})
+STR_GRAPH_POPULATION_SHOW_ALL                                   :{BLACK}Показать все
+STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}Показать всю карту и каждый город из списка
+STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}Скрыть все
+STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}Скрыть все линии, чтобы затем выбрать нужные
+STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}Щёлкните, чтобы показать или скрыть линию. Города расставлены по населению. Когда показана вся карта, города остаются внизу: скройте её, чтобы сравнить города. Ctrl+щелчок по городу также переходит к нему
+STR_GRAPH_TOLL_CAPTION                                          :{WHITE}Движение через пункт оплаты ({NUM}, {NUM})
+STR_GRAPH_TOLL_CAPTION_GONE                                     :{WHITE}Движение через пункт оплаты
+STR_GRAPH_TOLL_RANGE_TRAFFIC                                    :Движение
+STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP                            :{BLACK}Автотранспорт и частные машины, проехавшие за месяц по дороге пункта
+STR_GRAPH_TOLL_RANGE_PAID                                       :Заплатили
+STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP                               :{BLACK}Транспорт других компаний и частные машины, заплатившие пошлину за месяц
 STR_GRAPH_TOWN_RANGE_PRODUCED                                   :Произведено
 STR_GRAPH_TOWN_RANGE_PRODUCED_TOOLTIP                           :Переключить отображение графика грузов, произведённых в городе
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :Перевезено
@@ -934,6 +1790,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}Карта - {STRING}
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Карта - {STRING} (подземный уровень {NUM})
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :Рельеф
@@ -943,6 +1800,11 @@ STR_SMALLMAP_TYPE_ROUTEMAP                                      :Грузовы�
 STR_SMALLMAP_TYPE_ROUTES                                        :Маршруты
 STR_SMALLMAP_TYPE_VEGETATION                                    :Растительность
 STR_SMALLMAP_TYPE_OWNERS                                        :Владельцы
+STR_SMALLMAP_TYPE_TRAFFIC                                       :Движение на дорогах
+STR_SMALLMAP_TYPE_PASSENGERS                                    :Пассажиры
+STR_SMALLMAP_TYPE_PROFIT                                        :Доход станций
+STR_SMALLMAP_TYPE_SATURATION                                    :Ожидающий груз
+STR_SMALLMAP_TYPE_JAMS                                          :Пробки
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Показать на карте ландшафт
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Показать на карте транспортные средства
@@ -951,6 +1813,11 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}Пока
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}Показать на карте транспортную инфраструктуру
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Показать на карте растительность
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Показать на карте участки земли, находящиеся во владении компаний
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Показать, сколько автотранспорта и частных машин в месяц проезжает по каждой дороге. От 200 в месяц возникает пробка, и автотранспорт едет медленнее
+STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Показать, сколько пассажиров в месяц проезжает поездом, автобусом или трамваем через каждое место, на любом уровне: также в метро и по эстакадам
+STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}Показать станции по доходу от груза, доставленного туда за прошлый месяц, любой компании и на любом уровне
+STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}Показать станции по количеству ожидающего груза: красным нужно больше транспорта
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}Показать, где в прошлом месяце поезда и автотранспорт стояли вне станций: у красных сигналов, в очередях, без пути
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Щелчок по типу предприятия переключает отображение его на карте. Ctrl+щелчок отключает все типы, кроме выбранного. Повторный Ctrl+щелчок включает все типы предприятий.
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Щелчок по названию компании переключает отображение её собственности на карте. Ctrl+щелчок отключает отображение всех компаний, кроме выбранной. Повторный Ctrl+щелчок включает отображение всех компаний.
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Щелчок по названию груза переключает отображение этого груза. Ctrl+щелчок прячет все грузы кроме выбранного. Повторный Ctrl+щелчок отображает все грузы.
@@ -959,6 +1826,35 @@ STR_SMALLMAP_LEGENDA_ROADS                                      :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_RAILROADS                                  :{TINY_FONT}{BLACK}Железные дороги
 STR_SMALLMAP_LEGENDA_STATIONS_AIRPORTS_DOCKS                    :{TINY_FONT}{BLACK}Станции/Аэропорты/Пристани
 STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES                       :{TINY_FONT}{BLACK}Строения/Предприятия
+STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLACK}Нет движения
+STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9 машин в месяц
+STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49 машин в месяц
+STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 машин в месяц
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399: пробка, 3/4 скорости
+STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400+: сильная пробка, половина скорости
+STR_SMALLMAP_LEGENDA_PASSENGERS_NONE                            :{TINY_FONT}{BLACK}Нет пассажиров
+STR_SMALLMAP_LEGENDA_PASSENGERS_LOW                             :{TINY_FONT}{BLACK}1-499 в месяц
+STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLACK}500-1 999 в месяц
+STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}2 000-7 999 в месяц
+STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}8 000-19 999 в месяц
+STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}20 000+ в месяц
+STR_SMALLMAP_LEGENDA_PROFIT_NONE                                :{TINY_FONT}{BLACK}Нет дохода
+STR_SMALLMAP_LEGENDA_PROFIT_LOW                                 :{TINY_FONT}{BLACK}Низкий доход
+STR_SMALLMAP_LEGENDA_PROFIT_MEDIUM                              :{TINY_FONT}{BLACK}Средний доход
+STR_SMALLMAP_LEGENDA_PROFIT_HIGH                                :{TINY_FONT}{BLACK}Высокий доход
+STR_SMALLMAP_LEGENDA_PROFIT_VERY_HIGH                           :{TINY_FONT}{BLACK}Очень высокий доход
+STR_SMALLMAP_LEGENDA_PROFIT_HUGE                                :{TINY_FONT}{BLACK}Огромный доход
+STR_SMALLMAP_LEGENDA_WAITING_NONE                               :{TINY_FONT}{BLACK}Ничего не ждёт
+STR_SMALLMAP_LEGENDA_WAITING_LOW                                :{TINY_FONT}{BLACK}Ждёт 1-99
+STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLACK}Ждёт 100-299
+STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}Ждёт 300-999
+STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1 000-2 999: переполнена
+STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3 000+: сильно переполнена
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}Без ожидания
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}1-9 машино-дней
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}10-29 машино-дней
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89: пробка
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90+: сильная пробка
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Транспорт
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Ж/д транспорт
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Автотранспорт
@@ -1099,6 +1995,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}ТС «{
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}ТС «{VEHICLE}» заблудилось
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}Доход ТС «{VEHICLE}» в прошлом году составил {CURRENCY_LONG}
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}Доход ТС «{VEHICLE}» в прошлом цикле составил {CURRENCY_LONG}
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} не движется {COMMA} дн.: проверьте сигналы и путь
+STR_NEWS_STATION_FULL                                           :{WHITE}{1:COMMA} ед. груза ждёт на станции {0:STATION}: нужно больше транспорта
+STR_NEWS_LINE_LOSING                                            :{WHITE}Линия {VEHICLE}: убыток {CURRENCY_LONG} за три месяца (машин: {COMMA})
+STR_NEWS_TRACK_WORN                                             :{WHITE}Изношено ваших рельсов: {COMMA} клет{P ка ки ок}: поезда там едут медленнее. Кнопка «Обновить рельсы» - в окне «Подземелье и мосты»
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}Время на исходе: {STRING} - {COMMA}/{COMMA} до {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}ТС «{VEHICLE}» не может достичь пункта назначения - слишком далеко
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}ТС «{VEHICLE}» остановлено из-за сбоя переоборудования
@@ -1123,6 +2024,20 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}Компания «{STRING}» получает субсидию!{}{}Перевозка {STRING.gen} по маршруту {STRING} - {STRING} будет оплачиваться в четырёхкратном размере в течение {UNITS_YEARS_OR_MINUTES}!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}Хаос на дорогах г.{NBSP}{TOWN}!{}{}Реконструкция дорожной сети, профинансированная компанией «{STRING}», принесёт водителям полгода страданий!
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}{STRING}: вода протекает в туннель!{}{}Вода попала в туннель под городом {TOWN}. Ремонт стоит {CURRENCY_LONG}. Туннели на 4 и более уровней ниже воды не протекают.
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN} просит метро!{}{}Жители хотят подземную пассажирскую станцию. Первая компания, которая построит её рядом с городом и будет обслуживать, получит премию.
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{STRING} открывает метро: {TOWN}!{}{}Город платит премию {CURRENCY_LONG} и думает о компании намного лучше.
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}Праздник: {TOWN}!{}{}Целый месяц в городе вдвое больше пассажиров и почты
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}Туристический сезон: {TOWN}!{}{}Три месяца в городе в полтора раза больше пассажиров и почты
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}Забастовка: {INDUSTRY}!{}{}Рабочие прекратили работу на месяц: ничего не производится
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}Подъём: {INDUSTRY}!{}{}Два месяца производится вдвое больше
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}Предложен новый контракт!{}{}{STRING} за год. Награда: {CURRENCY_LONG}. Принять: Моя сеть > Контракты и события
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{STRING}: контракт выполнен!{}{}{STRING}: сделано. Выплачена награда {CURRENCY_LONG}
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING}: контракт сорван{}{}{STRING}: не сделано в срок. Город разочарован
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}Новый тендер!{}{}{STRING}, до {CURRENCY_LONG}. Заявки до {DATE_SHORT}: Моя сеть > Контракты и события
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{STRING} выигрывает тендер{}{}{STRING}, за {CURRENCY_LONG}, заявок: {COMMA}. Срок готовности: {DATE_SHORT}
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}{STRING} завершает тендер!{}{}{STRING}: готово. Выплачены последние {CURRENCY_LONG}
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{STRING}: тендер не завершён{}{}{STRING}: не готово в срок. Возврат аванса и штраф: {CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}Хаос на дорогах г.{NBSP}{TOWN}!{}{}Реконструкция дорожной сети, профинансированная компанией «{STRING}», принесёт водителям 6{NBSP}минут страданий!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}Транспортный монополист!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}Администрация г.{NBSP}{TOWN} предоставила компании «{STRING}» эксклюзивные транспортные права сроком на 12 месяцев!
@@ -1883,6 +2798,20 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :перемещ�
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Плавное перемещение: {STRING}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Настройка перемещения обзора в основном окне при щелчке по миникарте или по команде обзора какого-нибудь объекта. Если включено, то обзор смещается плавно; если отключено - то мгновенно.
+STR_CONFIG_SETTING_LAYER_FADE                                   :Затемнение при смене уровня: {STRING}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Ненадолго затемнять обзор при переходе на другой уровень, чтобы не потерять ориентацию
+STR_CONFIG_SETTING_FULL_MAP                                     :Вся карта при самом дальнем масштабе: {STRING}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :Если отдалять обзор колесом мыши дальше предела, на весь экран откроется карта мира. Приближение или двойной щелчок перенесёт вас в это место
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :Частные машины на дорогах: {STRING}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :Машины ездят по дорогам, где есть частное движение. Это только картинка: на игру они не влияют и движутся лишь там, куда вы смотрите
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :Нет
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :Немного
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :Много
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :Стиль эстакад: {STRING}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :Как выглядят эстакады компании
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :Бетон
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :Сталь
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :Кирпич
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :Автовыбор пунктов выпадающего меню: {STRING}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :Настройка поведения выпадающего меню. Если настроено "нет", то меню остаётся открытым, пока не выбран какой-либо его пункт. Если настроено "да", то пункт меню активируется при отпускании кнопки мыши.
@@ -2996,6 +3925,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}Выкл
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}Вкл
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}Не показывать зону покрытия
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}Показывать зону покрытия
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}Кто может пользоваться
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}Все
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}Только я
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}Новые остановки - для всех, кому можно пользоваться станцией
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}На новых остановках загружается и разгружается только ваш транспорт, даже на общей станции. Другие всё равно могут проезжать. Это можно изменить позже в окне станции или Ctrl+щелчком по остановке
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}Принимается: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}Отправляется: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}Содержание: {GOLD}{CURRENCY_SHORT}/год
@@ -3193,6 +4127,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}Стро
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}Строительство/удаление автомобильных дорог и станций
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}Строительство/удаление трамвайных путей и станций
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}Реконструкция/изменение типа дорожного полотна. При нажатом Shift - оценка стоимости строительства.
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}Построить пункт оплаты на прямом участке своей дороги, в том числе под землёй или перед туннелем. Платят транспорт других компаний и частные машины. Щёлкните по пункту, чтобы увидеть доход и изменить пошлину
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}Реконструкция трамвайных путей. С нажатым Shift{NBSP}- оценка стоимости строительства.
 
 STR_ROAD_NAME_ROAD                                              :Автомобильная дорога
@@ -3416,6 +4351,12 @@ STR_LANG_AREA_INFORMATION_ROAD_SPEED_LIMIT                      :{BLACK}Макс
 STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}Ограничение скорости трамваев: {LTBLUE}{VELOCITY}
 STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}Возможность обновления: {LTBLUE}да
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}Возможность обновления: {LTBLUE}нет
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Движение на дороге: {LTBLUE}{COMMA} машин{P а ы ""} в месяц
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Движение на дороге: {RED}{COMMA} машин в месяц - пробка, скорость автотранспорта {NUM}%
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}Остановка только для: {LTBLUE}{COMPANY}
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Износ рельсов: {LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Износ рельсов: {RED}{NUM}% - скорость поездов {NUM}%, обновите их
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Простой транспорта здесь за прошлый месяц: {ORANGE}{COMMA} дн.
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Камни
@@ -3423,6 +4364,10 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :Бездоро�
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :Пустырь
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :Трава
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :Поля
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :Сплошная скала (под землёй)
+STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT                           :Вентиляционная шахта подземелья
+STR_LAI_ROCK_DESCRIPTION_DEPOSIT                                :Залежь: {STRING} (под землёй): её добывает станция этого уровня, которая до неё дотягивается
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :Выкопанный туннель (под землёй)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :Пустыня
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :Заснеженные камни
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :Заснеженное бездорожье
@@ -3458,6 +4403,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :Автодор�
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :Гараж
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :Железнодорожный переезд
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :Трамвайные пути
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :Платная дорога ({CURRENCY_LONG} с машины)
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING} (на реконструкции)
@@ -3982,6 +4928,20 @@ STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP                           :{BLACK}Взаи
 STR_TOWN_VIEW_RENAME_TOOLTIP                                    :{BLACK}Переименовать город
 STR_TOWN_VIEW_CARGO_GRAPH                                       :График доставки
 STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP                               :Показать график пассажиропотоков и объёмов грузоперевозок в городе
+STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}Население
+STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}Показать, как со временем менялось население этого города
+STR_TOWN_VIEW_DESTINATIONS                                      :{BLACK}Направления
+STR_TOWN_VIEW_DESTINATIONS_TOOLTIP                              :{BLACK}Показать, куда хотели бы ехать пассажиры этого города и сколько вы туда возите
+STR_TOWN_DESTINATIONS_CAPTION                                   :{WHITE}Пассажиры города {TOWN}: направления
+STR_TOWN_DESTINATIONS_GENERATED                                 :{BLACK}Прошлый месяц: пассажиров {COMMA}, увезено {COMMA} ({COMMA}%). Пассажирских станций: {COMMA}
+STR_TOWN_DESTINATIONS_ON                                        :{BLACK}Пассажиры выбирают, куда ехать (cargodist): они садятся только в транспорт, идущий туда. Желания городов - оценка: больше в крупные и близкие города
+STR_TOWN_DESTINATIONS_OFF                                       :{ORANGE}Сейчас у пассажиров нет направления: они садятся в любой транспорт. Список показывает, куда они хотели бы. Включите направления ниже, чтобы они выбирали
+STR_TOWN_DESTINATIONS_ROW_SERVED                                :{TOWN} (клеток: {COMMA}): хотят ~{COMMA} в месяц, увезено {COMMA}, мест {COMMA}
+STR_TOWN_DESTINATIONS_ROW_UNSERVED                              :{TOWN} (клеток: {COMMA}): хотят ~{COMMA} в месяц, прямого сообщения нет
+STR_TOWN_DESTINATIONS_NONE                                      :{BLACK}Других городов достаточно близко нет
+STR_TOWN_DESTINATIONS_LIST_TOOLTIP                              :{BLACK}Другие города, самые желанные первыми. Оранжевый: туда пока никто не возит пассажиров напрямую. Щёлкните, чтобы посмотреть на город
+STR_TOWN_DESTINATIONS_ENABLE                                    :Включить направления
+STR_TOWN_DESTINATIONS_ENABLE_TOOLTIP                            :{BLACK}Пассажиры во всей игре будут выбирать направление (cargodist для пассажиров, симметричный): они сядут только в транспорт, идущий в их сторону
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}Расширить
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}Увеличить размер города
@@ -4177,6 +5137,20 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}Реда
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Закрыть аэропорт
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Запретить воздушным судам садиться в этом аэропорту
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Эскалаторы
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Пересадка: {STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Без пересадки
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Переход к другой вашей станции, общей остановке города или общей станции другой компании, не дальше 4 клеток, на другом или том же уровне. Транспорт, загружающийся на одной станции, забирает и пассажиров и груз, ждущих на другой. Станции друг над другом соединяются сами. Щёлкните, чтобы соединить ближайшую станцию (сначала другие уровни) или убрать переход
+STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Частная
+STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Общая
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Общей станцией может пользоваться любая компания и ИИ: их транспорт загружается и разгружается здесь, они могут достраивать её или присоединять переходом свои станции. Поезда могут останавливаться у любой платформы, но приехать должны по путям своей компании. Щёлкните, чтобы переключить
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Моих {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                              :{BLACK}Построенные вами здесь остановки автобусов и грузовиков и сколько из них только для вашего транспорта. Щёлкните, чтобы закрепить все за собой или открыть всем, кому можно пользоваться станцией. Ctrl+щелчок по остановке на карте меняет только её. На построенных вами остановках сбора нет, даже если станция чужая
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Общая остановка города {TOWN}
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Соединённых станций: {COMMA}
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Эскалаторы ({NUM} ур.): {CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Эскалаторы ({NUM} ур.)
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}Пассажиры не любят спускаться на глубокие станции: рейтинг пассажиров падает на 4 пункта за каждый уровень под землёй (не больше 80). Эскалаторы сокращают потерю до четверти. Чем глубже станция, тем они дороже
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -4213,6 +5187,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}Авиа�
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}Суда
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}Платёж по кредиту
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}Прочие расходы
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}Пошлины
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}Пользование путями
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}Польз. станциями
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}Контракты, награды
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}Уплачено пошлин
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}Чужие пути
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}Чужие станции
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}Подземелье
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}Всего
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -4296,6 +5278,13 @@ STR_COMPANY_INFRASTRUCTURE_VIEW_STATIONS                        :{WHITE}Зани
 STR_COMPANY_INFRASTRUCTURE_VIEW_AIRPORTS                        :{WHITE}Аэропорты
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_YEAR                      :{WHITE}{CURRENCY_LONG}/год
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_PERIOD                    :{WHITE}{CURRENCY_LONG}/цикл
+STR_CI_OPEN_TRACKS_ON                                           :{BLACK}Пути: открыты другим компаниям
+STR_CI_OPEN_TRACKS_OFF                                          :{BLACK}Пути: частные
+STR_CI_OPEN_TRACKS_TOOLTIP                                      :{BLACK}Открытые пути позволяют поездам других компаний ездить по вашим рельсам. Они платят сбор за каждую клетку. Сигналы видят поезда обеих компаний. В ваши депо чужие поезда попасть не могут
+STR_CI_TRACK_FEE_TOOLTIP                                        :{BLACK}Изменить сбор за клетку, который платят поезда других компаний. Ctrl меняет его на 10
+STR_CI_TRACK_FEE                                                :{BLACK}Сбор за клетку: {GOLD}{CURRENCY_LONG}{BLACK} ({COMMA}% обычного)
+STR_CI_TRACK_INCOME                                             :{BLACK}Сборы за пути: {GREEN}{CURRENCY_LONG}{BLACK} в этом году, {GREEN}{CURRENCY_LONG}{BLACK} в прошлом
+STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS                              :{WHITE}Нельзя изменить открытые пути
 
 # Industry directory
 STR_INDUSTRY_DIRECTORY_CAPTION                                  :{WHITE}Предприятия ({COMMA} / {COMMA})
@@ -4403,6 +5392,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}Удал
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :Добавить транспорт с общим маршрутом
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :Удалить все
+STR_GROUP_SET_MODEL                                             :Выбрать поезд-образец (щёлкните по поезду)
+STR_GROUP_CLEAR_MODEL                                           :Нет поезда-образца
+STR_GROUP_MODEL                                                 :Образец: лок. {COMMA} + ваг. {COMMA}, заменить {COMMA}
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}Название группы
 
@@ -4779,6 +5771,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}Теку
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}Разгрузка/Погрузка
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}Ждёт отправления, через {COMMA} дн.
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}Отъезжает
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}Ожидание распределения на маршрут
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}Попал в аварию!
@@ -4978,6 +5971,8 @@ STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :Всегда
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :Оставшийся срок службы (лет)
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :Максимальная надёжность
 STR_ORDER_CONDITIONAL_DRIVING_BACKWARDS                         :Медленно движется назад
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :Ожидающие на следующей станции
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :Свободные платформы или остановки на следующей станции
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}Условие перехода
@@ -4995,6 +5990,10 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}Введ
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}Пропустить
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}Перейти к следующему заданию. Ctrl+щелчок - перейти к выделенному заданию.
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}Обратный путь
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}Добавить задания ещё раз в обратном порядке, для пути назад: 1, 2, 3, 4 станет 1, 2, 3, 4, 3, 2. После последнего задания транспорт начинает с первого
+STR_ORDERS_REVERSE_BUTTON                                       :{BLACK}Обратить
+STR_ORDERS_REVERSE_TOOLTIP                                      :{BLACK}Обратить порядок заданий: 1, 2, 3, 4 станет 4, 3, 2, 1. Скопируйте задания транспорта с линии (не делая их общими), затем нажмите это для транспорта, идущего по той же линии в другую сторону
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}Удалить
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}Удалить все
@@ -5075,12 +6074,14 @@ STR_ORDER_AUTO_REFIT_ANY                                        :доступн�
 STR_ORDER_STOP_LOCATION_NEAR_END                                :{SPACE}[начало станции]
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :{SPACE}[середина станции]
 STR_ORDER_STOP_LOCATION_FAR_END                                 :{SPACE}[конец станции]
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[грузится частями]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED} (Расстояние до след. станции слишком велико)
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :Перейти к заданию {COMMA}
 STR_ORDER_CONDITIONAL_NUM                                       :Перейти к заданию {COMMA}, если {STRING} {STRING} {COMMA}
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :Перейти к заданию {COMMA}, если {STRING} - {STRING}
+STR_ORDER_CONDITIONAL_STATION                                   :Перейти к заданию {COMMA}, когда {STRING} ({STATION}) {STRING} {COMMA}
 
 STR_INVALID_ORDER                                               :{RED} (Неверное место назначения)
 
@@ -5138,6 +6139,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}Сбро
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}Авторасчёт
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}Заполнить график автоматически временем, затраченным на движение в следующей поездке. Ctrl+щелчок - не изменять время ожидания.
+STR_TIMETABLE_DEPARTURES_FLAG                                   :, отправление каждые {COMMA} дн. (+{COMMA})
+STR_TIMETABLE_DEPARTURES                                        :Отправления...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}Транспорт этой линии покидает выбранную станцию через заданное число дней, по одному. Готовый раньше ждёт; с заданием полной загрузки он всё равно ждёт, пока не заполнится
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :Сдвиг...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}Сдвинуть отправления на несколько дней. У всех линий общие часы: при одинаковом интервале линия со сдвигом 2 дня всегда отходит на 2 дня позже линии со сдвигом 0
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}Дней между двумя отправлениями (0: без расписания)
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}На сколько дней сдвинуть отправления
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}Отправления по расписанию: выберите станцию из списка
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}С этой станции нет отправлений по расписанию
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}Ближайшие отправления через {COMMA}, {COMMA} и {COMMA} дн.
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}Чтобы узнать, сколько машин нужно, одна должна проехать всю линию
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}Нужно машин: {COMMA}, на линии: {COMMA}
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}Нужно машин: {COMMA}, на линии: {COMMA}: часть рейсов выпадет
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}Ожидаемое время
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}График
@@ -5436,6 +6450,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :железно�
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :слишком много автобусных остановок
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :слишком много грузовых терминалов
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :слишком близко к другой пристани
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}... у этой станции уже 8 аэропортов
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :слишком близко к другому аэропорту
 STR_ERROR_CAN_T_RENAME_STATION                                  :Невозможно переименовать станцию...
 STR_ERROR_CAN_T_MOVE_STATION_NAME                               :Невозможно переместить метку станции...
@@ -5535,6 +6550,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :Не удало
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :Невозможно преобразовать сигналы...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :здесь нет железной дороги
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :сигналы отсутствуют
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :нельзя развернуться с вагонами в туннеле или на мосту с сигналами
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :Здесь невозможно преобразовать тип рельсов...
 
@@ -5559,6 +6575,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :Здесь не
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :нужно строить в воде
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :нельзя строить в воде
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :нельзя строить в открытом море
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :под землёй нельзя менять рельеф
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :нельзя строить на канале
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :нельзя строить на реке
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :сначала нужно убрать канал
@@ -5597,6 +6614,62 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :Здесь не
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :место не подходит для строительства въезда в туннель
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :сначала нужно снести туннель
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :туннели не могут пересекаться
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :там, где выходит рампа, должна быть скала без построек
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :глубже нельзя: это самый глубокий уровень
+STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :сверху нет грунта: на этой высоте это было бы вне земли
+STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :прямо над или под этим другой туннель: оставьте между ними уровень скалы
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :сверху вода: оставьте под ней хотя бы один уровень скалы
+STR_ERROR_ELEVATED_TOO_LOW                                      :слишком близко к земле: эстакада должна быть хотя бы на уровень выше самого высокого угла земли под ней
+STR_ERROR_ELEVATED_TOO_HIGH                                     :слишком высоко над землёй для опор (не больше предельной высоты мостов)
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :опоры могут стоять только на свободной земле, деревьях, воде, рельсах или дорогах
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :прямо сверху эстакада: сначала уберите её
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :подножию рампы нужна свободная земля
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Нельзя установить эскалаторы...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}Нельзя изменить переход...
+STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}Нельзя изменить, общая ли станция...
+STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}Нельзя построить вентиляционную шахту...
+STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... здесь уже есть шахта
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... у этой станции нет перехода
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... у этой станции уже есть переход
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... в пределах 4 клеток нет другой вашей станции без перехода и нет общей остановки или станции
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... общая остановка города принимает только остановки автобусов, грузовиков и трамваев. Постройте рядом свою станцию и соедините их переходом
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... здесь уже есть общая остановка: направьте туда свой транспорт или достройте рядом
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... общую остановку города никто не может закрыть
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... этой общей остановкой пользуется транспорт других компаний
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}Нельзя изменить, кто может пользоваться остановкой...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}... здесь нет построенной вами остановки
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}Остановки этой станции закреплены за другими компаниями. Постройте на ней свою, если станция общая
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Здесь нельзя построить пункт оплаты...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Нельзя убрать пункт оплаты...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Нельзя изменить пошлину...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}Нельзя изменить сбор станции...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... только на дорогах вашей компании, не на дорогах городов и других компаний
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... здесь уже есть пункт оплаты
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... здесь нет простой дороги
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}... пункту оплаты нужен прямой участок дороги, без перекрёстков и поворотов
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}... здесь нет пункта оплаты
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}... пункт оплаты принадлежит другой компании
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... часть станции на поверхности
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... на станции уже есть эскалаторы
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :здесь не осталось сплошной скалы
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}Здесь нельзя копать...
+STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... оба конца должны быть на поверхности
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... нужно вести по прямой
+STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... оба конца должны быть на ровной земле
+STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... слишком коротко: каждый уровень вниз и вверх занимает две клетки
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... между этими точками нет свободного пути; попробуйте другие или подальше
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}Здесь нельзя построить эстакаду...
+STR_ERROR_CAN_T_BUILD_HIGHWAY_HERE                              :{WHITE}Здесь нельзя построить автомагистраль...
+STR_ERROR_CAN_T_BUILD_INTERCHANGE_HERE                          :{WHITE}Здесь нельзя построить развязку...
+STR_ERROR_HIGHWAY_NONE                                          :{WHITE}... между этими точками нет места для двух дорог; попробуйте другие или отметьте точки между ними
+STR_ERROR_HIGHWAY_START                                         :{WHITE}... у первой точки нет места для двух дорог
+STR_ERROR_HIGHWAY_PLAN_MODE                                     :{WHITE}... автомагистрали нельзя чертить в плане; выключите режим плана
+STR_ERROR_INTERCHANGE_NO_HIGHWAY                                :{WHITE}... щёлкните по прямому участку автомагистрали вашей компании, длиной три клетки и без перекрёстков
+STR_ERROR_INTERCHANGE_NO_ROOM                                   :{WHITE}... нужна ровная свободная земля с обеих сторон, три клетки в длину и две в ширину
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :сначала подведите сюда рельсы (только один путь); вход продолжится в том же направлении
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :сначала подведите сюда дорогу (только одну); вход продолжится в том же направлении
+STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :рампа вверх начинается под землёй
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :здесь проходят поезда рампы, идущей вниз
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :туннель выходит за пределы карты
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :невозможно выровнять склон у другого конца туннеля
 STR_ERROR_TUNNEL_TOO_LONG                                       :туннель слишком длинный
@@ -5615,6 +6688,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :Невозмо�
 STR_ERROR_GROUP_CAN_T_DELETE                                    :Невозможно удалить эту группу...
 STR_ERROR_GROUP_CAN_T_RENAME                                    :Невозможно переименовать группу...
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :Невозможно установить корректное вложение групп...
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}Нельзя задать поезд-образец...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :кольцевые зависимости в иерархии групп недопустимы
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :Невозможно убрать все транспортные средства из этой группы...
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :Невозможно добавить транспортное средство в группу...
@@ -5718,6 +6792,12 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :воздушн�
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :список заданий заполнен
 STR_ERROR_TOO_MANY_ORDERS                                       :слишком много заданий
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :Невозможно вставить новое задание...
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}Нельзя добавить обратный путь...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... нужно не меньше трёх заданий; с двумя транспорт и так ездит туда и обратно
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... не работает с условными заданиями
+STR_ERROR_CAN_T_REVERSE_ORDERS                                  :{WHITE}Нельзя обратить задания...
+STR_ERROR_REVERSE_ORDERS_SHARED                                 :{WHITE}... задания общие с другим транспортом: сначала скопируйте их, не делая общими
+STR_ERROR_REVERSE_ORDERS_TOO_FEW                                :{WHITE}... нужно не меньше двух заданий
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :Невозможно удалить это задание...
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :Невозможно изменить это задание...
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :Невозможно переместить это задание...

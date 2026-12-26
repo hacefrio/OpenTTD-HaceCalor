@@ -13,6 +13,7 @@
 #include "script_companymode.hpp"
 #include "../../company_func.h"
 #include "../../company_base.h"
+#include "../../gameplay.h"
 #include "../../company_manager_face.h"
 #include "../../economy_func.h"
 #include "../../object_type.h"
@@ -88,6 +89,10 @@
 {
 	company = ResolveCompanyID(company);
 	if (company == ScriptCompany::COMPANY_INVALID) return std::nullopt;
+
+	/* The characters are called the same in every language here. */
+	const ::Company *c = ::Company::Get(ScriptCompany::FromScriptCompanyID(company));
+	if (const auto [rival, rest] = c->is_ai ? ::FindRivalName(c->name) : std::pair<uint, std::string_view>{}; rival != 0) return fmt::format("{}{}", ::GetRivalScriptName(rival), rest);
 
 	return ::StrMakeValid(::GetString(STR_COMPANY_NAME, ScriptCompany::FromScriptCompanyID(company)), {});
 }

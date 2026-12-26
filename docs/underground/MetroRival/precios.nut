@@ -18,7 +18,7 @@ function MetroRival::ManageFares()
 		local vehicle = vehicles.Begin();
 		local now = AIVehicle.GetLineFare(vehicle), wanted = this.WantedFare(line, vehicle, now);
 		if (wanted == now || !AIVehicle.SetLineFare(vehicle, wanted)) continue;
-		AILog.Info("Pasajes entre " + this.LineName(line) + ": de " + now + " % a " + wanted + " %");
+		AILog.Info("Fares between " + this.LineName(line) + ": from " + now + " % to " + wanted + " %");
 	}
 }
 

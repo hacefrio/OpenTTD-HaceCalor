@@ -987,16 +987,16 @@ STR_RIVALS_ADD                                                  :Let it play
 STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}Start a company with the chosen character. A character may play more than once
 STR_RIVALS_NEW_GAMES                                            :Rivals in new games: {NUM}
 STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}How many rivals play in the games you start from now on, each a different character while there are. 4 to 6 is a good number
-STR_RIVAL_NAME_1                                                :El Metro
-STR_RIVAL_NAME_2                                                :Buses Baratos
-STR_RIVAL_NAME_3                                                :El Carguero
-STR_RIVAL_NAME_4                                                :La Aerolínea
-STR_RIVAL_NAME_5                                                :El Puentero
-STR_RIVAL_NAME_6                                                :El Tiburón
-STR_RIVAL_NAME_7                                                :La Conectora
-STR_RIVAL_NAME_8                                                :El Expreso
-STR_RIVAL_NAME_9                                                :El Interurbano
-STR_RIVAL_NAME_10                                               :El Concesionario
+STR_RIVAL_NAME_1                                                :The Metro
+STR_RIVAL_NAME_2                                                :Budget Buses
+STR_RIVAL_NAME_3                                                :The Hauler
+STR_RIVAL_NAME_4                                                :The Airline
+STR_RIVAL_NAME_5                                                :The Bridge Builder
+STR_RIVAL_NAME_6                                                :The Shark
+STR_RIVAL_NAME_7                                                :The Connector
+STR_RIVAL_NAME_8                                                :The Express
+STR_RIVAL_NAME_9                                                :The Intercity
+STR_RIVAL_NAME_10                                               :The Toll Company
 STR_RIVAL_STYLE_1                                               :Few lines, deep and expensive, in the large towns
 STR_RIVAL_STYLE_2                                               :Fills the towns with buses and grows fast
 STR_RIVAL_STYLE_3                                               :Coal, oil and factories, by train and lorry; no passengers
@@ -1288,6 +1288,15 @@ STR_STATS_MILESTONES_MINE                                       :Only my company
 STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}Hide the milestones of the other companies
 STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}Milestones of the game, the newest first. Click on a town to go there
 STR_STATS_MILESTONE_GONE_COMPANY                                :A company that no longer exists
+STR_STATS_CSV_TOWN                                              :Town
+STR_STATS_CSV_WHOLE_MAP                                         :Whole map
+STR_STATS_CSV_COMPANIES                                         :Company;Quarter;Income;Expenses;Cargo delivered;Company value;Performance
+STR_STATS_CSV_QUARTERS_AGO                                      :{COMMA} quarter{P "" s} ago
+STR_STATS_CSV_LINES                                             :Company;Line;Route;Vehicles;Profit this year;Profit last year;Occupancy last month (%)
+STR_STATS_CSV_PROFIT_OF                                         :Profit {RAW_STRING}
+STR_STATS_CSV_STATIONS                                          :Station;Company;Income last month;Cargo waiting
+STR_STATS_CSV_CARGO                                             :Company;Cargo;Income this year;Income last year
+STR_STATS_CSV_MILESTONES                                        :Date;Milestone
 STR_STATS_MILESTONE_START                                       :The timeline starts
 STR_STATS_MILESTONE_FIRST_TRAIN                                 :{RAW_STRING} buys its first train
 STR_STATS_MILESTONE_FIRST_ROAD                                  :{RAW_STRING} buys its first road vehicle

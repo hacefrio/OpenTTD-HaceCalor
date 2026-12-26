@@ -1289,6 +1289,15 @@ STR_STATS_MILESTONES_MINE                                       :Solo mi empresa
 STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}Oculta los hitos de las otras empresas
 STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}Hitos de la partida, los más nuevos primero. Haz clic en un pueblo para ir ahí
 STR_STATS_MILESTONE_GONE_COMPANY                                :Una empresa que ya no existe
+STR_STATS_CSV_TOWN                                              :Pueblo
+STR_STATS_CSV_WHOLE_MAP                                         :Todo el mapa
+STR_STATS_CSV_COMPANIES                                         :Empresa;Trimestre;Ingresos;Gastos;Carga entregada;Valor de la empresa;Puntaje
+STR_STATS_CSV_QUARTERS_AGO                                      :Hace {COMMA} trimestre{P "" s}
+STR_STATS_CSV_LINES                                             :Empresa;Línea;Ruta;Vehículos;Ganancia este año;Ganancia año pasado;Ocupación mes pasado (%)
+STR_STATS_CSV_PROFIT_OF                                         :Ganancia {STRING}
+STR_STATS_CSV_STATIONS                                          :Estación;Empresa;Ingresos mes pasado;Carga esperando
+STR_STATS_CSV_CARGO                                             :Empresa;Carga;Ingresos este año;Ingresos año pasado
+STR_STATS_CSV_MILESTONES                                        :Fecha;Hito
 STR_STATS_MILESTONE_START                                       :Comienza la línea de tiempo
 STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING} compra su primer tren
 STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING} compra su primer vehículo de carretera

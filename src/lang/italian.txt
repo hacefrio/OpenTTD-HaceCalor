@@ -395,6 +395,7 @@ STR_TOOLBAR_TOOLTIP_DISPLAY_STORY_BOOK                          :{BLACK}Apre la 
 STR_TOOLBAR_TOOLTIP_DISPLAY_GOALS_LIST                          :{BLACK}Mostra la lista degli obiettivi
 STR_TOOLBAR_TOOLTIP_DISPLAY_GRAPHS                              :{BLACK}Mostra i grafici aziendali e tassi di pagamento del carico
 STR_TOOLBAR_TOOLTIP_DISPLAY_COMPANY_LEAGUE                      :{BLACK}Mostra la classifica dell'azienda
+STR_TOOLBAR_TOOLTIP_DISPLAY_NETWORK                             :{BLACK}La mia rete: linee, sottosuolo e ponti, contratti, avvisi e opzioni della mod
 STR_TOOLBAR_TOOLTIP_FUND_CONSTRUCTION_OF_NEW                    :{BLACK}Apre il menu industrie, una catena industriale o finanzia la costruzione di una nuova industria
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_TRAINS              :{BLACK}Apri l'elenco dei treni dell'azienda. CTRL+Clic per mostrare o nascondere i gruppi di veicoli, contrariamente all'impostazione scelta.
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_ROAD_VEHICLES       :{BLACK}Apre l'elenco dei veicoli stradali dell'azienda. Ctrl+Clic per mostrare o nascondere i gruppi di veicoli, contrariamente all'impostazione scelta.
@@ -471,9 +472,221 @@ STR_FILE_MENU_EXIT                                              :Esci
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :Mappa del mondo
+STR_MAP_MENU_FULL_MAP                                           :Mappa a tutto schermo
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :Mini visuale extra
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :Legenda del flusso di merci
 STR_MAP_MENU_SIGN_LIST                                          :Elenco cartelli
+STR_MAP_MENU_LAYERS_WINDOW                                      :Sottosuolo e ponti...
+STR_MAP_MENU_SHOW_SURFACE                                       :Mostra la superficie (Ctrl+Shift+U: su)
+STR_NETWORK_MENU_FARES                                          :Prezzi dei biglietti...
+STR_NETWORK_MENU_CONNECTIONS                                    :Coincidenze con altre compagnie...
+STR_NETWORK_MENU_CONCESSIONS                                    :Concessioni: pedaggi e tariffe...
+STR_NETWORK_MENU_WORKS                                          :Elenco delle opere sotterranee...
+STR_NETWORK_MENU_SECTION                                        :Sezione laterale del terreno...
+STR_NETWORK_MENU_RIVALS                                         :Rivali...
+STR_NETWORK_MENU_CHALLENGES                                     :Sfide...
+STR_NETWORK_MENU_OPTIONS                                        :Opzioni della mod...
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SOTTOSUOLO, LIVELLO {NUM} {SILVER}(il mare è al livello 0) - Ctrl+U: giù, Ctrl+Shift+U: su
+STR_UL_CAPTION                                                  :{WHITE}Sottosuolo e ponti
+STR_UL_LEVEL_SURFACE                                            :{BLACK}Vista: {WHITE}la superficie{}{BLACK}Premi "Giù" per guardare sottoterra
+STR_UL_LEVEL                                                    :{BLACK}Vista: {WHITE}livello sotterraneo {NUM}{}{BLACK}(al centro il terreno è al livello {NUM})
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}Vista: {WHITE}livello {NUM}{}{BLACK}Al centro il terreno è al livello {NUM}: qui c'è aria (nero). Qui si possono costruire viadotti su piloni; scendi per vedere la roccia
+STR_UL_UP                                                       :Su di 1 livello
+STR_UL_DOWN                                                     :Giù di 1 livello
+STR_UL_UP_TOOLTIP                                               :{BLACK}Mostra un livello più alto. Dalla superficie si passa ai livelli in aria, per i viadotti. Scorciatoia: Ctrl+Shift+U
+STR_UL_DOWN_TOOLTIP                                             :{BLACK}Mostra un livello più profondo. Dalla superficie si passa al primo livello sotto il terreno al centro della vista. Scorciatoia: Ctrl+U
+STR_UL_SURFACE_TOOLTIP                                          :{BLACK}Torna alla superficie
+STR_UL_RAMP_SURFACE                                             :Ingresso nel sottosuolo
+STR_UL_SURFACE                                                  :Superficie
+STR_UL_RAMP                                                     :Rampa: giù al livello {NUM}
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}Su un pendio: una galleria dritta nella collina. In piano o sottoterra: una rampa che scende di un livello, proseguendo la ferrovia, la strada o il tram
+STR_UL_RAMP_UP                                                  :Rampa: su al livello {NUM}
+STR_UL_RAMP_UP_SURFACE                                          :Rampa: su a un viadotto
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}Una rampa che sale di un livello, proseguendo la ferrovia, la strada o il tram. Fai clic sulla casella dopo la fine; sbuca nella casella successiva. Sottoterra: se subito sopra c'è terreno piano in superficie, esce in superficie. In superficie: sale su un viadotto, un livello sopra il terreno, dove si continua a costruire su piloni (guarda quel livello con le frecce). Se ne possono mettere diverse di seguito, come una scala
+STR_UL_RAIL                                                     :Costruisci binari a questo livello
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}Apre la barra di costruzione ferroviaria. Costruisce al livello che stai guardando
+STR_UL_BUILT                                                    :{BLACK}Costruito qui vicino ai livelli: {WHITE}{STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}Niente di costruito sottoterra qui vicino
+STR_UL_BUILT_NONE                                               :{BLACK}Ancora niente di costruito sottoterra
+STR_UL_PREV_BUILT                                               :Costruito più in alto
+STR_UL_NEXT_BUILT                                               :Costruito più in basso
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}Salta al livello superiore successivo con qualcosa di costruito, prima vicino a ciò che guardi; altrimenti dove si trova sulla mappa
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}Salta al livello inferiore successivo con qualcosa di costruito, prima vicino a ciò che guardi; altrimenti dove si trova sulla mappa
+STR_UL_GAUGE_SURFACE                                            :Superficie
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}Indicatore di profondità. Nero: aria. Grigio: roccia. Grigio scuro: sotto il livello del mare. Linea verde: il terreno al centro della vista. Linea blu: livello del mare. Arancione: livelli con costruzioni vicine. Riquadro giallo: il livello che vedi.{}Fai clic o trascina per andare a un livello; la rotella del mouse sale e scende
+STR_UL_GHOSTS                                                   :Livelli vicini
+STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}Mostra in blu i binari del livello sopra (rialzati) e di quello sotto (ribassati), per allineare le gallerie e capire perché qualcosa non si può costruire
+STR_UL_SECTION                                                  :Sezione laterale
+STR_UL_DIG                                                      :Scava un'area
+STR_UL_DIG_TOOLTIP                                              :{BLACK}Trascina per scavare la roccia di un'area a questo livello, lasciando una caverna pronta per costruire. Si scava solo la roccia solida: le costruzioni non vengono toccate. Scavare costa di più quanto più si è in profondità, e il triplo sotto l'acqua. Ctrl: area diagonale
+STR_UL_VENT                                                     :Pozzo di ventilazione
+STR_UL_VENT_TOOLTIP                                             :{BLACK}Costruisce un pozzo di ventilazione in superficie (comprando il terreno se serve). Porta aria fresca a tutti i livelli sottostanti, fino a 6 caselle intorno. Senza aria fresca, treni a vapore e diesel, autobus e camion vanno a metà velocità sottoterra; i treni elettrici e i tram non ne hanno bisogno
+STR_UL_WORKS                                                    :Elenco opere
+STR_UL_WORKS_TOOLTIP                                            :{BLACK}Apre l'elenco delle tue opere sotterranee: stazioni, rampe, depositi e pozzi di ventilazione, con il loro livello
+STR_UL_AUTO_TUNNEL                                              :Galleria automatica
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}Trascina in linea retta da una casella piana della superficie a un'altra: all'inizio scendono delle rampe, un binario dritto corre 2 livelli sotto l'estremo più basso (4 con Ctrl) e alla fine risalgono delle rampe. Collega i binari ai due estremi. Per le curve, fai clic sui punti da cui deve passare e di nuovo sull'ultimo: trova da sola la strada intorno agli ostacoli
+STR_UL_AUTO_VIADUCT                                             :Viadotto automatico
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}Trascina in linea retta da una casella piana della superficie a un'altra: all'inizio salgono delle rampe, un binario dritto su piloni passa un livello sopra il terreno più alto (due con Ctrl) e alla fine scendono delle rampe. Collega i binari ai due estremi. Per le curve, fai clic sui punti da cui deve passare e di nuovo sull'ultimo: trova da solo la strada intorno agli ostacoli
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}Rampa in su
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}Rampa in giù
+STR_LEVEL_TOOLS_LEVEL                                           :Livello {NUM}
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}Altro...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}Mostra un livello più alto. Dalla superficie si passa al primo livello in aria, dove si costruiscono i ponti su piloni. Scorciatoia: Ctrl+Shift+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}Mostra un livello più profondo. Dalla superficie si passa sottoterra. Scorciatoia: Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}Il livello che vedi e su cui costruisci. Fai clic per tornare alla superficie
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}Apre la finestra dei livelli: scavo, copia e incolla, progetto, sezione laterale, ventilazione e il tutorial
+STR_UL_COPY                                                     :Copia
+STR_UL_COPY_TOOLTIP                                             :{BLACK}Trascina su un'area del livello mostrato per copiarne binari, segnali, depositi, stazioni, fermate, strade, ponti e rampe
+STR_UL_PASTE                                                    :Incolla
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}Costruisce di nuovo l'area copiata: fai clic dove deve andare l'angolo nord, a questo o a qualsiasi altro livello. Shift+clic mostra solo il costo. I pezzi dove c'è un ostacolo vengono saltati. L'anteprima è blu dove ci sta e rossa dove non ci sta
+STR_UL_COPY_DONE                                                :{WHITE}Copiat{P 0 o i} {COMMA} pezz{P 0 o i} di un'area di {COMMA}x{COMMA} caselle: ora usa Incolla
+STR_UL_COPY_NOTHING                                             :{WHITE}Niente da copiare qui
+STR_UL_PASTE_ESTIMATE                                           :{WHITE}Costo stimato: {CURRENCY_LONG}. {COMMA} pezz{P o i} si {P 1 può possono} costruire, {COMMA} no
+STR_UL_PASTE_PREVIEW                                            :{BLACK}Costo: {CURRENCY_LONG}. {COMMA} pezz{P o i} si {P 1 può possono} costruire, {COMMA} no
+STR_UL_ROTATE                                                   :Ruota
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}Ruota l'area copiata di un quarto di giro, per incollarla in un'altra direzione. Binari, segnali, depositi, strade e rampe ruotano con essa. Si può usare anche mentre si incolla
+STR_UL_ROTATE_DONE                                              :{WHITE}L'area copiata è ruotata: ora {COMMA}x{COMMA} caselle
+STR_UL_MIRROR                                                   :Specchia
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}Specchia l'area copiata prima di incollarla: una curva a sinistra diventa una curva a destra
+STR_UL_MIRROR_DONE                                              :{WHITE}L'area copiata è specchiata
+STR_UL_SAVE_TEMPLATE                                            :Salva
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}Salva l'area copiata come modello con un nome, per incollarla in qualsiasi partita
+STR_UL_TEMPLATES                                                :Modelli
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}Scegli un modello salvato: diventa l'area copiata, pronta da incollare
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}Prima copia un'area, poi salvala come modello
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}Nome del modello
+STR_UL_TEMPLATES_NONE                                           :{WHITE}Ancora nessun modello salvato. Si trovano nella cartella {STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}Modello "{STRING}" salvato in {STRING}
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}Impossibile salvare il modello
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}Impossibile leggere il modello
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}Modello "{STRING}": {COMMA} pezz{P o i}, {COMMA}x{COMMA} caselle. Usa Incolla per costruirlo
+STR_UL_PLAN_MODE                                                :Disegna progetto
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}Modalità progetto: ciò che costruisci con gli strumenti abituali (ferrovie, strade, stazioni, depositi, segnali, ponti, gallerie, rampe) viene disegnato in blu come progetto, gratis. Lo strumento di demolizione cancella dal progetto. Costruisci tutto dopo con "Costruisci progetto"
+STR_UL_PLAN_MODE_ON                                             :{WHITE}Modalità progetto attiva: ciò che costruisci è disegnato in blu e non costa nulla. Premi di nuovo "Disegna progetto" per costruire normalmente
+STR_UL_PLAN_BUILD                                               :Costruisci progetto
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}Costruisce l'intero progetto. Ciò che non si può costruire resta nel progetto. Shift+Clic mostra solo il costo
+STR_UL_PLAN_CLEAR                                               :Cancella progetto
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}Butta via il progetto
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}Costruire il progetto costa {CURRENCY_LONG}: {COMMA} pezz{P o i} si {P 1 può possono} costruire, {COMMA} no
+STR_UL_PLAN_BUILT                                               :{WHITE}{COMMA} pezz{P o i} del progetto costruit{P 0 o i}; {COMMA} non si sono potuti costruire e restano nel progetto
+STR_UL_UNDO                                                     :Annulla
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}Annulla l'ultima costruzione (Ctrl+Z): viene rimossa e tornano tre quarti di quanto è costata. Binari, strade, segnali, depositi, stazioni, ponti e rampe
+STR_UL_REDO                                                     :Ripeti
+STR_UL_REDO_TOOLTIP                                             :{BLACK}Ricostruisce l'ultima cosa annullata (Ctrl+Y), a prezzo pieno. Se nel frattempo costruisci altro, ciò che era annullato non può tornare
+STR_UL_RENEW                                                    :Rinnova binari
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}Rinnova i binari usurati di un'area: trascinaci sopra. Sui binari usurati i treni vanno più piano
+STR_UL_STYLE                                                    :Stile dei viadotti: {STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}L'aspetto di tutti i viadotti della tua compagnia. Solo l'aspetto: cambialo quando vuoi, gratis
+STR_UL_TAB_VIEW                                                 :Vista
+STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}Cosa vedere: livelli con costruzioni, livelli vicini, sezione laterale ed elenco delle opere
+STR_UL_TAB_BUILD                                                :Costruisci
+STR_UL_TAB_BUILD_TOOLTIP                                        :{BLACK}Strumenti di costruzione: rampe, binari, scavo, galleria e viadotto automatici, ventilazione
+STR_UL_TAB_COPY                                                 :Copia
+STR_UL_TAB_COPY_TOOLTIP                                         :{BLACK}Copia e incolla aree, ruotale o specchiale, e modelli
+STR_UL_TAB_PLAN                                                 :Progetto
+STR_UL_TAB_PLAN_ON                                              :{YELLOW}Progetto
+STR_UL_TAB_PLAN_TOOLTIP                                         :{BLACK}Disegna prima la costruzione gratis e costruiscila dopo. In giallo mentre la modalità progetto è attiva
+STR_UL_TUTORIAL                                                 :{BLACK}Tutorial: impara passo per passo
+STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}Impara a costruire sottoterra, un passo alla volta, in questa stessa partita
+STR_UL_PASTE_DONE                                               :{WHITE}Incollat{P 0 o i} {COMMA} pezz{P 0 o i}; {COMMA} non si sono potuti costruire: c'è un ostacolo o non ci stanno
+STR_UW_CAPTION                                                  :{WHITE}Opere sotterranee
+STR_UW_LIST_TOOLTIP                                             :{BLACK}Clic: vai all'opera (cambia livello). Ctrl+Clic: apre una nuova vista
+STR_UW_STATION                                                  :{BLACK}Livello {NUM}: stazione {STATION}
+STR_UW_RAMP                                                     :{BLACK}Livello {NUM}: rampa giù al livello {NUM}
+STR_UW_RAMP_SURFACE                                             :{BLACK}Livello {NUM}: rampa su alla superficie
+STR_UW_RAMP_FROM_SURFACE                                        :{BLACK}Superficie: ingresso giù al livello {NUM}
+STR_UW_DEPOT                                                    :{BLACK}Livello {NUM}: deposito
+STR_UW_SHAFT                                                    :{BLACK}Superficie: pozzo di ventilazione
+STR_UW_SUMMARY                                                  :{BLACK}{NUM} stazion{P e i}, {NUM} ramp{P a e}, {NUM} deposit{P o i}, {NUM} pozz{P o i}
+STR_UW_EMPTY                                                    :{BLACK}Non hai ancora opere sotterranee
+STR_UL_XRAY                                                     :Gallerie dall'alto
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}In superficie, disegna in blu ciò che è costruito sotto ogni casella, a qualsiasi profondità
+STR_UL_SEE_THROUGH                                              :Superficie sbiadita
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}Dall'alto, sbiadisce il terreno e le città per vedere gallerie, stazioni e treni alla loro vera profondità
+STR_UL_CURSOR_DIG                                               :{BLACK}Livello {NUM}: {STRING}{}Roccia sopra: {NUM} livell{P o i}{}Scavare: {CURRENCY_LONG}{}{STRING}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}Livello {NUM}: {STRING}{}Roccia sopra: {NUM} livell{P o i}{}Scavare: {CURRENCY_LONG}{}{LTBLUE}Sotto l'acqua: prezzo triplo{}{STRING}
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}Apre una vista di profilo: il terreno e ciò che c'è sottoterra lungo una linea che passa per il centro della vista
+STR_US_CAPTION                                                  :{WHITE}Sezione laterale del sottosuolo
+STR_US_AXIS_X                                                   :Linea: sud-ovest - nord-est
+STR_US_AXIS_Y                                                   :Linea: nord-ovest - sud-est
+STR_US_AXIS_TOOLTIP                                             :{BLACK}Ruota la sezione di un quarto di giro
+STR_US_ZOOM                                                     :Larghezza: {NUM} caselle
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}Mostra più o meno caselle lungo la linea
+STR_TOLL_CAPTION                                                :{WHITE}Casello di {COMPANY}
+STR_TOLL_FEE                                                    :{BLACK}Tariffa: {GOLD}{CURRENCY_LONG}{BLACK} per veicolo ({NUM}% della tariffa normale)
+STR_TOLL_FEE_FREE                                               :{BLACK}Tariffa: {GOLD}gratis{BLACK}, nessuno paga
+STR_TOLL_VEHICLES                                               :{BLACK}Veicoli di altre compagnie: {NUM} quest'anno ({CURRENCY_LONG}), {NUM} l'anno scorso ({CURRENCY_LONG})
+STR_TOLL_CARS                                                   :{BLACK}Traffico privato: {NUM} auto quest'anno ({CURRENCY_LONG}), {NUM} l'anno scorso ({CURRENCY_LONG})
+STR_TOLL_SIDE                                                   :{BLACK}Lato {NUM}: {STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN} ({NUM} abitanti in tutto da questo lato)
+STR_TOLL_SIDE_NONE                                              :nessuna città (vicolo cieco o strada che non porta da nessuna parte)
+STR_TOLL_ESTIMATE                                               :{BLACK}Auto private che hanno pagato: {NUM} il mese scorso, {NUM} finora questo mese
+STR_TOLL_SHARED                                                 :{BLACK}Altri caselli in questa rete stradale: {NUM}. Le auto che ne attraversano diversi pagano a ognuno
+STR_TOLL_HINT                                                   :{BLACK}Le auto private scelgono la strada più veloce e contano il pedaggio: per loro la tariffa normale vale una deviazione da 5 a 15 caselle. A quattro volte la tariffa normale non passa nessuno. I veicoli di altre compagnie aggirano il casello quando la deviazione costa meno. Più di una volta e mezza la tariffa normale irrita la città vicina
+STR_TOLL_NOT_OWNER                                              :{BLACK}Solo la compagnia proprietaria del casello può cambiare la tariffa
+STR_TOLL_KIND_CARS                                              :Auto private
+STR_TOLL_KIND_BUSES                                             :Autobus di altre compagnie
+STR_TOLL_KIND_TRUCKS                                            :Camion di altre compagnie
+STR_TOLL_KIND_FEE                                               :{BLACK}{STRING}: {GOLD}{CURRENCY_LONG}{BLACK} ({NUM}% del normale)
+STR_TOLL_KIND_FREE                                              :{BLACK}{STRING}: {GOLD}gratis
+STR_TOLL_OPINION_GOOD                                           :{BLACK}Opinione di {TOWN}: le tariffe vanno bene
+STR_TOLL_OPINION_BAD                                            :{RED}Opinione di {TOWN}: le tariffe sono troppo alte; la tua reputazione in città cala di {NUM} ogni mese
+STR_TOLL_OPINION_NONE                                           :{BLACK}Nessuna città è abbastanza vicina da avere un'opinione su questo casello
+STR_TOLL_FEE_DOWN                                               :{BLACK}-
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}Abbassa questa tariffa del 10% della tariffa base. Ctrl+Clic: del 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}+
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}Alza questa tariffa del 10% della tariffa base. Ctrl+Clic: del 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}Normale
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}Imposta la tariffa normale: quella base per auto e autobus, il doppio per i camion
+STR_TOLL_FEE_BEST                                               :{BLACK}Ideale per le auto
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}Imposta il doppio della tariffa normale, quella con cui le auto private rendono di più se non c'è un'altra strada vicina
+STR_TOLL_GOTO                                                   :{BLACK}Vai al casello
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}Centra la vista principale sul casello. Ctrl+Clic: apre una nuova vista
+STR_TOLL_GRAPH                                                  :Grafico
+STR_TOLL_GRAPH_TOOLTIP                                          :{BLACK}Mostra un grafico del traffico di questo casello, mese per mese
+STR_TOLL_REMOVE                                                 :{BLACK}Rimuovi casello
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}Toglie il casello; la strada resta
+STR_US_SOUTH_WEST                                               :SO
+STR_US_NORTH_EAST                                               :NE
+STR_US_NORTH_WEST                                               :NO
+STR_US_SOUTH_EAST                                               :SE
+STR_US_CENTRE                                                   :centro della vista
+STR_US_TOOLTIP                                                  :{BLACK}Profilo del terreno e del sottosuolo lungo la linea tratteggiata (il centro della vista). Grigio: roccia. Grigio scuro: sotto il livello del mare. Nero: aria. Verde: la superficie. Bianco: binari. Blu scuro: strade. Arancione: stazioni. Giallo: rampe. Rosso: treni e veicoli stradali. Riquadro giallo: il livello che vedi.{}Fai clic per andare a quella casella e a quel livello
+STR_UL_CURSOR                                                   :{BLACK}Livello {NUM}: {STRING}{}Roccia sopra: {NUM} livell{P o i}{}{STRING}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}Livello {NUM}: {STRING}{}Roccia sopra: {NUM} livell{P o i}{}{RED}Impossibile costruire: {STRING}{}{STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}Livello {NUM}: aria, il terreno è al livello {NUM}{}{RED}Nessun viadotto qui: {STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}Livello {NUM}: aria{}{GREEN}Qui si può costruire un viadotto, su piloni alti {NUM} livell{P o i}. Piloni: {CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}Livello {NUM}: viadotto, su piloni alti {NUM} livell{P o i}
+STR_UL_CURSOR_ROCK                                              :roccia
+STR_UL_CURSOR_VENT_YES                                          :{GREEN}Ventilato
+STR_UL_CURSOR_VENT_NO                                           :{ORANGE}Senza ventilazione: treni a vapore e diesel, autobus e camion vanno a metà velocità
+STR_UL_CURSOR_DEPOSIT_COAL                                      :giacimento di carbone (lo estrae una stazione di questo livello accanto)
+STR_UL_CURSOR_DEPOSIT_ORE                                       :giacimento di minerale (lo estrae una stazione di questo livello accanto)
+STR_UL_CURSOR_EXCAVATED                                         :galleria scavata
+STR_UL_CURSOR_BUILT                                             :costruzione
+STR_UL_CURSOR_RAIL                                              :binari
+STR_UL_CURSOR_ROAD                                              :strada
+STR_UL_CURSOR_DEPOT                                             :deposito
+STR_UL_CURSOR_STATION                                           :stazione
+STR_UL_CURSOR_RAMP                                              :ingresso di una rampa
+STR_UL_HELP_SURFACE                                             :{BLACK}Come andare sottoterra:{}1. Nella scheda "Costruisci", premi il pulsante dell'ingresso.{}2a. Su un pendio: la galleria entra dritta nella collina, all'altezza del piede del pendio.{}2b. In piano: prima costruisci una ferrovia, una strada o una linea tranviaria fino a lì e fai clic sulla casella successiva; l'ingresso scende di un livello.{}3. Premi "Giù" per vedere il livello in cui sbuca e costruisci lì binari, stazioni e segnali.
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}Livello {NUM}. Grigio: roccia scavabile (la forma della collina a questa altezza). Nero: niente terra a questa altezza. Marrone: sotto città e binari. Grigio liscio più scuro: caverna scavata. Blu: ciò che è costruito nei livelli vicini.{}Per scendere al livello {NUM}: costruisci una ferrovia, una strada o un tram fino a dove deve stare la rampa, premi "Rampa: giù" e fai clic sulla casella dopo la fine dei binari.{}Lascia un livello di roccia tra le gallerie.
+STR_UL_HELP_DEEPEST                                             :{BLACK}Livello {NUM}, il più profondo: non si può scendere oltre.{}Costruisci qui binari, stazioni e segnali come in superficie.
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}Sbuca al livello sotterraneo {NUM}, sotto la casella segnata. Costo: {CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}Qui non si può costruire una rampa: {STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}Non si può costruire così: {STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}Segna il punto successivo
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}Livello {NUM}, costo: {CURRENCY_LONG}{}Fai clic per segnare questo punto, e ancora una volta su di esso per costruire
+STR_AUTO_ROUTE_READY                                            :{BLACK}Livello {NUM}, costo: {CURRENCY_LONG}{}Fai di nuovo clic per costruire, o segna un altro punto
+STR_ROAD_TOOLBAR_HIGHWAY                                        :{BLACK}Autostrada
+STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP                                :{BLACK}Costruisce un'autostrada intera: due strade a senso unico affiancate. Fai clic dove inizia, sui punti da cui deve passare e dove finisce, e di nuovo sull'ultimo punto per costruire. Inizia o finisci su una strada per collegarla. Fa le curve e supera da sola binari, strade e acqua. Shift mostra solo il costo
+STR_ROAD_TOOLBAR_INTERCHANGE                                    :{BLACK}Svincolo
+STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP                            :{BLACK}Costruisce uno svincolo su un tratto dritto di autostrada: un ponte sopra, con entrate e uscite per entrambe le direzioni. Servono tre caselle libere lungo l'autostrada e due per lato. Le strade che finiscono accanto vengono collegate. Shift mostra solo il costo
+STR_HIGHWAY_PREVIEW                                             :{BLACK}{NUM} caselle, {NUM} attraversament{P o i} con ponte, costo: {CURRENCY_LONG}{}Fai clic per segnare questo punto, e ancora una volta su di esso per costruire
+STR_HIGHWAY_READY                                               :{BLACK}{NUM} caselle, {NUM} attraversament{P o i} con ponte, costo: {CURRENCY_LONG}{}Fai di nuovo clic per costruire, o segna un altro punto
+STR_INTERCHANGE_READY                                           :{BLACK}Svincolo, costo: {CURRENCY_LONG}{}Fai clic per costruire
+STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Sale al livello {NUM}, sulla casella segnata. Costo: {CURRENCY_LONG}
+STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Sbuca in superficie, sulla casella segnata. Costo: {CURRENCY_LONG}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :Elenco città
@@ -489,6 +702,617 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :Grafico carichi
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :Grafico storico prestazioni
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :Grafico valore compagnie
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :Grafico tariffe carichi
+STR_GRAPH_MENU_POPULATION                                       :Grafico della popolazione
+STR_GRAPH_MENU_LINE_PROFIT                                      :Grafico del profitto di ogni linea
+STR_GRAPH_MENU_LINES                                            :Linee...
+STR_GRAPH_MENU_LINE_WAITING                                     :In attesa di ogni linea...
+STR_LINES_CAPTION                                               :{WHITE}Linee di {COMPANY} ({COMMA})
+STR_LINES_NONE                                                  :{BLACK}Ancora nessuna linea: dai ordini a un veicolo e condividili con altri veicoli per formare una linea
+STR_LINES_NO_STATION                                            :nessuna stazione
+STR_LINES_ONE_STATION                                           :{STATION}
+STR_LINES_ROUTE                                                 :{STATION} - {STATION} ({COMMA} fermate)
+STR_LINES_FLAG_SPREAD                                           : [distanzia]
+STR_LINES_FLAG_AUTO_ADD                                         : [aggiunge]
+STR_LINES_FLAG_FREQUENCY                                        : [ogni {COMMA} giorn{P o i}]
+STR_LINES_FLAG_FARE                                             : [biglietti al {COMMA}%]
+STR_LINES_FLAG_DEPARTURES                                       : [a orario]
+STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA} veic. | {COMMA} carico mese scorso | {CURRENCY_LONG} anno scorso{STRING}
+STR_LINES_LIST_TOOLTIP                                          :{BLACK}Le tue linee: veicoli che condividono gli ordini. Clic per sceglierne una, doppio clic per vedere i suoi veicoli
+STR_LINES_INFO_NONE                                             :{BLACK}Scegli una linea dall'elenco
+STR_LINES_INFO_PROFIT                                           :{BLACK}Profitto quest'anno: {CURRENCY_LONG}, l'anno scorso: {CURRENCY_LONG}. Carico trasportato il mese scorso: {COMMA}. Veicoli pieni in media al {NUM}%
+STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}Un solo veicolo: niente da distanziare. Copialo con ordini condivisi per ingrandire la linea
+STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}Distanza tra i veicoli non ancora nota: un veicolo deve percorrere una volta tutta la linea
+STR_LINES_INFO_SPREAD                                           :{BLACK}Un veicolo ogni {COMMA} giorn{P o i} con {COMMA} veicoli
+STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}Aggiunta di veicoli: attiva ({COMMA} aggiunti). Una volta al mese, quando in una stazione attendono {2:COMMA} carichi e la linea guadagna, al massimo {1:COMMA} veicoli
+STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}Aggiunta di veicoli: disattiva ({COMMA} aggiunti finora)
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}Frequenza: nessuna. Usa "Frequenza" per avere un veicolo ogni tot giorni
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}Frequenza: un veicolo ogni {COMMA} giorn{P o i}. I veicoli vengono aggiunti o tolti dopo che uno ha percorso tutta la linea
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}Frequenza: un veicolo ogni {COMMA} giorn{P o i} richiede {COMMA} veicol{P o i}, ne ha {COMMA}. Ogni mese ne viene aggiunto o venduto uno finché va bene
+STR_LINES_SPREAD                                                :Distanzia
+STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}Mantiene i veicoli della linea a distanza regolare: alla prima stazione un veicolo aspetta (e carica ancora) finché il precedente non è abbastanza avanti
+STR_LINES_AUTO_ADD                                              :Aggiungi in automatico
+STR_LINES_AUTO_ADD_TOOLTIP                                      :{BLACK}Una volta al mese compra un altro veicolo con gli stessi ordini, quando molto carico attende in una stazione della linea e questa guadagna
+STR_LINES_VEHICLES                                              :Veicoli
+STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}Mostra i veicoli della linea
+STR_LINES_ORDERS                                                :Ordini
+STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}Mostra gli ordini della linea
+STR_LINES_GRAPH                                                 :Grafico
+STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}Mostra il profitto della linea mese per mese
+STR_LINES_FREQUENCY                                             :Frequenza
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}Imposta ogni quanto deve passare un veicolo della linea. Ogni mese ne viene aggiunto uno, o venduto quello che rende meno, finché va bene. 0 per nessuna
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}Giorni tra due veicoli (0 per nessuna frequenza)
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}: in attesa di ogni linea
+STR_LINE_WAITING_NONE                                           :Nessuna linea lo trasporta ancora
+STR_LINE_WAITING_NOBODY                                         :Nessuno in attesa
+STR_LINE_WAITING_MOST                                           :Attesa maggiore: {VEHICLE}, {STRING}: {COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}: {COMMA} veicol{P o i}, ognuno ne porta {COMMA}
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION} ({COMMA} linee)
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}Le tue linee, prima quella con più attesa. La barra è verde quando un viaggio di tutti i suoi veicoli basta a portarli, arancione fino al doppio e rossa oltre. Clic su una linea per vederne le fermate, doppio clic per i veicoli
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}Le fermate della linea e quanti vi attendono per essa. Verde: stanno in un veicolo; arancione: in due; rosso: di più. "2 linee" significa che vi fermano anche altre linee: chi prende qualsiasi veicolo conta per ognuna. Clic per andarci, doppio clic per la stazione
+STR_LINE_WAITING_PASSENGERS                                     :Solo passeggeri
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}Conta solo i passeggeri, o tutto ciò che trasportano i veicoli della linea
+STR_LINE_WAITING_OPTIONS                                        :Tutte le linee...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}Mostra l'elenco delle linee, con profitto e opzioni
+STR_LINES_WAITING                                               :In attesa
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}Mostra quanti attendono ogni linea, e a quali fermate
+STR_GRAPH_MENU_REPORT                                           :Rapporto annuale
+STR_GRAPH_MENU_STATISTICS                                       :Statistiche...
+STR_GRAPH_MENU_CONTRACTS                                        :Contratti ed eventi...
+STR_GRAPH_MENU_METRO_MAP                                        :Mappa delle linee...
+STR_GRAPH_MENU_ALERTS                                           :Avvisi...
+STR_GRAPH_MENU_TRACK_MAINTENANCE                                :Manutenzione dei binari...
+STR_STATS_CAPTION                                               :{WHITE}Statistiche
+STR_STATS_LINES                                                 :Profitto di ogni linea
+STR_STATS_LINES_TOOLTIP                                         :{BLACK}Grafico del profitto di ogni linea della tua compagnia, mese per mese, e di quanto sono pieni i suoi veicoli
+STR_STATS_COMPANIES                                             :Confronta compagnie
+STR_STATS_COMPANIES_TOOLTIP                                     :{BLACK}Ordina le compagnie per valore, risultato, carico, passeggeri, veicoli, linee, binari, strade, stazioni o valutazione
+STR_STATS_INCOME                                                :Entrate e costi
+STR_STATS_INCOME_TOOLTIP                                        :{BLACK}Da dove vengono i soldi della tua compagnia, per tipo di veicolo e per carico, e dove vanno
+STR_STATS_UNDERGROUND                                           :Pannello del sottosuolo
+STR_STATS_UNDERGROUND_TOOLTIP                                   :{BLACK}Cosa ha la tua compagnia a ogni livello sottoterra e sui viadotti, e quanto costa la manutenzione
+STR_STATS_MILESTONES                                            :Cronologia
+STR_STATS_MILESTONES_BUTTON_TOOLTIP                             :{BLACK}Traguardi della partita: prime linee e gallerie, record, valore delle compagnie e crescita delle città
+STR_STATS_EXPORT                                                :Esporta in un foglio di calcolo (CSV)
+STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}Scrive popolazione, compagnie, linee, stazioni, entrate per carico e traguardi in file CSV apribili con un foglio di calcolo
+STR_STATS_INFO                                                  :{BLACK}Nella minimappa ci sono anche i pulsanti Entrate (stazioni per guadagno) e Carico in attesa (stazioni sature).
+STR_STATS_EXPORT_DONE                                           :{WHITE}Statistiche scritte nella cartella {STRING}
+STR_STATS_EXPORT_FAILED                                         :{WHITE}Impossibile scrivere le statistiche
+STR_CONTRACTS_CAPTION                                           :{WHITE}Contratti ed eventi
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}I tuoi contratti, quelli offerti e gli eventi in corso. Clic per scegliere, doppio clic per andarci
+STR_CONTRACTS_HEADING_MINE                                      :I tuoi contratti
+STR_CONTRACTS_HEADING_OFFERED                                   :Offerti: li ottiene la prima compagnia che accetta
+STR_CONTRACTS_HEADING_OTHERS                                    :Contratti di altre compagnie
+STR_CONTRACTS_HEADING_EVENTS                                    :Eventi in corso
+STR_CONTRACTS_NONE_MINE                                         :  Nessuno: accettane uno qui sotto
+STR_CONTRACTS_NONE_OFFERED                                      :  Nessuno al momento: città e industrie ne offrono di nuovi ogni tanto
+STR_CONTRACTS_ROW_MINE                                          :  {STRING}: {COMMA}/{COMMA} fatto, premio {CURRENCY_LONG}, {COMMA} giorn{P o i} rimast{P 4 o i}
+STR_CONTRACTS_ROW_OFFERED                                       :  {STRING} entro un anno, premio {CURRENCY_LONG}; l'offerta scade tra {COMMA} giorn{P o i}
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}: {STRING}, {COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  Nessuno al momento
+STR_CONTRACTS_EVENTS_OFF                                        :  Gli eventi casuali sono disattivati
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  Festa a {TOWN}: il doppio di passeggeri e posta, ancora {COMMA} giorn{P o i}
+STR_CONTRACTS_EVENT_TOURISTS                                    :  Turisti a {TOWN}: metà in più di passeggeri e posta, ancora {COMMA} giorn{P o i}
+STR_CONTRACTS_EVENT_STRIKE                                      :  Sciopero: {INDUSTRY} non produce nulla, ancora {COMMA} giorn{P o i}
+STR_CONTRACTS_EVENT_BOOM                                        :  Boom: {INDUSTRY} produce il doppio, ancora {COMMA} giorn{P o i}
+STR_CONTRACTS_ACCEPT                                            :Accetta
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Accetta il contratto scelto: hai un anno per compierlo. Al massimo 3 contratti alla volta
+STR_CONTRACTS_GOTO                                              :Vai lì
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Mostra la città o l'industria della riga scelta
+STR_CONTRACTS_HEADING_TENDERS                                   :Gare d'appalto: vince l'offerta più bassa
+STR_CONTRACTS_NONE_TENDERS                                      :  Nessuna per ora: le città ne aprono una ogni tanto
+STR_CONTRACTS_ROW_TENDER                                        :  {STRING}: fino a {CURRENCY_LONG}, chiude tra {COMMA} giorn{P o i}, {COMMA} offert{P a e}
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {STRING}: fino a {CURRENCY_LONG}, chiude tra {COMMA} giorn{P o i}, {COMMA} offert{P a e}, la tua {CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {STRING}: pronto al {COMMA}%, {CURRENCY_LONG} alla consegna, ancora {COMMA} giorn{P o i}
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}: {STRING}, pronto al {COMMA}%
+STR_CONTRACTS_BID                                               :Offri...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}Indica per quanto lo costruiresti. Nessuno vede la tua offerta. Vince la più bassa, e una buona reputazione in città vale fino al 10%. Scrivi 0 per ritirare l'offerta
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}Quanto chiedi per farlo?
+STR_CONTRACTS_OPTION_EVENTS                                     :Eventi casuali
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Feste, turisti, scioperi e boom, per tutta la partita
+STR_CONTRACTS_OPTION_WEAR                                       :Usura dei binari
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}I binari si usurano al passaggio dei treni: dopo 2.500 treni si va a 3/4 della velocità, dopo 5.000 a metà. Rinnovali nella finestra "Sottosuolo e ponti"
+STR_CONTRACTS_OPTION_ALERTS                                     :Avvisi intelligenti
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Notizie su veicoli fermi da settimane, stazioni piene, linee in perdita, binari usurati e contratti in scadenza
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :Fermate comuni delle città
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Le città costruiscono fermate comuni nelle loro strade, per autobus e per camion con posta e merci, sempre di più man mano che crescono. Ogni compagnia può usarle e aggiungervi fermate di autobus, camion e tram. Disattivandolo restano quelle già costruite
+STR_CONTRACTS_INFO                                              :{BLACK}I contratti pagano un premio oltre alle normali entrate, e la città apprezza di più la compagnia. Se non li compi in tempo, la apprezza meno. I sussidi sono diversi: pagano di più per una tratta.{}In una gara ricevi il 25% quando vinci e il resto a lavoro finito; se sei in ritardo, restituisci l'anticipo e paghi una multa del 10%. L'autostrada deve avere una carreggiata per direzione, in gran parte tua. Il treno deve aver guadagnato. Si controlla ogni mese
+STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opzioni della mod
+STR_MOD_OPTIONS_GAME                                            :Per tutta la partita e ogni giocatore
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Autobus e camion di ogni rivale, al massimo
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Ogni giocatore del computer può avere questo numero di veicoli stradali. Con meno, le partite lunghe vanno più veloci: i rivali vendono quelli che rendono meno e ne comprano di più grandi. I tuoi veicoli non contano
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Nessun limite
+STR_MOD_OPTIONS_ROAD_JOINING                                    :Incroci sulle strade delle compagnie
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}Chi può collegare un'altra strada a metà di una strada di una compagnia. La compagnia stessa può sempre. Le estremità restano aperte a tutti: lascia un moncone dove vuoi che altri si colleghino. Gli incroci esistenti non vengono tolti
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :Solo il proprietario
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :Altre compagnie
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :Tutti, anche le città
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :Durata di un anno
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}Con anni più lunghi i nuovi modelli arrivano più tardi e i veicoli invecchiano più lentamente, così c'è più tempo per costruire in ogni epoca. Entrate, costi, città, industrie e contratti mantengono il loro ritmo. La contabilità prosegue anno per anno, quindi nelle finanze della compagnia vedrai anni successivi a quelli del calendario
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :Normale
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :2 volte più lungo
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :4 volte più lungo
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :8 volte più lungo
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :Calendario fermo
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} minuti
+STR_MOD_OPTIONS_SCREEN                                          :Solo sul tuo schermo
+STR_MOD_OPTIONS_FADE                                            :Dissolvenza al cambio di livello
+STR_MOD_OPTIONS_FULL_MAP                                        :Mappa intera allo zoom più lontano
+STR_MOD_OPTIONS_CARS                                            :Auto private sulle strade
+STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}Scurisce la vista per un attimo quando si passa a un altro livello, per non perdere l'orientamento
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}Regole del segnale
+STR_SIGNAL_RULES_NONE                                           :Nessuna regola: può passare ogni treno. Aggiungine una qui sotto, ad esempio "Vietato se è un treno merci"
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}Riguarda i treni che soddisfano una qualsiasi di queste regole. Fai clic su una regola per sceglierla
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :Vietato
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :Evitare
+STR_SIGNAL_RULES_IF                                             :se
+STR_SIGNAL_RULES_IF_NOT                                         :tranne se
+STR_SIGNAL_RULES_CONDITION_CARGO                                :ha vagoni per
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :è un treno merci
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :è vuoto
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :la sua prossima fermata è
+STR_SIGNAL_RULES_CONDITION_GROUP                                :appartiene al gruppo
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :è più lungo di
+STR_SIGNAL_RULES_CONDITION_SPEED                                :può andare più veloce di
+STR_SIGNAL_RULES_CONDITION_OTHER                                :appartiene a un'altra compagnia
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA} casell{P a e}
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :(non esiste più)
+STR_SIGNAL_RULES_CHOOSE                                         :Scegli...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}Non c'è ancora nulla da scegliere
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}Più lungo di quante caselle?
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}Più veloce di quale velocità?
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}Rimuovi
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}Rimuove la regola scelta
+STR_SIGNAL_RULES_COPY                                           :{BLACK}Copia
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}Copia tutte le regole di questo segnale
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}Incolla
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}Sostituisce le regole di questo segnale con quelle copiate
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}Centra la vista sul segnale
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}Vietato: quei treni cercano un'altra strada, e se non c'è si perdono. Evitare: passano solo se l'altra strada è molto più lunga
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}Se la regola vale per i treni che soddisfano la condizione o per tutti gli altri
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}Per quali treni vale la regola
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}Scegli il carico, la stazione, il gruppo, la lunghezza o la velocità
+STR_SIGNAL_RULES_ADD                                            :{BLACK}Aggiungi questa regola
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}Aggiunge la regola scritta sopra. Un segnale ne accetta fino a 8
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}Regole
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}Premilo e fai clic su un segnale per decidere quali treni possono passare: per carico, prossima fermata, gruppo, lunghezza o velocità. Contano dove i treni possono scegliere un'altra strada
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}Fai clic su un segnale per vedere le sue regole
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}Impossibile cambiare le regole del segnale...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}... un segnale non accetta più di 8 regole
+STR_FARES_CAPTION                                               :{WHITE}Prezzi dei biglietti di {COMPANY}
+STR_FARES_ALL                                                   :Tutte le mie linee
+STR_FARES_TRAINS                                                :   Treni e metropolitane
+STR_FARES_ROAD                                                  :   Autobus e tram
+STR_FARES_SHIPS                                                 :   Navi
+STR_FARES_AIRCRAFT                                              :   Aerei
+STR_FARES_LINE                                                  :{VEHICLE}: {STRING}
+STR_FARES_PERCENT                                               :{COMMA}%
+STR_FARES_PERCENT_GENERAL                                       :({COMMA}%)
+STR_FARES_HEADER_NAME                                           :Linea
+STR_FARES_HEADER_FARE                                           :Prezzo
+STR_FARES_HEADER_RIVAL                                          :Rivale meno caro
+STR_FARES_HEADER_APPEAL                                         :Passeggeri
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}Scegli cosa cambiare. Un prezzo tra parentesi viene da uno più generale. Lo pagano solo i passeggeri; le merci pagano il prezzo normale
+STR_FARES_HELP_ALL                                              :100% è il prezzo normale per ogni casella percorsa. Se chiedi meno, viene più gente ma ognuno paga meno; se chiedi di più, ne viene meno. Questo prezzo vale per tutto ciò che non ne ha uno proprio.
+STR_FARES_HELP_TYPE                                             :Questo prezzo vale per le linee di questo tipo di trasporto che non ne hanno uno proprio. Senza, vale il prezzo di tutte le linee.
+STR_FARES_INFO_LINE                                             :La tua linea: {COMMA}% del prezzo normale, fino a {VELOCITY}. Attira il {COMMA}% dei passeggeri abituali.
+STR_FARES_INFO_ALONE                                            :Nessun'altra compagnia fa questo viaggio: solo il tuo prezzo decide quanta gente viene.
+STR_FARES_INFO_CHEAPEST                                         :Rivale meno caro: {COMPANY}, {COMMA}%, fino a {VELOCITY}. Metà della gente guarda il prezzo; l'altra metà paga di più per la velocità.
+STR_FARES_INFO_FASTEST                                          :Rivale più veloce: {COMPANY}, {COMMA}%, fino a {VELOCITY}.
+STR_FARES_DOWN                                                  :{BLACK}Meno caro
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}Abbassa il prezzo di 10 punti. Ctrl+Clic per 1 punto
+STR_FARES_UP                                                    :{BLACK}Più caro
+STR_FARES_UP_TOOLTIP                                            :{BLACK}Alza il prezzo di 10 punti. Ctrl+Clic per 1 punto
+STR_FARES_DEFAULT                                               :{BLACK}Usa il prezzo generale
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}Toglie il prezzo proprio. Per tutte le linee, torna al 100%
+STR_FARES_UNDERCUT                                              :{BLACK}Batti il rivale
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}Chiede 5 punti meno del rivale meno caro di questa linea
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}Impossibile cambiare questo prezzo...
+STR_CONNECTIONS_CAPTION                                         :{WHITE}Coincidenze con altre compagnie
+STR_CONNECTIONS_HELP                                            :Ogni compagnia è pagata per il suo tratto del viaggio, quando il suo veicolo lascia i passeggeri o il carico
+STR_CONNECTIONS_NONE                                            :Nessun'altra compagnia condivide ancora passeggeri o carico con te
+STR_CONNECTIONS_FROM                                            :{BLACK}Ti ha portato {GOLD}{COMMA}{BLACK}, hai guadagnato {GOLD}{CURRENCY_LONG}{BLACK} (l'anno scorso {COMMA}, {CURRENCY_LONG})
+STR_CONNECTIONS_TO                                              :{BLACK}Le hai portato {GOLD}{COMMA}{BLACK}, ha guadagnato {GOLD}{CURRENCY_LONG}{BLACK} (l'anno scorso {COMMA}, {CURRENCY_LONG})
+STR_CONCESSIONS_CAPTION                                         :{WHITE}Concessioni di {COMPANY}
+STR_CONCESSIONS_EARNED                                          :Quest'anno gli altri ti hanno pagato {CURRENCY_LONG} per usare le tue opere (l'anno scorso {CURRENCY_LONG})
+STR_CONCESSIONS_EARNED_KINDS                                    :   Pedaggi {CURRENCY_LONG}, binari {CURRENCY_LONG}, stazioni {CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :Hai pagato ad altre compagnie {CURRENCY_LONG} (l'anno scorso {CURRENCY_LONG})
+STR_CONCESSIONS_NO_CLIENTS                                      :Nessun'altra compagnia ti ha ancora pagato
+STR_CONCESSIONS_CLIENT                                          :{COMPANY} ({CURRENCY_LONG})
+STR_CONCESSIONS_CLIENTS                                         :Migliori clienti, quest'anno e lo scorso: {STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :Binari aperti (tariffa per casella)
+STR_CONCESSIONS_TOLL                                            :Casello vicino a {TOWN}
+STR_CONCESSIONS_FREE                                            :gratis
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA} ann{P o i}
+STR_CONCESSIONS_HEADER_NAME                                     :Opera
+STR_CONCESSIONS_HEADER_FEE                                      :Tariffa
+STR_CONCESSIONS_HEADER_USES                                     :Usi
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :Quest'anno
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :Anno scorso
+STR_CONCESSIONS_HEADER_PAYBACK                                  :Si ripaga in
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}I tuoi caselli, le stazioni comuni e i binari aperti, e quanto pagano gli altri. La tariffa mostrata è quella di un autobus. "Si ripaga in" confronta quanto costerebbe l'opera oggi con un anno di entrate. Doppio clic per vederla
+STR_CONCESSIONS_NONE                                            :Ancora niente da far pagare. Metti un casello su una tua strada, rendi comune una stazione nella sua finestra, o apri i tuoi binari nella finestra dell'infrastruttura
+STR_CONCESSIONS_INFO_TRACKS                                     :I treni di altre compagnie pagano per ogni casella. I giocatori del computer non cercano ancora binari aperti
+STR_CONCESSIONS_INFO_STATION                                    :A ogni fermata: autobus o camion {CURRENCY_LONG}, nave {CURRENCY_LONG}, aereo {CURRENCY_LONG}. I tuoi veicoli non pagano
+STR_CONCESSIONS_INFO_TOLL                                       :Ogni volta: auto privata {CURRENCY_LONG}, autobus {CURRENCY_LONG}, camion {CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :Costruirlo oggi costerebbe circa {CURRENCY_LONG}. L'anno scorso è stato usato {COMMA} volte
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}Abbassa la tariffa del 10% di quella normale. Ctrl+Clic: del 50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}Alza la tariffa del 10% di quella normale. Ctrl+Clic: del 50%. Se è troppo cara, gli altri vanno altrove
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}Usa la tariffa normale
+STR_CONCESSIONS_GOTO                                            :{BLACK}Guardalo
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}Centra la vista principale sull'opera
+STR_CONCESSIONS_OPEN                                            :{BLACK}Apri
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}Apre la finestra del casello o della stazione, o l'infrastruttura per i binari
+STR_RIVALS_CAPTION                                              :{WHITE}Rivali
+STR_RIVALS_NONE                                                 :Nessun rivale in gioco. Scegline uno qui sotto
+STR_RIVALS_ROW                                                  :{COMPANY}: vale {CURRENCY_LONG}, {COMMA} veicol{P o i}
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}: vale {CURRENCY_LONG}, {COMMA} veicol{P o i} ({STRING})
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}Compagnie giocate dal computer, prima la più ricca. Il doppio clic ne apre la finestra
+STR_RIVALS_COMPANY                                              :Vedi compagnia
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}Apre la finestra della compagnia scelta
+STR_RIVALS_REMOVE                                               :Togli dal gioco...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}Chiude la compagnia scelta, con tutto ciò che ha costruito
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}Togli un rivale dal gioco
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}Chiudere {COMPANY}? Tutto ciò che ha costruito sparisce. Non si può annullare
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}I personaggi. Clic per sceglierne uno, doppio clic per farlo giocare
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING} (in gioco)
+STR_RIVALS_DIFFICULTY                                           :Difficoltà: {STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}Quanto in fretta cresce il prossimo rivale e quanto costruisce
+STR_RIVALS_EASY                                                 :facile
+STR_RIVALS_NORMAL                                               :normale
+STR_RIVALS_HARD                                                 :difficile
+STR_RIVALS_ADD                                                  :Fallo giocare
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}Avvia una compagnia con il personaggio scelto. Un personaggio può giocare più volte
+STR_RIVALS_NEW_GAMES                                            :Rivali nelle nuove partite: {NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}Quanti rivali giocano nelle partite che inizi d'ora in poi, ognuno un personaggio diverso finché ce ne sono. Da 4 a 6 è un buon numero
+STR_RIVAL_NAME_1                                                :La Metro
+STR_RIVAL_NAME_2                                                :Bus Economici
+STR_RIVAL_NAME_3                                                :Il Trasportatore
+STR_RIVAL_NAME_4                                                :L'Aviolinea
+STR_RIVAL_NAME_5                                                :Il Pontiere
+STR_RIVAL_NAME_6                                                :Lo Squalo
+STR_RIVAL_NAME_7                                                :La Connettrice
+STR_RIVAL_NAME_8                                                :L'Espresso
+STR_RIVAL_NAME_9                                                :L'Intercity
+STR_RIVAL_NAME_10                                               :La Concessionaria
+STR_RIVAL_STYLE_1                                               :Poche linee, profonde e costose, nelle grandi città
+STR_RIVAL_STYLE_2                                               :Riempie le città di autobus e cresce in fretta
+STR_RIVAL_STYLE_3                                               :Carbone, petrolio e fabbriche, in treno e camion; niente passeggeri
+STR_RIVAL_STYLE_4                                               :Unisce città lontane per via aerea e ingrandisce i suoi aeroporti
+STR_RIVAL_STYLE_5                                               :Treni su viadotti, sopra il mare e le valli
+STR_RIVAL_STYLE_6                                               :Va dove sei già tu, e vuole ogni contratto
+STR_RIVAL_STYLE_7                                               :Unisce in autobus tutte le città della mappa, una dopo l'altra
+STR_RIVAL_STYLE_8                                               :Treni attraverso molte città, in un'unica linea che continua a crescere
+STR_RIVAL_STYLE_9                                               :Pullman tra città molto lontane, sulle strade e autostrade di chiunque
+STR_RIVAL_STYLE_10                                              :Autostrade e ponti a pedaggio, e prezzi più bassi dei tuoi
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} apre {STRING} tra {TOWN} e {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{STRING} vuole i tuoi passeggeri!{}{}Apre {STRING} tra {TOWN} e {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} apre {STRING} tra {INDUSTRY} e {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}{STRING} vuole il tuo carico!{}{}Apre {STRING} tra {INDUSTRY} e {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :una linea di autobus
+STR_NEWS_RIVAL_METRO                                            :una metropolitana
+STR_NEWS_RIVAL_VIADUCT                                          :una linea su viadotto
+STR_NEWS_RIVAL_AIR                                              :una linea aerea
+STR_NEWS_RIVAL_TRUCK                                            :una linea di camion
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :un treno merci
+STR_NEWS_RIVAL_EXPRESS                                          :una lunga linea ferroviaria
+STR_NEWS_RIVAL_HIGHWAY                                          :un'autostrada a pedaggio
+STR_CHALLENGE_NAME_TOLLS                                        :Vivere di pedaggi
+STR_CHALLENGE_NAME_METRO                                        :Metro per dieci città
+STR_CHALLENGE_NAME_VIADUCTS                                     :Su nell'aria
+STR_CHALLENGE_NAME_TENDERS                                      :Costruttore delle città
+STR_CHALLENGE_NAME_PASSENGERS                                   :Autobus e treni pieni
+STR_CHALLENGE_NAME_GROWTH                                       :Da villaggio a città
+STR_CHALLENGE_NAME_LEADER                                       :Numero uno
+STR_CHALLENGE_NAME_NODEBT                                       :Senza debiti
+STR_CHALLENGE_TEXT_TOLLS                                        :Guadagna {CURRENCY_LONG} con pedaggi e tariffe in {COMMA} anni, senza un solo veicolo
+STR_CHALLENGE_TEXT_METRO                                        :Stazioni della metropolitana con treni in altre {COMMA} città, in {COMMA} anni
+STR_CHALLENGE_TEXT_VIADUCTS                                     :Stazioni sopraelevate con treni in altre {COMMA} città, in {COMMA} anni
+STR_CHALLENGE_TEXT_TENDERS                                      :Vinci {COMMA} gare e costruiscile in tempo, in {COMMA} anni
+STR_CHALLENGE_TEXT_PASSENGERS                                   :Trasporta {COMMA} passeggeri in {COMMA} anni
+STR_CHALLENGE_TEXT_GROWTH                                       :Fai crescere una piccola città di {COMMA} abitanti in {COMMA} anni
+STR_CHALLENGE_TEXT_LEADER                                       :Raggiungi il {COMMA}% del valore della compagnia migliore e superala, in {COMMA} anni
+STR_CHALLENGE_TEXT_NODEBT                                       :Guadagna {CURRENCY_LONG} in quattro trimestri senza prestiti, entro {COMMA} anni
+STR_CHALLENGE_GROWTH_TOWN                                       :Fai crescere {TOWN} di {COMMA} abitanti in {COMMA} anni
+STR_CHALLENGE_MEDAL_NONE                                        :nessuna medaglia
+STR_CHALLENGE_MEDAL_BRONZE                                      :medaglia di bronzo
+STR_CHALLENGE_MEDAL_SILVER                                      :medaglia d'argento
+STR_CHALLENGE_MEDAL_GOLD                                        :medaglia d'oro
+STR_TOWN_RANK_VILLAGE                                           :Villaggio
+STR_TOWN_RANK_TOWN                                              :Cittadina
+STR_TOWN_RANK_CITY                                              :Città
+STR_TOWN_RANK_BIG_CITY                                          :Grande città
+STR_TOWN_RANK_METROPOLIS                                        :Metropoli
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN} è un villaggio
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}{TOWN} ora è una cittadina!
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}{TOWN} ora è una città! Arrivano i primi palazzi di uffici
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}{TOWN} ora è una grande città! Costruisce torri, e vuole treni per continuare a crescere in fretta
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}{TOWN} ora è una metropoli! Costruisce grattacieli, e vuole una metropolitana o treni sopraelevati per continuare a crescere in fretta
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN} inizia una nuova costruzione: {STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :Palazzo di sede aziendale
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :Torre residenziale
+STR_TOWN_BUILDING_TOWER_GLASS                                   :Torre di uffici in vetro
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :Torre panoramica
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :Grattacielo
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :Centro finanziario
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :Le città crescono con i loro trasporti
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}Le città crescono più in fretta quanto migliori sono i trasporti, e ingrandendosi ottengono uffici, torri e grattacieli. Senza questa opzione conta solo il numero di stazioni, come nel gioco originale
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN} ({STRING})
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}Crescita
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}Mostra quanto in fretta cresce questa città, cosa la frena e cosa fare
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}Crescita di {TOWN}
+STR_TOWN_GROWTH_RANK                                            :{STRING} con {COMMA} abitanti e {COMMA} edific{P io i} alt{P 2 o i}
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}Villaggio, cittadina, città, grande città e metropoli. Le città costruiscono uffici, le grandi città torri e le metropoli grattacieli. Una grande città vuole treni, una metropoli una metropolitana o treni sopraelevati
+STR_TOWN_GROWTH_NEXT_RANK                                       :Prossimo: {STRING}, da {COMMA} abitanti
+STR_TOWN_GROWTH_TOP_RANK                                        :Non c'è un rango superiore
+STR_TOWN_GROWTH_NOT_GROWING                                     :Ora non sta crescendo
+STR_TOWN_GROWTH_SPEED                                           :Prova a costruire una casa ogni {COMMA} giorn{P o i}
+STR_TOWN_GROWTH_SCORE                                           :Punteggio dei trasporti: {COMMA} su 100
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}Migliori sono i trasporti, più in fretta cresce la città. Il servizio di tutte le compagnie conta insieme
+STR_TOWN_GROWTH_CARRIED                                         :Passeggeri trasportati: {COMMA}% ({COMMA} di {COMMA} punti)
+STR_TOWN_GROWTH_DESTINATIONS                                    :Città senza cambiare: {COMMA} di {COMMA} ({COMMA} di {COMMA} punti)
+STR_TOWN_GROWTH_SERVICE                                         :Valutazione delle stazioni: {COMMA}% ({COMMA} di {COMMA} punti)
+STR_TOWN_GROWTH_JAMS                                            :Ingorghi pesanti in centro: {COMMA} casell{P a e} ({COMMA} punt{P o i} in meno)
+STR_TOWN_GROWTH_ADVICE                                          :Cosa aiuterebbe di più
+STR_TOWN_GROWTH_OFF                                             :Questa città cresce come nel gioco originale (vedi le opzioni della mod)
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- Nessuno trasporta i suoi passeggeri: collegala a un'altra città in autobus o treno
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- Una grande città vuole treni: senza stazione il punteggio resta al massimo a {COMMA}
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- Una metropoli vuole una metropolitana o treni sopraelevati: senza, il punteggio resta al massimo a {COMMA}
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- Il {COMMA}% delle case non ha fermate vicine, la maggior parte nella zona {STRING}
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- Solo il {COMMA}% dei passeggeri viene trasportato: aggiungi veicoli o fermate
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- Collegala direttamente ad altre città: {COMMA}
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- I veicoli passano troppo di rado o sono troppo vecchi: migliora la frequenza
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- Ci sono ingorghi pesanti su {COMMA} casell{P a e} stradal{P 0 e i} del centro: costruisci una strada alternativa, o porta la gente sottoterra
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- Niente: questa città ha trasporti eccellenti
+STR_TOWN_GROWTH_NORTH                                           :nord
+STR_TOWN_GROWTH_EAST                                            :est
+STR_TOWN_GROWTH_SOUTH                                           :sud
+STR_TOWN_GROWTH_WEST                                            :ovest
+STR_CHALLENGES_CAPTION                                          :{WHITE}Sfide
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING} (in corso)
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING} ({STRING})
+STR_CHALLENGES_NONE_DOING                                       :Scegli una sfida e premi "Inizia". Ottieni l'oro entro metà del tempo, l'argento entro tre quarti e il bronzo se finisci in tempo. Il colore di ogni quadrato è la tua migliore medaglia di tutte le partite.
+STR_CHALLENGES_DOING                                            :In corso: {STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA} di {COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG} di {CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :Sei al {COMMA}% del valore della compagnia migliore
+STR_CHALLENGES_TIME                                             :Prima del {1:DATE_SHORT}: {0:STRING}. La sfida finisce il {2:DATE_SHORT}
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}Le sfide. Doppio clic per iniziarne una
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}Verde: a che punto sei. Rosso: tempo trascorso. I segni sono la fine delle medaglie d'oro e d'argento. Clic per vedere la città della sfida, se ne ha una
+STR_CHALLENGES_START                                            :{BLACK}Inizia
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}Inizia la sfida scelta. Una sola alla volta; funziona in ogni partita
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}Rinuncia
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}Rinuncia alla sfida. Non costa nulla, e puoi ricominciarla da zero
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}Vuoi rinunciare alla sfida? Ciò che hai fatto finora va perso
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}Sfida completata!{}{}Vinci la {STRING} per "{STRING}"
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}Tempo scaduto{}{}La sfida "{STRING}" è finita. Puoi riprovarla in La mia rete > Sfide
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}Impossibile iniziare la sfida...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}... ne stai già facendo un'altra
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}... prima vendi i tuoi veicoli: qui contano solo strade, binari e stazioni
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}... devono esserci almeno tre compagnie
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}... non ci sono più piccole città sulla mappa
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}... l'hai già raggiunta
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}Impossibile avviare questo rivale...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... può farlo solo il server, e solo se ammette giocatori del computer
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... ci sono già 15 compagnie
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}... MetroRival manca nella cartella "ai"
+STR_METRO_CAPTION                                               :{WHITE}Mappa delle linee di {COMPANY}
+STR_METRO_EMPTY                                                 :{BLACK}Ancora nessuna linea da mostrare. Una linea è un veicolo con ordini verso due o più stazioni
+STR_METRO_STOP                                                  :{STATION}
+STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
+STR_METRO_LINE                                                  :{COMMA}x {STRING}
+STR_METRO_STOP_TOOLTIP                                          :{BLACK}{STRING}
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}Linee, con il numero di veicoli. Clic su una per metterla in risalto{}{}Clic su una stazione della mappa per andarci; il doppio clic ne apre la finestra. La rotella fa lo zoom e il tasto destro sposta la mappa. Il numero dopo un nome è il suo livello quando non è a terra. Un punto dentro una stazione: due stazioni unite da un passaggio
+STR_METRO_SCHEMATIC                                             :{BLACK}Schema
+STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}Attivo: ordinato e ben spaziato, come su una mappa della metro. Disattivo: le posizioni reali
+STR_METRO_NAMES                                                 :{BLACK}Nomi
+STR_METRO_NAMES_TOOLTIP                                         :{BLACK}Mostra i nomi delle stazioni; quelli che non ci stanno vengono omessi
+STR_METRO_TRAINS                                                :{BLACK}Treni
+STR_METRO_TRAINS_TOOLTIP                                        :{BLACK}Mostra le linee ferroviarie
+STR_METRO_ROAD                                                  :{BLACK}Bus e tram
+STR_METRO_ROAD_TOOLTIP                                          :{BLACK}Mostra le linee di autobus, camion e tram
+STR_METRO_OTHER                                                 :{BLACK}Navi, aerei
+STR_METRO_OTHER_TOOLTIP                                         :{BLACK}Mostra le linee di navi e aerei
+STR_ALERTS_CAPTION                                              :{WHITE}Avvisi ({COMMA})
+STR_ALERTS_NONE                                                 :{BLACK}Tutto bene: nessun problema ora
+STR_ALERTS_LIST_TOOLTIP                                         :{BLACK}Problemi attuali, prima i peggiori. Clic per andarci, doppio clic per aprire la finestra per risolverli. Spariscono dall'elenco quando sono risolti
+STR_ALERTS_GOTO                                                 :{BLACK}Vai lì
+STR_ALERTS_GOTO_TOOLTIP                                         :{BLACK}Va nel luogo del problema
+STR_ALERTS_OPEN                                                 :{BLACK}Apri
+STR_ALERTS_OPEN_TOOLTIP                                         :{BLACK}Apre la finestra del veicolo, della stazione, della linea, del contratto o dei binari
+STR_ALERTS_IGNORE                                               :{BLACK}Ignora
+STR_ALERTS_IGNORE_TOOLTIP                                       :{BLACK}Nasconde questo problema finché non premi "Mostra tutti" o carichi una partita
+STR_ALERTS_SHOW_ALL                                             :{BLACK}Mostra tutti ({COMMA} nascosti)
+STR_ALERTS_SHOW_ALL_TOOLTIP                                     :{BLACK}Mostra di nuovo i problemi ignorati
+STR_ALERTS_CRASHED                                              :{VEHICLE}: distrutto in un incidente
+STR_ALERTS_STOPPED                                              :{VEHICLE}: fermo da {COMMA} giorni
+STR_ALERTS_LOST                                                 :{VEHICLE}: si è perso, non trova la strada
+STR_ALERTS_NO_ORDERS                                            :{VEHICLE}: ha meno di due ordini
+STR_ALERTS_OLD                                                  :{COMMA} veicol{P o i} vecch{P 0 io i} da sostituire; il più vecchio: {VEHICLE}
+STR_ALERTS_CONTRACT                                             :Contratto: {STRING} - {COMMA}/{COMMA}, ancora {COMMA} giorn{P o i}
+STR_ALERTS_STATION_FULL                                         :{STATION}: {COMMA} unità di carico in attesa, servono più veicoli
+STR_ALERTS_LINE_LOSING                                          :Linea di {VEHICLE}: persi {CURRENCY_LONG} in 3 mesi ({COMMA} veicol{P o i})
+STR_ALERTS_TRACK_WORN                                           :{COMMA} casell{P a e} di binari usurati: i treni vanno più piano
+STR_TRACKM_CAPTION                                              :{WHITE}Manutenzione dei binari
+STR_TRACKM_OFF                                                  :{BLACK}L'usura dei binari è disattivata. Attivala in La mia rete > Opzioni della mod
+STR_TRACKM_WEAR                                                 :{BLACK}Binari usurati: {COMMA} casell{P a e}. Lenti (3/4 o meno): {COMMA}. A metà velocità: {COMMA}
+STR_TRACKM_DUE                                                  :{BLACK}{COMMA} casell{P a e} al {COMMA}% o più; rinnovarle costa {CURRENCY_LONG}
+STR_TRACKM_LAST_MONTH                                           :{BLACK}Mese scorso: {COMMA} casell{P a e} rinnovat{P 0 a e} per {CURRENCY_LONG}
+STR_TRACKM_NOT_AUTOMATIC                                        :{BLACK}I binari non si rinnovano da soli
+STR_TRACKM_AUTO                                                 :{BLACK}Rinnova in automatico
+STR_TRACKM_AUTO_TOOLTIP                                         :{BLACK}Ogni mese rinnova prima i binari più usurati, fino alla somma stabilita. I treni rallentano dal 50% di usura, quindi con il 45% non succede mai
+STR_TRACKM_PERCENT                                              :{BLACK}Dal {COMMA}% di usura
+STR_TRACKM_PERCENT_ITEM                                         :{COMMA}%
+STR_TRACKM_PERCENT_TOOLTIP                                      :{BLACK}Quanto devono essere usurati i binari per rinnovarli
+STR_TRACKM_BUDGET                                               :{BLACK}Al massimo {CURRENCY_LONG} al mese
+STR_TRACKM_BUDGET_TOOLTIP                                       :{BLACK}Spesa massima al mese
+STR_TRACKM_BUDGET_QUERY                                         :{WHITE}Spesa massima al mese
+STR_TRACKM_RENEW_ALL                                            :{BLACK}Rinnova tutto ora
+STR_TRACKM_RENEW_ALL_TOOLTIP                                    :{BLACK}Rinnova subito tutti i binari con quell'usura, senza il limite mensile. Shift+clic mostra solo il costo
+STR_TRACKM_WORST                                                :{BLACK}Vai al più usurato
+STR_TRACKM_WORST_TOOLTIP                                        :{BLACK}Va al binario più usurato
+STR_TUTORIAL_CAPTION                                            :{WHITE}Tutorial del sottosuolo - passo {COMMA} di {COMMA}
+STR_TUTORIAL_PREVIOUS                                           :{BLACK}Indietro
+STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}Passo precedente
+STR_TUTORIAL_SHOW                                               :{BLACK}Mostrami
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}Segna il pulsante da usare nella finestra "Sottosuolo e ponti"
+STR_TUTORIAL_NEXT                                               :{BLACK}Avanti
+STR_TUTORIAL_SKIP                                               :{BLACK}Salta passo
+STR_TUTORIAL_CLOSE                                              :{BLACK}Chiudi
+STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}Passo successivo
+STR_TUTORIAL_DONE                                               :{GREEN}Fatto! Premi "Avanti"
+STR_TUTORIAL_PENDING                                            :{ORANGE}In attesa che tu lo faccia...
+STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}Benvenuto nel sottosuolo!{}{}Il terreno ha dei livelli, uno per ogni altezza. Il livello 0 è il mare; una montagna ha dentro i livelli 1, 2, 3..., e sotto il mare vengono -1, -2, -3...{}{}Guardi sempre un solo livello: la superficie, o un taglio a quell'altezza. Costruisci con gli strumenti abituali, al livello che stai guardando.{}{}Fallo qui, nella tua partita. Costruire costa soldi come sempre.
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}Guarda sottoterra.{}{}Premi "Giù di 1 livello" nella finestra "Sottosuolo e ponti", oppure Ctrl+U.{}{}Il grigio è roccia che puoi scavare. Il nero è aria: a quell'altezza non c'è terreno. Il marrone è sotto città e binari.
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}Torna su.{}{}Premi "Superficie". Puoi anche fare clic sulla barra della profondità a sinistra nella finestra "Sottosuolo e ponti", o girarci sopra la rotella del mouse.
+STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}Costruisci i binari fino all'ingresso.{}{}Su terreno piano in superficie, costruisci un binario dritto di 4 o 5 caselle. L'ingresso va subito dopo la fine, quindi lascia 3 caselle libere davanti.{}{}"Costruisci binari a questo livello" apre gli strumenti ferroviari.
+STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}Costruisci l'ingresso.{}{}Premi "Ingresso nel sottosuolo" e fai clic sulla casella subito dopo la fine dei binari. La rampa scende di un livello, e la vista la segue.{}{}Dentro una collina è più facile: fai clic sul pendio e la galleria entra dritta, senza binari prima.
+STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}Continua sotto.{}{}Ora vedi il livello in cui sbuca la rampa. Costruisci i binari da lì: dritti o con curve, come vuoi. La roccia si scava da sola; costa di più quanto più sei in profondità.{}{}Le caselle rosse non si possono usare; il riquadro accanto al mouse dice perché.
+STR_TUTORIAL_STEP_STATION                                       :{BLACK}Costruisci una stazione laggiù.{}{}Con gli stessi strumenti ferroviari, scegli la stazione e mettila sui binari sotterranei. Meglio sotto una città: serve le case sopra, come in superficie.{}{}Le stazioni molto profonde ricevono meno passeggeri; aiutano le scale mobili, nella finestra della stazione.
+STR_TUTORIAL_STEP_EXIT                                          :{BLACK}Esci, o vai più in profondità.{}{}Premi "Rampa: su" e fai clic sulla casella subito dopo la fine dei binari sotterranei, per uscire altrove. Oppure premi "Rampa" per scendere di un altro livello.{}{}Tra due gallerie, una sopra l'altra, deve esserci un livello di roccia.
+STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}Guardalo di lato.{}{}Premi "Sezione laterale": mostra il terreno di lato con le gallerie alla loro profondità. Aiuta quando ti perdi tra i livelli.
+STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}Buono a sapersi:{}{}- Treni a vapore e diesel, autobus e camion vanno a metà velocità sottoterra senza un pozzo di ventilazione entro 6 caselle. Quelli elettrici non ne hanno bisogno.{}- Sotto l'acqua lascia un livello di roccia; scavare costa il triplo.{}- "Galleria automatica" costruisce ingressi, rampe e binari con un solo trascinamento.
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}Costruisci senza paura:{}{}- Ctrl+Z annulla l'ultima costruzione e restituisce il 75% dei soldi.{}- "Disegna progetto" disegna tutto in blu, gratis: binari, stazioni, segnali, rampe... "Costruisci progetto" lo costruisce dopo.{}- "Copia" e "Incolla" ripetono un tratto, a qualsiasi livello.
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}È tutto!{}{}Ora costruisci un deposito, compra un treno e dagli ordini per le tue stazioni; sottoterra funziona come in superficie.{}{}Puoi vedere la tua rete in La mia rete > Mappa delle linee, e ciò che richiede attenzione in La mia rete > Avvisi.{}{}Riapri questo tutorial quando vuoi, dalla finestra "Sottosuolo e ponti" o dal menu di aiuto.
+STR_CONTRACT_TOWN                                               :Consegna {CARGO_LONG} alle stazioni di {TOWN}
+STR_CONTRACT_INDUSTRY                                           :Consegna {CARGO_LONG} a {INDUSTRY}
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Impossibile accettare il contratto...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... è già stato preso o è scaduto
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... hai già 3 contratti
+STR_TENDER_HIGHWAY                                              :Autostrada tra {TOWN} e {TOWN}
+STR_TENDER_RAIL                                                 :Treno passeggeri tra {TOWN} e {TOWN}
+STR_ERROR_CAN_T_BID                                             :{WHITE}Impossibile partecipare a questa gara...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}... è già chiusa
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}... la città paga al massimo {CURRENCY_LONG}
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}... stai già costruendo 2 gare
+STR_ERROR_UNDO_FAILED                                           :{WHITE}Impossibile annullare...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... solo in una partita senza rete
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}... niente di costruito da annullare
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... è in uso o è stato modificato
+STR_ERROR_REDO_FAILED                                           :{WHITE}Impossibile ripetere...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}... non è stato annullato nulla
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}... c'è un ostacolo, o non ci sono abbastanza soldi
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}Impossibile rinnovare i binari...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... qui non ci sono tuoi binari usurati
+STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}Scegli cosa viene mostrato
+STR_STATS_REFRESH                                               :Conta di nuovo
+STR_STATS_NO_COMPANY                                            :Non hai una compagnia
+STR_STATS_NO_COMPANIES                                          :Non ci sono compagnie
+STR_STATS_NOTHING_YET                                           :Ancora niente
+STR_STATS_MONEY_PERCENT                                         :{CURRENCY_LONG} ({NUM}%)
+STR_STATS_COMPARE_CAPTION                                       :{WHITE}Compagnie a confronto
+STR_STATS_COMPARE_METRIC_VALUE                                  :Valore della compagnia
+STR_STATS_COMPARE_METRIC_RESULT                                 :Risultato degli ultimi 12 mesi
+STR_STATS_COMPARE_METRIC_CARGO                                  :Carico consegnato negli ultimi 12 mesi
+STR_STATS_COMPARE_METRIC_PASSENGERS                             :Passeggeri trasportati negli ultimi 12 mesi
+STR_STATS_COMPARE_METRIC_VEHICLES                               :Veicoli
+STR_STATS_COMPARE_METRIC_LINES                                  :Linee
+STR_STATS_COMPARE_METRIC_RAIL                                   :Pezzi di binario
+STR_STATS_COMPARE_METRIC_ROAD                                   :Pezzi di strada e tram
+STR_STATS_COMPARE_METRIC_STATIONS                               :Stazioni
+STR_STATS_COMPARE_METRIC_RATING                                 :Valutazione delle prestazioni
+STR_STATS_COMPARE_ROW                                           :{NUM}. {COMPANY}
+STR_STATS_COMPARE_ROW_YOU                                       :{NUM}. {COMPANY} (tu)
+STR_STATS_COMPARE_QUARTERS                                      :Calcolato sugli ultimi quattro trimestri completi
+STR_STATS_INCOME_CAPTION                                        :{WHITE}Entrate e costi di {COMPANY}
+STR_STATS_INCOME_THIS_YEAR                                      :Quest'anno (clic per l'anno scorso)
+STR_STATS_INCOME_LAST_YEAR                                      :Anno scorso (clic per quest'anno)
+STR_STATS_INCOME_BY_VEHICLE                                     :Entrate per tipo: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_CARGO                                       :Entrate per carico
+STR_STATS_COSTS                                                 :Costi: {CURRENCY_LONG}
+STR_STATS_RESULT_PROFIT                                         :Risultato: profitto di {CURRENCY_LONG}
+STR_STATS_RESULT_LOSS                                           :Risultato: perdita di {CURRENCY_LONG}
+STR_STATS_EXPENSE_CONSTRUCTION                                  :Costruzione
+STR_STATS_EXPENSE_NEW_VEHICLES                                  :Nuovi veicoli
+STR_STATS_EXPENSE_TRAIN_RUN                                     :Esercizio dei treni
+STR_STATS_EXPENSE_ROAD_RUN                                      :Esercizio dei veicoli stradali
+STR_STATS_EXPENSE_AIRCRAFT_RUN                                  :Esercizio degli aerei
+STR_STATS_EXPENSE_SHIP_RUN                                      :Esercizio delle navi
+STR_STATS_EXPENSE_PROPERTY                                      :Manutenzione dell'infrastruttura
+STR_STATS_EXPENSE_TRAIN_REVENUE                                 :Treni
+STR_STATS_EXPENSE_ROAD_REVENUE                                  :Veicoli stradali
+STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :Aerei
+STR_STATS_EXPENSE_SHIP_REVENUE                                  :Navi
+STR_STATS_EXPENSE_LOAN_INTEREST                                 :Interessi del prestito
+STR_STATS_EXPENSE_OTHER                                         :Altro
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :Pedaggi
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :Uso dei binari
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :Uso delle stazioni
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :Contratti e premi
+STR_STATS_EXPENSE_TOLL_COSTS                                    :Pedaggi pagati
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :Uso di binari altrui
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :Uso di stazioni altrui
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :Manutenzione e riparazioni del sottosuolo
+STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}Sottosuolo di {COMPANY}
+STR_STATS_UNDERGROUND_TOTAL                                     :Costruzioni su {COMMA} livell{P o i}; manutenzione {CURRENCY_LONG} al mese
+STR_STATS_UNDERGROUND_DETAIL                                    :Binari {COMMA}, strade {COMMA}, caselle di stazione {COMMA}, rampe {COMMA}, depositi {COMMA}, veicoli lì ora {COMMA}
+STR_STATS_UNDERGROUND_NONE                                      :Ancora niente sottoterra o sui viadotti
+STR_STATS_UNDERGROUND_LEVELS                                    :Ogni livello
+STR_STATS_UNDERGROUND_LEVEL                                     :Livello {NUM}
+STR_STATS_UNDERGROUND_PIECES                                    :{COMMA} pezz{P o i}, {CURRENCY_LONG}/mese
+STR_STATS_LINE_GRAPH_CAPTION                                    :{WHITE}Profitto di ogni linea di {COMPANY}
+STR_STATS_LINE_GRAPH_ROW                                        :{VEHICLE}: {STRING}, piena al {NUM}%
+STR_STATS_LINE_GRAPH_NONE                                       :Ancora nessuna linea
+STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP                           :{BLACK}Mostra tutte le linee
+STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP                           :{BLACK}Nascondi tutte le linee
+STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP                             :{BLACK}Clic su una linea per mostrarla o nasconderla. La percentuale è quanto erano pieni i suoi veicoli il mese scorso
+STR_STATS_MILESTONES_CAPTION                                    :{WHITE}Cronologia della partita
+STR_STATS_MILESTONES_NONE                                       :Ancora nessun traguardo: si controllano una volta al mese
+STR_STATS_MILESTONES_MINE                                       :Solo la mia compagnia e le città
+STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}Nasconde i traguardi delle altre compagnie
+STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}Traguardi della partita, prima i più recenti. Clic su una città per andarci
+STR_STATS_MILESTONE_GONE_COMPANY                                :Una compagnia che non esiste più
+STR_STATS_CSV_TOWN                                              :Città
+STR_STATS_CSV_WHOLE_MAP                                         :Mappa intera
+STR_STATS_CSV_COMPANIES                                         :Compagnia;Trimestre;Entrate;Spese;Carico consegnato;Valore della compagnia;Prestazioni
+STR_STATS_CSV_QUARTERS_AGO                                      :{COMMA} trimestr{P e i} fa
+STR_STATS_CSV_LINES                                             :Compagnia;Linea;Percorso;Veicoli;Profitto quest'anno;Profitto l'anno scorso;Occupazione il mese scorso (%)
+STR_STATS_CSV_PROFIT_OF                                         :Profitto {STRING}
+STR_STATS_CSV_STATIONS                                          :Stazione;Compagnia;Entrate il mese scorso;Carico in attesa
+STR_STATS_CSV_CARGO                                             :Compagnia;Carico;Entrate quest'anno;Entrate l'anno scorso
+STR_STATS_CSV_MILESTONES                                        :Data;Traguardo
+STR_STATS_MILESTONE_START                                       :Inizia la cronologia
+STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING} compra il suo primo treno
+STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING} compra il suo primo veicolo stradale
+STR_STATS_MILESTONE_FIRST_SHIP                                  :{STRING} compra la sua prima nave
+STR_STATS_MILESTONE_FIRST_AIRCRAFT                              :{STRING} compra il suo primo aereo
+STR_STATS_MILESTONE_FIRST_LINE                                  :{STRING} crea la sua prima linea
+STR_STATS_MILESTONE_FIRST_UNDERGROUND                           :{STRING} costruisce il suo primo ingresso nel sottosuolo
+STR_STATS_MILESTONE_COMPANY_VALUE                               :{STRING} vale più di {CURRENCY_LONG}
+STR_STATS_MILESTONE_RECORD_PROFIT                               :{STRING} fa un anno da record: {CURRENCY_LONG}
+STR_STATS_MILESTONE_TOWN                                        :{TOWN} raggiunge {COMMA} abitanti
+STR_STATS_MILESTONE_GONE_TOWN                                   :Una città raggiunge {COMMA} abitanti
+STR_REPORT_CAPTION                                              :{WHITE}Rapporto annuale di {COMPANY} per il {NUM}
+STR_REPORT_RESULT                                               :{BLACK}Risultato dell'anno (entrate meno tutti i costi): {CURRENCY_LONG}
+STR_REPORT_VEHICLES                                             :{BLACK}Veicoli: {COMMA}, hanno guadagnato {CURRENCY_LONG}; {COMMA} in perdita
+STR_REPORT_CARGO                                                :{BLACK}Passeggeri trasportati: {COMMA}, altro carico: {COMMA}
+STR_REPORT_TOLLS                                                :{BLACK}Pagato da altri: pedaggi {CURRENCY_LONG}, binari {CURRENCY_LONG}, stazioni {CURRENCY_LONG}
+STR_REPORT_BEST                                                 :{BLACK}Linee migliori:
+STR_REPORT_WORST                                                :{BLACK}Linee che hanno reso meno:
+STR_REPORT_LINE                                                 :- {VEHICLE}: {STRING} | {COMMA} veic. | {CURRENCY_LONG}
+STR_REPORT_NO_LINES                                             :{BLACK}- Ancora nessuna linea
+STR_REPORT_ADVICE                                               :{BLACK}Consigli:
+STR_REPORT_ADVICE_LOSING                                        :- {VEHICLE} ha perso {CURRENCY_LONG}: controlla gli ordini, o vendi qualche veicolo
+STR_REPORT_ADVICE_AUTO_ADD                                      :- Molto carico attende {VEHICLE}: attiva "Aggiungi in automatico" nelle linee
+STR_REPORT_ADVICE_SPREAD                                        :- {VEHICLE} ha {COMMA} veicoli che possono ammassarsi: usa "Distanzia" nelle linee
+STR_REPORT_ADVICE_NONE                                          :- Tutto bene: nessun consiglio quest'anno
+STR_REPORT_ADVICE_NO_LINES                                      :- Dai ordini condivisi ai veicoli per creare linee: così puoi distanziarli e aggiungerne in automatico
+STR_REPORT_SHOW_LINES                                           :Linee
+STR_REPORT_SHOW_LINES_TOOLTIP                                   :{BLACK}Mostra le linee della compagnia
+STR_NEWS_ANNUAL_REPORT                                          :{BIG_FONT}{BLACK}Rapporto annuale {NUM} di {COMPANY}{}{}Risultato: {CURRENCY_LONG}, {COMMA} passeggeri trasportati. Linea migliore: {VEHICLE} con {CURRENCY_LONG}.{}Vedi Grafici > Rapporto annuale
+STR_NEWS_ANNUAL_REPORT_NO_LINES                                 :{BIG_FONT}{BLACK}Rapporto annuale {NUM} di {COMPANY}{}{}Risultato: {CURRENCY_LONG}, {COMMA} passeggeri trasportati.{}Vedi Grafici > Rapporto annuale
+STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}Impossibile cambiare la linea...
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :Classifica compagnie
@@ -532,6 +1356,7 @@ STR_NEWS_MENU_DELETE_ALL_MESSAGES                               :Elimina tutti i
 # About menu
 STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :Informazioni sull'area di terreno
 STR_ABOUT_MENU_HELP                                             :Aiuto e manuali
+STR_ABOUT_MENU_UNDERGROUND_TUTORIAL                             :Tutorial del sottosuolo
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :Apri/chiudi console
 STR_ABOUT_MENU_AI_DEBUG                                         :Debug IA/Script
 STR_ABOUT_MENU_SCREENSHOT                                       :Screenshot
@@ -619,6 +1444,23 @@ STR_GRAPH_COMPANY_VALUES_CAPTION                                :{WHITE}Grafico 
 
 STR_GRAPH_LAST_24_MINUTES_TIME_LABEL                            :{TINY_FONT}{BLACK}Ultimi 24 minuti
 STR_GRAPH_LAST_72_MINUTES_TIME_LABEL                            :{TINY_FONT}{BLACK}Ultimi 72 minuti
+STR_CHART_STYLE                                                 :{BLACK}Stile
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}Come disegnare tutti i grafici. Punta un grafico per vedere i valori esatti. Rotella del mouse per lo zoom, Ctrl+rotella per spostarsi nel tempo, doppio clic per vedere tutto
+STR_CHART_COMPARE                                               :{BLACK}Confronta
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}Disegna gli ultimi 12 periodi sopra i 12 precedenti (tratteggiati o sbiaditi)
+STR_CHART_STYLE_LINES                                           :Linee
+STR_CHART_STYLE_SMOOTH                                          :Linee morbide
+STR_CHART_STYLE_AREAS                                           :Aree
+STR_CHART_STYLE_BARS                                            :Barre
+STR_CHART_STYLE_PIE                                             :Torta
+STR_CHART_PIE_SUM                                               :somma dei {COMMA} periodi visibili
+STR_CHART_PIE_LAST                                              :ultimo dei {COMMA} periodi visibili
+STR_CHART_PIE_OTHERS                                            :Altri
+STR_CHART_PIE_EMPTY                                             :Niente sopra lo zero da ripartire
+STR_CHART_MINUTES_AGO                                           :{COMMA} minuti fa
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{STRING} (prima: {STRING})
+STR_CHART_MORE                                                  :e altri {COMMA}
 
 
 
@@ -638,6 +1480,20 @@ STR_GRAPH_INDUSTRY_RANGE_PRODUCED                               :Prodotto
 STR_GRAPH_INDUSTRY_RANGE_TRANSPORTED                            :Trasportato
 STR_GRAPH_INDUSTRY_RANGE_DELIVERED                              :Consegnato
 STR_GRAPH_INDUSTRY_RANGE_WAITING                                :In attesa
+STR_GRAPH_POPULATION_CAPTION                                    :{WHITE}Popolazione nel tempo - {COMMA} abitanti ora
+STR_GRAPH_POPULATION_TOTAL                                      :{BLACK}Mappa intera
+STR_GRAPH_POPULATION_TOWN                                       :{BLACK}{TOWN} ({COMMA})
+STR_GRAPH_POPULATION_SHOW_ALL                                   :{BLACK}Mostra tutto
+STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}Mostra la mappa intera e ogni città dell'elenco
+STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}Nascondi tutto
+STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}Nasconde tutte le linee, per poi scegliere quelle che vuoi
+STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}Clic per mostrare o nascondere una linea. Le città sono ordinate per popolazione. Con la mappa intera le città restano in basso: nascondila per confrontarle. Ctrl+Clic su una città ci va anche
+STR_GRAPH_TOLL_CAPTION                                          :{WHITE}Traffico del casello ({NUM}, {NUM})
+STR_GRAPH_TOLL_CAPTION_GONE                                     :{WHITE}Traffico del casello
+STR_GRAPH_TOLL_RANGE_TRAFFIC                                    :Traffico
+STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP                            :{BLACK}Veicoli stradali e auto private passati in un mese sulla strada del casello
+STR_GRAPH_TOLL_RANGE_PAID                                       :Pagato
+STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP                               :{BLACK}Veicoli di altre compagnie e auto private che hanno pagato il pedaggio in un mese
 
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :Trasportato
 
@@ -758,6 +1614,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}Mappa - {STRING}
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}Mappa - {STRING} (livello sotterraneo {NUM})
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :Territorio
@@ -767,6 +1624,11 @@ STR_SMALLMAP_TYPE_ROUTEMAP                                      :Rotte commercia
 STR_SMALLMAP_TYPE_ROUTES                                        :Percorsi
 STR_SMALLMAP_TYPE_VEGETATION                                    :Vegetazione
 STR_SMALLMAP_TYPE_OWNERS                                        :Proprietari
+STR_SMALLMAP_TYPE_TRAFFIC                                       :Traffico stradale
+STR_SMALLMAP_TYPE_PASSENGERS                                    :Passeggeri
+STR_SMALLMAP_TYPE_PROFIT                                        :Entrate stazioni
+STR_SMALLMAP_TYPE_SATURATION                                    :Carico in attesa
+STR_SMALLMAP_TYPE_JAMS                                          :Ingorghi
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}Mostra la conformazione del terreno sulla mappa
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}Mostra i veicoli sulla mappa
@@ -775,6 +1637,11 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}Mostra l
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}Mostra i percorsi di trasporto sulla mappa
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}Mostra la vegetazione sulla mappa
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}Mostra i proprietari dei terreni sulla mappa
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}Mostra quanti veicoli stradali e auto private al mese passano su ogni strada. Da 200 al mese c'è un ingorgo e i veicoli stradali rallentano
+STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}Mostra quanti passeggeri al mese viaggiano in treno, autobus o tram su ogni punto, a qualsiasi livello: anche metropolitane e viadotti
+STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}Mostra le stazioni secondo le entrate del carico consegnato il mese scorso, di ogni compagnia e a ogni livello
+STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}Mostra le stazioni secondo il carico in attesa: quelle rosse hanno bisogno di più veicoli
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}Mostra dove treni e veicoli stradali sono rimasti fermi il mese scorso, fuori dalle stazioni: a segnali rossi, in coda, senza un percorso
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}Fare clic su un tipo di industria per attivare/disattivare la visualizzazione.Ctrl+Clic disabilita tutti i tipi tranne quello selezionato. Digitando nuovamente Ctrl+Clic abilita tutti i tipi
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}Fare clic su una compagnia per attivare/disattivare la visualizzazione delle sue proprietà. Ctrl+Clic disabilita tutte le compagnie tranne quella selezionata. Digitando nuovamente Ctrl+Clic abilita tutte le compagnie
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}Fare Clic su un carico per attivare/disattivare la visualizzazione delle sue proprietà. Ctrl+Clic disabilita tutti i carichi tranne quello selezionato. Ridigitando nuovamente Ctrl+Clic abilita tutti i carichi
@@ -783,6 +1650,35 @@ STR_SMALLMAP_LEGENDA_ROADS                                      :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_RAILROADS                                  :{TINY_FONT}{BLACK}Ferrovie
 STR_SMALLMAP_LEGENDA_STATIONS_AIRPORTS_DOCKS                    :{TINY_FONT}{BLACK}Stazioni/Aeroporti/Moli
 STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES                       :{TINY_FONT}{BLACK}Edifici/Industrie
+STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLACK}Nessun traffico
+STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9 veicoli/mese
+STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49 veicoli/mese
+STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 veicoli/mese
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399: ingorgo, velocità 3/4
+STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400+: ingorgo pesante, metà velocità
+STR_SMALLMAP_LEGENDA_PASSENGERS_NONE                            :{TINY_FONT}{BLACK}Nessun passeggero
+STR_SMALLMAP_LEGENDA_PASSENGERS_LOW                             :{TINY_FONT}{BLACK}1-499 al mese
+STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLACK}500-1.999 al mese
+STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}2.000-7.999 al mese
+STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}8.000-19.999 al mese
+STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}20.000+ al mese
+STR_SMALLMAP_LEGENDA_PROFIT_NONE                                :{TINY_FONT}{BLACK}Nessuna entrata
+STR_SMALLMAP_LEGENDA_PROFIT_LOW                                 :{TINY_FONT}{BLACK}Entrate basse
+STR_SMALLMAP_LEGENDA_PROFIT_MEDIUM                              :{TINY_FONT}{BLACK}Entrate medie
+STR_SMALLMAP_LEGENDA_PROFIT_HIGH                                :{TINY_FONT}{BLACK}Entrate alte
+STR_SMALLMAP_LEGENDA_PROFIT_VERY_HIGH                           :{TINY_FONT}{BLACK}Entrate molto alte
+STR_SMALLMAP_LEGENDA_PROFIT_HUGE                                :{TINY_FONT}{BLACK}Entrate enormi
+STR_SMALLMAP_LEGENDA_WAITING_NONE                               :{TINY_FONT}{BLACK}Niente in attesa
+STR_SMALLMAP_LEGENDA_WAITING_LOW                                :{TINY_FONT}{BLACK}1-99 in attesa
+STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLACK}100-299 in attesa
+STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999 in attesa
+STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1.000-2.999: satura
+STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3.000+: molto satura
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}Nessuna attesa
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}1-9 giorni-veicolo
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}10-29 giorni-veicolo
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89: ingorgo
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90+: ingorgo pesante
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}Veicoli
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}Treni
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}Automezzi
@@ -923,6 +1819,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}{VEHICLE
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}{VEHICLE} si è perso
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}Il profitto dello scorso anno di {VEHICLE} è {CURRENCY_LONG}
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}Il profitto nell'ultimo periodo di {VEHICLE} è {CURRENCY_LONG}
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} è fermo da {COMMA} giorni: controlla i segnali e il percorso
+STR_NEWS_STATION_FULL                                           :{WHITE}{1:COMMA} unità di carico attendono a {0:STATION}: servono più veicoli
+STR_NEWS_LINE_LOSING                                            :{WHITE}La linea di {VEHICLE} ha perso {CURRENCY_LONG} in tre mesi con {COMMA} veicol{P o i}
+STR_NEWS_TRACK_WORN                                             :{WHITE}{COMMA} casell{P a e} dei tuoi binari {P 0 è sono} usurat{P 0 a e}: i treni lì vanno più piano. Usa "Rinnova binari" nella finestra "Sottosuolo e ponti"
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}Il tempo sta per scadere: {STRING} - {COMMA}/{COMMA} entro il {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}{VEHICLE} non può raggiungere la destinazione successiva perché è fuori portata
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}{VEHICLE} è stato fermato perché un ordine di riadattamento non è riuscito
@@ -947,6 +1848,20 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}Sovvenzione di servizio assegnata a {STRING}!{}{}{STRING} da {STRING} a {STRING} pagherà tariffe quadruple per i prossimi {UNITS_YEARS_OR_MINUTES}!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}Caos nel traffico a {TOWN}!{}{}Il programma di ricostruzione stradale finanziato da {STRING} causa 6 mesi di disagio agli automobilisti!
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}Infiltrazioni d'acqua in una galleria di {STRING}!{}{}L'acqua è entrata nella galleria sotto {TOWN}. Le riparazioni costano {CURRENCY_LONG}. Le gallerie 4 o più livelli sotto l'acqua non perdono.
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN} chiede una metropolitana!{}{}Gli abitanti vogliono una stazione passeggeri sotterranea. La prima compagnia che ne costruisce una vicino alla città e la serve riceve un premio.
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{STRING} apre la metropolitana di {TOWN}!{}{}La città paga un premio di {CURRENCY_LONG} e ha un'opinione molto migliore della compagnia.
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}Festa a {TOWN}!{}{}Per un mese la città genera il doppio di passeggeri e posta
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}Stagione turistica a {TOWN}!{}{}Per tre mesi la città genera metà in più di passeggeri e posta
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}Sciopero a {INDUSTRY}!{}{}I lavoratori si fermano per un mese: non produce nulla
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}Boom a {INDUSTRY}!{}{}Per due mesi produce il doppio
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}Nuovo contratto offerto!{}{}{STRING} entro un anno. Premio: {CURRENCY_LONG}. Accettalo in La mia rete > Contratti ed eventi
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{STRING} compie un contratto!{}{}{STRING}: fatto. Pagato un premio di {CURRENCY_LONG}
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING} fallisce un contratto{}{}{STRING}: non compiuto in tempo. La città è delusa
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}Nuova gara d'appalto!{}{}{STRING}, fino a {CURRENCY_LONG}. Offerte fino al {DATE_SHORT} in La mia rete > Contratti ed eventi
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{STRING} vince una gara{}{}{STRING}, per {CURRENCY_LONG}, tra {COMMA} offert{P a e}. Deve essere pronto entro il {DATE_SHORT}
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}{STRING} completa una gara!{}{}{STRING}: pronto. Pagati gli ultimi {CURRENCY_LONG}
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{STRING} non ha completato una gara{}{}{STRING}: non pronto in tempo. Restituisce l'anticipo e paga una multa: {CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}Caos nel traffico a {TOWN}!{}{}Il programma di ricostruzione stradale finanziato da {STRING} causa 6 minuti di disagio agli automobilisti!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}Monopolio dei trasporti!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}L'autorità locale di {TOWN} firma un contratto con {STRING} per 12 mesi di diritti esclusivi di trasporto!
@@ -1711,6 +2626,20 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :Muovi mappa col
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :Scorrimento morbido delle visuali: {STRING}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :Controlla il modo in cui la visuale principale scorre verso una specifica posizione quando si fa clic sulla minimappa o si ordina di visualizzare un oggetto specifico sulla mappa. Se abilitata, la visuale scorre in modo morbido. Se disabilitata, salta direttamente al punto prescelto
+STR_CONFIG_SETTING_LAYER_FADE                                   :Dissolvenza al cambio di livello: {STRING}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :Scurisce la vista per un attimo quando si passa a un altro livello, per non perdere l'orientamento
+STR_CONFIG_SETTING_FULL_MAP                                     :Mappa intera allo zoom più lontano: {STRING}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :Con la rotella del mouse, allontanarsi più di quanto la vista permetta mostra la mappa del mondo a tutto schermo. Riavvicinandosi o con un doppio clic si va in quel luogo
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :Auto private sulle strade: {STRING}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :Le auto circolano dove c'è traffico privato. Sono solo un'immagine: non cambiano la partita e si muovono solo dove stai guardando
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :Nessuna
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :Alcune
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :Molte
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :Stile dei viadotti: {STRING}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :L'aspetto dei viadotti della compagnia
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :Cemento
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :Acciaio
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :Mattoni
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :Comportamento tradizionale di selezione dei menu della barra degli strumenti: {STRING}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :Scegli il comportamento di selezione dei menu della barra degli strumenti. Se disattivato, l'elenco dei menu della barra degli strumenti rimarrà aperto finché non si effettua una selezione. Se attivato, si apre il menu su cui si trova il puntatore al rilascio del pulsante del mouse.
@@ -2792,6 +3721,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}No
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}Sì
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}Non evidenziare l'area di copertura del sito proposto
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}Evidenzia l'area di copertura del sito proposto
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}Chi può usarla
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}Tutti
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}Solo io
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}Le nuove fermate sono per tutti quelli che possono usare la stazione
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}Solo i tuoi veicoli caricano e scaricano alle nuove fermate, anche dentro una stazione comune. Gli altri possono comunque attraversarle. Puoi cambiarlo dopo nella finestra della stazione, o con Ctrl+Clic sulla fermata
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}Accetta: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}Fornisce: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}Costo di manutenzione: {GOLD}{CURRENCY_SHORT}/anno
@@ -2954,6 +3888,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}Costruis
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}Seleziona fra costruzione/rimozione di strade
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}Seleziona fra costruzione/rimozione di tranvie
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}Converte/aggiorna il tipo di strada. Premere anche Shift per visualizzare solo la stima dei costi
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}Costruisce un casello su un tratto dritto di una tua strada, anche sottoterra o davanti a una galleria. Pagano i veicoli di altre compagnie e il traffico privato. Fai clic su un casello per vederne le entrate e cambiare la tariffa
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}Converte/aggiorna il tipo di tram. Premere anche Shift per visualizzare solo la stima dei costi
 
 STR_ROAD_NAME_ROAD                                              :Strada
@@ -3165,6 +4100,12 @@ STR_LANG_AREA_INFORMATION_TRAM_TYPE                             :{BLACK}Tipo di 
 STR_LANG_AREA_INFORMATION_RAIL_SPEED_LIMIT                      :{BLACK}Limite di velocità rotaie: {LTBLUE}{VELOCITY}
 STR_LANG_AREA_INFORMATION_ROAD_SPEED_LIMIT                      :{BLACK}Limite di velocità strada: {LTBLUE}{VELOCITY}
 STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}Limite di velocità tram: {LTBLUE}{VELOCITY}
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}Traffico stradale: {LTBLUE}{COMMA} veicol{P o i} al mese
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}Traffico stradale: {RED}{COMMA} veicoli al mese - ingorgo, veicoli stradali al {NUM}% della velocità
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}Fermata riservata a: {LTBLUE}{COMPANY}
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}Usura dei binari: {LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}Usura dei binari: {RED}{NUM}% - treni al {NUM}% della velocità, rinnovali
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}Veicoli rimasti fermi qui il mese scorso: {ORANGE}{COMMA} giorn{P o i}
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :Rocce
@@ -3172,6 +4113,10 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :Terreno acciden
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :Terreno spoglio
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :Erba
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :Campi
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :Roccia solida (sotterranea)
+STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT                           :Pozzo di ventilazione del sottosuolo
+STR_LAI_ROCK_DESCRIPTION_DEPOSIT                                :Giacimento di {STRING} (sotterraneo): lo estrae una stazione di questo livello che lo raggiunge
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :Galleria scavata (sotterranea)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :Deserto
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :Rocce ricoperte di neve
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :Terreno accidentato ricoperto di neve
@@ -3207,6 +4152,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :Strada alberata
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :Deposito automezzi
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :Passaggio a livello
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :Tranvia
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :Strada a pedaggio ({CURRENCY_LONG} per veicolo)
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING} (in costruzione)
@@ -3706,6 +4652,20 @@ STR_TOWN_VIEW_LOCAL_AUTHORITY_BUTTON                            :{BLACK}Autorit�
 STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP                           :{BLACK}Mostra informazioni sull'autorità locale
 STR_TOWN_VIEW_RENAME_TOOLTIP                                    :{BLACK}Cambia il nome della città
 STR_TOWN_VIEW_CARGO_GRAPH                                       :Grafo delle merci
+STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}Popolazione
+STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}Mostra come è cambiata nel tempo la popolazione di questa città
+STR_TOWN_VIEW_DESTINATIONS                                      :{BLACK}Destinazioni
+STR_TOWN_VIEW_DESTINATIONS_TOOLTIP                              :{BLACK}Mostra dove vorrebbero andare i passeggeri di questa città, e quanti ne porti lì
+STR_TOWN_DESTINATIONS_CAPTION                                   :{WHITE}Passeggeri di {TOWN}: destinazioni
+STR_TOWN_DESTINATIONS_GENERATED                                 :{BLACK}Mese scorso {COMMA} passeggeri, {COMMA} trasportati ({COMMA}%). Stazioni passeggeri: {COMMA}
+STR_TOWN_DESTINATIONS_ON                                        :{BLACK}I passeggeri scelgono la destinazione (cargodist): salgono solo sui veicoli che vanno dove vogliono. Il desiderio di ogni città è una stima: di più verso città grandi e vicine
+STR_TOWN_DESTINATIONS_OFF                                       :{ORANGE}Ora i passeggeri non hanno destinazione: salgono su qualsiasi veicolo. L'elenco mostra dove vorrebbero andare. Attiva le destinazioni qui sotto per farli scegliere
+STR_TOWN_DESTINATIONS_ROW_SERVED                                :{TOWN} ({COMMA} caselle): ~{COMMA} ci andrebbero al mese, {COMMA} trasportati su {COMMA} posti
+STR_TOWN_DESTINATIONS_ROW_UNSERVED                              :{TOWN} ({COMMA} caselle): ~{COMMA} ci andrebbero al mese, nessun servizio diretto
+STR_TOWN_DESTINATIONS_NONE                                      :{BLACK}Nessun'altra città abbastanza vicina
+STR_TOWN_DESTINATIONS_LIST_TOOLTIP                              :{BLACK}Altre città, prima le più richieste. Arancione: nessuno vi porta ancora passeggeri direttamente. Clic per guardare la città
+STR_TOWN_DESTINATIONS_ENABLE                                    :Attiva destinazioni
+STR_TOWN_DESTINATIONS_ENABLE_TOOLTIP                            :{BLACK}Fa scegliere ai passeggeri la destinazione in tutta la partita (cargodist per i passeggeri, simmetrico): saliranno solo sui veicoli che vanno nella loro direzione
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}Espandi
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}Aumenta la dimensione della città
@@ -3897,6 +4857,20 @@ STR_STATION_VIEW_SCHEDULED_SHIPS_TOOLTIP                        :{BLACK}Mostra t
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}Chiudi aeroporto
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}Impedisce agli aeromobili di atterrare in questo aeroporto
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}Scale mobili
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}Scambio: {STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}Nessuno scambio
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}Passaggio verso un'altra tua stazione, la fermata comune di una città o una stazione comune di un'altra compagnia, a 4 caselle al massimo, su un altro livello o sullo stesso. I veicoli che caricano in una stazione prendono anche passeggeri e carico in attesa nell'altra. Le stazioni costruite una sopra l'altra si uniscono da sole. Clic per unire la stazione più vicina (prima gli altri livelli), o per togliere il passaggio
+STR_STATION_VIEW_SHARED_NO                                      :{BLACK}Privata
+STR_STATION_VIEW_SHARED_YES                                     :{BLACK}Comune
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}Una stazione comune può essere usata da ogni compagnia e IA: i loro veicoli caricano e scaricano qui, e possono costruirne altre parti o unirvi le proprie stazioni con un passaggio. I treni possono fermarsi a ogni binario, ma per arrivare qui servono binari della loro compagnia. Clic per cambiare
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}Riservate {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                              :{BLACK}Fermate di autobus e camion che hai costruito qui, e quante sono solo per i tuoi veicoli. Clic per riservarle tutte, o per aprirle a chi può usare la stazione. Ctrl+Clic su una fermata nella mappa cambia solo quella. Nelle fermate costruite da te non paghi tariffa, anche se la stazione è di un'altra compagnia
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}Fermata comune di {TOWN}
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}Stazioni unite: {COMMA}
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}Scale mobili ({NUM} liv.): {CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}Scale mobili ({NUM} liv.)
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}Ai passeggeri non piace scendere in stazioni profonde: la valutazione passeggeri cala di 4 punti per livello sottoterra (al massimo 80). Le scale mobili riducono la perdita a un quarto. Costano di più quanto più è profonda la stazione
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -3931,6 +4905,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}Aeromobil
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}Navi
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}Int. sul prestito
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}Altro
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}Pedaggi
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}Uso dei binari
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}Uso delle stazioni
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}Contratti e premi
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}Pedaggi pagati
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}Binari altrui
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}Stazioni altrui
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}Sottosuolo
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}Totale
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -4014,6 +4996,13 @@ STR_COMPANY_INFRASTRUCTURE_VIEW_STATIONS                        :{WHITE}Caselle 
 STR_COMPANY_INFRASTRUCTURE_VIEW_AIRPORTS                        :{WHITE}Aeroporti
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_YEAR                      :{WHITE}{CURRENCY_LONG}/anno
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_PERIOD                    :{WHITE}{CURRENCY_LONG}/periodo
+STR_CI_OPEN_TRACKS_ON                                           :{BLACK}Binari: aperti ad altre compagnie
+STR_CI_OPEN_TRACKS_OFF                                          :{BLACK}Binari: privati
+STR_CI_OPEN_TRACKS_TOOLTIP                                      :{BLACK}I binari aperti lasciano circolare i treni di altre compagnie sulla tua ferrovia. Ti pagano una tariffa per ogni casella. I segnali vedono i treni di entrambe le compagnie. I loro treni non possono mai entrare nei tuoi depositi
+STR_CI_TRACK_FEE_TOOLTIP                                        :{BLACK}Cambia la tariffa per casella che pagano i treni di altre compagnie. Ctrl la cambia di 10
+STR_CI_TRACK_FEE                                                :{BLACK}Tariffa per casella: {GOLD}{CURRENCY_LONG}{BLACK} ({COMMA}% del normale)
+STR_CI_TRACK_INCOME                                             :{BLACK}Tariffe dei binari: {GREEN}{CURRENCY_LONG}{BLACK} quest'anno, {GREEN}{CURRENCY_LONG}{BLACK} l'anno scorso
+STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS                              :{WHITE}Impossibile cambiare i binari aperti
 
 # Industry directory
 STR_INDUSTRY_DIRECTORY_NONE                                     :{ORANGE}- Nessuna -
@@ -4118,6 +5107,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}Si è si
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :Aggiungi veicoli condivisi
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :Rimuovi tutti i veicoli
+STR_GROUP_SET_MODEL                                             :Scegli treno modello (clic su un treno)
+STR_GROUP_CLEAR_MODEL                                           :Nessun treno modello
+STR_GROUP_MODEL                                                 :Modello: {COMMA} loc. + {COMMA} vagoni, {COMMA} da cambiare
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}Rinomina un gruppo
 
@@ -4462,6 +5454,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}Azione i
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}Caricamento / Scaricamento
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}In attesa della partenza, tra {COMMA} giorn{P o i}
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}In partenza
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}In attesa dello sganciamento
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}Distrutto!
@@ -4654,6 +5647,8 @@ STR_ORDER_CONDITIONAL_REQUIRES_SERVICE                          :Manutenzione ri
 STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :Sempre
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :Vita rimanente (anni)
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :Affidabilità massima
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :In attesa alla prossima stazione
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :Binari o fermate liberi alla prossima stazione
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}Modalità di confronto del dato del veicolo con il valore inserito
@@ -4671,6 +5666,10 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}Inserire
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}Salta
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}Salta l'ordine corrente e inizia il successivo. Ctrl+Clic per saltare all'ordine selezionato
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}Viaggio di ritorno
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}Aggiunge di nuovo gli ordini al contrario, per il ritorno: 1, 2, 3, 4 diventa 1, 2, 3, 4, 3, 2. Dopo l'ultimo ordine il veicolo ricomincia dal primo
+STR_ORDERS_REVERSE_BUTTON                                       :{BLACK}Inverti
+STR_ORDERS_REVERSE_TOOLTIP                                      :{BLACK}Inverte la sequenza degli ordini: 1, 2, 3, 4 diventa 4, 3, 2, 1. Copia gli ordini di un veicolo della linea (senza condividerli), poi premi qui per un veicolo che fa la stessa linea in senso opposto
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}Elimina
 STR_ORDERS_DELETE_TOOLTIP                                       :{BLACK}Elimina l'ordine selezionato
@@ -4750,12 +5749,14 @@ STR_ORDER_AUTO_REFIT_ANY                                        :il carico in at
 STR_ORDER_STOP_LOCATION_NEAR_END                                :(inizio)
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :(centro)
 STR_ORDER_STOP_LOCATION_FAR_END                                 :(fine)
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[carica a parti]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED} (Destinazione successiva fuori portata)
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :Salta all'ordine {COMMA}
 STR_ORDER_CONDITIONAL_NUM                                       :Salta all'ordine {COMMA} se {STRING} {STRING} {COMMA}
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :Salta all'ordine {COMMA} se {STRING} {STRING}
+STR_ORDER_CONDITIONAL_STATION                                   :Salta all'ordine {COMMA} quando {STRING} ({STATION}) {STRING} {COMMA}
 
 STR_INVALID_ORDER                                               :{RED} (Ordine non valido)
 
@@ -4810,6 +5811,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}Resetta 
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}Auto
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}Riempie automaticamente la tabella oraria con i tempi del prossimo viaggio. Ctrl+Clic per cercare di mantenere i tempi di attesa
+STR_TIMETABLE_DEPARTURES_FLAG                                   :, parte ogni {COMMA} giorn{P o i} (+{COMMA})
+STR_TIMETABLE_DEPARTURES                                        :Partenze...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}I veicoli di questa linea lasciano la stazione scelta ogni tot giorni, uno alla volta. Un veicolo pronto in anticipo aspetta; un ordine di carico completo aspetta comunque di essere pieno
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :Sposta...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}Sposta le partenze di alcuni giorni. Tutte le linee usano lo stesso orologio: con lo stesso intervallo, una linea spostata di 2 giorni parte sempre 2 giorni dopo una con 0
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}Giorni tra due partenze (0 per nessun orario)
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}Giorni di spostamento delle partenze
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}Partenze programmate: scegli una stazione dell'elenco
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}Nessuna partenza programmata da questa stazione
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}Prossime partenze tra {COMMA}, {COMMA} e {COMMA} giorni
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}Un veicolo deve percorrere una volta tutta la linea per sapere quanti ne servono
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}Serv{P 0 e ono} {COMMA} veicol{P 0 o i}, la linea ne ha {COMMA}
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}Serv{P 0 e ono} {COMMA} veicol{P 0 o i}, la linea ne ha {COMMA}: partenze perse
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}Orari attesi
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}Orari programmati
@@ -5100,6 +6114,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :{WHITE}Stazione
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :{WHITE}Troppe stazioni degli autobus
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :{WHITE}Troppe aree di carico per camion
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :{WHITE}Troppo vicino ad un altro molo
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}... questa stazione ha già 8 aeroporti
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :{WHITE}Troppo vicino ad un altro aeroporto
 STR_ERROR_CAN_T_RENAME_STATION                                  :{WHITE}Impossibile rinominare la stazione...
 STR_ERROR_DRIVE_THROUGH_ON_TOWN_ROAD                            :{WHITE}... strada di proprietà della città
@@ -5195,6 +6210,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :{WHITE}Impossib
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :{WHITE}Impossibile convertire i segnali qui...
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :{WHITE}... ferrovia non presente
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :{WHITE}... segnali non presenti
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :non può invertire la marcia con vagoni in una galleria o su un ponte con segnali
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :{WHITE}Impossibile convertire il tipo di rotaie qui...
 
@@ -5219,6 +6235,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :{WHITE}Impossib
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :{WHITE}... deve essere costruito sull'acqua
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :{WHITE}... impossibile costruire sull'acqua
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :{WHITE}... impossibile costruire in mare aperto
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :non si può modificare il terreno sottoterra
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :{WHITE}... impossibile costruire su un canale
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :{WHITE}... impossibile costruire su un fiume
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :{WHITE}Bisogna demolire il canale prima
@@ -5246,6 +6263,62 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :{WHITE}Impossib
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :{WHITE}Sito inadatto per l'entrata del tunnel
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :{WHITE}Bisogna demolire il tunnel prima
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :{WHITE}Altro tunnel di mezzo
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :dove sbuca la rampa deve esserci roccia senza costruzioni
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :non si può scendere oltre: è il livello più profondo
+STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :niente terreno sopra: a questa altezza sarebbe fuori dalla terra
+STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :un'altra galleria subito sopra o sotto: lascia un livello di roccia in mezzo
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :acqua sopra: lascia almeno un livello di roccia sotto l'acqua
+STR_ERROR_ELEVATED_TOO_LOW                                      :troppo vicino al terreno: un viadotto deve stare almeno un livello sopra l'angolo più alto del terreno sottostante
+STR_ERROR_ELEVATED_TOO_HIGH                                     :troppo alto sul terreno per i suoi piloni (al massimo l'altezza massima dei ponti)
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :i suoi piloni possono poggiare solo su terreno libero, alberi, acqua, binari o strade
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :subito sopra c'è un viadotto: rimuovilo prima
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :il piede della rampa richiede terreno libero
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}Impossibile installare le scale mobili...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}Impossibile cambiare il passaggio...
+STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}Impossibile cambiare se la stazione è comune...
+STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}Impossibile costruire il pozzo di ventilazione...
+STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... qui c'è già un pozzo
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... questa stazione non ha un passaggio
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... questa stazione ha già un passaggio
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... entro 4 caselle non c'è un'altra tua stazione senza passaggio, né una fermata o stazione comune
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... la fermata comune di una città accetta solo fermate di autobus, camion e tram. Costruisci accanto la tua stazione e uniscile con un passaggio
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... qui c'è già una fermata comune: manda lì i tuoi veicoli, o costruiscine altre accanto
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... nessuno può chiudere la fermata comune di una città
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... veicoli di altre compagnie usano questa fermata comune
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}Impossibile cambiare chi può usare la fermata...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}... non hai costruito nessuna fermata qui
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}Le fermate di questa stazione sono riservate ad altre compagnie. Costruiscine una tua, se la stazione è comune
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}Impossibile costruire un casello qui...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}Impossibile rimuovere il casello...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}Impossibile cambiare la tariffa...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}Impossibile cambiare la tariffa della stazione...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... solo su strade della tua compagnia, non su quelle delle città o di altre compagnie
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... qui c'è già un casello
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... qui non c'è una strada semplice
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}... un casello richiede un tratto di strada dritto, senza incroci né curve
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}... qui non c'è nessun casello
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}... il casello appartiene a un'altra compagnia
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... parte della stazione è in superficie
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... la stazione ha già le scale mobili
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :qui non resta roccia solida da scavare
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}Impossibile scavare qui...
+STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... entrambi gli estremi devono essere in superficie
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... deve andare in linea retta
+STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... entrambi gli estremi devono essere su terreno piano
+STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... troppo corto: ogni livello in giù e in su richiede due caselle
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... non c'è un percorso libero tra questi punti; provane altri, o più distanti
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}Impossibile costruire un viadotto qui...
+STR_ERROR_CAN_T_BUILD_HIGHWAY_HERE                              :{WHITE}Impossibile costruire un'autostrada qui...
+STR_ERROR_CAN_T_BUILD_INTERCHANGE_HERE                          :{WHITE}Impossibile costruire uno svincolo qui...
+STR_ERROR_HIGHWAY_NONE                                          :{WHITE}... non c'è un percorso libero per due strade tra questi punti; provane altri, o segna punti intermedi
+STR_ERROR_HIGHWAY_START                                         :{WHITE}... non c'è spazio per due strade nel primo punto
+STR_ERROR_HIGHWAY_PLAN_MODE                                     :{WHITE}... le autostrade non si possono progettare; disattiva la modalità progetto
+STR_ERROR_INTERCHANGE_NO_HIGHWAY                                :{WHITE}... fai clic su un tratto dritto di un'autostrada della tua compagnia, lungo tre caselle e senza incroci
+STR_ERROR_INTERCHANGE_NO_ROOM                                   :{WHITE}... serve terreno piano e libero su entrambi i lati, lungo tre caselle e largo due
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :prima costruisci un binario fino a qui (uno solo); l'ingresso continua in quella direzione
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :prima costruisci una strada fino a qui (una sola); l'ingresso continua in quella direzione
+STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa in salita parte da sottoterra
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :qui passano i treni di una rampa in discesa
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :{WHITE}Il tunnel terminerebbe fuori dalla mappa
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :{WHITE}Impossibile scavare il terreno all'altra estremità del tunnel
 STR_ERROR_TUNNEL_TOO_LONG                                       :{WHITE}... tunnel troppo lungo
@@ -5264,6 +6337,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :{WHITE}Impossib
 STR_ERROR_GROUP_CAN_T_DELETE                                    :{WHITE}Impossibile eliminare il gruppo...
 STR_ERROR_GROUP_CAN_T_RENAME                                    :{WHITE}Impossibile rinominare il gruppo...
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :{WHITE}Impossibile impostare il gruppo superiore...
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}Impossibile impostare il treno modello...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :{WHITE}... non sono ammessi cicli nella gerarchia dei gruppi
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :{WHITE}Impossibile rimuovere tutti i veicoli del gruppo...
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :{WHITE}Impossibile aggiungere il veicolo al gruppo...
@@ -5367,6 +6441,12 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :{WHITE}L'aeromo
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :{WHITE}Spazio per gli ordini terminato
 STR_ERROR_TOO_MANY_ORDERS                                       :{WHITE}Troppi ordini
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :{WHITE}Impossibile inserire un nuovo ordine...
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}Impossibile aggiungere il ritorno...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... servono almeno tre ordini; con due il veicolo fa già andata e ritorno
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... non funziona con ordini condizionali
+STR_ERROR_CAN_T_REVERSE_ORDERS                                  :{WHITE}Impossibile invertire gli ordini...
+STR_ERROR_REVERSE_ORDERS_SHARED                                 :{WHITE}... gli ordini sono condivisi con altri veicoli: prima copiali senza condividerli
+STR_ERROR_REVERSE_ORDERS_TOO_FEW                                :{WHITE}... servono almeno due ordini
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :{WHITE}Impossibile cancellare questo ordine...
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :{WHITE}Impossibile modificare questo ordine...
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :{WHITE}Impossibile spostare questo ordine...

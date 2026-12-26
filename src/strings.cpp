@@ -28,6 +28,7 @@
 #include "language.h"
 #include "string_func.h"
 #include "company_base.h"
+#include "gameplay.h"
 #include "smallmap_gui.h"
 #include "window_func.h"
 #include "debug.h"
@@ -1609,7 +1610,10 @@ static void FormatString(StringBuilder &builder, std::string_view str_arg, Strin
 					const Company *c = Company::GetIfValid(args.GetNextParameter<CompanyID>());
 					if (c == nullptr) break;
 
-					if (!c->name.empty()) {
+					if (const auto [rival, rest] = c->is_ai ? FindRivalName(c->name) : std::pair<uint, std::string_view>{}; rival != 0) {
+						GetStringWithArgs(builder, STR_RIVAL_NAME_1 + rival - 1, {});
+						builder += rest;
+					} else if (!c->name.empty()) {
 						auto tmp_params = MakeParameters(c->name);
 						GetStringWithArgs(builder, STR_JUST_RAW_STRING, tmp_params);
 					} else {

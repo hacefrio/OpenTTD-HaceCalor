@@ -227,6 +227,8 @@ void ShowModOptionsWindow();
 void ShowRivalsWindow();
 void ShowConnectionsWindow(CompanyID company);
 StringID StartRival(uint character, uint difficulty);
+std::pair<uint, std::string_view> FindRivalName(std::string_view name);
+std::string_view GetRivalScriptName(uint character);
 
 
 #endif /* GAMEPLAY_H */

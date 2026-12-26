@@ -802,7 +802,7 @@ static void WatchTollTest()
 			}
 			const std::string dir = ExportStatistics();
 			bool files = !dir.empty();
-			for (const char *name : {"poblacion.csv", "empresas.csv", "lineas.csv", "estaciones.csv", "ingresos_por_carga.csv", "hitos.csv"}) {
+			for (const char *name : {"population.csv", "companies.csv", "lines.csv", "stations.csv", "income_by_cargo.csv", "milestones.csv"}) {
 				files &= FileHandle::Open(dir + name, "rb").has_value();
 			}
 			expect(files, fmt::format("the statistics are written to CSV files in {}", dir));
@@ -3017,6 +3017,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			const TileIndex xy1 = t1->xy, xy2 = t2->xy;
 			t1->xy = at(1, 4);
 			t2->xy = at(13, 4);
+			/* Bigger towns would jam the short road, and then people also drive around it because it is slow. */
+			const uint32_t pop1 = t1->cache.population, pop2 = t2->cache.population;
+			t1->cache.population = std::min<uint32_t>(pop1, 2500);
+			t2->cache.population = std::min<uint32_t>(pop2, 2500);
 			_private_car_stats = {};
 			for (int x = 1; x <= 13; x++) {
 				for (int y : {3, 4}) _road_traffic.erase(at(x, y));
@@ -3028,6 +3032,8 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 			SimulateTownCars(t2->index);
 			t1->xy = xy1;
 			t2->xy = xy2;
+			t1->cache.population = pop1;
+			t2->cache.population = pop2;
 			return Month{_private_car_stats.cars, tb->cars_this_year - paid, comp_a->money - money, _private_car_stats.cars - (tb->cars_this_year - paid)};
 		};
 		/* The months of the test may all be a January, and a booth remembers only two years. */

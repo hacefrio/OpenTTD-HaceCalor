@@ -53,10 +53,10 @@ function MetroRival::ManageTenders()
 			price = most * (55 + AIBase.RandRange(40)) / 100;
 		}
 		if (price > most) {
-			AILog.Info("Licitación " + c + ": no me sale a cuenta");
+			AILog.Info("Tender " + c + ": not worth it for me");
 			continue;
 		}
-		if (AIContract.Bid(c, price)) AILog.Info("Licitación " + c + ": oferto " + price + " de " + most);
+		if (AIContract.Bid(c, price)) AILog.Info("Tender " + c + ": bidding " + price + " of " + most);
 		return;
 	}
 }
@@ -69,15 +69,15 @@ function MetroRival::DoTender(c)
 		if ("built" + c in this.tenders) return;
 		local cost = this.HighwayCost(c);
 		if (cost < 0 || !this.Need(cost * 11 / 10)) {
-			AILog.Info("Licitación " + c + ": todavía no puedo construir la autopista" + (cost < 0 ? ", no hay por dónde" : ""));
+			AILog.Info("Tender " + c + ": cannot build the highway yet" + (cost < 0 ? ", there is no way through" : ""));
 			return;
 		}
 		if (!AIContract.BuildHighway(c)) return;
 		this.tenders["built" + c] <- 0;
-		AILog.Info("Licitación " + c + ": autopista entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ", costo " + cost);
+		AILog.Info("Tender " + c + ": highway between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ", cost " + cost);
 		if (this.who == 11) this.AddHighway(a, b, cost);
 		return;
 	}
 	foreach (line in this.lines) if (line.kind == "metro" && !line.closing && this.Key("metro", line.a, line.b) == this.Key("metro", a, b)) return;
-	if (this.OpenMetro(a, b) || this.OpenHighLine(a, b)) AILog.Info("Licitación " + c + ": tren entre " + AITown.GetName(a) + " y " + AITown.GetName(b));
+	if (this.OpenMetro(a, b) || this.OpenHighLine(a, b)) AILog.Info("Tender " + c + ": railway between " + AITown.GetName(a) + " and " + AITown.GetName(b));
 }

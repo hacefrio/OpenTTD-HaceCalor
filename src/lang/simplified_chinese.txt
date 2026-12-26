@@ -397,6 +397,7 @@ STR_TOOLBAR_TOOLTIP_DISPLAY_STORY_BOOK                          :{BLACK}显示�
 STR_TOOLBAR_TOOLTIP_DISPLAY_GOALS_LIST                          :{BLACK}显示游戏目标列表
 STR_TOOLBAR_TOOLTIP_DISPLAY_GRAPHS                              :{BLACK}显示公司图表和货物运费表
 STR_TOOLBAR_TOOLTIP_DISPLAY_COMPANY_LEAGUE                      :{BLACK}显示公司排行榜
+STR_TOOLBAR_TOOLTIP_DISPLAY_NETWORK                             :{BLACK}我的网络：线路、地下与高架、合同、警报和模组选项
 STR_TOOLBAR_TOOLTIP_FUND_CONSTRUCTION_OF_NEW                    :{BLACK}查看产业链、工业列表，或建设新工业
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_TRAINS              :{BLACK}显示公司火车列表。按住 <Ctrl> 键单击以显示/隐藏载具组
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_ROAD_VEHICLES       :{BLACK}显示公司汽车列表。按住 <Ctrl> 键单击以显示/隐藏载具组
@@ -476,9 +477,221 @@ STR_FILE_MENU_EXIT                                              :退出
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :缩略地图
+STR_MAP_MENU_FULL_MAP                                           :全屏地图
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :额外视点
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :客货流图表
 STR_MAP_MENU_SIGN_LIST                                          :标志列表
+STR_MAP_MENU_LAYERS_WINDOW                                      :地下与桥梁...
+STR_MAP_MENU_SHOW_SURFACE                                       :显示地面（Ctrl+Shift+U：向上）
+STR_NETWORK_MENU_FARES                                          :票价...
+STR_NETWORK_MENU_CONNECTIONS                                    :与其他公司的换乘...
+STR_NETWORK_MENU_CONCESSIONS                                    :特许经营：过路费和使用费...
+STR_NETWORK_MENU_WORKS                                          :地下设施列表...
+STR_NETWORK_MENU_SECTION                                        :地层侧面剖视...
+STR_NETWORK_MENU_RIVALS                                         :对手...
+STR_NETWORK_MENU_CHALLENGES                                     :挑战...
+STR_NETWORK_MENU_OPTIONS                                        :模组选项...
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}地下，第 {NUM} 层 {SILVER}（海平面为第 0 层）- Ctrl+U：向下，Ctrl+Shift+U：向上
+STR_UL_CAPTION                                                  :{WHITE}地下与桥梁
+STR_UL_LEVEL_SURFACE                                            :{BLACK}当前显示：{WHITE}地面{}{BLACK}按“向下”查看地下
+STR_UL_LEVEL                                                    :{BLACK}当前显示：{WHITE}地下第 {NUM} 层{}{BLACK}（画面中央的地面在第 {NUM} 层）
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}当前显示：{WHITE}第 {NUM} 层{}{BLACK}画面中央的地面在第 {NUM} 层：这里是空中（黑色）。可以在此用桥墩建造高架桥；再向下可看到岩石
+STR_UL_UP                                                       :向上 1 层
+STR_UL_DOWN                                                     :向下 1 层
+STR_UL_UP_TOOLTIP                                               :{BLACK}显示更高的一层。从地面出发会进入空中各层，用于建造高架桥。快捷键：Ctrl+Shift+U
+STR_UL_DOWN_TOOLTIP                                             :{BLACK}显示更深的一层。从地面出发会进入画面中央地面以下的第一层。快捷键：Ctrl+U
+STR_UL_SURFACE_TOOLTIP                                          :{BLACK}返回地面
+STR_UL_RAMP_SURFACE                                             :地下入口
+STR_UL_SURFACE                                                  :地面
+STR_UL_RAMP                                                     :坡道：向下至第 {NUM} 层
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}在山坡上：直接通入山中的隧道。在平地或地下：沿铁路、道路或电车轨道延伸、下降一层的坡道
+STR_UL_RAMP_UP                                                  :坡道：向上至第 {NUM} 层
+STR_UL_RAMP_UP_SURFACE                                          :坡道：向上至高架桥
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}沿铁路、道路或电车轨道延伸、上升一层的坡道。点击轨道末端之后的那一格；坡道会在再下一格到达上层。在地下：如果正上方是平坦的地面，就会通到地面。在地面：会升到高架桥上，即地面以上一层，可在那里用桥墩继续建造（用箭头查看该层）。可以像楼梯一样连续建造多个
+STR_UL_RAIL                                                     :在此层铺设铁轨
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}打开铁路建设工具栏。建设在你正在查看的那一层
+STR_UL_BUILT                                                    :{BLACK}附近已有建筑的层：{WHITE}{STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}附近地下没有任何建筑
+STR_UL_BUILT_NONE                                               :{BLACK}地下还没有任何建筑
+STR_UL_PREV_BUILT                                               :上方的建筑
+STR_UL_NEXT_BUILT                                               :下方的建筑
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}跳到上方最近的有建筑的一层，先找画面附近；否则跳到它在地图上的位置
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}跳到下方最近的有建筑的一层，先找画面附近；否则跳到它在地图上的位置
+STR_UL_GAUGE_SURFACE                                            :地面
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}深度标尺。黑色：空中。灰色：岩石。深灰色：海平面以下。绿线：画面中央的地面。蓝线：海平面。橙色：附近有建筑的层。黄框：正在查看的层。{}点击或拖动可前往某一层；鼠标滚轮可上下移动
+STR_UL_GHOSTS                                                   :相邻层
+STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}用蓝色显示上一层（抬高）和下一层（降低）的轨道，便于对齐隧道，并查看为何无法建造
+STR_UL_SECTION                                                  :侧面剖视
+STR_UL_DIG                                                      :挖掘区域
+STR_UL_DIG_TOOLTIP                                              :{BLACK}拖动以挖掘此层某个区域的岩石，形成可供建造的洞穴。只挖坚实的岩石，不影响已有建筑。越深越贵，水下为三倍价格。Ctrl：斜向区域
+STR_UL_VENT                                                     :通风井
+STR_UL_VENT_TOOLTIP                                             :{BLACK}在地面建造通风井（必要时会购买土地）。它为下方各层周围 6 格内提供新鲜空气。没有新鲜空气时，蒸汽和柴油列车、公共汽车和卡车在地下只能以半速行驶；电力列车和电车不需要
+STR_UL_WORKS                                                    :设施列表
+STR_UL_WORKS_TOOLTIP                                            :{BLACK}打开你的地下设施列表：车站、坡道、车库和通风井，以及它们所在的层
+STR_UL_AUTO_TUNNEL                                              :自动隧道
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}从地面的一个平坦格沿直线拖到另一个：起点处坡道向下，直线轨道位于较低一端以下 2 层（按 Ctrl 为 4 层），终点处坡道向上。请将铁轨接到两端。如需弯道，依次点击要经过的点，最后一点再点一次：它会自行绕开障碍
+STR_UL_AUTO_VIADUCT                                             :自动高架桥
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}从地面的一个平坦格沿直线拖到另一个：起点处坡道向上，桥墩上的直线轨道比途中最高的地面高一层（按 Ctrl 为两层），终点处坡道向下。请将铁轨接到两端。如需弯道，依次点击要经过的点，最后一点再点一次：它会自行绕开障碍
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}向上坡道
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}向下坡道
+STR_LEVEL_TOOLS_LEVEL                                           :第 {NUM} 层
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}更多...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}显示更高的一层。从地面出发会进入空中第一层，在那里建造带桥墩的桥。快捷键：Ctrl+Shift+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}显示更深的一层。从地面出发会进入地下。快捷键：Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}你正在查看并建造的层。点击可返回地面
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}打开分层窗口：挖掘、复制和粘贴、规划、侧面剖视、通风和教程
+STR_UL_COPY                                                     :复制
+STR_UL_COPY_TOOLTIP                                             :{BLACK}在显示的层上拖选一个区域，复制其中的铁轨、信号灯、车库、车站、站点、道路、桥梁和坡道
+STR_UL_PASTE                                                    :粘贴
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}再次建造复制的区域：点击其北角的位置，可在此层或其他任意层。Shift+点击只显示费用。被阻挡的部分会跳过。预览中蓝色表示可以建造，红色表示不可以
+STR_UL_COPY_DONE                                                :{WHITE}已复制 {COMMA} 个部件，区域为 {COMMA}x{COMMA} 格：现在使用“粘贴”
+STR_UL_COPY_NOTHING                                             :{WHITE}这里没有可复制的内容
+STR_UL_PASTE_ESTIMATE                                           :{WHITE}预计费用：{CURRENCY_LONG}。可建造 {COMMA} 个部件，{COMMA} 个不可建造
+STR_UL_PASTE_PREVIEW                                            :{BLACK}费用：{CURRENCY_LONG}。可建造 {COMMA} 个部件，{COMMA} 个不可建造
+STR_UL_ROTATE                                                   :旋转
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}将复制的区域旋转四分之一圈，以便朝另一方向粘贴。铁轨、信号灯、车库、道路和坡道会一起旋转。粘贴时也可使用
+STR_UL_ROTATE_DONE                                              :{WHITE}复制的区域已旋转：现在为 {COMMA}x{COMMA} 格
+STR_UL_MIRROR                                                   :镜像
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}粘贴前将复制的区域镜像：左弯变成右弯
+STR_UL_MIRROR_DONE                                              :{WHITE}复制的区域已镜像
+STR_UL_SAVE_TEMPLATE                                            :保存
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}将复制的区域命名保存为模板，可在任何游戏中粘贴
+STR_UL_TEMPLATES                                                :模板
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}选择已保存的模板：它会成为复制的区域，可以直接粘贴
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}请先复制一个区域，再保存为模板
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}模板名称
+STR_UL_TEMPLATES_NONE                                           :{WHITE}还没有保存的模板。模板保存在文件夹 {STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}模板“{STRING}”已保存到 {STRING}
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}无法保存模板
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}无法读取模板
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}模板“{STRING}”：{COMMA} 个部件，{COMMA}x{COMMA} 格。使用“粘贴”来建造
+STR_UL_PLAN_MODE                                                :绘制规划
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}规划模式：用平常的工具建造的内容（铁路、道路、车站、车库、信号灯、桥梁、隧道、坡道）会以蓝色免费画成规划。拆除工具可从规划中擦除。以后用“建造规划”一次建成
+STR_UL_PLAN_MODE_ON                                             :{WHITE}规划模式已开启：建造的内容以蓝色绘制，不花钱。再次点击“绘制规划”可恢复正常建造
+STR_UL_PLAN_BUILD                                               :建造规划
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}建造整个规划。无法建造的部分会留在规划中。Shift+点击只显示费用
+STR_UL_PLAN_CLEAR                                               :清除规划
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}丢弃规划
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}建造规划需要 {CURRENCY_LONG}：可建造 {COMMA} 个部件，{COMMA} 个不可建造
+STR_UL_PLAN_BUILT                                               :{WHITE}已建造规划中的 {COMMA} 个部件；{COMMA} 个无法建造，留在规划中
+STR_UL_UNDO                                                     :撤销
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}撤销上一次建造（Ctrl+Z）：将其拆除并退回四分之三的费用。适用于铁路、道路、信号灯、车库、车站、桥梁和坡道
+STR_UL_REDO                                                     :重做
+STR_UL_REDO_TOOLTIP                                             :{BLACK}按原价重新建造刚撤销的内容（Ctrl+Y）。若之后又建造了别的东西，撤销的内容就无法恢复
+STR_UL_RENEW                                                    :更新铁轨
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}更新某个区域的磨损铁轨：在其上拖动。列车在磨损的铁轨上行驶较慢
+STR_UL_STYLE                                                    :高架桥样式：{STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}你公司所有高架桥的外观。只改变外观，可随时免费更改
+STR_UL_TAB_VIEW                                                 :查看
+STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}要显示的内容：有建筑的层、相邻层、侧面剖视和设施列表
+STR_UL_TAB_BUILD                                                :建造
+STR_UL_TAB_BUILD_TOOLTIP                                        :{BLACK}建造工具：坡道、铁轨、挖掘、自动隧道和高架桥、通风
+STR_UL_TAB_COPY                                                 :复制
+STR_UL_TAB_COPY_TOOLTIP                                         :{BLACK}复制和粘贴区域、旋转或镜像，以及模板
+STR_UL_TAB_PLAN                                                 :规划
+STR_UL_TAB_PLAN_ON                                              :{YELLOW}规划
+STR_UL_TAB_PLAN_TOOLTIP                                         :{BLACK}先免费绘制，以后再建造。规划模式开启时显示为黄色
+STR_UL_TUTORIAL                                                 :{BLACK}教程：逐步学习
+STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}就在这局游戏中，一步一步学习地下建造
+STR_UL_PASTE_DONE                                               :{WHITE}已粘贴 {COMMA} 个部件；{COMMA} 个无法建造：有东西阻挡，或放不下
+STR_UW_CAPTION                                                  :{WHITE}地下设施
+STR_UW_LIST_TOOLTIP                                             :{BLACK}点击：前往该处（会切换层）。Ctrl+点击：打开新视点
+STR_UW_STATION                                                  :{BLACK}第 {NUM} 层：车站 {STATION}
+STR_UW_RAMP                                                     :{BLACK}第 {NUM} 层：向下至第 {NUM} 层的坡道
+STR_UW_RAMP_SURFACE                                             :{BLACK}第 {NUM} 层：向上至地面的坡道
+STR_UW_RAMP_FROM_SURFACE                                        :{BLACK}地面：向下至第 {NUM} 层的入口
+STR_UW_DEPOT                                                    :{BLACK}第 {NUM} 层：车库
+STR_UW_SHAFT                                                    :{BLACK}地面：通风井
+STR_UW_SUMMARY                                                  :{BLACK}{NUM} 个车站，{NUM} 个坡道，{NUM} 个车库，{NUM} 个通风井
+STR_UW_EMPTY                                                    :{BLACK}你还没有地下设施
+STR_UL_XRAY                                                     :俯视隧道
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}在地面上用蓝色画出每一格下方任意深度的建筑
+STR_UL_SEE_THROUGH                                              :淡化地面
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}从上方查看时淡化土地和城镇，以显示隧道、车站和列车的真实深度
+STR_UL_CURSOR_DIG                                               :{BLACK}第 {NUM} 层：{STRING}{}上方岩石：{NUM} 层{}挖掘：{CURRENCY_LONG}{}{STRING}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}第 {NUM} 层：{STRING}{}上方岩石：{NUM} 层{}挖掘：{CURRENCY_LONG}{}{LTBLUE}水下：三倍价格{}{STRING}
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}打开剖面图：沿穿过画面中央的直线显示地形和地下情况
+STR_US_CAPTION                                                  :{WHITE}地下侧面剖视
+STR_US_AXIS_X                                                   :方向：西南 - 东北
+STR_US_AXIS_Y                                                   :方向：西北 - 东南
+STR_US_AXIS_TOOLTIP                                             :{BLACK}将剖面旋转四分之一圈
+STR_US_ZOOM                                                     :宽度：{NUM} 格
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}沿直线显示更多或更少的格
+STR_TOLL_CAPTION                                                :{WHITE}{COMPANY} 的收费站
+STR_TOLL_FEE                                                    :{BLACK}费用：每辆车 {GOLD}{CURRENCY_LONG}{BLACK}（正常费用的 {NUM}%）
+STR_TOLL_FEE_FREE                                               :{BLACK}费用：{GOLD}免费{BLACK}，无人付费
+STR_TOLL_VEHICLES                                               :{BLACK}其他公司的车辆：今年 {NUM} 辆（{CURRENCY_LONG}），去年 {NUM} 辆（{CURRENCY_LONG}）
+STR_TOLL_CARS                                                   :{BLACK}私人车流：今年 {NUM} 辆（{CURRENCY_LONG}），去年 {NUM} 辆（{CURRENCY_LONG}）
+STR_TOLL_SIDE                                                   :{BLACK}第 {NUM} 侧：{STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN}（这一侧共有 {NUM} 名居民）
+STR_TOLL_SIDE_NONE                                              :没有城镇（死路或不通往任何地方的道路）
+STR_TOLL_ESTIMATE                                               :{BLACK}付费的私家车：上月 {NUM} 辆，本月至今 {NUM} 辆
+STR_TOLL_SHARED                                                 :{BLACK}此道路网中的其他收费站：{NUM}。经过多个收费站的车辆每个都要付费
+STR_TOLL_HINT                                                   :{BLACK}私家车会选择最快的道路并计入过路费：对它们来说，正常费用相当于绕行 5 到 15 格。达到正常费用的四倍时无人通过。绕行更便宜时，其他公司的车辆会绕开收费站。超过正常费用的一倍半会惹恼附近的城镇
+STR_TOLL_NOT_OWNER                                              :{BLACK}只有拥有收费站的公司才能更改费用
+STR_TOLL_KIND_CARS                                              :私家车
+STR_TOLL_KIND_BUSES                                             :其他公司的公共汽车
+STR_TOLL_KIND_TRUCKS                                            :其他公司的卡车
+STR_TOLL_KIND_FEE                                               :{BLACK}{STRING}：{GOLD}{CURRENCY_LONG}{BLACK}（正常的 {NUM}%）
+STR_TOLL_KIND_FREE                                              :{BLACK}{STRING}：{GOLD}免费
+STR_TOLL_OPINION_GOOD                                           :{BLACK}{TOWN} 的看法：费用合适
+STR_TOLL_OPINION_BAD                                            :{RED}{TOWN} 的看法：费用太高；你在该城镇的评价每月下降 {NUM}
+STR_TOLL_OPINION_NONE                                           :{BLACK}附近没有城镇对这个收费站发表看法
+STR_TOLL_FEE_DOWN                                               :{BLACK}-
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}按基本费用的 10% 降低。Ctrl+点击：50%
+STR_TOLL_FEE_UP                                                 :{BLACK}+
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}按基本费用的 10% 提高。Ctrl+点击：50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}正常
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}设为正常费用：私家车和公共汽车为基本费用，卡车为两倍
+STR_TOLL_FEE_BEST                                               :{BLACK}私家车最佳
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}设为正常费用的两倍；附近没有其他道路时，私家车以此费用带来的收入最多
+STR_TOLL_GOTO                                                   :{BLACK}前往收费站
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}将主画面移到收费站。Ctrl+点击：打开新视点
+STR_TOLL_GRAPH                                                  :图表
+STR_TOLL_GRAPH_TOOLTIP                                          :{BLACK}逐月显示此收费站的车流图表
+STR_TOLL_REMOVE                                                 :{BLACK}拆除收费站
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}拆除收费站；道路保留
+STR_US_SOUTH_WEST                                               :西南
+STR_US_NORTH_EAST                                               :东北
+STR_US_NORTH_WEST                                               :西北
+STR_US_SOUTH_EAST                                               :东南
+STR_US_CENTRE                                                   :画面中央
+STR_US_TOOLTIP                                                  :{BLACK}沿虚线（画面中央）的地形和地下剖面。灰色：岩石。深灰色：海平面以下。黑色：空中。绿色：地面。白色：铁轨。深蓝色：道路。橙色：车站。黄色：坡道。红色：列车和汽车。黄框：正在查看的层。{}点击可前往该格和该层
+STR_UL_CURSOR                                                   :{BLACK}第 {NUM} 层：{STRING}{}上方岩石：{NUM} 层{}{STRING}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}第 {NUM} 层：{STRING}{}上方岩石：{NUM} 层{}{RED}无法建造：{STRING}{}{STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}第 {NUM} 层：空中，地面在第 {NUM} 层{}{RED}此处不能建高架桥：{STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}第 {NUM} 层：空中{}{GREEN}此处可建造高架桥，桥墩高 {NUM} 层。桥墩：{CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}第 {NUM} 层：高架桥，桥墩高 {NUM} 层
+STR_UL_CURSOR_ROCK                                              :岩石
+STR_UL_CURSOR_VENT_YES                                          :{GREEN}通风良好
+STR_UL_CURSOR_VENT_NO                                           :{ORANGE}没有通风：蒸汽和柴油列车、公共汽车和卡车以半速行驶
+STR_UL_CURSOR_DEPOSIT_COAL                                      :煤矿层（此层紧邻的车站可开采）
+STR_UL_CURSOR_DEPOSIT_ORE                                       :矿石层（此层紧邻的车站可开采）
+STR_UL_CURSOR_EXCAVATED                                         :已挖掘的隧道
+STR_UL_CURSOR_BUILT                                             :建筑
+STR_UL_CURSOR_RAIL                                              :铁轨
+STR_UL_CURSOR_ROAD                                              :道路
+STR_UL_CURSOR_DEPOT                                             :车库
+STR_UL_CURSOR_STATION                                           :车站
+STR_UL_CURSOR_RAMP                                              :坡道入口
+STR_UL_HELP_SURFACE                                             :{BLACK}如何进入地下：{}1. 在“建造”标签中按下入口按钮。{}2a. 在山坡上：隧道在坡脚的高度直接通入山中。{}2b. 在平地上：先将铁路、道路或电车轨道修到该处，再点击下一格；入口下降一层。{}3. 按“向下”查看它通到的层，并在那里建造铁轨、车站和信号灯。
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}第 {NUM} 层。灰色：可挖掘的岩石（山体在此高度的形状）。黑色：此高度没有土地。棕色：城镇和铁轨下方。平滑的深灰色：已挖掘的洞穴。蓝色：相邻层的建筑。{}要下到第 {NUM} 层：将铁路、道路或电车轨道修到坡道的位置，按“坡道：向下”，再点击轨道末端之后的那一格。{}隧道之间请保留一层岩石。
+STR_UL_HELP_DEEPEST                                             :{BLACK}第 {NUM} 层，最深的一层：无法再向下。{}在此可像地面一样建造铁轨、车站和信号灯。
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}通到地下第 {NUM} 层，位于标记格的下方。费用：{CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}此处无法建造坡道：{STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}无法这样建造：{STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}标记下一个点
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}第 {NUM} 层，费用：{CURRENCY_LONG}{}点击以标记此点，再点一次即可建造
+STR_AUTO_ROUTE_READY                                            :{BLACK}第 {NUM} 层，费用：{CURRENCY_LONG}{}再次点击以建造，或标记另一点
+STR_ROAD_TOOLBAR_HIGHWAY                                        :{BLACK}高速公路
+STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP                                :{BLACK}建造整条高速公路：两条并排的单行道。依次点击起点、途经点和终点，再点一次最后一点即可建造。在道路上开始或结束即可与其相连。它会自行转弯并跨越铁轨、道路和水面。Shift 只显示费用
+STR_ROAD_TOOLBAR_INTERCHANGE                                    :{BLACK}立交
+STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP                            :{BLACK}在高速公路的直线段上建造立交：一座跨线桥，两个方向都有匝道。沿高速公路需要三个空格，两侧各需要两个。在旁边终止的道路会被接入。Shift 只显示费用
+STR_HIGHWAY_PREVIEW                                             :{BLACK}{NUM} 格，{NUM} 处以桥跨越，费用：{CURRENCY_LONG}{}点击以标记此点，再点一次即可建造
+STR_HIGHWAY_READY                                               :{BLACK}{NUM} 格，{NUM} 处以桥跨越，费用：{CURRENCY_LONG}{}再次点击以建造，或标记另一点
+STR_INTERCHANGE_READY                                           :{BLACK}立交，费用：{CURRENCY_LONG}{}点击以建造
+STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}向上至第 {NUM} 层，位于标记格。费用：{CURRENCY_LONG}
+STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}通到地面，位于标记格。费用：{CURRENCY_LONG}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :城镇列表
@@ -494,6 +707,617 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :运输货物图
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :公司评价图表
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :公司市值图表
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :货物运费图表
+STR_GRAPH_MENU_POPULATION                                       :人口图表
+STR_GRAPH_MENU_LINE_PROFIT                                      :各线路利润图表
+STR_GRAPH_MENU_LINES                                            :线路...
+STR_GRAPH_MENU_LINE_WAITING                                     :各线路候车情况...
+STR_LINES_CAPTION                                               :{WHITE}{COMPANY} 的线路（{COMMA}）
+STR_LINES_NONE                                                  :{BLACK}还没有线路：给一辆车设置调度计划，并与其他车辆共享，即可形成线路
+STR_LINES_NO_STATION                                            :没有车站
+STR_LINES_ONE_STATION                                           :{STATION}
+STR_LINES_ROUTE                                                 :{STATION} - {STATION}（{COMMA} 站）
+STR_LINES_FLAG_SPREAD                                           : [均匀间隔]
+STR_LINES_FLAG_AUTO_ADD                                         : [自动增加]
+STR_LINES_FLAG_FREQUENCY                                        : [每 {COMMA} 天]
+STR_LINES_FLAG_FARE                                             : [票价 {COMMA}%]
+STR_LINES_FLAG_DEPARTURES                                       : [按时刻]
+STR_LINES_ROW                                                   :{VEHICLE}：{STRING} | {COMMA} 辆 | 上月货运量 {COMMA} | 去年 {CURRENCY_LONG}{STRING}
+STR_LINES_LIST_TOOLTIP                                          :{BLACK}你的线路：共享调度计划的车辆。点击以选择，双击查看其车辆
+STR_LINES_INFO_NONE                                             :{BLACK}在列表中选择一条线路
+STR_LINES_INFO_PROFIT                                           :{BLACK}今年利润：{CURRENCY_LONG}，去年：{CURRENCY_LONG}。上月运量：{COMMA}。车辆平均满载率 {NUM}%
+STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}只有一辆车：无需调整间隔。以共享调度计划复制它可扩大线路
+STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}车辆间隔尚未知：需要有一辆车完整跑一遍线路
+STR_LINES_INFO_SPREAD                                           :{BLACK}每 {COMMA} 天一班，共 {COMMA} 辆车
+STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}自动增加车辆：开启（已增加 {COMMA} 辆）。每月一次，当某站等候的货物达到 {2:COMMA} 车且线路盈利时增加，最多 {1:COMMA} 辆
+STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}自动增加车辆：关闭（至今已增加 {COMMA} 辆）
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}班次：未设置。用“班次”可设定每隔几天来一辆车
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}班次：每 {COMMA} 天一班。有车辆完整跑过线路后，会自动增减车辆
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}班次：每 {COMMA} 天一班需要 {COMMA} 辆车，现有 {COMMA} 辆。每月增加或出售一辆，直到合适
+STR_LINES_SPREAD                                                :均匀间隔
+STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}让线路上的车辆保持均匀间隔：车辆在第一站等候（并继续装载），直到前一辆走得足够远
+STR_LINES_AUTO_ADD                                              :自动增加
+STR_LINES_AUTO_ADD_TOOLTIP                                      :{BLACK}当线路某站有大量货物等候且线路盈利时，每月购买一辆调度计划相同的车辆
+STR_LINES_VEHICLES                                              :车辆
+STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}显示线路的车辆
+STR_LINES_ORDERS                                                :调度计划
+STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}显示线路的调度计划
+STR_LINES_GRAPH                                                 :图表
+STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}逐月显示线路的利润
+STR_LINES_FREQUENCY                                             :班次
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}设定线路多久来一辆车。每月会增加一辆，或出售收益最低的一辆，直到合适。0 表示不设置
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}两辆车之间的天数（0 表示不设置）
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}：各线路候车情况
+STR_LINE_WAITING_NONE                                           :还没有线路运送此类
+STR_LINE_WAITING_NOBODY                                         :无人等候
+STR_LINE_WAITING_MOST                                           :等候最多：{VEHICLE}，{STRING}：{COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}：{COMMA} 辆车，每辆可载 {COMMA}
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION}（{COMMA} 条线路）
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}你的线路，等候最多的在前。所有车辆跑一趟能运完时为绿色，不超过两趟为橙色，更多则为红色。点击线路查看其站点，双击查看车辆
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}线路的各站及等候该线路的数量。绿色：一辆车装得下；橙色：两辆；红色：更多。“2 条线路”表示还有其他线路在此停靠：乘坐任意车辆的人会计入每一条。点击前往，双击打开车站
+STR_LINE_WAITING_PASSENGERS                                     :仅乘客
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}只统计乘客，或统计线路车辆运送的所有货物
+STR_LINE_WAITING_OPTIONS                                        :所有线路...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}显示线路列表及其利润和选项
+STR_LINES_WAITING                                               :候车
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}显示各线路有多少人等候，以及在哪些站
+STR_GRAPH_MENU_REPORT                                           :年度报告
+STR_GRAPH_MENU_STATISTICS                                       :统计...
+STR_GRAPH_MENU_CONTRACTS                                        :合同与事件...
+STR_GRAPH_MENU_METRO_MAP                                        :线路图...
+STR_GRAPH_MENU_ALERTS                                           :警报...
+STR_GRAPH_MENU_TRACK_MAINTENANCE                                :铁轨维护...
+STR_STATS_CAPTION                                               :{WHITE}统计
+STR_STATS_LINES                                                 :各线路利润
+STR_STATS_LINES_TOOLTIP                                         :{BLACK}你公司各线路的逐月利润图表，以及其车辆的满载率
+STR_STATS_COMPANIES                                             :公司比较
+STR_STATS_COMPANIES_TOOLTIP                                     :{BLACK}按市值、盈亏、货运量、乘客、车辆、线路、铁轨、道路、车站或评价为公司排名
+STR_STATS_INCOME                                                :收入与支出
+STR_STATS_INCOME_TOOLTIP                                        :{BLACK}你公司的钱从何而来（按车辆类型和货物），又花在哪里
+STR_STATS_UNDERGROUND                                           :地下概况
+STR_STATS_UNDERGROUND_TOOLTIP                                   :{BLACK}你公司在地下各层和高架桥上拥有的设施，以及维护费用
+STR_STATS_MILESTONES                                            :大事记
+STR_STATS_MILESTONES_BUTTON_TOOLTIP                             :{BLACK}游戏里程碑：首条线路和隧道、纪录、公司市值和城镇成长
+STR_STATS_EXPORT                                                :导出到电子表格（CSV）
+STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}将人口、公司、线路、车站、货物收入和里程碑写入可用电子表格打开的 CSV 文件
+STR_STATS_INFO                                                  :{BLACK}小地图上还有“收入”（按收入显示车站）和“等候货物”（拥堵的车站）按钮。
+STR_STATS_EXPORT_DONE                                           :{WHITE}统计已写入文件夹 {STRING}
+STR_STATS_EXPORT_FAILED                                         :{WHITE}无法写入统计
+STR_CONTRACTS_CAPTION                                           :{WHITE}合同与事件
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}你的合同、可接受的合同以及正在发生的事件。点击以选择，双击前往
+STR_CONTRACTS_HEADING_MINE                                      :你的合同
+STR_CONTRACTS_HEADING_OFFERED                                   :可接受：归第一个接受的公司所有
+STR_CONTRACTS_HEADING_OTHERS                                    :其他公司的合同
+STR_CONTRACTS_HEADING_EVENTS                                    :正在发生的事件
+STR_CONTRACTS_NONE_MINE                                         :  无：请在下方接受一个
+STR_CONTRACTS_NONE_OFFERED                                      :  目前没有：城镇和工业会不时提供新的合同
+STR_CONTRACTS_ROW_MINE                                          :  {STRING}：已完成 {COMMA}/{COMMA}，奖金 {CURRENCY_LONG}，剩余 {COMMA} 天
+STR_CONTRACTS_ROW_OFFERED                                       :  {STRING}，一年内完成，奖金 {CURRENCY_LONG}；{COMMA} 天后截止
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}：{STRING}，{COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  目前没有
+STR_CONTRACTS_EVENTS_OFF                                        :  随机事件已关闭
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  {TOWN} 节庆：乘客和邮件加倍，剩余 {COMMA} 天
+STR_CONTRACTS_EVENT_TOURISTS                                    :  {TOWN} 旅游潮：乘客和邮件增加一半，剩余 {COMMA} 天
+STR_CONTRACTS_EVENT_STRIKE                                      :  {INDUSTRY} 罢工：停止生产，剩余 {COMMA} 天
+STR_CONTRACTS_EVENT_BOOM                                        :  {INDUSTRY} 繁荣：产量加倍，剩余 {COMMA} 天
+STR_CONTRACTS_ACCEPT                                            :接受
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}接受所选合同：你有一年时间完成。最多同时 3 份合同
+STR_CONTRACTS_GOTO                                              :前往
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}显示所选行的城镇或工业
+STR_CONTRACTS_HEADING_TENDERS                                   :招标：报价最低者中标
+STR_CONTRACTS_NONE_TENDERS                                      :  暂无：城镇会不时招标
+STR_CONTRACTS_ROW_TENDER                                        :  {STRING}：最高 {CURRENCY_LONG}，{COMMA} 天后截止，{COMMA} 个报价
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {STRING}：最高 {CURRENCY_LONG}，{COMMA} 天后截止，{COMMA} 个报价，你的报价 {CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {STRING}：已完成 {COMMA}%，完工后付 {CURRENCY_LONG}，剩余 {COMMA} 天
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}：{STRING}，已完成 {COMMA}%
+STR_CONTRACTS_BID                                               :报价...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}填写你愿意以多少钱建造。没有人能看到你的报价。最低者中标，在该城镇的良好评价最多可抵 10%。输入 0 可撤回报价
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}你的报价是多少？
+STR_CONTRACTS_OPTION_EVENTS                                     :随机事件
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}节庆、旅游潮、罢工和繁荣，影响整局游戏
+STR_CONTRACTS_OPTION_WEAR                                       :铁轨磨损
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}铁轨会因列车通过而磨损：2,500 列后车速降为 3/4，5,000 列后降为一半。请在“地下与桥梁”窗口中更新
+STR_CONTRACTS_OPTION_ALERTS                                     :智能警报
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}报告数周未动的车辆、爆满的车站、亏损的线路、磨损的铁轨和即将到期的合同
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :城镇公共站点
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}城镇会在街道上建造公共站点，供公共汽车以及运送邮件和货物的卡车使用，城镇越大越多。所有公司都可使用，并可加建公共汽车、卡车和电车站点。关闭后已建成的仍会保留
+STR_CONTRACTS_INFO                                              :{BLACK}合同会在正常收入之外支付奖金，城镇也会更喜欢该公司。未按时完成则好感下降。补贴不同：它为某一路线提高报酬。{}招标中标时先付 25%，完工后付其余部分；逾期则退回预付款并罚款 10%。高速公路每个方向都要有车道，且大部分属于你。列车必须有盈利。每月检查一次
+STR_MOD_OPTIONS_CAPTION                                         :{WHITE}模组选项
+STR_MOD_OPTIONS_GAME                                            :适用于整局游戏和所有玩家
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :每个对手的公共汽车和卡车上限
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}每个电脑玩家可拥有的汽车数量。越少，长期游戏运行越快：对手会出售收益最低的车辆，改买更大的。你自己的车辆不计入
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :无限制
+STR_MOD_OPTIONS_ROAD_JOINING                                    :公司道路上的路口
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}谁可以在公司道路的中段接入其他道路。公司自己始终可以。道路末端对所有人开放：想让别人接入的地方留一小段即可。已有的路口不会拆除
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :仅所有者
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :其他公司
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :所有人，包括城镇
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :一年的长度
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}一年越长，新车型出现越晚，车辆老化越慢，每个时代都有更多时间建设。收入、支出、城镇、工业和合同保持原有节奏。账目仍逐年累计，因此公司财务中的年份会比日历更晚
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :正常
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :2 倍长
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :4 倍长
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :8 倍长
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :日历停止
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA} 分钟
+STR_MOD_OPTIONS_SCREEN                                          :仅影响你的屏幕
+STR_MOD_OPTIONS_FADE                                            :切换层时淡入淡出
+STR_MOD_OPTIONS_FULL_MAP                                        :缩到最小时显示整张地图
+STR_MOD_OPTIONS_CARS                                            :道路上的私家车
+STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}切换到另一层时画面短暂变暗，以免迷失方向
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}信号灯规则
+STR_SIGNAL_RULES_NONE                                           :没有规则：所有列车均可通过。请在下方添加，例如“禁止，如果是货运列车”
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}符合其中任意一条规则的列车会受影响。点击规则以选择
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :禁止
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :避免
+STR_SIGNAL_RULES_IF                                             :如果
+STR_SIGNAL_RULES_IF_NOT                                         :除非
+STR_SIGNAL_RULES_CONDITION_CARGO                                :有车厢可运
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :是货运列车
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :是空车
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :下一站是
+STR_SIGNAL_RULES_CONDITION_GROUP                                :属于编组
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :长度超过
+STR_SIGNAL_RULES_CONDITION_SPEED                                :最高速度超过
+STR_SIGNAL_RULES_CONDITION_OTHER                                :属于其他公司
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA} 格
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :（已不存在）
+STR_SIGNAL_RULES_CHOOSE                                         :选择...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}目前没有可选择的内容
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}长度超过多少格？
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}速度超过多少？
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}删除
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}删除所选规则
+STR_SIGNAL_RULES_COPY                                           :{BLACK}复制
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}复制此信号灯的所有规则
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}粘贴
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}用复制的规则替换此信号灯的规则
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}将画面移到信号灯
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}禁止：这些列车会寻找其他路径，没有则会迷路。避免：只有其他路径远得多时才会通过
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}规则适用于符合条件的列车，还是其他所有列车
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}规则适用于哪些列车
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}选择货物、车站、编组、长度或速度
+STR_SIGNAL_RULES_ADD                                            :{BLACK}添加此规则
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}添加上方所写的规则。每个信号灯最多 8 条
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}规则
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}按下后点击信号灯，决定哪些列车可以通过：按货物、下一站、编组、长度或速度。仅在列车可以选择其他路径的地方有意义
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}点击轨道上的信号灯以查看其规则
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}无法更改信号灯规则...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}……每个信号灯最多 8 条规则
+STR_FARES_CAPTION                                               :{WHITE}{COMPANY} 的票价
+STR_FARES_ALL                                                   :我的所有线路
+STR_FARES_TRAINS                                                :   列车和地铁
+STR_FARES_ROAD                                                  :   公共汽车和电车
+STR_FARES_SHIPS                                                 :   船只
+STR_FARES_AIRCRAFT                                              :   飞机
+STR_FARES_LINE                                                  :{VEHICLE}: {STRING}
+STR_FARES_PERCENT                                               :{COMMA}%
+STR_FARES_PERCENT_GENERAL                                       :({COMMA}%)
+STR_FARES_HEADER_NAME                                           :线路
+STR_FARES_HEADER_FARE                                           :价格
+STR_FARES_HEADER_RIVAL                                          :最便宜的对手
+STR_FARES_HEADER_APPEAL                                         :乘客
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}选择要更改的内容。括号中的价格来自更通用的设置。只有乘客支付票价；货物按正常价格计费
+STR_FARES_HELP_ALL                                              :100% 是每行驶一格的正常价格。要价越低，来的人越多但每人付得越少；要价越高，来的人越少。没有单独设置价格的都使用此价格。
+STR_FARES_HELP_TYPE                                             :此类运输中没有单独设置价格的线路使用此价格。未设置时使用所有线路的价格。
+STR_FARES_INFO_LINE                                             :你的线路：正常价格的 {COMMA}%，最高 {VELOCITY}。吸引平常 {COMMA}% 的乘客。
+STR_FARES_INFO_ALONE                                            :没有其他公司提供这段行程：来多少人只取决于你的价格。
+STR_FARES_INFO_CHEAPEST                                         :最便宜的对手：{COMPANY}，{COMMA}%，最高 {VELOCITY}。一半的人看价格；另一半愿意为速度多付钱。
+STR_FARES_INFO_FASTEST                                          :最快的对手：{COMPANY}，{COMMA}%，最高 {VELOCITY}。
+STR_FARES_DOWN                                                  :{BLACK}降价
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}价格降低 10 点。Ctrl+点击为 1 点
+STR_FARES_UP                                                    :{BLACK}涨价
+STR_FARES_UP_TOOLTIP                                            :{BLACK}价格提高 10 点。Ctrl+点击为 1 点
+STR_FARES_DEFAULT                                               :{BLACK}使用通用价格
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}取消单独的价格。对于所有线路，恢复为 100%
+STR_FARES_UNDERCUT                                              :{BLACK}压过对手
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}比此线路最便宜的对手低 5 点
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}无法更改此价格...
+STR_CONNECTIONS_CAPTION                                         :{WHITE}与其他公司的换乘
+STR_CONNECTIONS_HELP                                            :每家公司在自己的车辆放下乘客或货物时，获得自己那一段行程的报酬
+STR_CONNECTIONS_NONE                                            :还没有其他公司与你分享乘客或货物
+STR_CONNECTIONS_FROM                                            :{BLACK}带给你 {GOLD}{COMMA}{BLACK}，你赚了 {GOLD}{CURRENCY_LONG}{BLACK}（去年 {COMMA}，{CURRENCY_LONG}）
+STR_CONNECTIONS_TO                                              :{BLACK}你带给它 {GOLD}{COMMA}{BLACK}，它赚了 {GOLD}{CURRENCY_LONG}{BLACK}（去年 {COMMA}，{CURRENCY_LONG}）
+STR_CONCESSIONS_CAPTION                                         :{WHITE}{COMPANY} 的特许经营
+STR_CONCESSIONS_EARNED                                          :今年其他公司为使用你的设施支付了 {CURRENCY_LONG}（去年 {CURRENCY_LONG}）
+STR_CONCESSIONS_EARNED_KINDS                                    :   过路费 {CURRENCY_LONG}，轨道 {CURRENCY_LONG}，车站 {CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :你向其他公司支付了 {CURRENCY_LONG}（去年 {CURRENCY_LONG}）
+STR_CONCESSIONS_NO_CLIENTS                                      :还没有其他公司付费给你
+STR_CONCESSIONS_CLIENT                                          :{COMPANY}（{CURRENCY_LONG}）
+STR_CONCESSIONS_CLIENTS                                         :今年和去年的最佳客户：{STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :开放轨道（每格费用）
+STR_CONCESSIONS_TOLL                                            :{TOWN} 附近的收费站
+STR_CONCESSIONS_FREE                                            :免费
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA} 年
+STR_CONCESSIONS_HEADER_NAME                                     :设施
+STR_CONCESSIONS_HEADER_FEE                                      :费用
+STR_CONCESSIONS_HEADER_USES                                     :使用次数
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :今年
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :去年
+STR_CONCESSIONS_HEADER_PAYBACK                                  :回本时间
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}你的收费站、公共车站和开放轨道，以及其他公司为此支付的费用。显示的是公共汽车的费用。“回本时间”将今天的建造成本与一年的收入相比。双击可查看
+STR_CONCESSIONS_NONE                                            :还没有可收费的设施。在你的道路上设收费站，在车站窗口中将其设为公共，或在基础设施窗口中开放你的轨道
+STR_CONCESSIONS_INFO_TRACKS                                     :其他公司的列车按格付费。电脑玩家目前还不会寻找开放轨道
+STR_CONCESSIONS_INFO_STATION                                    :每次停靠：公共汽车或卡车 {CURRENCY_LONG}，船只 {CURRENCY_LONG}，飞机 {CURRENCY_LONG}。你自己的车辆不付费
+STR_CONCESSIONS_INFO_TOLL                                       :每次通过：私家车 {CURRENCY_LONG}，公共汽车 {CURRENCY_LONG}，卡车 {CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :今天建造约需 {CURRENCY_LONG}。去年使用了 {COMMA} 次
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}按正常费用的 10% 降低。Ctrl+点击：50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}按正常费用的 10% 提高。Ctrl+点击：50%。太贵的话，别人会去别处
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}使用正常费用
+STR_CONCESSIONS_GOTO                                            :{BLACK}查看
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}将主画面移到该设施
+STR_CONCESSIONS_OPEN                                            :{BLACK}打开
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}打开收费站或车站的窗口；轨道则打开基础设施窗口
+STR_RIVALS_CAPTION                                              :{WHITE}对手
+STR_RIVALS_NONE                                                 :目前没有对手。请在下方选择
+STR_RIVALS_ROW                                                  :{COMPANY}：市值 {CURRENCY_LONG}，{COMMA} 辆车
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}：市值 {CURRENCY_LONG}，{COMMA} 辆车（{STRING}）
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}由电脑经营的公司，市值最高的在前。双击打开其窗口
+STR_RIVALS_COMPANY                                              :查看公司
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}打开所选公司的窗口
+STR_RIVALS_REMOVE                                               :移出游戏...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}关闭所选公司及其建造的一切
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}将对手移出游戏
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}关闭 {COMPANY}？它建造的一切都会消失。此操作无法撤销
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}各个角色。点击以选择，双击让其加入
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING}（游戏中）
+STR_RIVALS_DIFFICULTY                                           :难度：{STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}下一个对手成长多快、建造多少
+STR_RIVALS_EASY                                                 :简单
+STR_RIVALS_NORMAL                                               :普通
+STR_RIVALS_HARD                                                 :困难
+STR_RIVALS_ADD                                                  :让其加入
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}用所选角色创办公司。同一角色可多次加入
+STR_RIVALS_NEW_GAMES                                            :新游戏中的对手数：{NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}今后开始的游戏中有多少对手，角色尽量各不相同。4 到 6 个比较合适
+STR_RIVAL_NAME_1                                                :地铁
+STR_RIVAL_NAME_2                                                :廉价巴士
+STR_RIVAL_NAME_3                                                :货运王
+STR_RIVAL_NAME_4                                                :航空公司
+STR_RIVAL_NAME_5                                                :造桥者
+STR_RIVAL_NAME_6                                                :鲨鱼
+STR_RIVAL_NAME_7                                                :联络者
+STR_RIVAL_NAME_8                                                :特快
+STR_RIVAL_NAME_9                                                :城际
+STR_RIVAL_NAME_10                                               :收费公司
+STR_RIVAL_STYLE_1                                               :在大城市建少量又深又贵的线路
+STR_RIVAL_STYLE_2                                               :用公共汽车填满城镇，成长很快
+STR_RIVAL_STYLE_3                                               :用火车和卡车运送煤炭、石油和工厂货物；不载客
+STR_RIVAL_STYLE_4                                               :以航空连接遥远的城镇，并扩建机场
+STR_RIVAL_STYLE_5                                               :列车行驶在高架桥上，跨越海洋和山谷
+STR_RIVAL_STYLE_6                                               :哪里有你就去哪里，并想拿下所有合同
+STR_RIVAL_STYLE_7                                               :用公共汽车把地图上的城镇一个接一个连起来
+STR_RIVAL_STYLE_8                                               :列车穿过许多城镇，一条线路不断延长
+STR_RIVAL_STYLE_9                                               :在相距遥远的城市间开行长途客车，走任何人的道路和高速公路
+STR_RIVAL_STYLE_10                                              :经营收费的高速公路和桥梁，价格比你低
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} 开通{STRING}：{TOWN} - {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{STRING} 要抢你的乘客！{}{}开通{STRING}：{TOWN} - {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} 开通{STRING}：{INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}{STRING} 要抢你的货物！{}{}开通{STRING}：{INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :公共汽车线路
+STR_NEWS_RIVAL_METRO                                            :地铁
+STR_NEWS_RIVAL_VIADUCT                                          :高架线路
+STR_NEWS_RIVAL_AIR                                              :航线
+STR_NEWS_RIVAL_TRUCK                                            :卡车线路
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :货运列车
+STR_NEWS_RIVAL_EXPRESS                                          :长途铁路
+STR_NEWS_RIVAL_HIGHWAY                                          :收费高速公路
+STR_CHALLENGE_NAME_TOLLS                                        :靠收费过活
+STR_CHALLENGE_NAME_METRO                                        :十城地铁
+STR_CHALLENGE_NAME_VIADUCTS                                     :高高在上
+STR_CHALLENGE_NAME_TENDERS                                      :城镇建设者
+STR_CHALLENGE_NAME_PASSENGERS                                   :满载的公共汽车和列车
+STR_CHALLENGE_NAME_GROWTH                                       :从村庄到城市
+STR_CHALLENGE_NAME_LEADER                                       :第一名
+STR_CHALLENGE_NAME_NODEBT                                       :无债一身轻
+STR_CHALLENGE_TEXT_TOLLS                                        :在 {1:COMMA} 年内靠过路费和使用费赚取 {0:CURRENCY_LONG}，且不拥有任何车辆
+STR_CHALLENGE_TEXT_METRO                                        :在 {1:COMMA} 年内让另外 {0:COMMA} 个城镇拥有通车的地铁站
+STR_CHALLENGE_TEXT_VIADUCTS                                     :在 {1:COMMA} 年内让另外 {0:COMMA} 个城镇拥有通车的高架车站
+STR_CHALLENGE_TEXT_TENDERS                                      :在 {1:COMMA} 年内中标 {0:COMMA} 次并按时建成
+STR_CHALLENGE_TEXT_PASSENGERS                                   :在 {1:COMMA} 年内运送 {0:COMMA} 名乘客
+STR_CHALLENGE_TEXT_GROWTH                                       :在 {1:COMMA} 年内让一个小城镇增加 {0:COMMA} 人
+STR_CHALLENGE_TEXT_LEADER                                       :在 {1:COMMA} 年内达到最佳公司市值的 {0:COMMA}% 并超过它
+STR_CHALLENGE_TEXT_NODEBT                                       :在 {1:COMMA} 年内，无贷款地在四个季度中赚取 {0:CURRENCY_LONG}
+STR_CHALLENGE_GROWTH_TOWN                                       :在 {2:COMMA} 年内让 {0:TOWN} 增加 {1:COMMA} 人
+STR_CHALLENGE_MEDAL_NONE                                        :没有奖牌
+STR_CHALLENGE_MEDAL_BRONZE                                      :铜牌
+STR_CHALLENGE_MEDAL_SILVER                                      :银牌
+STR_CHALLENGE_MEDAL_GOLD                                        :金牌
+STR_TOWN_RANK_VILLAGE                                           :村庄
+STR_TOWN_RANK_TOWN                                              :小镇
+STR_TOWN_RANK_CITY                                              :城市
+STR_TOWN_RANK_BIG_CITY                                          :大城市
+STR_TOWN_RANK_METROPOLIS                                        :大都会
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN} 是一个村庄
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}{TOWN} 现在是小镇了！
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}{TOWN} 现在是城市了！第一批办公楼即将出现
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}{TOWN} 现在是大城市了！它会建造高楼，并需要铁路才能继续快速成长
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}{TOWN} 现在是大都会了！它会建造摩天大楼，并需要地铁或高架列车才能继续快速成长
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN} 开始建造新的{STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :企业总部大楼
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :公寓高楼
+STR_TOWN_BUILDING_TOWER_GLASS                                   :玻璃办公高楼
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :观景塔
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :摩天大楼
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :金融中心
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :城镇随交通成长
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}交通越好，城镇成长越快，并随规模出现办公楼、高楼和摩天大楼。关闭后只看车站数量，与原版游戏相同
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN}（{STRING}）
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}成长
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}显示该城镇成长多快、受什么限制以及该怎么做
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}{TOWN} 的成长
+STR_TOWN_GROWTH_RANK                                            :{STRING}，{COMMA} 名居民，{COMMA} 座高楼
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}村庄、小镇、城市、大城市和大都会。城市建办公楼，大城市建高楼，大都会建摩天大楼。大城市需要铁路，大都会需要地铁或高架列车
+STR_TOWN_GROWTH_NEXT_RANK                                       :下一级：{STRING}，需 {COMMA} 名居民
+STR_TOWN_GROWTH_TOP_RANK                                        :没有更高的等级
+STR_TOWN_GROWTH_NOT_GROWING                                     :目前没有成长
+STR_TOWN_GROWTH_SPEED                                           :每 {COMMA} 天尝试建一座房屋
+STR_TOWN_GROWTH_SCORE                                           :交通得分：{COMMA} / 100
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}交通越好，城镇成长越快。所有公司的服务一起计算
+STR_TOWN_GROWTH_CARRIED                                         :运送的乘客：{COMMA}%（{COMMA} / {COMMA} 分）
+STR_TOWN_GROWTH_DESTINATIONS                                    :直达城镇：{COMMA} / {COMMA}（{COMMA} / {COMMA} 分）
+STR_TOWN_GROWTH_SERVICE                                         :车站评价：{COMMA}%（{COMMA} / {COMMA} 分）
+STR_TOWN_GROWTH_JAMS                                            :市中心严重拥堵：{COMMA} 格道路（扣 {COMMA} 分）
+STR_TOWN_GROWTH_ADVICE                                          :最有帮助的措施
+STR_TOWN_GROWTH_OFF                                             :此城镇按原版游戏的方式成长（见模组选项）
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- 没有人运送它的乘客：用公共汽车或列车将它与另一城镇相连
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- 大城市需要铁路：没有火车站，得分最高只有 {COMMA}
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- 大都会需要地铁或高架列车：没有的话，得分最高只有 {COMMA}
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- {COMMA}% 的房屋附近没有站点，大多在{STRING}部
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- 只有 {COMMA}% 的乘客被运送：请增加车辆或站点
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- 再将它与 {COMMA} 个城镇直接相连
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- 车辆来得太少或太旧：请提高班次
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- 市中心有 {COMMA} 格道路严重拥堵：另建一条路，或从地下运送乘客
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- 无：此城镇的交通非常出色
+STR_TOWN_GROWTH_NORTH                                           :北
+STR_TOWN_GROWTH_EAST                                            :东
+STR_TOWN_GROWTH_SOUTH                                           :南
+STR_TOWN_GROWTH_WEST                                            :西
+STR_CHALLENGES_CAPTION                                          :{WHITE}挑战
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING}（进行中）
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING}（{STRING}）
+STR_CHALLENGES_NONE_DOING                                       :选择一个挑战并按“开始”。用时一半以内得金牌，四分之三以内得银牌，按时完成得铜牌。方块的颜色是你在所有游戏中的最好奖牌。
+STR_CHALLENGES_DOING                                            :进行中：{STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA} / {COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG} / {CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :你达到最佳公司市值的 {COMMA}%
+STR_CHALLENGES_TIME                                             :{1:DATE_SHORT} 之前：{0:STRING}。挑战于 {2:DATE_SHORT} 结束
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}各项挑战。双击以开始
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}绿色：进度。红色：已用时间。标记为金牌和银牌的截止点。如果挑战有对应城镇，点击可查看
+STR_CHALLENGES_START                                            :{BLACK}开始
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}开始所选挑战。一次只能进行一个；任何游戏都可以
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}放弃
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}放弃挑战。没有损失，之后可以从头再来
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}要放弃挑战吗？目前的进度会丢失
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}挑战完成！{}{}你凭“{1:STRING}”赢得{0:STRING}
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}时间到{}{}挑战“{STRING}”已结束。可在 我的网络 > 挑战 中重试
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}无法开始挑战...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}……你已在进行另一项
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}……请先卖掉车辆：此挑战只涉及道路、轨道和车站
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}……至少要有三家公司
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}……地图上已没有小城镇
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}……你已经达到了
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}无法加入此对手...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}……只有服务器可以，且须允许电脑玩家
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}……已有 15 家公司
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}……“ai”文件夹中缺少 MetroRival
+STR_METRO_CAPTION                                               :{WHITE}{COMPANY} 的线路图
+STR_METRO_EMPTY                                                 :{BLACK}还没有可显示的线路。线路是指调度计划包含两个或更多车站的车辆
+STR_METRO_STOP                                                  :{STATION}
+STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
+STR_METRO_LINE                                                  :{COMMA}× {STRING}
+STR_METRO_STOP_TOOLTIP                                          :{BLACK}{STRING}
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}线路及其车辆数。点击一条可突出显示{}{}点击图上的车站可前往；双击打开其窗口。滚轮缩放，右键移动地图。名称后的数字是不在地面时所在的层。车站内的圆点：由通道相连的两个车站
+STR_METRO_SCHEMATIC                                             :{BLACK}示意图
+STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}开：整齐均匀，如地铁图。关：实际位置
+STR_METRO_NAMES                                                 :{BLACK}名称
+STR_METRO_NAMES_TOOLTIP                                         :{BLACK}显示站名；放不下的会省略
+STR_METRO_TRAINS                                                :{BLACK}列车
+STR_METRO_TRAINS_TOOLTIP                                        :{BLACK}显示列车线路
+STR_METRO_ROAD                                                  :{BLACK}汽车和电车
+STR_METRO_ROAD_TOOLTIP                                          :{BLACK}显示公共汽车、卡车和电车线路
+STR_METRO_OTHER                                                 :{BLACK}船和飞机
+STR_METRO_OTHER_TOOLTIP                                         :{BLACK}显示船只和飞机线路
+STR_ALERTS_CAPTION                                              :{WHITE}警报（{COMMA}）
+STR_ALERTS_NONE                                                 :{BLACK}一切正常：目前没有问题
+STR_ALERTS_LIST_TOOLTIP                                         :{BLACK}当前的问题，最严重的在前。点击前往，双击打开用于解决的窗口。解决后会从列表中消失
+STR_ALERTS_GOTO                                                 :{BLACK}前往
+STR_ALERTS_GOTO_TOOLTIP                                         :{BLACK}前往出问题的地点
+STR_ALERTS_OPEN                                                 :{BLACK}打开
+STR_ALERTS_OPEN_TOOLTIP                                         :{BLACK}打开车辆、车站、线路、合同或铁轨的窗口
+STR_ALERTS_IGNORE                                               :{BLACK}忽略
+STR_ALERTS_IGNORE_TOOLTIP                                       :{BLACK}隐藏此问题，直到你按“全部显示”或载入游戏
+STR_ALERTS_SHOW_ALL                                             :{BLACK}全部显示（已隐藏 {COMMA}）
+STR_ALERTS_SHOW_ALL_TOOLTIP                                     :{BLACK}重新显示被忽略的问题
+STR_ALERTS_CRASHED                                              :{VEHICLE}：已坠毁
+STR_ALERTS_STOPPED                                              :{VEHICLE}：{COMMA} 天未移动
+STR_ALERTS_LOST                                                 :{VEHICLE}：迷路，找不到路径
+STR_ALERTS_NO_ORDERS                                            :{VEHICLE}：调度计划少于两项
+STR_ALERTS_OLD                                                  :有 {COMMA} 辆旧车需要更换；最旧的：{VEHICLE}
+STR_ALERTS_CONTRACT                                             :合同：{STRING} - {COMMA}/{COMMA}，剩余 {COMMA} 天
+STR_ALERTS_STATION_FULL                                         :{STATION}：有 {COMMA} 单位货物等候，需要更多车辆
+STR_ALERTS_LINE_LOSING                                          :{VEHICLE} 的线路：3 个月亏损 {CURRENCY_LONG}（{COMMA} 辆车）
+STR_ALERTS_TRACK_WORN                                           :{COMMA} 格铁轨磨损：列车变慢
+STR_TRACKM_CAPTION                                              :{WHITE}铁轨维护
+STR_TRACKM_OFF                                                  :{BLACK}铁轨磨损已关闭。可在 我的网络 > 模组选项 中开启
+STR_TRACKM_WEAR                                                 :{BLACK}有磨损的铁轨：{COMMA} 格。慢速（3/4 或以下）：{COMMA}。半速：{COMMA}
+STR_TRACKM_DUE                                                  :{BLACK}{COMMA} 格磨损达 {COMMA}% 或以上；更新需 {CURRENCY_LONG}
+STR_TRACKM_LAST_MONTH                                           :{BLACK}上月：更新 {COMMA} 格，花费 {CURRENCY_LONG}
+STR_TRACKM_NOT_AUTOMATIC                                        :{BLACK}铁轨不会自动更新
+STR_TRACKM_AUTO                                                 :{BLACK}自动更新
+STR_TRACKM_AUTO_TOOLTIP                                         :{BLACK}每月先更新磨损最严重的铁轨，直到用完你设定的金额。磨损达 50% 时列车开始变慢，因此设为 45% 就不会变慢
+STR_TRACKM_PERCENT                                              :{BLACK}磨损达 {COMMA}% 时
+STR_TRACKM_PERCENT_ITEM                                         :{COMMA}%
+STR_TRACKM_PERCENT_TOOLTIP                                      :{BLACK}铁轨磨损到多少才更新
+STR_TRACKM_BUDGET                                               :{BLACK}每月最多 {CURRENCY_LONG}
+STR_TRACKM_BUDGET_TOOLTIP                                       :{BLACK}每月最多花费
+STR_TRACKM_BUDGET_QUERY                                         :{WHITE}每月最多花费
+STR_TRACKM_RENEW_ALL                                            :{BLACK}立即全部更新
+STR_TRACKM_RENEW_ALL_TOOLTIP                                    :{BLACK}立即更新所有达到该磨损的铁轨，不受每月限额约束。Shift+点击只显示费用
+STR_TRACKM_WORST                                                :{BLACK}前往磨损最重处
+STR_TRACKM_WORST_TOOLTIP                                        :{BLACK}前往磨损最严重的铁轨
+STR_TUTORIAL_CAPTION                                            :{WHITE}地下教程 - 第 {COMMA} 步，共 {COMMA} 步
+STR_TUTORIAL_PREVIOUS                                           :{BLACK}返回
+STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}上一步
+STR_TUTORIAL_SHOW                                               :{BLACK}指给我看
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}在“地下与桥梁”窗口中标出要用的按钮
+STR_TUTORIAL_NEXT                                               :{BLACK}下一步
+STR_TUTORIAL_SKIP                                               :{BLACK}跳过此步
+STR_TUTORIAL_CLOSE                                              :{BLACK}关闭
+STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}下一步
+STR_TUTORIAL_DONE                                               :{GREEN}完成！请按“下一步”
+STR_TUTORIAL_PENDING                                            :{ORANGE}等待你操作...
+STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}欢迎来到地下！{}{}地层按高度分层。第 0 层是海平面；山的内部有第 1、2、3……层，海平面以下是 -1、-2、-3……{}{}你总是查看其中一层：地面，或该高度的切面。用平常的工具在你查看的那一层建造。{}{}就在你自己的游戏里操作。建造和往常一样要花钱。
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}查看地下。{}{}在“地下与桥梁”窗口中按“向下 1 层”，或按 Ctrl+U。{}{}灰色是可以挖掘的岩石。黑色是空中：该高度没有土地。棕色位于城镇和铁轨下方。
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}回到上面。{}{}按“地面”。也可以点击“地下与桥梁”窗口左侧的深度标尺，或在其上滚动鼠标滚轮。
+STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}将铁轨修到入口处。{}{}在地面的平地上铺设 4 或 5 格直线铁轨。入口紧接在末端之后，所以前方请留 3 个空格。{}{}“在此层铺设铁轨”会打开铁路工具。
+STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}建造入口。{}{}按“地下入口”，点击紧接铁轨末端的那一格。坡道下降一层，画面也随之下降。{}{}进入山体更容易：点击山坡，隧道就会直接通入，无需先铺铁轨。
+STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}在下面继续。{}{}现在你看到坡道通到的那一层。从那里铺设铁轨：直线或弯道都可以。岩石会自动挖开；越深越贵。{}{}红色的格不能使用；鼠标旁的提示框会说明原因。
+STR_TUTORIAL_STEP_STATION                                       :{BLACK}在下面建一座车站。{}{}用同样的铁路工具选择车站，放在地下铁轨上。最好在城镇下方：它会像地面车站一样服务上方的房屋。{}{}很深的车站乘客较少；车站窗口中的自动扶梯会有帮助。
+STR_TUTORIAL_STEP_EXIT                                          :{BLACK}出去，或更深一层。{}{}按“坡道：向上”，点击紧接地下铁轨末端的那一格，从别处出来。或按“坡道”再下降一层。{}{}上下相叠的两条隧道之间必须有一层岩石。
+STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}从侧面看。{}{}按“侧面剖视”：它从侧面显示地层和各深度的隧道。当你在各层之间迷失时很有帮助。
+STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}须知：{}{}- 6 格内没有通风井时，蒸汽和柴油列车、公共汽车和卡车在地下以半速行驶。电力车辆不需要。{}- 水下请保留一层岩石；挖掘费用为三倍。{}- “自动隧道”一次拖动即可建好入口、坡道和铁轨。
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}放心建造：{}{}- Ctrl+Z 撤销最近的建造并退回 75% 的钱。{}- “绘制规划”免费用蓝色画出一切：铁轨、车站、信号灯、坡道……以后用“建造规划”建成。{}- “复制”和“粘贴”可在任意层重复某一段。
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}就是这些！{}{}现在建一座车库，买一列火车，并给它设置前往各站的调度计划；地下与地面的用法相同。{}{}可在 我的网络 > 线路图 中查看你的网络，在 我的网络 > 警报 中查看需要注意的事项。{}{}随时可从“地下与桥梁”窗口或帮助菜单再次打开本教程。
+STR_CONTRACT_TOWN                                               :将 {CARGO_LONG} 运到 {TOWN} 的车站
+STR_CONTRACT_INDUSTRY                                           :将 {CARGO_LONG} 运到 {INDUSTRY}
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}无法接受合同...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}……它已被接受或已结束
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}……你已有 3 份合同
+STR_TENDER_HIGHWAY                                              :{TOWN} 与 {TOWN} 之间的高速公路
+STR_TENDER_RAIL                                                 :{TOWN} 与 {TOWN} 之间的客运列车
+STR_ERROR_CAN_T_BID                                             :{WHITE}无法参与此招标...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}……招标已截止
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}……城镇最多支付 {CURRENCY_LONG}
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}……你已在建造 2 个招标项目
+STR_ERROR_UNDO_FAILED                                           :{WHITE}无法撤销...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}……仅限非网络游戏
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}……没有可撤销的建造
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}……正在使用或已被更改
+STR_ERROR_REDO_FAILED                                           :{WHITE}无法重做...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}……没有撤销过任何内容
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}……有东西阻挡，或资金不足
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}无法更新铁轨...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}……这里没有你的磨损铁轨
+STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}选择显示的内容
+STR_STATS_REFRESH                                               :重新统计
+STR_STATS_NO_COMPANY                                            :你没有公司
+STR_STATS_NO_COMPANIES                                          :没有公司
+STR_STATS_NOTHING_YET                                           :暂无
+STR_STATS_MONEY_PERCENT                                         :{CURRENCY_LONG}（{NUM}%）
+STR_STATS_COMPARE_CAPTION                                       :{WHITE}公司比较
+STR_STATS_COMPARE_METRIC_VALUE                                  :公司市值
+STR_STATS_COMPARE_METRIC_RESULT                                 :最近 12 个月的盈亏
+STR_STATS_COMPARE_METRIC_CARGO                                  :最近 12 个月运送的货物
+STR_STATS_COMPARE_METRIC_PASSENGERS                             :最近 12 个月运送的乘客
+STR_STATS_COMPARE_METRIC_VEHICLES                               :车辆
+STR_STATS_COMPARE_METRIC_LINES                                  :线路
+STR_STATS_COMPARE_METRIC_RAIL                                   :铁轨段数
+STR_STATS_COMPARE_METRIC_ROAD                                   :道路和电车轨道段数
+STR_STATS_COMPARE_METRIC_STATIONS                               :车站
+STR_STATS_COMPARE_METRIC_RATING                                 :经营评价
+STR_STATS_COMPARE_ROW                                           :{NUM}. {COMPANY}
+STR_STATS_COMPARE_ROW_YOU                                       :{NUM}. {COMPANY}（你）
+STR_STATS_COMPARE_QUARTERS                                      :按最近四个完整季度统计
+STR_STATS_INCOME_CAPTION                                        :{WHITE}{COMPANY} 的收入与支出
+STR_STATS_INCOME_THIS_YEAR                                      :今年（点击查看去年）
+STR_STATS_INCOME_LAST_YEAR                                      :去年（点击查看今年）
+STR_STATS_INCOME_BY_VEHICLE                                     :按类型的收入：{CURRENCY_LONG}
+STR_STATS_INCOME_BY_CARGO                                       :按货物的收入
+STR_STATS_COSTS                                                 :支出：{CURRENCY_LONG}
+STR_STATS_RESULT_PROFIT                                         :结果：盈利 {CURRENCY_LONG}
+STR_STATS_RESULT_LOSS                                           :结果：亏损 {CURRENCY_LONG}
+STR_STATS_EXPENSE_CONSTRUCTION                                  :建设
+STR_STATS_EXPENSE_NEW_VEHICLES                                  :新车辆
+STR_STATS_EXPENSE_TRAIN_RUN                                     :列车运营费用
+STR_STATS_EXPENSE_ROAD_RUN                                      :汽车运营费用
+STR_STATS_EXPENSE_AIRCRAFT_RUN                                  :飞机运营费用
+STR_STATS_EXPENSE_SHIP_RUN                                      :船只运营费用
+STR_STATS_EXPENSE_PROPERTY                                      :基础设施维护
+STR_STATS_EXPENSE_TRAIN_REVENUE                                 :列车
+STR_STATS_EXPENSE_ROAD_REVENUE                                  :汽车
+STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :飞机
+STR_STATS_EXPENSE_SHIP_REVENUE                                  :船只
+STR_STATS_EXPENSE_LOAN_INTEREST                                 :贷款利息
+STR_STATS_EXPENSE_OTHER                                         :其他
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :过路费
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :轨道使用费
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :车站使用费
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :合同与奖金
+STR_STATS_EXPENSE_TOLL_COSTS                                    :支付的过路费
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :使用他人轨道
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :使用他人车站
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :地下维护与维修
+STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}{COMPANY} 的地下设施
+STR_STATS_UNDERGROUND_TOTAL                                     :{COMMA} 个层上有建筑；每月维护 {CURRENCY_LONG}
+STR_STATS_UNDERGROUND_DETAIL                                    :铁轨 {COMMA}，道路 {COMMA}，车站格 {COMMA}，坡道 {COMMA}，车库 {COMMA}，目前在内的车辆 {COMMA}
+STR_STATS_UNDERGROUND_NONE                                      :地下和高架桥上还没有任何设施
+STR_STATS_UNDERGROUND_LEVELS                                    :各层
+STR_STATS_UNDERGROUND_LEVEL                                     :第 {NUM} 层
+STR_STATS_UNDERGROUND_PIECES                                    :{COMMA} 个部件，{CURRENCY_LONG}/月
+STR_STATS_LINE_GRAPH_CAPTION                                    :{WHITE}{COMPANY} 各线路的利润
+STR_STATS_LINE_GRAPH_ROW                                        :{VEHICLE}：{STRING}，满载率 {NUM}%
+STR_STATS_LINE_GRAPH_NONE                                       :还没有线路
+STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP                           :{BLACK}显示所有线路
+STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP                           :{BLACK}隐藏所有线路
+STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP                             :{BLACK}点击线路以显示或隐藏。百分比为上月其车辆的满载率
+STR_STATS_MILESTONES_CAPTION                                    :{WHITE}游戏大事记
+STR_STATS_MILESTONES_NONE                                       :还没有里程碑：每月检查一次
+STR_STATS_MILESTONES_MINE                                       :仅我的公司和城镇
+STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}隐藏其他公司的里程碑
+STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}游戏里程碑，最新的在前。点击城镇可前往
+STR_STATS_MILESTONE_GONE_COMPANY                                :已不存在的公司
+STR_STATS_CSV_TOWN                                              :城镇
+STR_STATS_CSV_WHOLE_MAP                                         :整张地图
+STR_STATS_CSV_COMPANIES                                         :公司;季度;收入;支出;运送货物;公司市值;经营评价
+STR_STATS_CSV_QUARTERS_AGO                                      :{COMMA} 个季度前
+STR_STATS_CSV_LINES                                             :公司;线路;路线;车辆;今年利润;去年利润;上月满载率 (%)
+STR_STATS_CSV_PROFIT_OF                                         :利润 {STRING}
+STR_STATS_CSV_STATIONS                                          :车站;公司;上月收入;等候货物
+STR_STATS_CSV_CARGO                                             :公司;货物;今年收入;去年收入
+STR_STATS_CSV_MILESTONES                                        :日期;里程碑
+STR_STATS_MILESTONE_START                                       :大事记开始
+STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING} 购买了第一列火车
+STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING} 购买了第一辆汽车
+STR_STATS_MILESTONE_FIRST_SHIP                                  :{STRING} 购买了第一艘船
+STR_STATS_MILESTONE_FIRST_AIRCRAFT                              :{STRING} 购买了第一架飞机
+STR_STATS_MILESTONE_FIRST_LINE                                  :{STRING} 设立了第一条线路
+STR_STATS_MILESTONE_FIRST_UNDERGROUND                           :{STRING} 建造了第一个地下入口
+STR_STATS_MILESTONE_COMPANY_VALUE                               :{STRING} 的市值超过 {CURRENCY_LONG}
+STR_STATS_MILESTONE_RECORD_PROFIT                               :{STRING} 创下年度纪录：{CURRENCY_LONG}
+STR_STATS_MILESTONE_TOWN                                        :{TOWN} 人口达到 {COMMA}
+STR_STATS_MILESTONE_GONE_TOWN                                   :有城镇人口达到 {COMMA}
+STR_REPORT_CAPTION                                              :{WHITE}{COMPANY} {NUM} 年度报告
+STR_REPORT_RESULT                                               :{BLACK}全年结果（收入减去所有支出）：{CURRENCY_LONG}
+STR_REPORT_VEHICLES                                             :{BLACK}车辆：{COMMA} 辆，赚取 {CURRENCY_LONG}；{COMMA} 辆亏损
+STR_REPORT_CARGO                                                :{BLACK}运送乘客：{COMMA}，其他货物：{COMMA}
+STR_REPORT_TOLLS                                                :{BLACK}他人支付：过路费 {CURRENCY_LONG}，轨道 {CURRENCY_LONG}，车站 {CURRENCY_LONG}
+STR_REPORT_BEST                                                 :{BLACK}最佳线路：
+STR_REPORT_WORST                                                :{BLACK}收益最低的线路：
+STR_REPORT_LINE                                                 :- {VEHICLE}：{STRING} | {COMMA} 辆 | {CURRENCY_LONG}
+STR_REPORT_NO_LINES                                             :{BLACK}- 还没有线路
+STR_REPORT_ADVICE                                               :{BLACK}建议：
+STR_REPORT_ADVICE_LOSING                                        :- {VEHICLE} 亏损 {CURRENCY_LONG}：检查其调度计划，或出售部分车辆
+STR_REPORT_ADVICE_AUTO_ADD                                      :- 有大量货物等候 {VEHICLE}：在线路中开启“自动增加”
+STR_REPORT_ADVICE_SPREAD                                        :- {VEHICLE} 有 {COMMA} 辆车，可能会挤在一起：在线路中使用“均匀间隔”
+STR_REPORT_ADVICE_NONE                                          :- 一切良好：今年没有建议
+STR_REPORT_ADVICE_NO_LINES                                      :- 让车辆共享调度计划以形成线路：之后可以调整间隔并自动增加车辆
+STR_REPORT_SHOW_LINES                                           :线路
+STR_REPORT_SHOW_LINES_TOOLTIP                                   :{BLACK}显示公司的线路
+STR_NEWS_ANNUAL_REPORT                                          :{BIG_FONT}{BLACK}{1:COMPANY} {0:NUM} 年度报告{}{}结果：{2:CURRENCY_LONG}，运送乘客 {3:COMMA} 人。最佳线路：{4:VEHICLE}，{5:CURRENCY_LONG}。{}见 图表 > 年度报告
+STR_NEWS_ANNUAL_REPORT_NO_LINES                                 :{BIG_FONT}{BLACK}{1:COMPANY} {0:NUM} 年度报告{}{}结果：{2:CURRENCY_LONG}，运送乘客 {3:COMMA} 人。{}见 图表 > 年度报告
+STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}无法更改线路...
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :公司评价排名
@@ -538,6 +1362,7 @@ STR_NEWS_MENU_DELETE_ALL_MESSAGES                               :删除全部消
 # About menu
 STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :查询地块信息
 STR_ABOUT_MENU_HELP                                             :帮助和指南
+STR_ABOUT_MENU_UNDERGROUND_TUTORIAL                             :地下教程
 STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE                           :切换屏保模式
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :切换到控制台模式
 STR_ABOUT_MENU_AI_DEBUG                                         :AI / 游戏脚本调试
@@ -631,6 +1456,23 @@ STR_GRAPH_LAST_288_MINUTES_TIME_LABEL                           :{TINY_FONT}{BLA
 STR_GRAPH_LAST_24_MONTHS                                        :{TINY_FONT}{BLACK}2 年（每月）
 STR_GRAPH_LAST_24_QUARTERS                                      :{TINY_FONT}{BLACK}6 年（每季）
 STR_GRAPH_LAST_24_YEARS                                         :{TINY_FONT}{BLACK}24 年（每年）
+STR_CHART_STYLE                                                 :{BLACK}样式
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}所有图表的绘制方式。指向图表可查看精确数值。在其上滚动滚轮可缩放，Ctrl+滚轮可在时间上移动，双击显示全部
+STR_CHART_COMPARE                                               :{BLACK}比较
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}将最近 12 个时段与之前 12 个叠加绘制（虚线或淡色）
+STR_CHART_STYLE_LINES                                           :折线
+STR_CHART_STYLE_SMOOTH                                          :平滑曲线
+STR_CHART_STYLE_AREAS                                           :面积
+STR_CHART_STYLE_BARS                                            :柱形
+STR_CHART_STYLE_PIE                                             :饼图
+STR_CHART_PIE_SUM                                               :所示 {COMMA} 个时段的总和
+STR_CHART_PIE_LAST                                              :所示 {COMMA} 个时段中的最后一个
+STR_CHART_PIE_OTHERS                                            :其他
+STR_CHART_PIE_EMPTY                                             :没有大于零的数值可供划分
+STR_CHART_MINUTES_AGO                                           :{COMMA} 分钟前
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{STRING}（之前：{STRING}）
+STR_CHART_MORE                                                  :以及另外 {COMMA} 项
 
 STR_GRAPH_SELECT_SCALE                                          :改变图标水平比例
 
@@ -656,6 +1498,20 @@ STR_GRAPH_INDUSTRY_RANGE_WAITING                                :库存
 STR_GRAPH_INDUSTRY_RANGE_WAITING_TOOLTIP                        :切换显示该工业的待运输货物图表
 
 STR_GRAPH_TOWN_CARGO_CAPTION                                    :{WHITE}{TOWN} - 货物历史
+STR_GRAPH_POPULATION_CAPTION                                    :{WHITE}人口变化 - 目前 {COMMA} 名居民
+STR_GRAPH_POPULATION_TOTAL                                      :{BLACK}整张地图
+STR_GRAPH_POPULATION_TOWN                                       :{BLACK}{TOWN}（{COMMA}）
+STR_GRAPH_POPULATION_SHOW_ALL                                   :{BLACK}全部显示
+STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}显示整张地图和列表中的所有城镇
+STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}全部隐藏
+STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}隐藏所有曲线，然后挑选想看的
+STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}点击以显示或隐藏曲线。城镇按人口排序。显示整张地图时城镇会挤在底部：隐藏它即可比较城镇。Ctrl+点击城镇还会前往该处
+STR_GRAPH_TOLL_CAPTION                                          :{WHITE}收费站车流（{NUM}，{NUM}）
+STR_GRAPH_TOLL_CAPTION_GONE                                     :{WHITE}收费站车流
+STR_GRAPH_TOLL_RANGE_TRAFFIC                                    :车流
+STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP                            :{BLACK}一个月内经过收费站道路的汽车和私家车
+STR_GRAPH_TOLL_RANGE_PAID                                       :付费
+STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP                               :{BLACK}一个月内支付过路费的其他公司车辆和私家车
 STR_GRAPH_TOWN_RANGE_PRODUCED                                   :已生产
 STR_GRAPH_TOWN_RANGE_PRODUCED_TOOLTIP                           :切换显示该城镇货物产量图表
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :已运输
@@ -780,6 +1636,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}地图 - {STRING}
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}地图 - {STRING}（地下第 {NUM} 层）
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :地形
@@ -789,6 +1646,11 @@ STR_SMALLMAP_TYPE_ROUTEMAP                                      :客货流
 STR_SMALLMAP_TYPE_ROUTES                                        :路线
 STR_SMALLMAP_TYPE_VEGETATION                                    :植被
 STR_SMALLMAP_TYPE_OWNERS                                        :所有者
+STR_SMALLMAP_TYPE_TRAFFIC                                       :道路车流
+STR_SMALLMAP_TYPE_PASSENGERS                                    :乘客
+STR_SMALLMAP_TYPE_PROFIT                                        :车站收入
+STR_SMALLMAP_TYPE_SATURATION                                    :等候货物
+STR_SMALLMAP_TYPE_JAMS                                          :拥堵
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}在地图上显示等高线
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}在地图上显示载具
@@ -797,6 +1659,11 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}在地�
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}在地图上显示运输路线
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}在地图上显示植被分布
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}在地图上显示土地所有人
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}显示每条道路每月通过的汽车和私家车数量。每月达到 200 辆即拥堵，汽车行驶变慢
+STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}显示每月有多少乘客乘列车、公共汽车或电车经过各处，包括所有层：地铁和高架桥也算
+STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}按上月在该站交付货物的收入显示车站，包括所有公司和所有层
+STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}按等候货物的数量显示车站：红色车站需要更多车辆
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}显示上月列车和汽车在车站之外停滞的位置：红灯前、排队中、找不到路径
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}点选一种工业以切换是否显示。按住 <Ctrl> 键单击以显示选中的工业种类且隐藏其他所有工业种类。再次按住 <Ctrl> 键点击以显示所有工业种类
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}点选一间公司以切换是否显示其属性。按住 <Ctrl> 键单击以显示选中的公司且隐藏其他所有公司。再次按住 <Ctrl> 键点击以显示所有公司
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}点选一种货物以切换是否显示其属性。按住 <Ctrl> 键单击以显示选中的货物且隐藏其他所有货物。再次按住 <Ctrl> 键点击以显示所有货物
@@ -805,6 +1672,35 @@ STR_SMALLMAP_LEGENDA_ROADS                                      :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_RAILROADS                                  :{TINY_FONT}{BLACK}铁路
 STR_SMALLMAP_LEGENDA_STATIONS_AIRPORTS_DOCKS                    :{TINY_FONT}{BLACK}车站/机场/码头
 STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES                       :{TINY_FONT}{BLACK}建筑物/工业
+STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLACK}没有车流
+STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9 辆/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49 辆/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199 辆/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399：拥堵，3/4 速度
+STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400+：严重拥堵，半速
+STR_SMALLMAP_LEGENDA_PASSENGERS_NONE                            :{TINY_FONT}{BLACK}没有乘客
+STR_SMALLMAP_LEGENDA_PASSENGERS_LOW                             :{TINY_FONT}{BLACK}每月 1-499
+STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLACK}每月 500-1,999
+STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}每月 2,000-7,999
+STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}每月 8,000-19,999
+STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}每月 20,000+
+STR_SMALLMAP_LEGENDA_PROFIT_NONE                                :{TINY_FONT}{BLACK}没有收入
+STR_SMALLMAP_LEGENDA_PROFIT_LOW                                 :{TINY_FONT}{BLACK}低收入
+STR_SMALLMAP_LEGENDA_PROFIT_MEDIUM                              :{TINY_FONT}{BLACK}中等收入
+STR_SMALLMAP_LEGENDA_PROFIT_HIGH                                :{TINY_FONT}{BLACK}高收入
+STR_SMALLMAP_LEGENDA_PROFIT_VERY_HIGH                           :{TINY_FONT}{BLACK}很高收入
+STR_SMALLMAP_LEGENDA_PROFIT_HUGE                                :{TINY_FONT}{BLACK}极高收入
+STR_SMALLMAP_LEGENDA_WAITING_NONE                               :{TINY_FONT}{BLACK}无等候
+STR_SMALLMAP_LEGENDA_WAITING_LOW                                :{TINY_FONT}{BLACK}1-99 等候
+STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLACK}100-299 等候
+STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999 等候
+STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1,000-2,999：拥挤
+STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3,000+：非常拥挤
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}没有等待
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}1-9 车·天
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}10-29 车·天
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89：拥堵
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90+：严重拥堵
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}载具
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}火车
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}汽车
@@ -945,6 +1841,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}{VEHICLE
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}{VEHICLE} 无法找到路线
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}{VEHICLE} 的去年损益为 {CURRENCY_LONG}
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}{VEHICLE} 上期的损益为 {CURRENCY_LONG}
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE} 已有 {COMMA} 天未移动：请检查信号灯和路径
+STR_NEWS_STATION_FULL                                           :{WHITE}{0:STATION} 有 {1:COMMA} 单位货物等候：需要更多车辆
+STR_NEWS_LINE_LOSING                                            :{WHITE}{VEHICLE} 的线路三个月亏损 {CURRENCY_LONG}，共 {COMMA} 辆车
+STR_NEWS_TRACK_WORN                                             :{WHITE}你有 {COMMA} 格铁轨已磨损：列车在那里变慢。请使用“地下与桥梁”窗口中的“更新铁轨”
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}时间不多了：{STRING} - {COMMA}/{COMMA}，截止 {DATE_SHORT}
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}{VEHICLE} 由于距离过远而无法到达目的地
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}适配调度计划失败，已终止 {VEHICLE}
@@ -969,6 +1870,20 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}{STRING} 获得财政补贴！{}{}今后 {4:UNITS_YEARS_OR_MINUTES}中将 {1:STRING}从 {2:STRING} 运送到 {3:STRING} 将获得四倍的报酬！
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}{TOWN}的混乱交通！{}{}由{STRING}资助的道路重建计划将给驾车者带来长达 6 个月的堵塞！
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}{STRING} 的隧道漏水！{}{}{TOWN} 地下的隧道进水。维修费用 {CURRENCY_LONG}。位于水下 4 层或更深的隧道不会漏水。
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN} 希望有地铁！{}{}居民想要一座地下客运站。第一家在城镇附近建站并提供服务的公司将获得奖金。
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{STRING} 开通 {TOWN} 地铁！{}{}城镇支付 {CURRENCY_LONG} 奖金，对该公司的好感大增。
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}{TOWN} 节庆！{}{}一个月内该城镇的乘客和邮件加倍
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}{TOWN} 旅游旺季！{}{}三个月内该城镇的乘客和邮件增加一半
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}{INDUSTRY} 罢工！{}{}工人停工一个月：停止生产
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}{INDUSTRY} 繁荣！{}{}两个月内产量加倍
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}有新合同！{}{}{STRING}，一年内完成。奖金：{CURRENCY_LONG}。请在 我的网络 > 合同与事件 中接受
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{STRING} 完成了合同！{}{}{STRING}：已完成。支付奖金 {CURRENCY_LONG}
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING} 未能完成合同{}{}{STRING}：未按时完成。城镇感到失望
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}新的招标！{}{}{STRING}，最高 {CURRENCY_LONG}。报价截止 {DATE_SHORT}，见 我的网络 > 合同与事件
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{STRING} 中标{}{}{STRING}，报价 {CURRENCY_LONG}，共 {COMMA} 个报价。须在 {DATE_SHORT} 前完工
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}{STRING} 完成了招标项目！{}{}{STRING}：已完工。已支付尾款 {CURRENCY_LONG}
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{STRING} 未完成招标项目{}{}{STRING}：未按时完工。退回预付款并支付罚款：{CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}{TOWN}的混乱交通！{}{}由{STRING}资助的道路重建计划将给驾车者带来长达 6 分钟的堵塞！
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}垄断运输！
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}{TOWN} 地方当局与 {STRING} 签订了长为一年的独家运输合同！
@@ -1723,6 +2638,20 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :鼠标左键移
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :平滑视角滚动：{STRING}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :设置在缩略图上点击或者发出转到特定目标的命令时主视角的转换方式。启用时，视角平缓滚动，否则直接跳转到目标位置
+STR_CONFIG_SETTING_LAYER_FADE                                   :切换层时淡入淡出：{STRING}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :切换到另一层时画面短暂变暗，以免迷失方向
+STR_CONFIG_SETTING_FULL_MAP                                     :缩到最小时显示整张地图：{STRING}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :用鼠标滚轮缩小到超出画面限度时，全屏显示世界地图。重新放大或双击即可前往该处
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :道路上的私家车：{STRING}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :私家车行驶在有私人车流的道路上。它们只是画面效果，不影响游戏，且只在你观看的地方移动
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :无
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :一些
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :许多
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :高架桥样式：{STRING}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :公司高架桥的外观
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :混凝土
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :钢铁
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :砖石
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :自动选择工具栏下拉菜单项目：{STRING}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :选择工具栏下拉菜单的行为。关闭时，点选工具栏按钮后下拉菜单将保持常开，直到做出选择为止。启用时，将自动选取鼠标松开时指向的项目。
@@ -2824,6 +3753,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}关闭
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}开启
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}不显示覆盖的区域
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}显示可以覆盖的区域
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}谁可以使用
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}所有人
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}仅自己
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}新站点供所有可使用该车站的人使用
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}只有你的车辆能在新站点装卸，在公共车站内也一样。其他车辆仍可通过。以后可在车站窗口更改，或 Ctrl+点击站点
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}接受：{GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}供给：{GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}维护成本：{GOLD}{CURRENCY_SHORT}/年
@@ -3013,6 +3947,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}建设�
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}切换建设或拆除公路
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}切换建设或拆除电车轨道
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}转换或升级道路类型。按住 <Shift> 键单击以显示预计费用
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}在你自己道路的直线段上建造收费站，也可以在地下或隧道口前。其他公司的车辆和私人车流需付费。点击收费站可查看收入并更改费用
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}转换或升级电车轨道类型。按住 <Shift> 键单击以显示预计费用
 
 STR_ROAD_NAME_ROAD                                              :公路
@@ -3232,6 +4167,12 @@ STR_LANG_AREA_INFORMATION_ROAD_SPEED_LIMIT                      :{BLACK}道路�
 STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}电车限速：{LTBLUE}{VELOCITY}
 STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}城镇可以升级：{LTBLUE}是
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}城镇可以升级：{LTBLUE}否
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}道路车流：{LTBLUE}每月 {COMMA} 辆
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}道路车流：{RED}每月 {COMMA} 辆 - 拥堵，汽车以 {NUM}% 速度行驶
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}站点专供：{LTBLUE}{COMPANY}
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}铁轨磨损：{LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}铁轨磨损：{RED}{NUM}% - 列车以 {NUM}% 速度行驶，请更新
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}上月车辆在此停滞：{ORANGE}{COMMA} 天
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :岩石
@@ -3239,6 +4180,10 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :荒地
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :土地
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :草地
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :田地
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :坚实岩石（地下）
+STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT                           :地下通风井
+STR_LAI_ROCK_DESCRIPTION_DEPOSIT                                :{STRING}矿藏（地下）：此层能覆盖到它的车站可开采
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :已挖掘的隧道（地下）
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :沙漠
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :积雪岩石
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :积雪荒地
@@ -3274,6 +4219,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :林荫公路
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :汽车车库
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :公路铁路平交路口
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :电车
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :收费道路（每辆车 {CURRENCY_LONG}）
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING}（建设中）
@@ -3798,6 +4744,20 @@ STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP                           :{BLACK}显示�
 STR_TOWN_VIEW_RENAME_TOOLTIP                                    :{BLACK}城镇改名
 STR_TOWN_VIEW_CARGO_GRAPH                                       :货物图表
 STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP                               :显示城镇货物历史图表
+STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}人口
+STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}显示该城镇人口的变化
+STR_TOWN_VIEW_DESTINATIONS                                      :{BLACK}目的地
+STR_TOWN_VIEW_DESTINATIONS_TOOLTIP                              :{BLACK}显示该城镇的乘客想去哪里，以及你运送了多少
+STR_TOWN_DESTINATIONS_CAPTION                                   :{WHITE}{TOWN} 的乘客：目的地
+STR_TOWN_DESTINATIONS_GENERATED                                 :{BLACK}上月 {COMMA} 名乘客，运送 {COMMA} 名（{COMMA}%）。客运站：{COMMA}
+STR_TOWN_DESTINATIONS_ON                                        :{BLACK}乘客会选择目的地（cargodist）：他们只乘坐前往目的地的车辆。各城镇的意愿是估算值：更愿意去大而近的城镇
+STR_TOWN_DESTINATIONS_OFF                                       :{ORANGE}目前乘客没有目的地：他们会乘坐任何车辆。列表显示他们想去的地方。在下方开启目的地即可让他们选择
+STR_TOWN_DESTINATIONS_ROW_SERVED                                :{TOWN}（{COMMA} 格）：每月约 {COMMA} 人想去，运送 {COMMA} 人，座位 {COMMA}
+STR_TOWN_DESTINATIONS_ROW_UNSERVED                              :{TOWN}（{COMMA} 格）：每月约 {COMMA} 人想去，没有直达服务
+STR_TOWN_DESTINATIONS_NONE                                      :{BLACK}附近没有其他城镇
+STR_TOWN_DESTINATIONS_LIST_TOOLTIP                              :{BLACK}其他城镇，最受欢迎的在前。橙色：还没有人直接运送乘客到那里。点击可查看该城镇
+STR_TOWN_DESTINATIONS_ENABLE                                    :开启目的地
+STR_TOWN_DESTINATIONS_ENABLE_TOOLTIP                            :{BLACK}让整局游戏的乘客选择目的地（乘客使用 cargodist，对称）：之后他们只乘坐顺路的车辆
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}扩展
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}增加城镇人口和面积
@@ -3991,6 +4951,20 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}编辑�
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}关闭机场
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}禁止飞机降落本场
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}自动扶梯
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}换乘：{STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}没有换乘
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}通往另一座车站的通道：可以是你自己的车站、城镇的公共站点或其他公司的公共车站，距离最多 4 格，在同层或不同层。在其中一站装载的车辆也会带走另一站等候的乘客和货物。上下相叠的车站会自动相连。点击以连接最近的车站（优先其他层），或拆除通道
+STR_STATION_VIEW_SHARED_NO                                      :{BLACK}私有
+STR_STATION_VIEW_SHARED_YES                                     :{BLACK}公共
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}公共车站可供所有公司和 AI 使用：它们的车辆在此装卸，可以加建车站的其他部分，或用通道连接自己的车站。列车可停靠任意站台，但需要自己公司的轨道才能到达。点击以切换
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}专用 {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                              :{BLACK}你在此建造的公共汽车和卡车站点，以及其中多少仅供你的车辆使用。点击可全部设为专用，或对所有可使用该车站的人开放。Ctrl+点击地图上的站点只更改该站点。在你自己建造的站点无需付费，即使车站属于其他公司
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}{TOWN} 的公共站点
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}相连的车站：{COMMA}
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}自动扶梯（{NUM} 层）：{CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}自动扶梯（{NUM} 层）
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}乘客不喜欢下到很深的车站：每深入地下一层，乘客评价下降 4 点（最多 80）。自动扶梯可将损失减至四分之一。车站越深越贵
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -4027,6 +5001,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}航空
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}水运
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}贷款利息
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}其他费用
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}过路费
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}轨道使用费
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}车站使用费
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}合同与奖金
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}支付的过路费
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}他人轨道
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}他人车站
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}地下
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}总计
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -4110,6 +5092,13 @@ STR_COMPANY_INFRASTRUCTURE_VIEW_STATIONS                        :{WHITE}车站
 STR_COMPANY_INFRASTRUCTURE_VIEW_AIRPORTS                        :{WHITE}机场
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_YEAR                      :{WHITE}{CURRENCY_LONG}/年
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_PERIOD                    :{WHITE}{CURRENCY_LONG}/周期
+STR_CI_OPEN_TRACKS_ON                                           :{BLACK}轨道：对其他公司开放
+STR_CI_OPEN_TRACKS_OFF                                          :{BLACK}轨道：私有
+STR_CI_OPEN_TRACKS_TOOLTIP                                      :{BLACK}开放轨道允许其他公司的列车在你的铁路上行驶。它们按格向你付费。信号灯能识别双方公司的列车。它们的列车永远无法进入你的车库
+STR_CI_TRACK_FEE_TOOLTIP                                        :{BLACK}更改其他公司列车每格支付的费用。Ctrl 每次更改 10
+STR_CI_TRACK_FEE                                                :{BLACK}每格费用：{GOLD}{CURRENCY_LONG}{BLACK}（正常的 {COMMA}%）
+STR_CI_TRACK_INCOME                                             :{BLACK}轨道收费：今年 {GREEN}{CURRENCY_LONG}{BLACK}，去年 {GREEN}{CURRENCY_LONG}{BLACK}
+STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS                              :{WHITE}无法更改开放轨道
 
 # Industry directory
 STR_INDUSTRY_DIRECTORY_CAPTION                                  :{WHITE}工业（{COMMA} 座，共 {COMMA} 座）
@@ -4217,6 +5206,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}确定�
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :添加共享计划的载具
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :移除所有载具
+STR_GROUP_SET_MODEL                                             :选择样板列车（点击一列火车）
+STR_GROUP_CLEAR_MODEL                                           :没有样板列车
+STR_GROUP_MODEL                                                 :样板：{COMMA} 台机车 + {COMMA} 节车厢，{COMMA} 列待更换
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}重命名分组
 
@@ -4581,6 +5573,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}当前�
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}正在装卸货物
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}等候发车，{COMMA} 天后
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}发车
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}等待调节班次发车时间
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}已撞毁！
@@ -4780,6 +5773,8 @@ STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :总是
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :剩余年限（年）
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :最大可靠度
 STR_ORDER_CONDITIONAL_DRIVING_BACKWARDS                         :低速倒车
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :下一站的等候数量
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :下一站的空闲站台或站点
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}载具相关数值与指定数值比对的条件
@@ -4797,6 +5792,10 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}输入�
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}跳过
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}跳过当前命令并执行下一条命令。按 <Ctrl> 键操作以直接跳至选定的命令
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}返程
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}将调度计划倒序再添加一遍，用于返程：1, 2, 3, 4 变为 1, 2, 3, 4, 3, 2。执行完最后一项后，车辆从第一项重新开始
+STR_ORDERS_REVERSE_BUTTON                                       :{BLACK}倒序
+STR_ORDERS_REVERSE_TOOLTIP                                      :{BLACK}将调度计划倒转：1, 2, 3, 4 变为 4, 3, 2, 1。先复制线路上某辆车的调度计划（不要共享），再为反方向行驶同一线路的车辆按此按钮
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}删除
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}全部刪除
@@ -4877,12 +5876,14 @@ STR_ORDER_AUTO_REFIT_ANY                                        :可用货物
 STR_ORDER_STOP_LOCATION_NEAR_END                                :{SPACE}[近端]
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :{SPACE}[中间]
 STR_ORDER_STOP_LOCATION_FAR_END                                 :{SPACE}[远端]
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[分批装载]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED}（下一个目的地距离过远）
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :跳至 #{COMMA}
 STR_ORDER_CONDITIONAL_NUM                                       :跳至 #{COMMA} [如果{STRING}{STRING}{COMMA}]
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :跳至 #{COMMA} [如果{STRING}{STRING}]
+STR_ORDER_CONDITIONAL_STATION                                   :当 {1:STRING}（{2:STATION}）{3:STRING} {4:COMMA} 时跳至第 {0:COMMA} 项
 
 STR_INVALID_ORDER                                               :{RED}（无效命令）
 
@@ -4940,6 +5941,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}将记�
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}自动填充
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}根据下一次运行的时间自动填充时刻表。按住 <Ctrl> 键单击可保持等待时间
+STR_TIMETABLE_DEPARTURES_FLAG                                   :，每 {COMMA} 天发车（+{COMMA}）
+STR_TIMETABLE_DEPARTURES                                        :发车时刻...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}此线路的车辆每隔若干天从所选车站发车，每次一辆。提前准备好的车辆会等候；若设定为满载，仍会等到装满
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :偏移...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}将发车时间推迟几天。所有线路使用同一时钟：间隔相同时，偏移 2 天的线路总比偏移 0 的晚 2 天发车
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}两次发车之间的天数（0 表示无时刻）
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}发车偏移的天数
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}定时发车：请在列表中选择车站
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}此车站没有定时发车
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}接下来的发车：{COMMA}、{COMMA} 和 {COMMA} 天后
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}需要有一辆车完整跑一遍线路，才能知道需要多少辆
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}需要 {COMMA} 辆车，线路现有 {COMMA} 辆
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}需要 {COMMA} 辆车，线路现有 {COMMA} 辆：部分班次会没有车
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}预计时间
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}表定时间
@@ -5238,6 +6252,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :车站规模太
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :汽车站过多
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :已设置的汽车货场过多
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :距离另一码头过近
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}……此车站已有 8 个机场
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :距离另一机场过近
 STR_ERROR_CAN_T_RENAME_STATION                                  :不能重命名车站……
 STR_ERROR_CAN_T_MOVE_STATION_NAME                               :无法移动车站标志……
@@ -5337,6 +6352,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :不能移除此
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :无法转换此处的信号灯……
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :这里没有铁路
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :这里没有信号灯
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :带车厢的列车不能在隧道内或有信号灯的桥上掉头
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :不能转换铁路类型……
 
@@ -5361,6 +6377,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :不能在这里
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :必须在水上建造
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :……不能在水上建造
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :……不能在海上建设
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :无法改变地下的地形
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :……不能在运河上建设
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :……不能在河流上建造
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :必须先拆除运河
@@ -5399,6 +6416,62 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :不能在这里
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :此处不适合作为隧道入口
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :必须先拆除隧道
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :规划位置中有另一条隧道
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :坡道通到之处必须是没有建筑的岩石
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :无法更深：这是最深的一层
+STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :上方没有土地：此高度会超出地面
+STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :正上方或正下方有另一条隧道：两者之间请保留一层岩石
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :上方有水：水下至少保留一层岩石
+STR_ERROR_ELEVATED_TOO_LOW                                      :离地面太近：高架桥必须比下方土地的最高角至少高一层
+STR_ERROR_ELEVATED_TOO_HIGH                                     :离地面太高，桥墩无法支撑（不超过最高桥梁高度）
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :桥墩只能立在空地、树木、水面、铁轨或道路上
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :正上方有高架桥：请先拆除
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :坡道的底部需要空地
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}无法安装自动扶梯...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}无法更改换乘通道...
+STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}无法更改车站是否公共...
+STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}无法建造通风井...
+STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}……这里已有通风井
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}……此车站没有换乘通道
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}……此车站已有换乘通道
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}……4 格内没有你的其他无通道车站，也没有公共站点或车站
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}……城镇的公共站点只接受公共汽车、卡车和电车站点。请在旁边建造自己的车站，再用通道相连
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}……这里已有公共站点：让你的车辆前往，或在旁边加建
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}……没有人可以关闭城镇的公共站点
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}……其他公司的车辆正在使用此公共站点
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}无法更改谁可以使用此站点...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}……你没有在此建造站点
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}此车站的站点专供其他公司使用。如果车站是公共的，请在其中建造自己的站点
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}无法在此建造收费站...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}无法拆除收费站...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}无法更改费用...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}无法更改车站费用...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}……只能在你公司的道路上，不能在城镇或其他公司的道路上
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}……这里已有收费站
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}……这里没有普通道路
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}……收费站需要一段没有路口和弯道的直路
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}……这里没有收费站
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}……该收费站属于其他公司
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}……车站有一部分在地面
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}……车站已有自动扶梯
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :这里已没有坚实的岩石可挖
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}无法在此挖掘...
+STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}……两端都必须在地面
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}……必须是直线
+STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}……两端都必须是平地
+STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}……太短：每下降和上升一层各需两格
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}……这些点之间没有可行的路线；请试试其他点，或离得更远
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}无法在此建造高架桥...
+STR_ERROR_CAN_T_BUILD_HIGHWAY_HERE                              :{WHITE}无法在此建造高速公路...
+STR_ERROR_CAN_T_BUILD_INTERCHANGE_HERE                          :{WHITE}无法在此建造立交...
+STR_ERROR_HIGHWAY_NONE                                          :{WHITE}……这些点之间没有容纳两条道路的路线；请试试其他点，或在中间标记点
+STR_ERROR_HIGHWAY_START                                         :{WHITE}……第一个点没有容纳两条道路的空间
+STR_ERROR_HIGHWAY_PLAN_MODE                                     :{WHITE}……高速公路无法规划；请关闭规划模式
+STR_ERROR_INTERCHANGE_NO_HIGHWAY                                :{WHITE}……请点击你公司高速公路的直线段，长三格且没有路口
+STR_ERROR_INTERCHANGE_NO_ROOM                                   :{WHITE}……两侧都需要平坦的空地，长三格、宽两格
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :请先将铁轨修到这里（仅一条）；入口会沿该方向继续
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :请先将道路修到这里（仅一条）；入口会沿该方向继续
+STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :向上的坡道从地下开始
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :向下坡道的列车从这里经过
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :隧道出口将超出地图边界
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :无法挖掘隧道出口
 STR_ERROR_TUNNEL_TOO_LONG                                       :隧道过长
@@ -5417,6 +6490,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :无法新建分
 STR_ERROR_GROUP_CAN_T_DELETE                                    :无法删除分组……
 STR_ERROR_GROUP_CAN_T_RENAME                                    :无法重命名分组……
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :无法指定父级分组……
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}无法设置样板列车...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :分组结构不能出现循环
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :无法从分组移除所有载具……
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :无法向分组中添加载具……
@@ -5520,6 +6594,12 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :飞机正在飞
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :无法新增命令
 STR_ERROR_TOO_MANY_ORDERS                                       :命令太多
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :不能插入新命令……
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}无法添加返程...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}……至少需要三项调度；只有两项时车辆本来就会往返
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}……不支持条件调度
+STR_ERROR_CAN_T_REVERSE_ORDERS                                  :{WHITE}无法倒转调度计划...
+STR_ERROR_REVERSE_ORDERS_SHARED                                 :{WHITE}……调度计划与其他车辆共享：请先以不共享方式复制
+STR_ERROR_REVERSE_ORDERS_TOO_FEW                                :{WHITE}……至少需要两项调度
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :不能删除命令……
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :不能修改此命令……
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :不能移动这条命令……

@@ -25,7 +25,7 @@ function MetroRival::IsAirportWorthIt(station)
 	foreach (type in [AIAirport.AT_LARGE, AIAirport.AT_SMALL]) {
 		if (!AIAirport.IsValidAirportType(type)) continue;
 		local price = AIAirport.GetPrice(type) + 24 * AIAirport.GetMonthlyMaintenanceCost(type);
-		AILog.Info("Aeropuerto de " + AIBaseStation.GetName(station) + ": usarlo dos años cuesta " + rent + ", construir uno " + price);
+		AILog.Info("Airport of " + AIBaseStation.GetName(station) + ": using it for two years costs " + rent + ", building one " + price);
 		return rent < price;
 	}
 	return true;
@@ -56,6 +56,6 @@ function MetroRival::ManageUseFees()
 		else if (before >= 0 && count > before + 40) wanted = min(high, now + 10);
 		else if (before >= 0 && count == before) wanted = max(low, now - 10);
 		if (wanted == now || !AIStation.SetUseFeePercent(station, wanted)) continue;
-		if (count > 0) AILog.Info("Usar " + AIBaseStation.GetName(station) + ": de " + now + " % a " + wanted + " %");
+		if (count > 0) AILog.Info("Using " + AIBaseStation.GetName(station) + ": from " + now + " % to " + wanted + " %");
 	}
 }

@@ -100,7 +100,7 @@ function MetroRival::OpenRail(source, target, cargo)
 			return false;
 		}
 		if (!this.BuildFreightTrack(path)) {
-			AILog.Info("Vía de carga no terminada: " + AIError.GetLastErrorString());
+			AILog.Info("Freight track not finished: " + AIError.GetLastErrorString());
 			this.ClearTrack(path);
 			continue;
 		}
@@ -110,11 +110,11 @@ function MetroRival::OpenRail(source, target, cargo)
 			line.closing = true;
 			return false;
 		}
-		AILog.Info("Tren de " + AICargo.GetCargoLabel(cargo) + " entre " + this.LineName(line) + ", " + path.len() + " casillas, costo " + cost);
+		AILog.Info("Train of " + AICargo.GetCargoLabel(cargo) + " between " + this.LineName(line) + ", " + path.len() + " tiles, cost " + cost);
 		this.Announce(AICompany.LK_FREIGHT_TRAIN, line);
 		return true;
 	}
-	AILog.Info("Sin trazado de carga entre " + AIIndustry.GetName(source) + " y " + AIIndustry.GetName(target));
+	AILog.Info("No freight route between " + AIIndustry.GetName(source) + " and " + AIIndustry.GetName(target));
 	this.Block("rail", source, target, 5);
 	return false;
 }

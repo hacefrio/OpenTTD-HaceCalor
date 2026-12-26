@@ -397,6 +397,7 @@ STR_TOOLBAR_TOOLTIP_DISPLAY_STORY_BOOK                          :{BLACK}ゲー�
 STR_TOOLBAR_TOOLTIP_DISPLAY_GOALS_LIST                          :{BLACK}ゲームの目標一覧を表示します
 STR_TOOLBAR_TOOLTIP_DISPLAY_GRAPHS                              :{BLACK}会社の業績グラフや運送報酬相場を表示します
 STR_TOOLBAR_TOOLTIP_DISPLAY_COMPANY_LEAGUE                      :{BLACK}会社の業務成績表を表示します
+STR_TOOLBAR_TOOLTIP_DISPLAY_NETWORK                             :{BLACK}自分の交通網: 路線、地下と高架、契約、警告、MODの設定
 STR_TOOLBAR_TOOLTIP_FUND_CONSTRUCTION_OF_NEW                    :{BLACK}産業を調査、及び産業の開設に出資します
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_TRAINS              :{BLACK}社有の列車一覧とそのグループを表示します。Ctrl+クリックで一覧のみ表示します
 STR_TOOLBAR_TOOLTIP_DISPLAY_LIST_OF_COMPANY_ROAD_VEHICLES       :{BLACK}社有の車両一覧とそのグループを表示します。Ctrl+クリックで一覧のみ表示します
@@ -476,9 +477,221 @@ STR_FILE_MENU_EXIT                                              :OpenTTDを終�
 
 # Map menu
 STR_MAP_MENU_MAP_OF_WORLD                                       :地図
+STR_MAP_MENU_FULL_MAP                                           :全画面マップ
 STR_MAP_MENU_EXTRA_VIEWPORT                                     :ビューポートを開く
 STR_MAP_MENU_LINGRAPH_LEGEND                                    :貨物流通履歴
 STR_MAP_MENU_SIGN_LIST                                          :標識リスト
+STR_MAP_MENU_LAYERS_WINDOW                                      :地下と橋...
+STR_MAP_MENU_SHOW_SURFACE                                       :地上を表示 (Ctrl+Shift+U: 上へ)
+STR_NETWORK_MENU_FARES                                          :運賃...
+STR_NETWORK_MENU_CONNECTIONS                                    :他社との乗り継ぎ...
+STR_NETWORK_MENU_CONCESSIONS                                    :施設事業: 通行料と使用料...
+STR_NETWORK_MENU_WORKS                                          :地下施設の一覧...
+STR_NETWORK_MENU_SECTION                                        :地層の断面図...
+STR_NETWORK_MENU_RIVALS                                         :ライバル...
+STR_NETWORK_MENU_CHALLENGES                                     :チャレンジ...
+STR_NETWORK_MENU_OPTIONS                                        :MODの設定...
+STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}地下 レベル{NUM} {SILVER}(海面がレベル0) - Ctrl+U: 下へ、Ctrl+Shift+U: 上へ
+STR_UL_CAPTION                                                  :{WHITE}地下と橋
+STR_UL_LEVEL_SURFACE                                            :{BLACK}表示中: {WHITE}地上{}{BLACK}「下へ」を押すと地下が見えます
+STR_UL_LEVEL                                                    :{BLACK}表示中: {WHITE}地下レベル{NUM}{}{BLACK}(画面中央の地面はレベル{NUM})
+STR_UL_LEVEL_ABOVE_GROUND                                       :{BLACK}表示中: {WHITE}レベル{NUM}{}{BLACK}画面中央の地面はレベル{NUM}です。ここは空中(黒)で、橋脚の上に高架橋を建設できます。さらに下ると岩盤が見えます
+STR_UL_UP                                                       :1レベル上へ
+STR_UL_DOWN                                                     :1レベル下へ
+STR_UL_UP_TOOLTIP                                               :{BLACK}上のレベルを表示します。地上からは高架橋用の空中のレベルに移ります。ショートカット: Ctrl+Shift+U
+STR_UL_DOWN_TOOLTIP                                             :{BLACK}下のレベルを表示します。地上からは画面中央の地面のすぐ下のレベルに移ります。ショートカット: Ctrl+U
+STR_UL_SURFACE_TOOLTIP                                          :{BLACK}地上に戻る
+STR_UL_RAMP_SURFACE                                             :地下への入口
+STR_UL_SURFACE                                                  :地上
+STR_UL_RAMP                                                     :斜路: レベル{NUM}へ下る
+STR_UL_RAMP_TOOLTIP                                             :{BLACK}斜面では山にまっすぐ入るトンネル、平地や地下では線路・道路・軌道の続きを1レベル下げる斜路になります
+STR_UL_RAMP_UP                                                  :斜路: レベル{NUM}へ上る
+STR_UL_RAMP_UP_SURFACE                                          :斜路: 高架橋へ上る
+STR_UL_RAMP_UP_TOOLTIP                                          :{BLACK}線路・道路・軌道の続きを1レベル上げる斜路です。終端の次のタイルをクリックすると、その次のタイルで上に出ます。地下では、真上が平らな地面なら地上に出ます。地上では、地面より1レベル上の高架橋に上り、そこから橋脚の上に建設を続けられます(矢印でそのレベルを表示)。階段のように続けて建設できます
+STR_UL_RAIL                                                     :このレベルに線路を敷設
+STR_UL_RAIL_TOOLTIP                                             :{BLACK}鉄道建設ツールバーを開きます。表示中のレベルに建設します
+STR_UL_BUILT                                                    :{BLACK}近くに建設物があるレベル: {WHITE}{STRING}
+STR_UL_BUILT_NONE_NEAR                                          :{BLACK}近くの地下には何もありません
+STR_UL_BUILT_NONE                                               :{BLACK}地下にはまだ何もありません
+STR_UL_PREV_BUILT                                               :上の建設物
+STR_UL_NEXT_BUILT                                               :下の建設物
+STR_UL_PREV_BUILT_TOOLTIP                                       :{BLACK}上方向で建設物がある次のレベルに移ります。まず画面の近くを探し、なければマップ上のその場所に移ります
+STR_UL_NEXT_BUILT_TOOLTIP                                       :{BLACK}下方向で建設物がある次のレベルに移ります。まず画面の近くを探し、なければマップ上のその場所に移ります
+STR_UL_GAUGE_SURFACE                                            :地上
+STR_UL_GAUGE_TOOLTIP                                            :{BLACK}深度計。黒: 空中。灰: 岩盤。濃い灰: 海面下。緑の線: 画面中央の地面。青の線: 海面。橙: 近くに建設物があるレベル。黄色の枠: 表示中のレベル。{}クリックかドラッグでそのレベルに移動し、マウスホイールで上下します
+STR_UL_GHOSTS                                                   :隣のレベル
+STR_UL_GHOSTS_TOOLTIP                                           :{BLACK}1つ上のレベル(持ち上げ)と1つ下のレベル(沈み込み)の線路を青で表示します。トンネルを揃えたり、建設できない理由を確かめたりできます
+STR_UL_SECTION                                                  :断面図
+STR_UL_DIG                                                      :範囲を掘削
+STR_UL_DIG_TOOLTIP                                              :{BLACK}ドラッグしてこのレベルの岩盤を掘り、建設できる空洞を作ります。掘るのは岩盤だけで、建設物には影響しません。深いほど高く、水面下では3倍かかります。Ctrl: 斜めの範囲
+STR_UL_VENT                                                     :換気塔
+STR_UL_VENT_TOOLTIP                                             :{BLACK}地上に換気塔を建設します(必要なら土地も購入)。下のすべてのレベルで周囲6タイルまで換気します。換気がないと、蒸気・ディーゼル列車、バス、トラックは地下で半分の速度になります。電車と路面電車には不要です
+STR_UL_WORKS                                                    :施設の一覧
+STR_UL_WORKS_TOOLTIP                                            :{BLACK}地下施設(停留施設、斜路、車庫、換気塔)の一覧をレベルとともに開きます
+STR_UL_AUTO_TUNNEL                                              :自動トンネル
+STR_UL_AUTO_TUNNEL_TOOLTIP                                      :{BLACK}地上の平らなタイルから別の平らなタイルへ直線にドラッグします。始点で斜路が下り、低い方の端より2レベル下(Ctrlで4)を直線の線路が通り、終点で斜路が上ります。両端に線路をつないでください。曲げるには通過点を順にクリックし、最後の点をもう一度クリックします。障害物は自動でよけます
+STR_UL_AUTO_VIADUCT                                             :自動高架橋
+STR_UL_AUTO_VIADUCT_TOOLTIP                                     :{BLACK}地上の平らなタイルから別の平らなタイルへ直線にドラッグします。始点で斜路が上り、途中の最も高い地面より1レベル上(Ctrlで2)を橋脚に載った直線の線路が通り、終点で斜路が下ります。両端に線路をつないでください。曲げるには通過点を順にクリックし、最後の点をもう一度クリックします。障害物は自動でよけます
+STR_LEVEL_TOOLS_RAMP_UP                                         :{BLACK}上り斜路
+STR_LEVEL_TOOLS_RAMP_DOWN                                       :{BLACK}下り斜路
+STR_LEVEL_TOOLS_LEVEL                                           :レベル{NUM}
+STR_LEVEL_TOOLS_MORE                                            :{BLACK}その他...
+STR_LEVEL_TOOLS_UP_TOOLTIP                                      :{BLACK}上のレベルを表示します。地上からは、橋脚付きの橋を建設する最初の空中レベルに移ります。ショートカット: Ctrl+Shift+U
+STR_LEVEL_TOOLS_DOWN_TOOLTIP                                    :{BLACK}下のレベルを表示します。地上からは地下に移ります。ショートカット: Ctrl+U
+STR_LEVEL_TOOLS_LEVEL_TOOLTIP                                   :{BLACK}表示中・建設対象のレベルです。クリックで地上に戻ります
+STR_LEVEL_TOOLS_MORE_TOOLTIP                                    :{BLACK}レベルのウィンドウを開きます: 掘削、コピーと貼り付け、設計図、断面図、換気、チュートリアル
+STR_UL_COPY                                                     :コピー
+STR_UL_COPY_TOOLTIP                                             :{BLACK}表示中のレベルで範囲をドラッグし、線路、信号、車庫、停留施設、停留所、道路、橋、斜路をコピーします
+STR_UL_PASTE                                                    :貼り付け
+STR_UL_PASTE_TOOLTIP                                            :{BLACK}コピーした範囲をもう一度建設します。北の角を置く場所をクリックしてください。別のレベルでもかまいません。Shift+クリックは費用だけを表示します。障害物がある部分は省かれます。プレビューは建設可能なら青、不可なら赤です
+STR_UL_COPY_DONE                                                :{WHITE}{COMMA}個、{COMMA}x{COMMA}タイルの範囲をコピーしました。「貼り付け」を使ってください
+STR_UL_COPY_NOTHING                                             :{WHITE}ここにはコピーするものがありません
+STR_UL_PASTE_ESTIMATE                                           :{WHITE}費用(見積): {CURRENCY_LONG}。{COMMA}個は建設可能、{COMMA}個は不可
+STR_UL_PASTE_PREVIEW                                            :{BLACK}費用: {CURRENCY_LONG}。{COMMA}個は建設可能、{COMMA}個は不可
+STR_UL_ROTATE                                                   :回転
+STR_UL_ROTATE_TOOLTIP                                           :{BLACK}コピーした範囲を90度回転し、別の向きに貼り付けられるようにします。線路、信号、車庫、道路、斜路も一緒に回ります。貼り付け中にも使えます
+STR_UL_ROTATE_DONE                                              :{WHITE}コピーした範囲を回転しました: 現在{COMMA}x{COMMA}タイル
+STR_UL_MIRROR                                                   :反転
+STR_UL_MIRROR_TOOLTIP                                           :{BLACK}貼り付ける前に左右を反転します。左カーブが右カーブになります
+STR_UL_MIRROR_DONE                                              :{WHITE}コピーした範囲を反転しました
+STR_UL_SAVE_TEMPLATE                                            :保存
+STR_UL_SAVE_TEMPLATE_TOOLTIP                                    :{BLACK}コピーした範囲に名前を付けてテンプレートとして保存し、どのゲームでも貼り付けられるようにします
+STR_UL_TEMPLATES                                                :テンプレート
+STR_UL_TEMPLATES_TOOLTIP                                        :{BLACK}保存したテンプレートを選びます。コピーした範囲として、すぐ貼り付けられます
+STR_UL_TEMPLATE_NOTHING                                         :{WHITE}先に範囲をコピーしてから、テンプレートとして保存してください
+STR_UL_TEMPLATE_NAME_QUERY                                      :{WHITE}テンプレートの名前
+STR_UL_TEMPLATES_NONE                                           :{WHITE}保存されたテンプレートはまだありません。保存先フォルダ: {STRING}
+STR_UL_TEMPLATE_SAVED                                           :{WHITE}テンプレート「{STRING}」を{STRING}に保存しました
+STR_UL_TEMPLATE_SAVE_FAILED                                     :{WHITE}テンプレートを保存できませんでした
+STR_UL_TEMPLATE_LOAD_FAILED                                     :{WHITE}テンプレートを読み込めませんでした
+STR_UL_TEMPLATE_LOADED                                          :{WHITE}テンプレート「{STRING}」: {COMMA}個、{COMMA}x{COMMA}タイル。「貼り付け」で建設します
+STR_UL_PLAN_MODE                                                :設計図を描く
+STR_UL_PLAN_MODE_TOOLTIP                                        :{BLACK}設計モード: いつもの道具で建設するもの(線路、道路、停留施設、車庫、信号、橋、トンネル、斜路)が、無料で青い設計図として描かれます。破壊ツールで設計図から消せます。後で「設計図を建設」でまとめて建設します
+STR_UL_PLAN_MODE_ON                                             :{WHITE}設計モード オン: 建設するものは青で描かれ、費用はかかりません。通常の建設に戻るにはもう一度「設計図を描く」をクリックします
+STR_UL_PLAN_BUILD                                               :設計図を建設
+STR_UL_PLAN_BUILD_TOOLTIP                                       :{BLACK}設計図をすべて建設します。建設できないものは設計図に残ります。Shift+クリックは費用だけを表示します
+STR_UL_PLAN_CLEAR                                               :設計図を消去
+STR_UL_PLAN_CLEAR_TOOLTIP                                       :{BLACK}設計図を破棄します
+STR_UL_PLAN_ESTIMATE                                            :{WHITE}設計図の建設費用は{CURRENCY_LONG}です。{COMMA}個は建設可能、{COMMA}個は不可
+STR_UL_PLAN_BUILT                                               :{WHITE}設計図の{COMMA}個を建設しました。{COMMA}個は建設できず、設計図に残ります
+STR_UL_UNDO                                                     :元に戻す
+STR_UL_UNDO_TOOLTIP                                             :{BLACK}最後の建設を取り消します(Ctrl+Z)。撤去され、費用の4分の3が戻ります。線路、道路、信号、車庫、停留施設、橋、斜路が対象です
+STR_UL_REDO                                                     :やり直す
+STR_UL_REDO_TOOLTIP                                             :{BLACK}最後に取り消したものを通常の費用で再び建設します(Ctrl+Y)。別のものを建設すると、もう戻せません
+STR_UL_RENEW                                                    :線路を更新
+STR_UL_RENEW_TOOLTIP                                            :{BLACK}ドラッグした範囲の摩耗した線路を更新します。摩耗した線路では列車が遅くなります
+STR_UL_STYLE                                                    :高架橋の様式: {STRING}
+STR_UL_STYLE_TOOLTIP                                            :{BLACK}自社のすべての高架橋の外観です。見た目だけなので、いつでも無料で変えられます
+STR_UL_TAB_VIEW                                                 :表示
+STR_UL_TAB_VIEW_TOOLTIP                                         :{BLACK}表示するもの: 建設物があるレベル、隣のレベル、断面図、施設の一覧
+STR_UL_TAB_BUILD                                                :建設
+STR_UL_TAB_BUILD_TOOLTIP                                        :{BLACK}建設の道具: 斜路、線路、掘削、自動トンネルと自動高架橋、換気
+STR_UL_TAB_COPY                                                 :コピー
+STR_UL_TAB_COPY_TOOLTIP                                         :{BLACK}範囲のコピーと貼り付け、回転と反転、テンプレート
+STR_UL_TAB_PLAN                                                 :設計図
+STR_UL_TAB_PLAN_ON                                              :{YELLOW}設計図
+STR_UL_TAB_PLAN_TOOLTIP                                         :{BLACK}まず無料で描き、後で建設します。設計モード中は黄色になります
+STR_UL_TUTORIAL                                                 :{BLACK}チュートリアル: 一歩ずつ学ぶ
+STR_UL_TUTORIAL_TOOLTIP                                         :{BLACK}今のゲームの中で、地下の建設を一歩ずつ学びます
+STR_UL_PASTE_DONE                                               :{WHITE}{COMMA}個を貼り付けました。{COMMA}個は障害物があるか収まらないため建設できませんでした
+STR_UW_CAPTION                                                  :{WHITE}地下施設
+STR_UW_LIST_TOOLTIP                                             :{BLACK}クリック: その場所へ移動(レベルも変わります)。Ctrl+クリック: 新しいビューを開く
+STR_UW_STATION                                                  :{BLACK}レベル{NUM}: 停留施設 {STATION}
+STR_UW_RAMP                                                     :{BLACK}レベル{NUM}: レベル{NUM}への下り斜路
+STR_UW_RAMP_SURFACE                                             :{BLACK}レベル{NUM}: 地上への上り斜路
+STR_UW_RAMP_FROM_SURFACE                                        :{BLACK}地上: レベル{NUM}への入口
+STR_UW_DEPOT                                                    :{BLACK}レベル{NUM}: 車庫
+STR_UW_SHAFT                                                    :{BLACK}地上: 換気塔
+STR_UW_SUMMARY                                                  :{BLACK}停留施設{NUM}、斜路{NUM}、車庫{NUM}、換気塔{NUM}
+STR_UW_EMPTY                                                    :{BLACK}地下施設はまだありません
+STR_UL_XRAY                                                     :トンネルを透視
+STR_UL_XRAY_TOOLTIP                                             :{BLACK}地上表示のとき、各タイルの下にある建設物を深さにかかわらず青で描きます
+STR_UL_SEE_THROUGH                                              :地上を薄く
+STR_UL_SEE_THROUGH_TOOLTIP                                      :{BLACK}上から見たとき、土地と街を薄くして、トンネル、停留施設、列車を実際の深さで表示します
+STR_UL_CURSOR_DIG                                               :{BLACK}レベル{NUM}: {STRING}{}上の岩盤: {NUM}レベル{}掘削: {CURRENCY_LONG}{}{STRING}
+STR_UL_CURSOR_DIG_WATER                                         :{BLACK}レベル{NUM}: {STRING}{}上の岩盤: {NUM}レベル{}掘削: {CURRENCY_LONG}{}{LTBLUE}水面下: 費用3倍{}{STRING}
+STR_UL_SECTION_TOOLTIP                                          :{BLACK}断面を開きます。画面中央を通る線に沿って地形と地下を表示します
+STR_US_CAPTION                                                  :{WHITE}地下の断面図
+STR_US_AXIS_X                                                   :線: 南西 - 北東
+STR_US_AXIS_Y                                                   :線: 北西 - 南東
+STR_US_AXIS_TOOLTIP                                             :{BLACK}断面を90度回転
+STR_US_ZOOM                                                     :幅: {NUM}タイル
+STR_US_ZOOM_TOOLTIP                                             :{BLACK}線に沿って表示するタイル数を増減します
+STR_TOLL_CAPTION                                                :{WHITE}{COMPANY}の料金所
+STR_TOLL_FEE                                                    :{BLACK}料金: {GOLD}{CURRENCY_LONG}{BLACK}/台 (標準料金の{NUM}%)
+STR_TOLL_FEE_FREE                                               :{BLACK}料金: {GOLD}無料{BLACK}、誰も払いません
+STR_TOLL_VEHICLES                                               :{BLACK}他社の車両: 今年{NUM}台 ({CURRENCY_LONG})、昨年{NUM}台 ({CURRENCY_LONG})
+STR_TOLL_CARS                                                   :{BLACK}自家用車: 今年{NUM}台 ({CURRENCY_LONG})、昨年{NUM}台 ({CURRENCY_LONG})
+STR_TOLL_SIDE                                                   :{BLACK}側{NUM}: {STRING}
+STR_TOLL_SIDE_TOWNS                                             :{TOWN} (こちら側の合計人口{NUM}人)
+STR_TOLL_SIDE_NONE                                              :街なし(行き止まり、またはどこにも通じない道路)
+STR_TOLL_ESTIMATE                                               :{BLACK}料金を払った自家用車: 先月{NUM}台、今月はここまで{NUM}台
+STR_TOLL_SHARED                                                 :{BLACK}この道路網の他の料金所: {NUM}。複数を通る車はそれぞれで払います
+STR_TOLL_HINT                                                   :{BLACK}自家用車は通行料も考えて最も速い道路を選びます。標準料金は5〜15タイルの遠回りに相当します。標準の4倍では誰も通りません。他社の車両は、遠回りの方が安ければ料金所をよけます。標準の1.5倍を超えると近くの街が不満を持ちます
+STR_TOLL_NOT_OWNER                                              :{BLACK}料金を変えられるのは料金所を所有する会社だけです
+STR_TOLL_KIND_CARS                                              :自家用車
+STR_TOLL_KIND_BUSES                                             :他社のバス
+STR_TOLL_KIND_TRUCKS                                            :他社のトラック
+STR_TOLL_KIND_FEE                                               :{BLACK}{STRING}: {GOLD}{CURRENCY_LONG}{BLACK} (標準の{NUM}%)
+STR_TOLL_KIND_FREE                                              :{BLACK}{STRING}: {GOLD}無料
+STR_TOLL_OPINION_GOOD                                           :{BLACK}{TOWN}の意見: 料金は妥当です
+STR_TOLL_OPINION_BAD                                            :{RED}{TOWN}の意見: 料金が高すぎます。街での評価が毎月{NUM}下がります
+STR_TOLL_OPINION_NONE                                           :{BLACK}この料金所に意見を持つほど近い街はありません
+STR_TOLL_FEE_DOWN                                               :{BLACK}-
+STR_TOLL_FEE_DOWN_TOOLTIP                                       :{BLACK}この料金を基本料金の10%下げます。Ctrl+クリック: 50%
+STR_TOLL_FEE_UP                                                 :{BLACK}+
+STR_TOLL_FEE_UP_TOOLTIP                                         :{BLACK}この料金を基本料金の10%上げます。Ctrl+クリック: 50%
+STR_TOLL_FEE_NORMAL                                             :{BLACK}標準
+STR_TOLL_FEE_NORMAL_TOOLTIP                                     :{BLACK}標準料金にします。乗用車とバスは基本料金、トラックはその2倍です
+STR_TOLL_FEE_BEST                                               :{BLACK}自家用車に最適
+STR_TOLL_FEE_BEST_TOOLTIP                                       :{BLACK}標準の2倍にします。近くに他の道路がないとき、自家用車からの収入が最大になる料金です
+STR_TOLL_GOTO                                                   :{BLACK}料金所へ
+STR_TOLL_GOTO_TOOLTIP                                           :{BLACK}メイン画面を料金所に移動します。Ctrl+クリック: 新しいビューを開く
+STR_TOLL_GRAPH                                                  :グラフ
+STR_TOLL_GRAPH_TOOLTIP                                          :{BLACK}この料金所の交通量を月ごとにグラフ表示します
+STR_TOLL_REMOVE                                                 :{BLACK}料金所を撤去
+STR_TOLL_REMOVE_TOOLTIP                                         :{BLACK}料金所を撤去します。道路は残ります
+STR_US_SOUTH_WEST                                               :南西
+STR_US_NORTH_EAST                                               :北東
+STR_US_NORTH_WEST                                               :北西
+STR_US_SOUTH_EAST                                               :南東
+STR_US_CENTRE                                                   :画面中央
+STR_US_TOOLTIP                                                  :{BLACK}点線(画面中央)に沿った地形と地下の断面。灰: 岩盤。濃い灰: 海面下。黒: 空中。緑: 地上。白: 線路。紺: 道路。橙: 停留施設。黄: 斜路。赤: 列車と自動車。黄色の枠: 表示中のレベル。{}クリックでそのタイルとレベルに移動します
+STR_UL_CURSOR                                                   :{BLACK}レベル{NUM}: {STRING}{}上の岩盤: {NUM}レベル{}{STRING}
+STR_UL_CURSOR_BLOCKED                                           :{BLACK}レベル{NUM}: {STRING}{}上の岩盤: {NUM}レベル{}{RED}建設不可: {STRING}{}{STRING}
+STR_UL_CURSOR_AIR                                               :{BLACK}レベル{NUM}: 空中、地面はレベル{NUM}{}{RED}ここに高架橋は不可: {STRING}
+STR_UL_CURSOR_AIR_FREE                                          :{BLACK}レベル{NUM}: 空中{}{GREEN}高さ{NUM}レベルの橋脚で高架橋を建設できます。橋脚: {CURRENCY_LONG}
+STR_UL_CURSOR_AIR_BUILT                                         :{BLACK}レベル{NUM}: 高架橋、橋脚の高さ{NUM}レベル
+STR_UL_CURSOR_ROCK                                              :岩盤
+STR_UL_CURSOR_VENT_YES                                          :{GREEN}換気あり
+STR_UL_CURSOR_VENT_NO                                           :{ORANGE}換気なし: 蒸気・ディーゼル列車、バス、トラックは半分の速度になります
+STR_UL_CURSOR_DEPOSIT_COAL                                      :石炭の鉱床(隣接する同じレベルの駅で採掘)
+STR_UL_CURSOR_DEPOSIT_ORE                                       :鉱石の鉱床(隣接する同じレベルの駅で採掘)
+STR_UL_CURSOR_EXCAVATED                                         :掘削済みトンネル
+STR_UL_CURSOR_BUILT                                             :建設物
+STR_UL_CURSOR_RAIL                                              :線路
+STR_UL_CURSOR_ROAD                                              :道路
+STR_UL_CURSOR_DEPOT                                             :車庫
+STR_UL_CURSOR_STATION                                           :停留施設
+STR_UL_CURSOR_RAMP                                              :斜路の入口
+STR_UL_HELP_SURFACE                                             :{BLACK}地下への入り方:{}1. 「建設」タブで入口のボタンを押します。{}2a. 斜面: トンネルは斜面のふもとの高さで山にまっすぐ入ります。{}2b. 平地: まずそこまで線路・道路・軌道を敷き、次のタイルをクリックします。入口は1レベル下ります。{}3. 「下へ」を押して出口のレベルを表示し、そこに線路、停留施設、信号を建設します。
+STR_UL_HELP_UNDERGROUND                                         :{BLACK}レベル{NUM}。灰: 掘れる岩盤(この高さでの山の形)。黒: この高さに土はありません。茶: 街や線路の下。滑らかな濃い灰: 掘削済みの空洞。青: 隣のレベルの建設物。{}レベル{NUM}へ下るには、斜路を置きたい場所まで線路・道路・軌道を敷き、「下り斜路」を押して線路の終端の次のタイルをクリックします。{}トンネルの間には岩盤を1レベル残してください。
+STR_UL_HELP_DEEPEST                                             :{BLACK}レベル{NUM}、最深部: これ以上は下れません。{}地上と同じように線路、停留施設、信号を建設できます。
+STR_LAYER_RAMP_PREVIEW                                          :{BLACK}印の付いたタイルの下、地下レベル{NUM}に出ます。費用: {CURRENCY_LONG}
+STR_LAYER_RAMP_PREVIEW_ERROR                                    :{BLACK}ここに斜路は建設できません: {STRING}
+STR_AUTO_ROUTE_ERROR                                            :{BLACK}このようには建設できません: {STRING}
+STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}次の点を指定してください
+STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}レベル{NUM}、費用: {CURRENCY_LONG}{}クリックでこの点を指定し、もう一度クリックすると建設します
+STR_AUTO_ROUTE_READY                                            :{BLACK}レベル{NUM}、費用: {CURRENCY_LONG}{}もう一度クリックで建設、または別の点を指定
+STR_ROAD_TOOLBAR_HIGHWAY                                        :{BLACK}高速道路
+STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP                                :{BLACK}高速道路をまとめて建設します。一方通行の道路が2本並びます。始点、通過点、終点を順にクリックし、最後の点をもう一度クリックすると建設します。道路の上で始めるか終えると接続されます。曲がり角や、線路・道路・水面の横断は自動です。Shiftは費用だけを表示します
+STR_ROAD_TOOLBAR_INTERCHANGE                                    :{BLACK}インターチェンジ
+STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP                            :{BLACK}高速道路の直線部分にインターチェンジを建設します。上を越える橋と、両方向の出入口が付きます。高速道路に沿って3タイル、両側に2タイルずつの空きが必要です。隣で終わる道路は接続されます。Shiftは費用だけを表示します
+STR_HIGHWAY_PREVIEW                                             :{BLACK}{NUM}タイル、橋での横断{NUM}か所、費用: {CURRENCY_LONG}{}クリックでこの点を指定し、もう一度クリックすると建設します
+STR_HIGHWAY_READY                                               :{BLACK}{NUM}タイル、橋での横断{NUM}か所、費用: {CURRENCY_LONG}{}もう一度クリックで建設、または別の点を指定
+STR_INTERCHANGE_READY                                           :{BLACK}インターチェンジ、費用: {CURRENCY_LONG}{}クリックで建設
+STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}印の付いたタイルでレベル{NUM}に上ります。費用: {CURRENCY_LONG}
+STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}印の付いたタイルで地上に出ます。費用: {CURRENCY_LONG}
 
 # Town menu
 STR_TOWN_MENU_TOWN_DIRECTORY                                    :街一覧
@@ -494,6 +707,617 @@ STR_GRAPH_MENU_DELIVERED_CARGO_GRAPH                            :貨物運送量
 STR_GRAPH_MENU_PERFORMANCE_HISTORY_GRAPH                        :会社格付 推移
 STR_GRAPH_MENU_COMPANY_VALUE_GRAPH                              :総資産 推移
 STR_GRAPH_MENU_CARGO_PAYMENT_RATES                              :運送報酬相場
+STR_GRAPH_MENU_POPULATION                                       :人口 推移
+STR_GRAPH_MENU_LINE_PROFIT                                      :路線別利益 推移
+STR_GRAPH_MENU_LINES                                            :路線...
+STR_GRAPH_MENU_LINE_WAITING                                     :路線別の待ち人数...
+STR_LINES_CAPTION                                               :{WHITE}{COMPANY}の路線 ({COMMA})
+STR_LINES_NONE                                                  :{BLACK}路線はまだありません。輸送機器に指令を与え、他の輸送機器と共有すると路線になります
+STR_LINES_NO_STATION                                            :停留施設なし
+STR_LINES_ONE_STATION                                           :{STATION}
+STR_LINES_ROUTE                                                 :{STATION} - {STATION} ({COMMA}停車)
+STR_LINES_FLAG_SPREAD                                           : [等間隔]
+STR_LINES_FLAG_AUTO_ADD                                         : [自動増車]
+STR_LINES_FLAG_FREQUENCY                                        : [{COMMA}日ごと]
+STR_LINES_FLAG_FARE                                             : [運賃{COMMA}%]
+STR_LINES_FLAG_DEPARTURES                                       : [定時発車]
+STR_LINES_ROW                                                   :{VEHICLE}: {STRING} | {COMMA}台 | 先月の輸送量{COMMA} | 昨年{CURRENCY_LONG}{STRING}
+STR_LINES_LIST_TOOLTIP                                          :{BLACK}自社の路線(指令を共有する輸送機器)です。クリックで選択、ダブルクリックで輸送機器を表示します
+STR_LINES_INFO_NONE                                             :{BLACK}一覧から路線を選んでください
+STR_LINES_INFO_PROFIT                                           :{BLACK}今年の利益: {CURRENCY_LONG}、昨年: {CURRENCY_LONG}。先月の輸送量: {COMMA}。平均積載率{NUM}%
+STR_LINES_INFO_SPREAD_ONE                                       :{BLACK}1台だけなので間隔調整は不要です。指令を共有してコピーすると路線が大きくなります
+STR_LINES_INFO_SPREAD_UNKNOWN                                   :{BLACK}車両の間隔はまだ不明です。1台が路線全体を1周する必要があります
+STR_LINES_INFO_SPREAD                                           :{BLACK}{COMMA}日ごとに1台、合計{COMMA}台
+STR_LINES_INFO_AUTO_ADD_ON                                      :{BLACK}自動増車: オン ({COMMA}台追加)。停留施設に{2:COMMA}台分の荷が待ち、路線が黒字のとき月に1回追加、最大{1:COMMA}台
+STR_LINES_INFO_AUTO_ADD_OFF                                     :{BLACK}自動増車: オフ (これまでに{COMMA}台追加)
+STR_LINES_INFO_FREQUENCY_OFF                                    :{BLACK}運行頻度: なし。「運行頻度」で何日ごとに1台走らせるかを決めます
+STR_LINES_INFO_FREQUENCY_UNKNOWN                                :{BLACK}運行頻度: {COMMA}日ごとに1台。1台が路線を1周した後、台数が増減します
+STR_LINES_INFO_FREQUENCY_ON                                     :{BLACK}運行頻度: {COMMA}日ごとに1台には{COMMA}台必要、現在{COMMA}台。合うまで毎月1台ずつ追加または売却します
+STR_LINES_SPREAD                                                :等間隔にする
+STR_LINES_SPREAD_TOOLTIP                                        :{BLACK}路線の車両を等間隔に保ちます。最初の停留施設で、前の車両が十分に離れるまで待ちます(その間も積載します)
+STR_LINES_AUTO_ADD                                              :自動で増車
+STR_LINES_AUTO_ADD_TOOLTIP                                      :{BLACK}停留施設に多くの荷が待ち、路線が黒字のとき、月に1回、同じ指令の輸送機器を購入します
+STR_LINES_VEHICLES                                              :輸送機器
+STR_LINES_VEHICLES_TOOLTIP                                      :{BLACK}路線の輸送機器を表示します
+STR_LINES_ORDERS                                                :指令
+STR_LINES_ORDERS_TOOLTIP                                        :{BLACK}路線の指令を表示します
+STR_LINES_GRAPH                                                 :グラフ
+STR_LINES_GRAPH_TOOLTIP                                         :{BLACK}路線の利益を月ごとに表示します
+STR_LINES_FREQUENCY                                             :運行頻度
+STR_LINES_FREQUENCY_TOOLTIP                                     :{BLACK}何日ごとに車両を走らせるかを決めます。合うまで毎月1台を追加するか、最も稼ぎの少ない1台を売却します。0で設定なし
+STR_LINES_FREQUENCY_QUERY                                       :{WHITE}車両間の日数 (0で設定なし)
+STR_LINE_WAITING_CAPTION                                        :{WHITE}{COMPANY}: 路線別の待ち人数
+STR_LINE_WAITING_NONE                                           :これを運ぶ路線はまだありません
+STR_LINE_WAITING_NOBODY                                         :待っている人はいません
+STR_LINE_WAITING_MOST                                           :最多の待ち: {VEHICLE}、{STRING}: {COMMA}
+STR_LINE_WAITING_LINE                                           :{VEHICLE}: {STRING}
+STR_LINE_WAITING_STOPS_TITLE                                    :{VEHICLE}: {COMMA}台、1台の定員{COMMA}
+STR_LINE_WAITING_STOP                                           :{STATION}
+STR_LINE_WAITING_STOP_SHARED                                    :{STATION} ({COMMA}路線)
+STR_LINE_WAITING_LINES_TOOLTIP                                  :{BLACK}自社の路線を待ちの多い順に表示します。全車両の1往復で運べれば緑、2倍までは橙、それ以上は赤です。クリックで停留施設、ダブルクリックで輸送機器を表示します
+STR_LINE_WAITING_STOPS_TOOLTIP                                  :{BLACK}路線の停留施設と、そこでこの路線を待つ数です。緑: 1台に収まる、橙: 2台、赤: それ以上。「2路線」は他の路線も停車することを示し、どの車両にも乗る人はそれぞれに数えられます。クリックで移動、ダブルクリックで停留施設を開きます
+STR_LINE_WAITING_PASSENGERS                                     :旅客のみ
+STR_LINE_WAITING_PASSENGERS_TOOLTIP                             :{BLACK}旅客だけを数えるか、路線が運ぶすべてを数えるかを切り替えます
+STR_LINE_WAITING_OPTIONS                                        :全路線...
+STR_LINE_WAITING_OPTIONS_TOOLTIP                                :{BLACK}路線の一覧を利益と設定とともに表示します
+STR_LINES_WAITING                                               :待ち
+STR_LINES_WAITING_TOOLTIP                                       :{BLACK}各路線を何人がどの停留施設で待っているかを表示します
+STR_GRAPH_MENU_REPORT                                           :年次報告
+STR_GRAPH_MENU_STATISTICS                                       :統計...
+STR_GRAPH_MENU_CONTRACTS                                        :契約とイベント...
+STR_GRAPH_MENU_METRO_MAP                                        :路線図...
+STR_GRAPH_MENU_ALERTS                                           :警告...
+STR_GRAPH_MENU_TRACK_MAINTENANCE                                :線路の保守...
+STR_STATS_CAPTION                                               :{WHITE}統計
+STR_STATS_LINES                                                 :路線別の利益
+STR_STATS_LINES_TOOLTIP                                         :{BLACK}自社の各路線の利益と積載率を月ごとにグラフ表示します
+STR_STATS_COMPANIES                                             :会社の比較
+STR_STATS_COMPANIES_TOOLTIP                                     :{BLACK}会社を総資産、損益、貨物、旅客、輸送機器、路線、線路、道路、停留施設、評価で順位付けします
+STR_STATS_INCOME                                                :収入と支出
+STR_STATS_INCOME_TOOLTIP                                        :{BLACK}自社のお金の出どころ(輸送機器の種類別・貨物別)と使い道
+STR_STATS_UNDERGROUND                                           :地下の概要
+STR_STATS_UNDERGROUND_TOOLTIP                                   :{BLACK}自社が地下と高架橋の各レベルに持つ施設と、その維持費
+STR_STATS_MILESTONES                                            :年表
+STR_STATS_MILESTONES_BUTTON_TOOLTIP                             :{BLACK}ゲームの節目: 最初の路線やトンネル、記録、会社の資産、街の成長
+STR_STATS_EXPORT                                                :表計算用に書き出す (CSV)
+STR_STATS_EXPORT_TOOLTIP                                        :{BLACK}人口、会社、路線、停留施設、貨物収入、節目を表計算ソフトで開けるCSVファイルに書き出します
+STR_STATS_INFO                                                  :{BLACK}ミニマップには「収入」(停留施設の稼ぎ)と「待ち貨物」(混雑した停留施設)のボタンもあります。
+STR_STATS_EXPORT_DONE                                           :{WHITE}統計をフォルダ{STRING}に書き出しました
+STR_STATS_EXPORT_FAILED                                         :{WHITE}統計を書き出せませんでした
+STR_CONTRACTS_CAPTION                                           :{WHITE}契約とイベント
+STR_CONTRACTS_LIST_TOOLTIP                                      :{BLACK}自社の契約、募集中の契約、進行中のイベントです。クリックで選択、ダブルクリックで移動します
+STR_CONTRACTS_HEADING_MINE                                      :自社の契約
+STR_CONTRACTS_HEADING_OFFERED                                   :募集中: 最初に引き受けた会社のものになります
+STR_CONTRACTS_HEADING_OTHERS                                    :他社の契約
+STR_CONTRACTS_HEADING_EVENTS                                    :進行中のイベント
+STR_CONTRACTS_NONE_MINE                                         :  なし: 下から引き受けてください
+STR_CONTRACTS_NONE_OFFERED                                      :  今はありません: 街や産業がときどき新しい契約を出します
+STR_CONTRACTS_ROW_MINE                                          :  {STRING}: {COMMA}/{COMMA}達成、報酬{CURRENCY_LONG}、残り{COMMA}日
+STR_CONTRACTS_ROW_OFFERED                                       :  {STRING} 期限1年、報酬{CURRENCY_LONG}、募集はあと{COMMA}日
+STR_CONTRACTS_ROW_OTHER                                         :  {COMPANY}: {STRING}、{COMMA}/{COMMA}
+STR_CONTRACTS_NO_EVENTS                                         :  今はありません
+STR_CONTRACTS_EVENTS_OFF                                        :  ランダムイベントはオフです
+STR_CONTRACTS_EVENT_FESTIVAL                                    :  {TOWN}の祭り: 旅客と郵便が2倍、残り{COMMA}日
+STR_CONTRACTS_EVENT_TOURISTS                                    :  {TOWN}の観光ブーム: 旅客と郵便が1.5倍、残り{COMMA}日
+STR_CONTRACTS_EVENT_STRIKE                                      :  {INDUSTRY}のストライキ: 生産停止、残り{COMMA}日
+STR_CONTRACTS_EVENT_BOOM                                        :  {INDUSTRY}の好景気: 生産2倍、残り{COMMA}日
+STR_CONTRACTS_ACCEPT                                            :引き受ける
+STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}選んだ契約を引き受けます。期限は1年です。同時に3件までです
+STR_CONTRACTS_GOTO                                              :移動
+STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}選んだ行の街または産業を表示します
+STR_CONTRACTS_HEADING_TENDERS                                   :入札: 最も安い会社が落札します
+STR_CONTRACTS_NONE_TENDERS                                      :  今はありません: 街がときどき入札を行います
+STR_CONTRACTS_ROW_TENDER                                        :  {STRING}: 上限{CURRENCY_LONG}、締切まで{COMMA}日、応札{COMMA}件
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {STRING}: 上限{CURRENCY_LONG}、締切まで{COMMA}日、応札{COMMA}件、自社{CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {STRING}: {COMMA}%完成、完成時に{CURRENCY_LONG}、残り{COMMA}日
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}: {STRING}、{COMMA}%完成
+STR_CONTRACTS_BID                                               :入札する...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}いくらで建設するかを入力します。入札額は誰にも見えません。最も安い会社が落札し、街での評価が良ければ最大10%有利になります。0で入札を取り下げます
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}いくらで引き受けますか?
+STR_CONTRACTS_OPTION_EVENTS                                     :ランダムイベント
+STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}祭り、観光、ストライキ、好景気。ゲーム全体に適用されます
+STR_CONTRACTS_OPTION_WEAR                                       :線路の摩耗
+STR_CONTRACTS_OPTION_WEAR_TOOLTIP                               :{BLACK}線路は列車の通過で摩耗します。2,500本で速度が3/4に、5,000本で半分になります。「地下と橋」ウィンドウで更新してください
+STR_CONTRACTS_OPTION_ALERTS                                     :賢い警告
+STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}何週間も動かない輸送機器、満杯の停留施設、赤字路線、摩耗した線路、期限の近い契約を知らせます
+STR_CONTRACTS_OPTION_TOWN_STOPS                                 :街の共同停留所
+STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}街は通りに共同停留所を建設します。バス用と、郵便や貨物のトラック用で、街が大きくなるほど増えます。どの会社も利用でき、バス、トラック、路面電車の停留所を追加できます。オフにしても建設済みのものは残ります
+STR_CONTRACTS_INFO                                              :{BLACK}契約は通常の収入に加えて報酬を払い、街からの評価も上がります。期限に遅れると評価が下がります。助成金は別のもので、特定の経路の収入を増やします。{}入札では、落札時に25%、完成時に残りを受け取ります。遅れると前金を返し、10%の違約金を払います。高速道路は各方向に車線が必要で、大部分が自社のものでなければなりません。列車は利益を出している必要があります。確認は毎月行われます
+STR_MOD_OPTIONS_CAPTION                                         :{WHITE}MODの設定
+STR_MOD_OPTIONS_GAME                                            :ゲーム全体・全プレイヤー共通
+STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :ライバル1社あたりのバスとトラックの上限
+STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}各コンピュータプレイヤーが持てる自動車の数です。少ないほど長いゲームが速く動きます。ライバルは稼ぎの少ない車を売り、より大きな車を買います。自社の車両は含みません
+STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :制限なし
+STR_MOD_OPTIONS_ROAD_JOINING                                    :会社の道路への接続
+STR_MOD_OPTIONS_ROAD_JOINING_TOOLTIP                            :{BLACK}会社の道路の途中に別の道路をつなげられるのは誰かを決めます。所有する会社はいつでもできます。道路の端は誰でも使えるので、つないでほしい場所には短い道路を残してください。既存の接続は撤去されません
+STR_MOD_OPTIONS_ROAD_JOINING_NOBODY                             :所有者のみ
+STR_MOD_OPTIONS_ROAD_JOINING_COMPANIES                          :他社も可
+STR_MOD_OPTIONS_ROAD_JOINING_EVERYBODY                          :誰でも(街も)
+STR_MOD_OPTIONS_YEAR_LENGTH                                     :1年の長さ
+STR_MOD_OPTIONS_YEAR_LENGTH_TOOLTIP                             :{BLACK}1年を長くすると、新型の登場が遅くなり、輸送機器の老朽化もゆっくりになるので、各時代で建設する時間が増えます。収入、費用、街、産業、契約のペースは変わりません。会計は1年ごとに進むため、会社の財務には暦より先の年が表示されます
+STR_MOD_OPTIONS_YEAR_LENGTH_NORMAL                              :標準
+STR_MOD_OPTIONS_YEAR_LENGTH_2                                   :2倍
+STR_MOD_OPTIONS_YEAR_LENGTH_4                                   :4倍
+STR_MOD_OPTIONS_YEAR_LENGTH_8                                   :8倍
+STR_MOD_OPTIONS_YEAR_LENGTH_FROZEN                              :暦を停止
+STR_MOD_OPTIONS_YEAR_LENGTH_OTHER                               :{COMMA}分
+STR_MOD_OPTIONS_SCREEN                                          :自分の画面のみ
+STR_MOD_OPTIONS_FADE                                            :レベル切替時に暗転
+STR_MOD_OPTIONS_FULL_MAP                                        :最も引いたときに全体マップを表示
+STR_MOD_OPTIONS_CARS                                            :道路の自家用車
+STR_MOD_OPTIONS_FADE_TOOLTIP                                    :{BLACK}別のレベルに移るとき画面を一瞬暗くし、位置を見失わないようにします
+STR_SIGNAL_RULES_CAPTION                                        :{WHITE}信号の規則
+STR_SIGNAL_RULES_NONE                                           :規則なし: すべての列車が通れます。下から追加してください。例:「禁止 条件 貨物列車である」
+STR_SIGNAL_RULES_LIST_TOOLTIP                                   :{BLACK}いずれかの規則に当てはまる列車が対象です。クリックで規則を選びます
+STR_SIGNAL_RULES_LINE                                           :{STRING} {STRING} {STRING} {STRING}
+STR_SIGNAL_RULES_EFFECT_FORBID                                  :禁止
+STR_SIGNAL_RULES_EFFECT_AVOID                                   :回避
+STR_SIGNAL_RULES_IF                                             :条件
+STR_SIGNAL_RULES_IF_NOT                                         :次を除く
+STR_SIGNAL_RULES_CONDITION_CARGO                                :次の貨車を持つ
+STR_SIGNAL_RULES_CONDITION_FREIGHT                              :貨物列車である
+STR_SIGNAL_RULES_CONDITION_EMPTY                                :空車である
+STR_SIGNAL_RULES_CONDITION_NEXT_STATION                         :次の停車駅が
+STR_SIGNAL_RULES_CONDITION_GROUP                                :次のグループに属する
+STR_SIGNAL_RULES_CONDITION_LENGTH                               :次より長い
+STR_SIGNAL_RULES_CONDITION_SPEED                                :次より速く走れる
+STR_SIGNAL_RULES_CONDITION_OTHER                                :他社の列車である
+STR_SIGNAL_RULES_STATION                                        :{STATION}
+STR_SIGNAL_RULES_GROUP                                          :{GROUP}
+STR_SIGNAL_RULES_TILES                                          :{COMMA}タイル
+STR_SIGNAL_RULES_SPEED                                          :{VELOCITY}
+STR_SIGNAL_RULES_GONE                                           :(もう存在しません)
+STR_SIGNAL_RULES_CHOOSE                                         :選択...
+STR_SIGNAL_RULES_NO_VALUE                                       :-
+STR_SIGNAL_RULES_NOTHING_TO_CHOOSE                              :{WHITE}まだ選べるものがありません
+STR_SIGNAL_RULES_QUERY_LENGTH                                   :{WHITE}何タイルより長い列車ですか?
+STR_SIGNAL_RULES_QUERY_SPEED                                    :{WHITE}どの速度より速い列車ですか?
+STR_SIGNAL_RULES_REMOVE                                         :{BLACK}削除
+STR_SIGNAL_RULES_REMOVE_TOOLTIP                                 :{BLACK}選んだ規則を削除します
+STR_SIGNAL_RULES_COPY                                           :{BLACK}コピー
+STR_SIGNAL_RULES_COPY_TOOLTIP                                   :{BLACK}この信号の規則をすべてコピーします
+STR_SIGNAL_RULES_PASTE                                          :{BLACK}貼り付け
+STR_SIGNAL_RULES_PASTE_TOOLTIP                                  :{BLACK}この信号の規則をコピーした規則に置き換えます
+STR_SIGNAL_RULES_GOTO_TOOLTIP                                   :{BLACK}画面を信号に移動します
+STR_SIGNAL_RULES_EFFECT_TOOLTIP                                 :{BLACK}禁止: 該当する列車は別の経路を探し、なければ迷子になります。回避: 別の経路がかなり長いときだけ通ります
+STR_SIGNAL_RULES_NEGATE_TOOLTIP                                 :{BLACK}規則を、条件に当てはまる列車に適用するか、それ以外のすべてに適用するかを選びます
+STR_SIGNAL_RULES_CONDITION_TOOLTIP                              :{BLACK}どの列車に適用するか
+STR_SIGNAL_RULES_VALUE_TOOLTIP                                  :{BLACK}貨物、停留施設、グループ、長さ、速度を選びます
+STR_SIGNAL_RULES_ADD                                            :{BLACK}この規則を追加
+STR_SIGNAL_RULES_ADD_TOOLTIP                                    :{BLACK}上に書かれた規則を追加します。1つの信号に8個までです
+STR_SIGNAL_RULES_BUTTON                                         :{BLACK}規則
+STR_SIGNAL_RULES_BUTTON_TOOLTIP                                 :{BLACK}押してから信号をクリックし、どの列車を通すかを決めます。貨物、次の停車駅、グループ、長さ、速度で指定できます。列車が別の経路を選べる場所で効果があります
+STR_SIGNAL_RULES_CLICK_A_SIGNAL                                 :{WHITE}線路上の信号をクリックすると規則が表示されます
+STR_ERROR_CAN_T_CHANGE_SIGNAL_RULES                             :{WHITE}信号の規則を変更できません...
+STR_ERROR_TOO_MANY_SIGNAL_RULES                                 :{WHITE}... 1つの信号の規則は8個までです
+STR_FARES_CAPTION                                               :{WHITE}{COMPANY}の運賃
+STR_FARES_ALL                                                   :自社の全路線
+STR_FARES_TRAINS                                                :   列車と地下鉄
+STR_FARES_ROAD                                                  :   バスと路面電車
+STR_FARES_SHIPS                                                 :   船舶
+STR_FARES_AIRCRAFT                                              :   航空機
+STR_FARES_LINE                                                  :{VEHICLE}: {STRING}
+STR_FARES_PERCENT                                               :{COMMA}%
+STR_FARES_PERCENT_GENERAL                                       :({COMMA}%)
+STR_FARES_HEADER_NAME                                           :路線
+STR_FARES_HEADER_FARE                                           :運賃
+STR_FARES_HEADER_RIVAL                                          :最安のライバル
+STR_FARES_HEADER_APPEAL                                         :旅客
+STR_FARES_LIST_TOOLTIP                                          :{BLACK}変更する対象を選びます。括弧内の運賃は上位の設定から来ています。払うのは旅客だけで、貨物は標準運賃です
+STR_FARES_HELP_ALL                                              :100%は1タイル移動あたりの標準運賃です。下げると人は増えますが1人あたりの収入は減り、上げると人が減ります。個別の運賃がないものすべてに使われます。
+STR_FARES_HELP_TYPE                                             :個別の運賃がない、この種類の路線に使われます。設定がなければ全路線の運賃が使われます。
+STR_FARES_INFO_LINE                                             :自社の路線: 標準の{COMMA}%、最高{VELOCITY}。通常の{COMMA}%の旅客を集めています。
+STR_FARES_INFO_ALONE                                            :この区間を運ぶ他社はありません。利用者数は自社の運賃だけで決まります。
+STR_FARES_INFO_CHEAPEST                                         :最安のライバル: {COMPANY}、{COMMA}%、最高{VELOCITY}。半分の人は運賃で選び、残りの半分は速さに多く払います。
+STR_FARES_INFO_FASTEST                                          :最速のライバル: {COMPANY}、{COMMA}%、最高{VELOCITY}。
+STR_FARES_DOWN                                                  :{BLACK}安くする
+STR_FARES_DOWN_TOOLTIP                                          :{BLACK}運賃を10ポイント下げます。Ctrl+クリックで1ポイント
+STR_FARES_UP                                                    :{BLACK}高くする
+STR_FARES_UP_TOOLTIP                                            :{BLACK}運賃を10ポイント上げます。Ctrl+クリックで1ポイント
+STR_FARES_DEFAULT                                               :{BLACK}共通の運賃を使う
+STR_FARES_DEFAULT_TOOLTIP                                       :{BLACK}個別の運賃をなくします。全路線の場合は100%に戻します
+STR_FARES_UNDERCUT                                              :{BLACK}ライバルに勝つ
+STR_FARES_UNDERCUT_TOOLTIP                                      :{BLACK}この路線の最安のライバルより5ポイント安くします
+STR_ERROR_CAN_T_CHANGE_FARE                                     :{WHITE}この運賃を変更できません...
+STR_CONNECTIONS_CAPTION                                         :{WHITE}他社との乗り継ぎ
+STR_CONNECTIONS_HELP                                            :各社は、自社の車両が旅客や貨物を降ろしたとき、自分が運んだ区間の分を受け取ります
+STR_CONNECTIONS_NONE                                            :旅客や貨物を分け合う他社はまだありません
+STR_CONNECTIONS_FROM                                            :{BLACK}受け取り{GOLD}{COMMA}{BLACK}、自社の収入{GOLD}{CURRENCY_LONG}{BLACK} (昨年{COMMA}、{CURRENCY_LONG})
+STR_CONNECTIONS_TO                                              :{BLACK}引き渡し{GOLD}{COMMA}{BLACK}、相手の収入{GOLD}{CURRENCY_LONG}{BLACK} (昨年{COMMA}、{CURRENCY_LONG})
+STR_CONCESSIONS_CAPTION                                         :{WHITE}{COMPANY}の施設事業
+STR_CONCESSIONS_EARNED                                          :今年、他社が施設の使用に払った額: {CURRENCY_LONG} (昨年{CURRENCY_LONG})
+STR_CONCESSIONS_EARNED_KINDS                                    :   通行料{CURRENCY_LONG}、線路{CURRENCY_LONG}、停留施設{CURRENCY_LONG}
+STR_CONCESSIONS_PAID                                            :他社に払った額: {CURRENCY_LONG} (昨年{CURRENCY_LONG})
+STR_CONCESSIONS_NO_CLIENTS                                      :まだ他社からの支払いはありません
+STR_CONCESSIONS_CLIENT                                          :{COMPANY} ({CURRENCY_LONG})
+STR_CONCESSIONS_CLIENTS                                         :今年と昨年の上得意: {STRING}
+STR_CONCESSIONS_STATION                                         :{STATION}
+STR_CONCESSIONS_TRACKS                                          :開放線路 (1タイルごとの料金)
+STR_CONCESSIONS_TOLL                                            :{TOWN}付近の料金所
+STR_CONCESSIONS_FREE                                            :無料
+STR_CONCESSIONS_MONEY                                           :{CURRENCY_LONG}
+STR_CONCESSIONS_NUMBER                                          :{COMMA}
+STR_CONCESSIONS_YEARS                                           :{COMMA}年
+STR_CONCESSIONS_HEADER_NAME                                     :施設
+STR_CONCESSIONS_HEADER_FEE                                      :料金
+STR_CONCESSIONS_HEADER_USES                                     :利用
+STR_CONCESSIONS_HEADER_THIS_YEAR                                :今年
+STR_CONCESSIONS_HEADER_LAST_YEAR                                :昨年
+STR_CONCESSIONS_HEADER_PAYBACK                                  :回収期間
+STR_CONCESSIONS_LIST_TOOLTIP                                    :{BLACK}自社の料金所、共同停留施設、開放線路と、他社の支払額です。料金はバスの額を示します。「回収期間」は今建設した場合の費用を1年の収入と比べたものです。ダブルクリックで表示します
+STR_CONCESSIONS_NONE                                            :料金を取れる施設はまだありません。自社の道路に料金所を置くか、停留施設のウィンドウで共同にするか、インフラのウィンドウで線路を開放してください
+STR_CONCESSIONS_INFO_TRACKS                                     :他社の列車は1タイルごとに払います。コンピュータプレイヤーはまだ開放線路を探しません
+STR_CONCESSIONS_INFO_STATION                                    :1停車あたり: バス・トラック{CURRENCY_LONG}、船舶{CURRENCY_LONG}、航空機{CURRENCY_LONG}。自社の輸送機器は払いません
+STR_CONCESSIONS_INFO_TOLL                                       :1回あたり: 自家用車{CURRENCY_LONG}、バス{CURRENCY_LONG}、トラック{CURRENCY_LONG}
+STR_CONCESSIONS_INFO_VALUE                                      :今建設すると約{CURRENCY_LONG}かかります。昨年の利用は{COMMA}回です
+STR_CONCESSIONS_DOWN_TOOLTIP                                    :{BLACK}料金を標準の10%下げます。Ctrl+クリック: 50%
+STR_CONCESSIONS_UP_TOOLTIP                                      :{BLACK}料金を標準の10%上げます。Ctrl+クリック: 50%。高すぎると他社は別の場所に行きます
+STR_CONCESSIONS_NORMAL_TOOLTIP                                  :{BLACK}標準料金を使う
+STR_CONCESSIONS_GOTO                                            :{BLACK}見る
+STR_CONCESSIONS_GOTO_TOOLTIP                                    :{BLACK}メイン画面を施設に移動します
+STR_CONCESSIONS_OPEN                                            :{BLACK}開く
+STR_CONCESSIONS_OPEN_TOOLTIP                                    :{BLACK}料金所や停留施設のウィンドウを開きます。線路の場合はインフラのウィンドウを開きます
+STR_RIVALS_CAPTION                                              :{WHITE}ライバル
+STR_RIVALS_NONE                                                 :ライバルはいません。下から選んでください
+STR_RIVALS_ROW                                                  :{COMPANY}: 総資産{CURRENCY_LONG}、{COMMA}台
+STR_RIVALS_ROW_LEVEL                                            :{COMPANY}: 総資産{CURRENCY_LONG}、{COMMA}台 ({STRING})
+STR_RIVALS_PLAYING_TOOLTIP                                      :{BLACK}コンピュータが経営する会社を総資産の多い順に表示します。ダブルクリックでウィンドウを開きます
+STR_RIVALS_COMPANY                                              :会社を見る
+STR_RIVALS_COMPANY_TOOLTIP                                      :{BLACK}選んだ会社のウィンドウを開きます
+STR_RIVALS_REMOVE                                               :退場させる...
+STR_RIVALS_REMOVE_TOOLTIP                                       :{BLACK}選んだ会社を、建設したすべてのものとともに閉鎖します
+STR_RIVALS_REMOVE_CAPTION                                       :{WHITE}ライバルを退場させる
+STR_RIVALS_REMOVE_QUERY                                         :{YELLOW}{COMPANY}を閉鎖しますか? 建設したものはすべて消えます。元には戻せません
+STR_RIVALS_CHARACTERS_TOOLTIP                                   :{BLACK}キャラクターです。クリックで選択、ダブルクリックで参加させます
+STR_RIVALS_CHARACTER                                            :{STRING}
+STR_RIVALS_CHARACTER_PLAYING                                    :{STRING} (参加中)
+STR_RIVALS_DIFFICULTY                                           :難易度: {STRING}
+STR_RIVALS_DIFFICULTY_TOOLTIP                                   :{BLACK}次のライバルの成長の速さと建設量です
+STR_RIVALS_EASY                                                 :易しい
+STR_RIVALS_NORMAL                                               :普通
+STR_RIVALS_HARD                                                 :難しい
+STR_RIVALS_ADD                                                  :参加させる
+STR_RIVALS_ADD_TOOLTIP                                          :{BLACK}選んだキャラクターで会社を設立します。同じキャラクターが何度でも参加できます
+STR_RIVALS_NEW_GAMES                                            :新規ゲームのライバル数: {NUM}
+STR_RIVALS_NEW_GAMES_TOOLTIP                                    :{BLACK}これから始めるゲームのライバル数です。なるべく違うキャラクターになります。4〜6社がおすすめです
+STR_RIVAL_NAME_1                                                :メトロ
+STR_RIVAL_NAME_2                                                :格安バス
+STR_RIVAL_NAME_3                                                :貨物屋
+STR_RIVAL_NAME_4                                                :航空会社
+STR_RIVAL_NAME_5                                                :橋の建設者
+STR_RIVAL_NAME_6                                                :サメ
+STR_RIVAL_NAME_7                                                :つなぎ屋
+STR_RIVAL_NAME_8                                                :エクスプレス
+STR_RIVAL_NAME_9                                                :都市間バス
+STR_RIVAL_NAME_10                                               :有料道路会社
+STR_RIVAL_STYLE_1                                               :大きな街に、深くて高価な路線を少しだけ
+STR_RIVAL_STYLE_2                                               :街をバスで埋め尽くし、急成長する
+STR_RIVAL_STYLE_3                                               :石炭、石油、工場を列車とトラックで運ぶ。旅客は扱わない
+STR_RIVAL_STYLE_4                                               :遠い街を空路で結び、空港を拡張する
+STR_RIVAL_STYLE_5                                               :海や谷を越える高架橋の列車
+STR_RIVAL_STYLE_6                                               :あなたのいる場所に現れ、すべての契約を欲しがる
+STR_RIVAL_STYLE_7                                               :マップのすべての街を次々とバスで結ぶ
+STR_RIVAL_STYLE_8                                               :多くの街を通る列車。1本の路線が伸び続ける
+STR_RIVAL_STYLE_9                                               :遠く離れた都市を結ぶ長距離バス。誰の道路や高速道路でも走る
+STR_RIVAL_STYLE_10                                              :有料の高速道路と橋。料金はあなたより安い
+STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING}が{STRING}を開業: {TOWN} - {TOWN}
+STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{STRING}があなたの旅客を狙っています!{}{}{STRING}を開業: {TOWN} - {TOWN}
+STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING}が{STRING}を開業: {INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_INDUSTRIES_MINE                                  :{BIG_FONT}{BLACK}{STRING}があなたの貨物を狙っています!{}{}{STRING}を開業: {INDUSTRY} - {INDUSTRY}
+STR_NEWS_RIVAL_BUS                                              :バス路線
+STR_NEWS_RIVAL_METRO                                            :地下鉄
+STR_NEWS_RIVAL_VIADUCT                                          :高架鉄道
+STR_NEWS_RIVAL_AIR                                              :航空路線
+STR_NEWS_RIVAL_TRUCK                                            :トラック路線
+STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :貨物列車
+STR_NEWS_RIVAL_EXPRESS                                          :長距離鉄道
+STR_NEWS_RIVAL_HIGHWAY                                          :有料高速道路
+STR_CHALLENGE_NAME_TOLLS                                        :料金で暮らす
+STR_CHALLENGE_NAME_METRO                                        :10の街に地下鉄を
+STR_CHALLENGE_NAME_VIADUCTS                                     :空高く
+STR_CHALLENGE_NAME_TENDERS                                      :街の建設者
+STR_CHALLENGE_NAME_PASSENGERS                                   :満員のバスと列車
+STR_CHALLENGE_NAME_GROWTH                                       :村から街へ
+STR_CHALLENGE_NAME_LEADER                                       :ナンバーワン
+STR_CHALLENGE_NAME_NODEBT                                       :借金なし
+STR_CHALLENGE_TEXT_TOLLS                                        :輸送機器を1台も持たず、{1:COMMA}年以内に通行料と使用料で{0:CURRENCY_LONG}稼ぐ
+STR_CHALLENGE_TEXT_METRO                                        :{1:COMMA}年以内に、新たに{0:COMMA}の街で列車が走る地下駅を作る
+STR_CHALLENGE_TEXT_VIADUCTS                                     :{1:COMMA}年以内に、新たに{0:COMMA}の街で列車が走る高架駅を作る
+STR_CHALLENGE_TEXT_TENDERS                                      :{1:COMMA}年以内に、入札を{0:COMMA}件落札して期限内に建設する
+STR_CHALLENGE_TEXT_PASSENGERS                                   :{1:COMMA}年以内に旅客を{0:COMMA}人運ぶ
+STR_CHALLENGE_TEXT_GROWTH                                       :{1:COMMA}年以内に小さな街の人口を{0:COMMA}人増やす
+STR_CHALLENGE_TEXT_LEADER                                       :{1:COMMA}年以内に首位の会社の総資産の{0:COMMA}%に達し、追い抜く
+STR_CHALLENGE_TEXT_NODEBT                                       :{1:COMMA}年以内に、借入なしで4四半期に{0:CURRENCY_LONG}稼ぐ
+STR_CHALLENGE_GROWTH_TOWN                                       :{2:COMMA}年以内に{0:TOWN}の人口を{1:COMMA}人増やす
+STR_CHALLENGE_MEDAL_NONE                                        :メダルなし
+STR_CHALLENGE_MEDAL_BRONZE                                      :銅メダル
+STR_CHALLENGE_MEDAL_SILVER                                      :銀メダル
+STR_CHALLENGE_MEDAL_GOLD                                        :金メダル
+STR_TOWN_RANK_VILLAGE                                           :村
+STR_TOWN_RANK_TOWN                                              :町
+STR_TOWN_RANK_CITY                                              :市
+STR_TOWN_RANK_BIG_CITY                                          :大都市
+STR_TOWN_RANK_METROPOLIS                                        :巨大都市
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN}は村です
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}{TOWN}は町になりました!
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}{TOWN}は市になりました! 最初のオフィスビルが建ち始めます
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}{TOWN}は大都市になりました! 高層ビルが建ち、速く成長し続けるには列車が必要です
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}{TOWN}は巨大都市になりました! 超高層ビルが建ち、速く成長し続けるには地下鉄か高架鉄道が必要です
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN}で建設が始まりました: {STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :企業本社ビル
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :高層マンション
+STR_TOWN_BUILDING_TOWER_GLASS                                   :ガラス張りの高層オフィス
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :展望塔
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :超高層ビル
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :金融センター
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :交通とともに街が成長
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}交通が良いほど街は速く成長し、大きくなるとオフィス、高層ビル、超高層ビルが建ちます。オフにすると、元のゲームと同じく停留施設の数だけで決まります
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN} ({STRING})
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}成長
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}この街の成長の速さ、妨げているもの、すべきことを表示します
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}{TOWN}の成長
+STR_TOWN_GROWTH_RANK                                            :{STRING}、人口{COMMA}人、高い建物{COMMA}棟
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}村、町、市、大都市、巨大都市の順です。市はオフィス、大都市は高層ビル、巨大都市は超高層ビルを建てます。大都市は列車を、巨大都市は地下鉄か高架鉄道を求めます
+STR_TOWN_GROWTH_NEXT_RANK                                       :次: {STRING}、人口{COMMA}人から
+STR_TOWN_GROWTH_TOP_RANK                                        :これより上の段階はありません
+STR_TOWN_GROWTH_NOT_GROWING                                     :現在は成長していません
+STR_TOWN_GROWTH_SPEED                                           :{COMMA}日ごとに家を建てようとします
+STR_TOWN_GROWTH_SCORE                                           :交通の点数: 100点中{COMMA}点
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}交通が良いほど街は速く成長します。全社のサービスを合わせて計算します
+STR_TOWN_GROWTH_CARRIED                                         :運んだ旅客: {COMMA}% ({COMMA}/{COMMA}点)
+STR_TOWN_GROWTH_DESTINATIONS                                    :乗り換えなしの街: {COMMA}/{COMMA} ({COMMA}/{COMMA}点)
+STR_TOWN_GROWTH_SERVICE                                         :停留施設の評価: {COMMA}% ({COMMA}/{COMMA}点)
+STR_TOWN_GROWTH_JAMS                                            :中心部のひどい渋滞: 道路{COMMA}タイル ({COMMA}点減)
+STR_TOWN_GROWTH_ADVICE                                          :最も効果があること
+STR_TOWN_GROWTH_OFF                                             :この街は元のゲームと同じ方式で成長します(MODの設定を参照)
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- 旅客を運ぶ会社がありません: バスか列車で別の街と結んでください
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- 大都市は列車を求めています: 駅がないと点数は最高{COMMA}点です
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- 巨大都市は地下鉄か高架鉄道を求めています: ないと点数は最高{COMMA}点です
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- 家の{COMMA}%は近くに停留所がなく、多くは{STRING}側にあります
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- 旅客の{COMMA}%しか運ばれていません: 輸送機器か停留所を増やしてください
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- あと{COMMA}の街と直接結んでください
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- 車両が少なすぎるか古すぎます: 運行頻度を改善してください
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- 中心部の道路{COMMA}タイルがひどく渋滞しています: 別の道を作るか、地下で人を運んでください
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- なし: この街の交通は申し分ありません
+STR_TOWN_GROWTH_NORTH                                           :北
+STR_TOWN_GROWTH_EAST                                            :東
+STR_TOWN_GROWTH_SOUTH                                           :南
+STR_TOWN_GROWTH_WEST                                            :西
+STR_CHALLENGES_CAPTION                                          :{WHITE}チャレンジ
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING} (挑戦中)
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING} ({STRING})
+STR_CHALLENGES_NONE_DOING                                       :チャレンジを選んで「開始」を押してください。半分の時間以内なら金、4分の3以内なら銀、期限内なら銅メダルです。四角の色は、すべてのゲームを通じた最高のメダルです。
+STR_CHALLENGES_DOING                                            :挑戦中: {STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA}/{COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG}/{CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :首位の会社の総資産の{COMMA}%です
+STR_CHALLENGES_TIME                                             :{1:DATE_SHORT}まで: {0:STRING}。チャレンジは{2:DATE_SHORT}に終了します
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}チャレンジです。ダブルクリックで開始します
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}緑: 進み具合。赤: 経過時間。印は金メダルと銀メダルの期限です。対象の街があれば、クリックで表示します
+STR_CHALLENGES_START                                            :{BLACK}開始
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}選んだチャレンジを開始します。同時に1つだけで、どのゲームでもできます
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}あきらめる
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}チャレンジをやめます。損失はなく、また最初から始められます
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}チャレンジをやめますか? これまでの進みは失われます
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}チャレンジ達成!{}{}{STRING}を獲得: 「{STRING}」
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}時間切れ{}{}チャレンジ「{STRING}」は終わりました。自分の交通網 > チャレンジ から再挑戦できます
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}チャレンジを開始できません...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}... すでに別のチャレンジ中です
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}... 先に輸送機器を売却してください。道路、線路、停留施設だけのチャレンジです
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}... 会社が3社以上必要です
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}... マップに小さな街が残っていません
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}... すでに達成しています
+STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}このライバルを参加させられません...
+STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... コンピュータプレイヤーを許可しているサーバーだけができます
+STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... すでに15社あります
+STR_ERROR_RIVAL_NOT_FOUND                                       :{WHITE}... 「ai」フォルダにMetroRivalがありません
+STR_METRO_CAPTION                                               :{WHITE}{COMPANY}の路線図
+STR_METRO_EMPTY                                                 :{BLACK}表示する路線はまだありません。路線とは、2つ以上の停留施設への指令を持つ輸送機器です
+STR_METRO_STOP                                                  :{STATION}
+STR_METRO_STOP_LEVEL                                            :{STATION} ({NUM})
+STR_METRO_LINE                                                  :{COMMA}× {STRING}
+STR_METRO_STOP_TOOLTIP                                          :{BLACK}{STRING}
+STR_METRO_LEGEND_TOOLTIP                                        :{BLACK}路線と車両数です。クリックで強調表示します{}{}図の停留施設をクリックすると移動し、ダブルクリックでウィンドウを開きます。ホイールで拡大縮小、右ボタンで図を動かします。名前の後の数字は、地上にない場合のレベルです。停留施設の中の点は、通路で結ばれた2つの停留施設を示します
+STR_METRO_SCHEMATIC                                             :{BLACK}図式化
+STR_METRO_SCHEMATIC_TOOLTIP                                     :{BLACK}オン: 地下鉄路線図のように整った配置。オフ: 実際の位置
+STR_METRO_NAMES                                                 :{BLACK}駅名
+STR_METRO_NAMES_TOOLTIP                                         :{BLACK}停留施設の名前を表示します。収まらないものは省かれます
+STR_METRO_TRAINS                                                :{BLACK}列車
+STR_METRO_TRAINS_TOOLTIP                                        :{BLACK}列車の路線を表示します
+STR_METRO_ROAD                                                  :{BLACK}バス・路面
+STR_METRO_ROAD_TOOLTIP                                          :{BLACK}バス、トラック、路面電車の路線を表示します
+STR_METRO_OTHER                                                 :{BLACK}船・航空
+STR_METRO_OTHER_TOOLTIP                                         :{BLACK}船舶と航空機の路線を表示します
+STR_ALERTS_CAPTION                                              :{WHITE}警告 ({COMMA})
+STR_ALERTS_NONE                                                 :{BLACK}すべて順調: 問題はありません
+STR_ALERTS_LIST_TOOLTIP                                         :{BLACK}現在の問題を深刻な順に表示します。クリックで移動、ダブルクリックで解決用のウィンドウを開きます。解決すると一覧から消えます
+STR_ALERTS_GOTO                                                 :{BLACK}移動
+STR_ALERTS_GOTO_TOOLTIP                                         :{BLACK}問題の場所へ移動します
+STR_ALERTS_OPEN                                                 :{BLACK}開く
+STR_ALERTS_OPEN_TOOLTIP                                         :{BLACK}輸送機器、停留施設、路線、契約、線路のウィンドウを開きます
+STR_ALERTS_IGNORE                                               :{BLACK}無視
+STR_ALERTS_IGNORE_TOOLTIP                                       :{BLACK}「すべて表示」を押すかゲームを読み込むまで、この問題を隠します
+STR_ALERTS_SHOW_ALL                                             :{BLACK}すべて表示 ({COMMA}件非表示)
+STR_ALERTS_SHOW_ALL_TOOLTIP                                     :{BLACK}無視した問題を再び表示します
+STR_ALERTS_CRASHED                                              :{VEHICLE}: 事故
+STR_ALERTS_STOPPED                                              :{VEHICLE}: {COMMA}日間動いていません
+STR_ALERTS_LOST                                                 :{VEHICLE}: 迷子、経路が見つかりません
+STR_ALERTS_NO_ORDERS                                            :{VEHICLE}: 指令が2つ未満です
+STR_ALERTS_OLD                                                  :交換が必要な古い輸送機器: {COMMA}台、最も古いもの: {VEHICLE}
+STR_ALERTS_CONTRACT                                             :契約: {STRING} - {COMMA}/{COMMA}、残り{COMMA}日
+STR_ALERTS_STATION_FULL                                         :{STATION}: 貨物{COMMA}単位が待機中、輸送機器の追加が必要
+STR_ALERTS_LINE_LOSING                                          :{VEHICLE}の路線: 3か月で{CURRENCY_LONG}の赤字 ({COMMA}台)
+STR_ALERTS_TRACK_WORN                                           :摩耗した線路{COMMA}タイル: 列車が遅くなります
+STR_TRACKM_CAPTION                                              :{WHITE}線路の保守
+STR_TRACKM_OFF                                                  :{BLACK}線路の摩耗はオフです。自分の交通網 > MODの設定 でオンにできます
+STR_TRACKM_WEAR                                                 :{BLACK}摩耗した線路: {COMMA}タイル。低速(3/4以下): {COMMA}。半速: {COMMA}
+STR_TRACKM_DUE                                                  :{BLACK}{COMMA}タイルが{COMMA}%以上、更新費用{CURRENCY_LONG}
+STR_TRACKM_LAST_MONTH                                           :{BLACK}先月: {COMMA}タイルを{CURRENCY_LONG}で更新
+STR_TRACKM_NOT_AUTOMATIC                                        :{BLACK}線路は自動では更新されません
+STR_TRACKM_AUTO                                                 :{BLACK}自動で更新
+STR_TRACKM_AUTO_TOOLTIP                                         :{BLACK}毎月、設定した金額まで、摩耗のひどい線路から順に更新します。摩耗50%から列車が遅くなるので、45%にすれば遅くなりません
+STR_TRACKM_PERCENT                                              :{BLACK}摩耗{COMMA}%から
+STR_TRACKM_PERCENT_ITEM                                         :{COMMA}%
+STR_TRACKM_PERCENT_TOOLTIP                                      :{BLACK}どれだけ摩耗したら更新するかを決めます
+STR_TRACKM_BUDGET                                               :{BLACK}月に最大{CURRENCY_LONG}
+STR_TRACKM_BUDGET_TOOLTIP                                       :{BLACK}1か月に使う上限額
+STR_TRACKM_BUDGET_QUERY                                         :{WHITE}1か月に使う上限額
+STR_TRACKM_RENEW_ALL                                            :{BLACK}今すぐすべて更新
+STR_TRACKM_RENEW_ALL_TOOLTIP                                    :{BLACK}その摩耗に達したすべての線路を、月の上限に関係なく一度に更新します。Shift+クリックは費用だけを表示します
+STR_TRACKM_WORST                                                :{BLACK}最も摩耗した所へ
+STR_TRACKM_WORST_TOOLTIP                                        :{BLACK}最も摩耗した線路へ移動します
+STR_TUTORIAL_CAPTION                                            :{WHITE}地下チュートリアル - ステップ{COMMA}/{COMMA}
+STR_TUTORIAL_PREVIOUS                                           :{BLACK}戻る
+STR_TUTORIAL_PREVIOUS_TOOLTIP                                   :{BLACK}前のステップ
+STR_TUTORIAL_SHOW                                               :{BLACK}見せて
+STR_TUTORIAL_SHOW_TOOLTIP                                       :{BLACK}「地下と橋」ウィンドウで使うボタンに印を付けます
+STR_TUTORIAL_NEXT                                               :{BLACK}次へ
+STR_TUTORIAL_SKIP                                               :{BLACK}とばす
+STR_TUTORIAL_CLOSE                                              :{BLACK}閉じる
+STR_TUTORIAL_NEXT_TOOLTIP                                       :{BLACK}次のステップ
+STR_TUTORIAL_DONE                                               :{GREEN}できました! 「次へ」を押してください
+STR_TUTORIAL_PENDING                                            :{ORANGE}操作を待っています...
+STR_TUTORIAL_STEP_WELCOME                                       :{BLACK}地下へようこそ!{}{}地面には高さごとにレベルがあります。レベル0は海面です。山の中にはレベル1、2、3...があり、海面下は-1、-2、-3...と続きます。{}{}見えるのは常に1つのレベルで、地上か、その高さの断面です。いつもの道具で、表示中のレベルに建設します。{}{}今のゲームの中でやってみましょう。建設にはいつもどおり費用がかかります。
+STR_TUTORIAL_STEP_GO_DOWN                                       :{BLACK}地下を見る。{}{}「地下と橋」ウィンドウの「1レベル下へ」か、Ctrl+Uを押します。{}{}灰色は掘れる岩盤です。黒は空中で、その高さには地面がありません。茶色は街や線路の下です。
+STR_TUTORIAL_STEP_GO_UP                                         :{BLACK}上に戻る。{}{}「地上」を押します。「地下と橋」ウィンドウの左にある深度計をクリックしたり、その上でマウスホイールを回したりしても移動できます。
+STR_TUTORIAL_STEP_SURFACE_RAIL                                  :{BLACK}入口まで線路を敷く。{}{}地上の平地に4〜5タイルの直線の線路を敷きます。入口は終端のすぐ次に置くので、前に3タイル空けてください。{}{}「このレベルに線路を敷設」で鉄道の道具が開きます。
+STR_TUTORIAL_STEP_ENTRANCE                                      :{BLACK}入口を建設する。{}{}「地下への入口」を押し、線路の終端のすぐ次のタイルをクリックします。斜路が1レベル下り、画面も一緒に下ります。{}{}山の中へはもっと簡単です。斜面をクリックすると、線路がなくてもトンネルがまっすぐ入ります。
+STR_TUTORIAL_STEP_UNDERGROUND_RAIL                              :{BLACK}下で続ける。{}{}斜路の出口のレベルが見えています。そこから線路を敷きましょう。直線でも曲線でも自由です。岩盤は自動で掘られ、深いほど費用がかかります。{}{}赤いタイルは使えません。マウスの横の枠に理由が表示されます。
+STR_TUTORIAL_STEP_STATION                                       :{BLACK}下に駅を建設する。{}{}同じ鉄道の道具で駅を選び、地下の線路に置きます。街の下が最適です。地上と同じように、上の家々に対応します。{}{}とても深い駅は旅客が減ります。駅のウィンドウのエスカレーターが役立ちます。
+STR_TUTORIAL_STEP_EXIT                                          :{BLACK}外に出る、またはさらに深く。{}{}「斜路: 上る」を押して地下の線路の終端のすぐ次のタイルをクリックすると、別の場所に出られます。「斜路」でさらに1レベル下ることもできます。{}{}上下に重なるトンネルの間には、岩盤が1レベル必要です。
+STR_TUTORIAL_STEP_SIDE_CUT                                      :{BLACK}横から見る。{}{}「断面図」を押すと、地面を横から見た図に、トンネルが実際の深さで表示されます。レベルの間で迷ったときに便利です。
+STR_TUTORIAL_STEP_VENTILATION                                   :{BLACK}覚えておくこと:{}{}- 6タイル以内に換気塔がないと、蒸気・ディーゼル列車、バス、トラックは地下で半分の速度になります。電気のものには不要です。{}- 水の下には岩盤を1レベル残します。掘削費用は3倍です。{}- 「自動トンネル」は一度のドラッグで入口、斜路、線路を建設します。
+STR_TUTORIAL_STEP_TOOLS                                         :{BLACK}安心して建設:{}{}- Ctrl+Zは最後の建設を取り消し、費用の75%を戻します。{}- 「設計図を描く」は線路、駅、信号、斜路などをすべて無料で青く描き、「設計図を建設」で後から建設します。{}- 「コピー」と「貼り付け」は、どのレベルでも区間を繰り返せます。
+STR_TUTORIAL_STEP_FINISH                                        :{BLACK}以上です!{}{}車庫を建設し、列車を買い、駅への指令を与えましょう。地下でも地上と同じように動きます。{}{}交通網は 自分の交通網 > 路線図、注意が必要なことは 自分の交通網 > 警告 で確認できます。{}{}このチュートリアルは「地下と橋」ウィンドウかヘルプメニューからいつでも開けます。
+STR_CONTRACT_TOWN                                               :{1:TOWN}の停留施設へ{0:CARGO_LONG}を運ぶ
+STR_CONTRACT_INDUSTRY                                           :{1:INDUSTRY}へ{0:CARGO_LONG}を運ぶ
+STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}契約を引き受けられません...
+STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... すでに引き受けられたか、終了しました
+STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... すでに3件の契約があります
+STR_TENDER_HIGHWAY                                              :{TOWN} - {TOWN}間の高速道路
+STR_TENDER_RAIL                                                 :{TOWN} - {TOWN}間の旅客列車
+STR_ERROR_CAN_T_BID                                             :{WHITE}この入札に参加できません...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}... すでに締め切られました
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}... 街が払うのは最大{CURRENCY_LONG}です
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}... すでに2件の工事を請け負っています
+STR_ERROR_UNDO_FAILED                                           :{WHITE}元に戻せません...
+STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... ネットワークゲームでは使えません
+STR_ERROR_UNDO_NOTHING                                          :{WHITE}... 取り消す建設がありません
+STR_ERROR_UNDO_BLOCKED                                          :{WHITE}... 使用中か、変更されています
+STR_ERROR_REDO_FAILED                                           :{WHITE}やり直せません...
+STR_ERROR_REDO_NOTHING                                          :{WHITE}... 取り消したものがありません
+STR_ERROR_REDO_BLOCKED                                          :{WHITE}... 障害物があるか、資金が足りません
+STR_ERROR_CAN_T_RENEW_TRACK                                     :{WHITE}線路を更新できません...
+STR_ERROR_NOTHING_TO_RENEW                                      :{WHITE}... ここに自社の摩耗した線路はありません
+STR_STATS_CHOICE_TOOLTIP                                        :{BLACK}表示するものを選びます
+STR_STATS_REFRESH                                               :数え直す
+STR_STATS_NO_COMPANY                                            :自社がありません
+STR_STATS_NO_COMPANIES                                          :会社がありません
+STR_STATS_NOTHING_YET                                           :まだありません
+STR_STATS_MONEY_PERCENT                                         :{CURRENCY_LONG} ({NUM}%)
+STR_STATS_COMPARE_CAPTION                                       :{WHITE}会社の比較
+STR_STATS_COMPARE_METRIC_VALUE                                  :総資産
+STR_STATS_COMPARE_METRIC_RESULT                                 :過去12か月の損益
+STR_STATS_COMPARE_METRIC_CARGO                                  :過去12か月に運んだ貨物
+STR_STATS_COMPARE_METRIC_PASSENGERS                             :過去12か月に運んだ旅客
+STR_STATS_COMPARE_METRIC_VEHICLES                               :輸送機器
+STR_STATS_COMPARE_METRIC_LINES                                  :路線
+STR_STATS_COMPARE_METRIC_RAIL                                   :線路の数
+STR_STATS_COMPARE_METRIC_ROAD                                   :道路と軌道の数
+STR_STATS_COMPARE_METRIC_STATIONS                               :停留施設
+STR_STATS_COMPARE_METRIC_RATING                                 :経営評価
+STR_STATS_COMPARE_ROW                                           :{NUM}. {COMPANY}
+STR_STATS_COMPARE_ROW_YOU                                       :{NUM}. {COMPANY} (自社)
+STR_STATS_COMPARE_QUARTERS                                      :直近の4四半期で計算しています
+STR_STATS_INCOME_CAPTION                                        :{WHITE}{COMPANY}の収入と支出
+STR_STATS_INCOME_THIS_YEAR                                      :今年 (クリックで昨年)
+STR_STATS_INCOME_LAST_YEAR                                      :昨年 (クリックで今年)
+STR_STATS_INCOME_BY_VEHICLE                                     :種類別の収入: {CURRENCY_LONG}
+STR_STATS_INCOME_BY_CARGO                                       :貨物別の収入
+STR_STATS_COSTS                                                 :支出: {CURRENCY_LONG}
+STR_STATS_RESULT_PROFIT                                         :結果: {CURRENCY_LONG}の黒字
+STR_STATS_RESULT_LOSS                                           :結果: {CURRENCY_LONG}の赤字
+STR_STATS_EXPENSE_CONSTRUCTION                                  :建設費
+STR_STATS_EXPENSE_NEW_VEHICLES                                  :新しい輸送機器
+STR_STATS_EXPENSE_TRAIN_RUN                                     :列車の維持費
+STR_STATS_EXPENSE_ROAD_RUN                                      :自動車の維持費
+STR_STATS_EXPENSE_AIRCRAFT_RUN                                  :航空機の維持費
+STR_STATS_EXPENSE_SHIP_RUN                                      :船舶の維持費
+STR_STATS_EXPENSE_PROPERTY                                      :インフラの維持費
+STR_STATS_EXPENSE_TRAIN_REVENUE                                 :列車
+STR_STATS_EXPENSE_ROAD_REVENUE                                  :自動車
+STR_STATS_EXPENSE_AIRCRAFT_REVENUE                              :航空機
+STR_STATS_EXPENSE_SHIP_REVENUE                                  :船舶
+STR_STATS_EXPENSE_LOAN_INTEREST                                 :借入金の利息
+STR_STATS_EXPENSE_OTHER                                         :その他
+STR_STATS_EXPENSE_TOLL_REVENUE                                  :通行料
+STR_STATS_EXPENSE_TRACK_FEE_REVENUE                             :線路の使用料
+STR_STATS_EXPENSE_STATION_FEE_REVENUE                           :停留施設の使用料
+STR_STATS_EXPENSE_CONTRACT_REVENUE                              :契約と報酬
+STR_STATS_EXPENSE_TOLL_COSTS                                    :支払った通行料
+STR_STATS_EXPENSE_TRACK_FEE_COSTS                               :他社の線路の使用
+STR_STATS_EXPENSE_STATION_FEE_COSTS                             :他社の停留施設の使用
+STR_STATS_EXPENSE_UNDERGROUND_COSTS                             :地下の維持と修理
+STR_STATS_UNDERGROUND_CAPTION                                   :{WHITE}{COMPANY}の地下施設
+STR_STATS_UNDERGROUND_TOTAL                                     :{COMMA}レベルに建設物あり、維持費は月{CURRENCY_LONG}
+STR_STATS_UNDERGROUND_DETAIL                                    :線路{COMMA}、道路{COMMA}、停留施設タイル{COMMA}、斜路{COMMA}、車庫{COMMA}、現在そこにいる輸送機器{COMMA}
+STR_STATS_UNDERGROUND_NONE                                      :地下にも高架橋にもまだ何もありません
+STR_STATS_UNDERGROUND_LEVELS                                    :レベル別
+STR_STATS_UNDERGROUND_LEVEL                                     :レベル{NUM}
+STR_STATS_UNDERGROUND_PIECES                                    :{COMMA}個、{CURRENCY_LONG}/月
+STR_STATS_LINE_GRAPH_CAPTION                                    :{WHITE}{COMPANY}の路線別の利益
+STR_STATS_LINE_GRAPH_ROW                                        :{VEHICLE}: {STRING}、積載率{NUM}%
+STR_STATS_LINE_GRAPH_NONE                                       :路線はまだありません
+STR_STATS_LINE_GRAPH_SHOW_ALL_TOOLTIP                           :{BLACK}全路線を表示
+STR_STATS_LINE_GRAPH_HIDE_ALL_TOOLTIP                           :{BLACK}全路線を隠す
+STR_STATS_LINE_GRAPH_TOGGLE_TOOLTIP                             :{BLACK}路線をクリックすると表示・非表示を切り替えます。%は先月の積載率です
+STR_STATS_MILESTONES_CAPTION                                    :{WHITE}ゲームの年表
+STR_STATS_MILESTONES_NONE                                       :節目はまだありません: 月に1回確認します
+STR_STATS_MILESTONES_MINE                                       :自社と街だけ
+STR_STATS_MILESTONES_MINE_TOOLTIP                               :{BLACK}他社の節目を隠します
+STR_STATS_MILESTONES_TOOLTIP                                    :{BLACK}ゲームの節目を新しい順に表示します。街をクリックすると移動します
+STR_STATS_MILESTONE_GONE_COMPANY                                :もう存在しない会社
+STR_STATS_CSV_TOWN                                              :街
+STR_STATS_CSV_WHOLE_MAP                                         :マップ全体
+STR_STATS_CSV_COMPANIES                                         :会社;四半期;収入;支出;運んだ貨物;総資産;経営評価
+STR_STATS_CSV_QUARTERS_AGO                                      :{COMMA}四半期前
+STR_STATS_CSV_LINES                                             :会社;路線;経路;輸送機器;今年の利益;昨年の利益;先月の積載率 (%)
+STR_STATS_CSV_PROFIT_OF                                         :利益 {STRING}
+STR_STATS_CSV_STATIONS                                          :停留施設;会社;先月の収入;待ち貨物
+STR_STATS_CSV_CARGO                                             :会社;貨物;今年の収入;昨年の収入
+STR_STATS_CSV_MILESTONES                                        :日付;節目
+STR_STATS_MILESTONE_START                                       :年表の始まり
+STR_STATS_MILESTONE_FIRST_TRAIN                                 :{STRING}が最初の列車を購入
+STR_STATS_MILESTONE_FIRST_ROAD                                  :{STRING}が最初の自動車を購入
+STR_STATS_MILESTONE_FIRST_SHIP                                  :{STRING}が最初の船舶を購入
+STR_STATS_MILESTONE_FIRST_AIRCRAFT                              :{STRING}が最初の航空機を購入
+STR_STATS_MILESTONE_FIRST_LINE                                  :{STRING}が最初の路線を開設
+STR_STATS_MILESTONE_FIRST_UNDERGROUND                           :{STRING}が最初の地下への入口を建設
+STR_STATS_MILESTONE_COMPANY_VALUE                               :{STRING}の総資産が{CURRENCY_LONG}を突破
+STR_STATS_MILESTONE_RECORD_PROFIT                               :{STRING}が年間記録を達成: {CURRENCY_LONG}
+STR_STATS_MILESTONE_TOWN                                        :{TOWN}の人口が{COMMA}人に到達
+STR_STATS_MILESTONE_GONE_TOWN                                   :ある街の人口が{COMMA}人に到達
+STR_REPORT_CAPTION                                              :{WHITE}{COMPANY}の{NUM}年 年次報告
+STR_REPORT_RESULT                                               :{BLACK}年間の結果(収入から全支出を引いた額): {CURRENCY_LONG}
+STR_REPORT_VEHICLES                                             :{BLACK}輸送機器: {COMMA}台、収益{CURRENCY_LONG}、赤字{COMMA}台
+STR_REPORT_CARGO                                                :{BLACK}運んだ旅客: {COMMA}、その他の貨物: {COMMA}
+STR_REPORT_TOLLS                                                :{BLACK}他社の支払い: 通行料{CURRENCY_LONG}、線路{CURRENCY_LONG}、停留施設{CURRENCY_LONG}
+STR_REPORT_BEST                                                 :{BLACK}最も良い路線:
+STR_REPORT_WORST                                                :{BLACK}最も稼ぎの少ない路線:
+STR_REPORT_LINE                                                 :- {VEHICLE}: {STRING} | {COMMA}台 | {CURRENCY_LONG}
+STR_REPORT_NO_LINES                                             :{BLACK}- 路線はまだありません
+STR_REPORT_ADVICE                                               :{BLACK}助言:
+STR_REPORT_ADVICE_LOSING                                        :- {VEHICLE}は{CURRENCY_LONG}の赤字: 指令を確認するか、一部を売却してください
+STR_REPORT_ADVICE_AUTO_ADD                                      :- {VEHICLE}を多くの貨物が待っています: 路線で「自動で増車」をオンにしてください
+STR_REPORT_ADVICE_SPREAD                                        :- {VEHICLE}には{COMMA}台あり、団子状態になりかねません: 路線で「等間隔にする」を使ってください
+STR_REPORT_ADVICE_NONE                                          :- すべて順調: 今年の助言はありません
+STR_REPORT_ADVICE_NO_LINES                                      :- 指令を共有して路線を作りましょう。等間隔にしたり、自動で増車したりできます
+STR_REPORT_SHOW_LINES                                           :路線
+STR_REPORT_SHOW_LINES_TOOLTIP                                   :{BLACK}会社の路線を表示します
+STR_NEWS_ANNUAL_REPORT                                          :{BIG_FONT}{BLACK}{1:COMPANY}の{0:NUM}年 年次報告{}{}結果: {2:CURRENCY_LONG}、旅客{3:COMMA}人。最も良い路線: {4:VEHICLE}、{5:CURRENCY_LONG}。{}グラフ > 年次報告 を参照
+STR_NEWS_ANNUAL_REPORT_NO_LINES                                 :{BIG_FONT}{BLACK}{1:COMPANY}の{0:NUM}年 年次報告{}{}結果: {2:CURRENCY_LONG}、旅客{3:COMMA}人。{}グラフ > 年次報告 を参照
+STR_ERROR_CAN_T_CHANGE_LINE                                     :{WHITE}路線を変更できません...
 
 # Company league menu
 STR_GRAPH_MENU_COMPANY_LEAGUE_TABLE                             :格付順位
@@ -538,6 +1362,7 @@ STR_NEWS_MENU_DELETE_ALL_MESSAGES                               :メッセージ
 # About menu
 STR_ABOUT_MENU_LAND_BLOCK_INFO                                  :地域情報
 STR_ABOUT_MENU_HELP                                             :ヘルプとマニュアル
+STR_ABOUT_MENU_UNDERGROUND_TUTORIAL                             :地下チュートリアル
 STR_ABOUT_MENU_ENTER_SCREENSAVER_MODE                           :スクリーンセーバーモードに切替
 STR_ABOUT_MENU_TOGGLE_CONSOLE                                   :コンソールの表示切替
 STR_ABOUT_MENU_AI_DEBUG                                         :AI/ゲームスクリプトのデバッグ
@@ -631,6 +1456,23 @@ STR_GRAPH_LAST_288_MINUTES_TIME_LABEL                           :{TINY_FONT}{BLA
 STR_GRAPH_LAST_24_MONTHS                                        :{TINY_FONT}{BLACK}2年 (月次)
 STR_GRAPH_LAST_24_QUARTERS                                      :{TINY_FONT}{BLACK}6年 (四半期次)
 STR_GRAPH_LAST_24_YEARS                                         :{TINY_FONT}{BLACK}24年 (年次)
+STR_CHART_STYLE                                                 :{BLACK}様式
+STR_CHART_STYLE_TOOLTIP                                         :{BLACK}すべてのグラフの描き方です。グラフを指すと正確な値が出ます。ホイールで拡大縮小、Ctrl+ホイールで時間を移動、ダブルクリックで全体を表示します
+STR_CHART_COMPARE                                               :{BLACK}比較
+STR_CHART_COMPARE_TOOLTIP                                       :{BLACK}直近の12期を、その前の12期(破線または薄い色)に重ねて描きます
+STR_CHART_STYLE_LINES                                           :折れ線
+STR_CHART_STYLE_SMOOTH                                          :滑らかな線
+STR_CHART_STYLE_AREAS                                           :面
+STR_CHART_STYLE_BARS                                            :棒
+STR_CHART_STYLE_PIE                                             :円
+STR_CHART_PIE_SUM                                               :表示中の{COMMA}期の合計
+STR_CHART_PIE_LAST                                              :表示中の{COMMA}期の最後
+STR_CHART_PIE_OTHERS                                            :その他
+STR_CHART_PIE_EMPTY                                             :0より大きい値がありません
+STR_CHART_MINUTES_AGO                                           :{COMMA}分前
+STR_CHART_MONTH                                                 :{STRING} {NUM}
+STR_CHART_VALUE_BEFORE                                          :{STRING} (以前: {STRING})
+STR_CHART_MORE                                                  :ほか{COMMA}件
 
 STR_GRAPH_SELECT_SCALE                                          :グラフの横軸のスケールを変更します
 
@@ -656,6 +1498,20 @@ STR_GRAPH_INDUSTRY_RANGE_WAITING                                :待機
 STR_GRAPH_INDUSTRY_RANGE_WAITING_TOOLTIP                        :この産業の待機状態の貨物の表示/非表示を切り替えます
 
 STR_GRAPH_TOWN_CARGO_CAPTION                                    :{WHITE}{TOWN} - 貨物履歴
+STR_GRAPH_POPULATION_CAPTION                                    :{WHITE}人口の推移 - 現在{COMMA}人
+STR_GRAPH_POPULATION_TOTAL                                      :{BLACK}マップ全体
+STR_GRAPH_POPULATION_TOWN                                       :{BLACK}{TOWN} ({COMMA})
+STR_GRAPH_POPULATION_SHOW_ALL                                   :{BLACK}すべて表示
+STR_GRAPH_POPULATION_SHOW_ALL_TOOLTIP                           :{BLACK}マップ全体と一覧のすべての街を表示します
+STR_GRAPH_POPULATION_HIDE_ALL                                   :{BLACK}すべて隠す
+STR_GRAPH_POPULATION_HIDE_ALL_TOOLTIP                           :{BLACK}すべての線を隠します。その後、見たいものだけを選べます
+STR_GRAPH_POPULATION_TOGGLE_TOOLTIP                             :{BLACK}クリックで線の表示・非表示を切り替えます。街は人口順です。マップ全体を表示すると街の線は下に寄るので、比べるときは隠してください。街をCtrl+クリックするとその街へ移動します
+STR_GRAPH_TOLL_CAPTION                                          :{WHITE}料金所の交通量 ({NUM}, {NUM})
+STR_GRAPH_TOLL_CAPTION_GONE                                     :{WHITE}料金所の交通量
+STR_GRAPH_TOLL_RANGE_TRAFFIC                                    :交通量
+STR_GRAPH_TOLL_RANGE_TRAFFIC_TOOLTIP                            :{BLACK}1か月に料金所の道路を通った自動車と自家用車
+STR_GRAPH_TOLL_RANGE_PAID                                       :支払い
+STR_GRAPH_TOLL_RANGE_PAID_TOOLTIP                               :{BLACK}1か月に料金を払った他社の車両と自家用車
 STR_GRAPH_TOWN_RANGE_PRODUCED                                   :生産
 STR_GRAPH_TOWN_RANGE_PRODUCED_TOOLTIP                           :この街が生産した貨物の表示/非表示を切り替えます
 STR_GRAPH_TOWN_RANGE_TRANSPORTED                                :搬送
@@ -789,6 +1645,7 @@ STR_HIGHSCORE_PRESIDENT_OF_COMPANY_ACHIEVES_STATUS              :{BIG_FONT}{WHIT
 
 # Smallmap window
 STR_SMALLMAP_CAPTION                                            :{WHITE}地図 - {STRING}
+STR_SMALLMAP_CAPTION_UNDERGROUND                                :{WHITE}マップ - {STRING} (地下レベル{NUM})
 
 ###length 7
 STR_SMALLMAP_TYPE_CONTOURS                                      :標高
@@ -798,6 +1655,11 @@ STR_SMALLMAP_TYPE_ROUTEMAP                                      :物流
 STR_SMALLMAP_TYPE_ROUTES                                        :路線
 STR_SMALLMAP_TYPE_VEGETATION                                    :植生
 STR_SMALLMAP_TYPE_OWNERS                                        :地権者
+STR_SMALLMAP_TYPE_TRAFFIC                                       :道路の交通量
+STR_SMALLMAP_TYPE_PASSENGERS                                    :旅客
+STR_SMALLMAP_TYPE_PROFIT                                        :停留施設の収入
+STR_SMALLMAP_TYPE_SATURATION                                    :待ち貨物
+STR_SMALLMAP_TYPE_JAMS                                          :渋滞
 
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_CONTOURS_ON_MAP                  :{BLACK}地形図を表示します
 STR_SMALLMAP_TOOLTIP_SHOW_VEHICLES_ON_MAP                       :{BLACK}車両の場所を表示します
@@ -806,6 +1668,11 @@ STR_SMALLMAP_TOOLTIP_SHOW_LINK_STATS_ON_MAP                     :{BLACK}貨物�
 STR_SMALLMAP_TOOLTIP_SHOW_TRANSPORT_ROUTES_ON                   :{BLACK}経路図を表示します
 STR_SMALLMAP_TOOLTIP_SHOW_VEGETATION_ON_MAP                     :{BLACK}植生分布図を表示します
 STR_SMALLMAP_TOOLTIP_SHOW_LAND_OWNERS_ON_MAP                    :{BLACK}地権者地図を表示します
+STR_SMALLMAP_TOOLTIP_SHOW_ROAD_TRAFFIC_ON_MAP                   :{BLACK}各道路を1か月に通る自動車と自家用車の数を表示します。月200台から渋滞し、自動車が遅くなります
+STR_SMALLMAP_TOOLTIP_SHOW_PASSENGERS_ON_MAP                     :{BLACK}各地点を列車、バス、路面電車で通る1か月の旅客数を、すべてのレベルで表示します。地下鉄や高架橋も含みます
+STR_SMALLMAP_TOOLTIP_SHOW_PROFIT_ON_MAP                         :{BLACK}先月そこに届いた貨物の収入で停留施設を表示します。全社、全レベルが対象です
+STR_SMALLMAP_TOOLTIP_SHOW_SATURATION_ON_MAP                     :{BLACK}待っている貨物の量で停留施設を表示します。赤い停留施設には輸送機器の追加が必要です
+STR_SMALLMAP_TOOLTIP_SHOW_JAMS_ON_MAP                           :{BLACK}先月、停留施設の外で列車や自動車が止まっていた場所を表示します。赤信号、行列、経路なしなどです
 STR_SMALLMAP_TOOLTIP_INDUSTRY_SELECTION                         :{BLACK}産業名をクリックすると、産業の表示/非表示が切り替わります。Ctrl+クリックで、その産業以外の表示を切り替えます。もう一度同じ操作をすると、元に戻ります
 STR_SMALLMAP_TOOLTIP_COMPANY_SELECTION                          :{BLACK}会社名をクリックすると、その会社の所有している建物の表示/非表示が切り替わります。Ctrl+クリックで、その会社以外の表示を切り替えます。もう一度同じ操作をすると、元に戻ります
 STR_SMALLMAP_TOOLTIP_CARGO_SELECTION                            :{BLACK}貨物種別をクリックすると、その貨物種別の表示/非表示が切り替わります。Ctrl+クリックで、その貨物種別以外の表示を切り替えます。もう一度同じ操作をすると、元に戻ります
@@ -814,6 +1681,35 @@ STR_SMALLMAP_LEGENDA_ROADS                                      :{TINY_FONT}{BLA
 STR_SMALLMAP_LEGENDA_RAILROADS                                  :{TINY_FONT}{BLACK}線路
 STR_SMALLMAP_LEGENDA_STATIONS_AIRPORTS_DOCKS                    :{TINY_FONT}{BLACK}駅/空港/埠頭
 STR_SMALLMAP_LEGENDA_BUILDINGS_INDUSTRIES                       :{TINY_FONT}{BLACK}建物/産業
+STR_SMALLMAP_LEGENDA_TRAFFIC_NONE                               :{TINY_FONT}{BLACK}交通なし
+STR_SMALLMAP_LEGENDA_TRAFFIC_LOW                                :{TINY_FONT}{BLACK}1-9台/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_MEDIUM                             :{TINY_FONT}{BLACK}10-49台/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_HIGH                               :{TINY_FONT}{BLACK}50-199台/月
+STR_SMALLMAP_LEGENDA_TRAFFIC_VERY_HIGH                          :{TINY_FONT}{BLACK}200-399: 渋滞、速度3/4
+STR_SMALLMAP_LEGENDA_TRAFFIC_JAM                                :{TINY_FONT}{BLACK}400+: ひどい渋滞、半速
+STR_SMALLMAP_LEGENDA_PASSENGERS_NONE                            :{TINY_FONT}{BLACK}旅客なし
+STR_SMALLMAP_LEGENDA_PASSENGERS_LOW                             :{TINY_FONT}{BLACK}月1-499人
+STR_SMALLMAP_LEGENDA_PASSENGERS_MEDIUM                          :{TINY_FONT}{BLACK}月500-1,999人
+STR_SMALLMAP_LEGENDA_PASSENGERS_HIGH                            :{TINY_FONT}{BLACK}月2,000-7,999人
+STR_SMALLMAP_LEGENDA_PASSENGERS_VERY_HIGH                       :{TINY_FONT}{BLACK}月8,000-19,999人
+STR_SMALLMAP_LEGENDA_PASSENGERS_HUGE                            :{TINY_FONT}{BLACK}月20,000人以上
+STR_SMALLMAP_LEGENDA_PROFIT_NONE                                :{TINY_FONT}{BLACK}収入なし
+STR_SMALLMAP_LEGENDA_PROFIT_LOW                                 :{TINY_FONT}{BLACK}低い収入
+STR_SMALLMAP_LEGENDA_PROFIT_MEDIUM                              :{TINY_FONT}{BLACK}中程度の収入
+STR_SMALLMAP_LEGENDA_PROFIT_HIGH                                :{TINY_FONT}{BLACK}高い収入
+STR_SMALLMAP_LEGENDA_PROFIT_VERY_HIGH                           :{TINY_FONT}{BLACK}とても高い収入
+STR_SMALLMAP_LEGENDA_PROFIT_HUGE                                :{TINY_FONT}{BLACK}莫大な収入
+STR_SMALLMAP_LEGENDA_WAITING_NONE                               :{TINY_FONT}{BLACK}待ちなし
+STR_SMALLMAP_LEGENDA_WAITING_LOW                                :{TINY_FONT}{BLACK}1-99待ち
+STR_SMALLMAP_LEGENDA_WAITING_MEDIUM                             :{TINY_FONT}{BLACK}100-299待ち
+STR_SMALLMAP_LEGENDA_WAITING_HIGH                               :{TINY_FONT}{BLACK}300-999待ち
+STR_SMALLMAP_LEGENDA_WAITING_VERY_HIGH                          :{TINY_FONT}{BLACK}1,000-2,999: 混雑
+STR_SMALLMAP_LEGENDA_WAITING_HUGE                               :{TINY_FONT}{BLACK}3,000+: ひどい混雑
+STR_SMALLMAP_LEGENDA_JAM_NONE                                   :{TINY_FONT}{BLACK}停止なし
+STR_SMALLMAP_LEGENDA_JAM_LOW                                    :{TINY_FONT}{BLACK}延べ1-9日
+STR_SMALLMAP_LEGENDA_JAM_MEDIUM                                 :{TINY_FONT}{BLACK}延べ10-29日
+STR_SMALLMAP_LEGENDA_JAM_HIGH                                   :{TINY_FONT}{BLACK}30-89: 渋滞
+STR_SMALLMAP_LEGENDA_JAM_HUGE                                   :{TINY_FONT}{BLACK}90+: ひどい渋滞
 STR_SMALLMAP_LEGENDA_VEHICLES                                   :{TINY_FONT}{BLACK}輸送機器
 STR_SMALLMAP_LEGENDA_TRAINS                                     :{TINY_FONT}{BLACK}列車
 STR_SMALLMAP_LEGENDA_ROAD_VEHICLES                              :{TINY_FONT}{BLACK}自動車
@@ -954,6 +1850,11 @@ STR_NEWS_TRAIN_IS_STUCK                                         :{WHITE}{VEHICLE
 STR_NEWS_VEHICLE_IS_LOST                                        :{WHITE}{VEHICLE}が迷っています
 STR_NEWS_VEHICLE_UNPROFITABLE_YEAR                              :{WHITE}昨年の{VEHICLE}の利益は{CURRENCY_LONG}で{RED}赤字{WHITE}です
 STR_NEWS_VEHICLE_UNPROFITABLE_PERIOD                            :{WHITE}前期の{VEHICLE}の利益は{CURRENCY_LONG}で{RED}赤字{WHITE}です
+STR_NEWS_VEHICLE_STOPPED_LONG                                   :{WHITE}{VEHICLE}が{COMMA}日間動いていません: 信号と経路を確認してください
+STR_NEWS_STATION_FULL                                           :{WHITE}{0:STATION}で貨物{1:COMMA}単位が待っています: 輸送機器の追加が必要です
+STR_NEWS_LINE_LOSING                                            :{WHITE}{VEHICLE}の路線は3か月で{CURRENCY_LONG}の赤字です({COMMA}台)
+STR_NEWS_TRACK_WORN                                             :{WHITE}自社の線路{COMMA}タイルが摩耗しています: 列車が遅くなります。「地下と橋」ウィンドウの「線路を更新」を使ってください
+STR_NEWS_CONTRACT_HURRY                                         :{WHITE}期限が迫っています: {STRING} - {COMMA}/{COMMA}、{DATE_SHORT}まで
 STR_NEWS_AIRCRAFT_DEST_TOO_FAR                                  :{WHITE}航続距離を超えるため、{VEHICLE}は次の目的地に到達できません
 
 STR_NEWS_ORDER_REFIT_FAILED                                     :{WHITE}{VEHICLE}は指令された改造に失敗したため、運用を停止しました
@@ -978,6 +1879,20 @@ STR_NEWS_SERVICE_SUBSIDY_AWARDED_TRIPLE                         :{BIG_FONT}{BLAC
 STR_NEWS_SERVICE_SUBSIDY_AWARDED_QUADRUPLE                      :{BIG_FONT}{BLACK}{STRING}が助成金を獲得!{}{}{STRING}の{STRING}から{STRING}への輸送について次の{UNITS_YEARS_OR_MINUTES}間収入が4倍になります!
 
 STR_NEWS_ROAD_REBUILDING_MONTHS                                 :{BIG_FONT}{BLACK}混乱する道路交通!{}{}{1:STRING}が{0:TOWN}の街路補修に出資{}地元ドライバーには悪夢の半年に!
+STR_NEWS_UNDERGROUND_LEAK                                       :{BIG_FONT}{BLACK}{STRING}のトンネルに水漏れ!{}{}{TOWN}の下のトンネルに水が入りました。修理費は{CURRENCY_LONG}です。水面より4レベル以上深いトンネルでは漏れません。
+STR_NEWS_TOWN_WANTS_METRO                                       :{BIG_FONT}{BLACK}{TOWN}が地下鉄を要望!{}{}住民は地下の旅客駅を求めています。街の近くに最初に駅を建設して運行した会社に報奨金が出ます。
+STR_NEWS_TOWN_METRO_OPENED                                      :{BIG_FONT}{BLACK}{STRING}が{TOWN}の地下鉄を開業!{}{}街は{CURRENCY_LONG}の報奨金を払い、会社の評価が大きく上がります。
+STR_NEWS_EVENT_FESTIVAL                                         :{BIG_FONT}{BLACK}{TOWN}でお祭り!{}{}1か月間、街の旅客と郵便が2倍になります
+STR_NEWS_EVENT_TOURISTS                                         :{BIG_FONT}{BLACK}{TOWN}の観光シーズン!{}{}3か月間、街の旅客と郵便が1.5倍になります
+STR_NEWS_EVENT_STRIKE                                           :{BIG_FONT}{BLACK}{INDUSTRY}でストライキ!{}{}1か月間、生産が止まります
+STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLACK}{INDUSTRY}が好景気!{}{}2か月間、生産が2倍になります
+STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}新しい契約の募集!{}{}{STRING} 期限1年。報酬: {CURRENCY_LONG}。自分の交通網 > 契約とイベント で引き受けられます
+STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{STRING}が契約を達成!{}{}{STRING}: 完了。報酬{CURRENCY_LONG}が支払われました
+STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING}が契約に失敗{}{}{STRING}: 期限に間に合いませんでした。街は失望しています
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}新しい入札!{}{}{STRING}、上限{CURRENCY_LONG}。締切{DATE_SHORT}、自分の交通網 > 契約とイベント から参加できます
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{STRING}が落札{}{}{STRING}、{CURRENCY_LONG}、応札{COMMA}件。完成期限は{DATE_SHORT}です
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}{STRING}が請負工事を完成!{}{}{STRING}: 完成。残りの{CURRENCY_LONG}が支払われました
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{STRING}の請負工事が未完成{}{}{STRING}: 期限に間に合いませんでした。前金の返還と違約金: {CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}混乱する道路交通!{}{}{1:STRING}が{0:TOWN}の街路補修に出資{}地元ドライバーには悪夢の半期に!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}輸送独占!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}{TOWN}が{STRING}と1年間の排他輸送契約を締結!
@@ -1732,6 +2647,20 @@ STR_CONFIG_SETTING_SCROLLMODE_LMB                               :左クリック
 
 STR_CONFIG_SETTING_SMOOTH_SCROLLING                             :画面のスムーズスクロール: {STRING}
 STR_CONFIG_SETTING_SMOOTH_SCROLLING_HELPTEXT                    :ミニマップでの移動や「現在位置に移動」などのコマンドを使用した際にメイン画面がどのように移動するかを設定します。有効にした場合はスムーズにスクロールして移動します。無効の場合は目的地に直接ジャンプします
+STR_CONFIG_SETTING_LAYER_FADE                                   :レベル切替時に暗転: {STRING}
+STR_CONFIG_SETTING_LAYER_FADE_HELPTEXT                          :別のレベルに移るとき画面を一瞬暗くし、位置を見失わないようにします
+STR_CONFIG_SETTING_FULL_MAP                                     :最も引いたときに全体マップを表示: {STRING}
+STR_CONFIG_SETTING_FULL_MAP_HELPTEXT                            :マウスホイールで限界よりさらに引くと、世界マップを全画面で表示します。再び寄るかダブルクリックすると、その場所へ移動します
+STR_CONFIG_SETTING_PRIVATE_CARS                                 :道路の自家用車: {STRING}
+STR_CONFIG_SETTING_PRIVATE_CARS_HELPTEXT                        :自家用車の交通がある道路を車が走ります。見た目だけでゲームには影響せず、表示中の場所でだけ動きます
+STR_CONFIG_SETTING_PRIVATE_CARS_NONE                            :なし
+STR_CONFIG_SETTING_PRIVATE_CARS_SOME                            :少し
+STR_CONFIG_SETTING_PRIVATE_CARS_MANY                            :多い
+STR_CONFIG_SETTING_VIADUCT_STYLE                                :高架橋の様式: {STRING}
+STR_CONFIG_SETTING_VIADUCT_STYLE_HELPTEXT                       :会社の高架橋の外観です
+STR_CONFIG_SETTING_VIADUCT_STYLE_CONCRETE                       :コンクリート
+STR_CONFIG_SETTING_VIADUCT_STYLE_STEEL                          :鋼鉄
+STR_CONFIG_SETTING_VIADUCT_STYLE_BRICK                          :れんが
 
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT                  :従来のツールバーメニュー選択動作: {STRING}
 STR_CONFIG_SETTING_TOOLBAR_DROPDOWN_AUTOSELECT_HELPTEXT         :ツールバーメニューの選択動作を設定します。無効の場合はツールバーメニューは項目が選択されるまで開いたままになります。有効にした場合はマウスボタンを離した時点でツールバーメニューの項目が実行されます
@@ -2833,6 +3762,11 @@ STR_STATION_BUILD_COVERAGE_OFF                                  :{BLACK}切
 STR_STATION_BUILD_COVERAGE_ON                                   :{BLACK}入
 STR_STATION_BUILD_COVERAGE_AREA_OFF_TOOLTIP                     :{BLACK}停留施設の旅客・貨物集荷範囲をハイライトしません
 STR_STATION_BUILD_COVERAGE_AREA_ON_TOOLTIP                      :{BLACK}停留施設の旅客・貨物集荷範囲をハイライトします
+STR_ROAD_STOP_FOR_TITLE                                         :{BLACK}利用できる人
+STR_ROAD_STOP_FOR_ALL                                           :{BLACK}誰でも
+STR_ROAD_STOP_FOR_ME                                            :{BLACK}自社のみ
+STR_ROAD_STOP_FOR_ALL_TOOLTIP                                   :{BLACK}新しい停留所は、この停留施設を利用できる全員が使えます
+STR_ROAD_STOP_FOR_ME_TOOLTIP                                    :{BLACK}新しい停留所では自社の車両だけが積み降ろしできます。共同停留施設の中でも同じです。他社の車両も通り抜けはできます。後から停留施設のウィンドウか、停留所のCtrl+クリックで変更できます
 STR_STATION_BUILD_ACCEPTS_CARGO                                 :{BLACK}受入貨物: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_SUPPLIES_CARGO                                :{BLACK}供給貨物: {GOLD}{CARGO_LIST}
 STR_STATION_BUILD_INFRASTRUCTURE_COST_YEAR                      :{BLACK}維持費: {GOLD}{CURRENCY_SHORT}/年
@@ -3022,6 +3956,7 @@ STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TRAMWAY_TUNNEL                   :{BLACK}軌道�
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_ROAD           :{BLACK}道路の敷設/撤去を切り替えます
 STR_ROAD_TOOLBAR_TOOLTIP_TOGGLE_BUILD_REMOVE_FOR_TRAMWAYS       :{BLACK}軌道の敷設/撤去を切り替えます
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD                           :{BLACK}道路の種類を変更・アップグレードします。Shift+クリックで費用の見積が出ます
+STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL                             :{BLACK}自社の道路の直線部分に料金所を建設します。地下やトンネルの前にも置けます。他社の車両と自家用車が払います。料金所をクリックすると収入の確認と料金の変更ができます
 STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_TRAM                           :{BLACK}軌道の種類を変更・アップグレードします。Shift+クリックで費用の見積が出ます
 
 STR_ROAD_NAME_ROAD                                              :道路
@@ -3241,6 +4176,12 @@ STR_LANG_AREA_INFORMATION_ROAD_SPEED_LIMIT                      :{BLACK}道路�
 STR_LANG_AREA_INFORMATION_TRAM_SPEED_LIMIT                      :{BLACK}軌道の制限速度: {LTBLUE}{VELOCITY}
 STR_LAND_AREA_INFORMATION_TOWN_CAN_UPGRADE                      :{BLACK}街による建て替え: {LTBLUE}はい
 STR_LAND_AREA_INFORMATION_TOWN_CANNOT_UPGRADE                   :{BLACK}街による建て替え: {LTBLUE}いいえ
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC                          :{BLACK}道路の交通量: {LTBLUE}月{COMMA}台
+STR_LAND_AREA_INFORMATION_ROAD_TRAFFIC_JAM                      :{BLACK}道路の交通量: {RED}月{COMMA}台 - 渋滞、自動車の速度{NUM}%
+STR_LAND_AREA_INFORMATION_STOP_RESERVED                         :{BLACK}専用停留所: {LTBLUE}{COMPANY}
+STR_LAND_AREA_INFORMATION_TRACK_WEAR                            :{BLACK}線路の摩耗: {LTBLUE}{NUM}%
+STR_LAND_AREA_INFORMATION_TRACK_WORN                            :{BLACK}線路の摩耗: {RED}{NUM}% - 列車の速度{NUM}%、更新してください
+STR_LAND_AREA_INFORMATION_JAM                                   :{BLACK}先月ここで止まっていた輸送機器: {ORANGE}延べ{COMMA}日
 
 # Description of land area of different tiles
 STR_LAI_CLEAR_DESCRIPTION_ROCKS                                 :岩石
@@ -3248,6 +4189,10 @@ STR_LAI_CLEAR_DESCRIPTION_ROUGH_LAND                            :荒地
 STR_LAI_CLEAR_DESCRIPTION_BARE_LAND                             :裸地
 STR_LAI_CLEAR_DESCRIPTION_GRASS                                 :草地
 STR_LAI_CLEAR_DESCRIPTION_FIELDS                                :耕作地
+STR_LAI_ROCK_DESCRIPTION_SOLID                                  :岩盤(地下)
+STR_LAI_OBJECT_DESCRIPTION_VENT_SHAFT                           :地下の換気塔
+STR_LAI_ROCK_DESCRIPTION_DEPOSIT                                :{STRING}の鉱床(地下): 範囲に収まる同じレベルの駅で採掘できます
+STR_LAI_ROCK_DESCRIPTION_EXCAVATED                              :掘削済みトンネル(地下)
 STR_LAI_CLEAR_DESCRIPTION_DESERT                                :砂漠
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROCKS                           :岩石 (積雪)
 STR_LAI_CLEAR_DESCRIPTION_SNOWY_ROUGH_LAND                      :荒地 (積雪)
@@ -3283,6 +4228,7 @@ STR_LAI_ROAD_DESCRIPTION_TREE_LINED_ROAD                        :並木道
 STR_LAI_ROAD_DESCRIPTION_ROAD_VEHICLE_DEPOT                     :車庫
 STR_LAI_ROAD_DESCRIPTION_ROAD_RAIL_LEVEL_CROSSING               :踏切
 STR_LAI_ROAD_DESCRIPTION_TRAMWAY                                :軌道
+STR_LAI_ROAD_DESCRIPTION_TOLL                                   :有料道路 ({CURRENCY_LONG}/台)
 
 # Houses come directly from their building names
 STR_LAI_TOWN_INDUSTRY_DESCRIPTION_UNDER_CONSTRUCTION            :{STRING}(工事中)
@@ -3807,6 +4753,20 @@ STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP                           :{BLACK}地方�
 STR_TOWN_VIEW_RENAME_TOOLTIP                                    :{BLACK}街名を変更します
 STR_TOWN_VIEW_CARGO_GRAPH                                       :貨物グラフ
 STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP                               :街の貨物履歴グラフを表示します
+STR_TOWN_VIEW_POPULATION_GRAPH                                  :{BLACK}人口
+STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP                          :{BLACK}この街の人口の推移を表示します
+STR_TOWN_VIEW_DESTINATIONS                                      :{BLACK}行先
+STR_TOWN_VIEW_DESTINATIONS_TOOLTIP                              :{BLACK}この街の旅客が行きたい場所と、自社が運んだ人数を表示します
+STR_TOWN_DESTINATIONS_CAPTION                                   :{WHITE}{TOWN}の旅客: 行先
+STR_TOWN_DESTINATIONS_GENERATED                                 :{BLACK}先月の旅客{COMMA}人、運んだ人数{COMMA}人 ({COMMA}%)。旅客の停留施設: {COMMA}
+STR_TOWN_DESTINATIONS_ON                                        :{BLACK}旅客は行先を選び(cargodist)、そこへ向かう車両にだけ乗ります。各街への希望は推定値で、大きく近い街ほど多くなります
+STR_TOWN_DESTINATIONS_OFF                                       :{ORANGE}今は旅客に行先がなく、どの車両にも乗ります。一覧は行きたい場所を示します。行先を選ばせるには下でオンにしてください
+STR_TOWN_DESTINATIONS_ROW_SERVED                                :{TOWN} ({COMMA}タイル): 希望は月約{COMMA}人、輸送{COMMA}人、座席{COMMA}
+STR_TOWN_DESTINATIONS_ROW_UNSERVED                              :{TOWN} ({COMMA}タイル): 希望は月約{COMMA}人、直通なし
+STR_TOWN_DESTINATIONS_NONE                                      :{BLACK}近くに他の街はありません
+STR_TOWN_DESTINATIONS_LIST_TOOLTIP                              :{BLACK}他の街を希望の多い順に表示します。橙: まだ誰も直接旅客を運んでいません。クリックで街を表示します
+STR_TOWN_DESTINATIONS_ENABLE                                    :行先をオンにする
+STR_TOWN_DESTINATIONS_ENABLE_TOOLTIP                            :{BLACK}ゲーム全体で旅客が行先を選ぶようにします(旅客のcargodist、対称)。その方向へ向かう車両にだけ乗るようになります
 
 STR_TOWN_VIEW_EXPAND_BUTTON                                     :{BLACK}拡大
 STR_TOWN_VIEW_EXPAND_TOOLTIP                                    :{BLACK}街の規模を大きくします
@@ -4002,6 +4962,20 @@ STR_STATION_VIEW_EDIT_STATION_SIGN                              :{WHITE}停留�
 
 STR_STATION_VIEW_CLOSE_AIRPORT                                  :{BLACK}空港を閉鎖
 STR_STATION_VIEW_CLOSE_AIRPORT_TOOLTIP                          :{BLACK}航空機がこの空港に着陸できないようにします
+STR_STATION_VIEW_ESCALATORS                                     :{BLACK}エスカレーター
+STR_STATION_VIEW_TRANSFER_JOINED                                :{BLACK}乗換: {STATION}
+STR_STATION_VIEW_TRANSFER_NONE                                  :{BLACK}乗換なし
+STR_STATION_VIEW_TRANSFER_TOOLTIP                               :{BLACK}4タイル以内にある別の停留施設との連絡通路です。自社の停留施設、街の共同停留所、他社の共同停留施設と、別のレベルでも同じレベルでも結べます。一方で積載する車両は、もう一方で待つ旅客と貨物も運びます。上下に重なる停留施設は自動で結ばれます。クリックで最寄りの停留施設と結ぶか(別のレベルを優先)、通路を撤去します
+STR_STATION_VIEW_SHARED_NO                                      :{BLACK}専用
+STR_STATION_VIEW_SHARED_YES                                     :{BLACK}共同
+STR_STATION_VIEW_SHARED_TOOLTIP                                 :{BLACK}共同停留施設はどの会社やAIも利用できます。その車両がここで積み降ろしし、施設を増築したり、自社の停留施設を通路で結んだりできます。列車はどのホームにも停まれますが、来るには自社の線路が必要です。クリックで切り替えます
+STR_STATION_VIEW_OWN_STOPS                                      :{BLACK}専用 {NUM}/{NUM}
+STR_STATION_VIEW_OWN_STOPS_TOOLTIP                              :{BLACK}ここに自社が建設したバス・トラック停留所と、そのうち自社専用の数です。クリックですべてを専用にするか、停留施設を利用できる全員に開放します。マップ上の停留所をCtrl+クリックすると、その1つだけを変更します。自社が建設した停留所では、停留施設が他社のものでも料金はかかりません
+STR_STATION_VIEW_TOWN_STOP                                      :{BLACK}{TOWN}の共同停留所
+STR_STATION_VIEW_TRANSFER_TOWN_STOP                             :{BLACK}結ばれた停留施設: {COMMA}
+STR_STATION_VIEW_ESCALATORS_BUILD                               :{BLACK}エスカレーター ({NUM}レベル): {CURRENCY_SHORT}
+STR_STATION_VIEW_ESCALATORS_BUILT                               :{BLACK}エスカレーター ({NUM}レベル)
+STR_STATION_VIEW_ESCALATORS_TOOLTIP                             :{BLACK}旅客は深い駅を嫌います。旅客の評価は地下1レベルごとに4ポイント下がります(最大80)。エスカレーターはこの低下を4分の1にします。深い駅ほど高価です
 
 # Waypoint/buoy view window
 STR_WAYPOINT_VIEW_CAPTION                                       :{WHITE}{WAYPOINT}
@@ -4038,6 +5012,14 @@ STR_FINANCES_SECTION_AIRCRAFT_REVENUE                           :{GOLD}航空機
 STR_FINANCES_SECTION_SHIP_REVENUE                               :{GOLD}船舶
 STR_FINANCES_SECTION_LOAN_INTEREST                              :{GOLD}借入金利子
 STR_FINANCES_SECTION_OTHER                                      :{GOLD}その他
+STR_FINANCES_SECTION_TOLL_REVENUE                               :{GOLD}通行料
+STR_FINANCES_SECTION_TRACK_FEE_REVENUE                          :{GOLD}線路の使用料
+STR_FINANCES_SECTION_STATION_FEE_REVENUE                        :{GOLD}停留施設の使用料
+STR_FINANCES_SECTION_CONTRACT_REVENUE                           :{GOLD}契約と報酬
+STR_FINANCES_SECTION_TOLL_COSTS                                 :{GOLD}支払った通行料
+STR_FINANCES_SECTION_TRACK_FEE_COSTS                            :{GOLD}他社の線路
+STR_FINANCES_SECTION_STATION_FEE_COSTS                          :{GOLD}他社の停留施設
+STR_FINANCES_SECTION_UNDERGROUND_COSTS                          :{GOLD}地下
 
 STR_FINANCES_TOTAL_CAPTION                                      :{WHITE}合計
 STR_FINANCES_NEGATIVE_INCOME                                    :-{CURRENCY_LONG}
@@ -4121,6 +5103,13 @@ STR_COMPANY_INFRASTRUCTURE_VIEW_STATIONS                        :{WHITE}停留�
 STR_COMPANY_INFRASTRUCTURE_VIEW_AIRPORTS                        :{WHITE}空港
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_YEAR                      :{WHITE}{CURRENCY_LONG}/年
 STR_COMPANY_INFRASTRUCTURE_VIEW_TOTAL_PERIOD                    :{WHITE}{CURRENCY_LONG}/期
+STR_CI_OPEN_TRACKS_ON                                           :{BLACK}線路: 他社に開放
+STR_CI_OPEN_TRACKS_OFF                                          :{BLACK}線路: 専用
+STR_CI_OPEN_TRACKS_TOOLTIP                                      :{BLACK}線路を開放すると、他社の列車が自社の線路を走れます。1タイルごとに料金が入ります。信号は両社の列車を認識します。他社の列車が自社の車庫に入ることはありません
+STR_CI_TRACK_FEE_TOOLTIP                                        :{BLACK}他社の列車が払う1タイルごとの料金を変えます。Ctrlで10ずつ変わります
+STR_CI_TRACK_FEE                                                :{BLACK}1タイルの料金: {GOLD}{CURRENCY_LONG}{BLACK} (標準の{COMMA}%)
+STR_CI_TRACK_INCOME                                             :{BLACK}線路の使用料: 今年{GREEN}{CURRENCY_LONG}{BLACK}、昨年{GREEN}{CURRENCY_LONG}{BLACK}
+STR_ERROR_CAN_T_CHANGE_OPEN_TRACKS                              :{WHITE}線路の開放を変更できません
 
 # Industry directory
 STR_INDUSTRY_DIRECTORY_CAPTION                                  :{WHITE}産業 ({COMMA} / {COMMA})
@@ -4228,6 +5217,9 @@ STR_GROUP_DELETE_QUERY_TEXT                                     :{WHITE}この�
 
 STR_GROUP_ADD_SHARED_VEHICLE                                    :共有指令の輸送機器を追加
 STR_GROUP_REMOVE_ALL_VEHICLES                                   :全輸送機器を削除
+STR_GROUP_SET_MODEL                                             :見本の列車を選ぶ (列車をクリック)
+STR_GROUP_CLEAR_MODEL                                           :見本の列車なし
+STR_GROUP_MODEL                                                 :見本: 機関車{COMMA} + 車両{COMMA}、変更対象{COMMA}
 
 STR_GROUP_RENAME_CAPTION                                        :{BLACK}グループ名を変更
 
@@ -4592,6 +5584,7 @@ STR_VEHICLE_VIEW_AIRCRAFT_STATUS_START_STOP_TOOLTIP             :{BLACK}現在�
 
 # Messages in the start stop button in the vehicle view
 STR_VEHICLE_STATUS_LOADING_UNLOADING                            :{LTBLUE}積み降ろし中
+STR_VEHICLE_STATUS_WAITING_DEPARTURE                            :{LTBLUE}発車待ち、あと{COMMA}日
 STR_VEHICLE_STATUS_LEAVING                                      :{LTBLUE}出発中
 STR_VEHICLE_STATUS_WAITING_UNBUNCHING                           :{LTBLUE}運転間隔調整中
 STR_VEHICLE_STATUS_CRASHED                                      :{RED}事故!
@@ -4791,6 +5784,8 @@ STR_ORDER_CONDITIONAL_UNCONDITIONALLY                           :常に
 STR_ORDER_CONDITIONAL_REMAINING_LIFETIME                        :耐用年数までの残期間(年)
 STR_ORDER_CONDITIONAL_MAX_RELIABILITY                           :最大信頼度
 STR_ORDER_CONDITIONAL_DRIVING_BACKWARDS                         :低速後退中
+STR_ORDER_CONDITIONAL_WAITING_CARGO                             :次の停留施設の待ち数
+STR_ORDER_CONDITIONAL_FREE_PLATFORMS                            :次の停留施設の空きホーム・停留所
 ###next-name-looks-similar
 
 STR_ORDER_CONDITIONAL_COMPARATOR_TOOLTIP                        :{BLACK}輸送機器のデータと指定の数値でどのような条件式を組むかを決定します
@@ -4808,6 +5803,10 @@ STR_ORDER_CONDITIONAL_VALUE_CAPT                                :{WHITE}比較�
 
 STR_ORDERS_SKIP_BUTTON                                          :{BLACK}スキップ
 STR_ORDERS_SKIP_TOOLTIP                                         :{BLACK}現在の指令をスキップして、次へ移動します。Ctrl+クリックで、選択した指令まで移動します
+STR_ORDERS_RETURN_TRIP_BUTTON                                   :{BLACK}復路を追加
+STR_ORDERS_RETURN_TRIP_TOOLTIP                                  :{BLACK}復路のため、指令を逆順にもう一度追加します。1, 2, 3, 4 が 1, 2, 3, 4, 3, 2 になります。最後の指令の後は最初に戻ります
+STR_ORDERS_REVERSE_BUTTON                                       :{BLACK}逆順
+STR_ORDERS_REVERSE_TOOLTIP                                      :{BLACK}指令の順番を逆にします。1, 2, 3, 4 が 4, 3, 2, 1 になります。路線の輸送機器の指令を(共有せずに)コピーし、同じ路線を反対向きに走る輸送機器でこれを押します
 
 STR_ORDERS_DELETE_BUTTON                                        :{BLACK}削除
 STR_ORDERS_DELETE_ALL_BUTTON                                    :{BLACK}すべて削除
@@ -4888,12 +5887,14 @@ STR_ORDER_AUTO_REFIT_ANY                                        :改造可能な
 STR_ORDER_STOP_LOCATION_NEAR_END                                :[停止位置:先端]
 STR_ORDER_STOP_LOCATION_MIDDLE                                  :[停止位置:中間]
 STR_ORDER_STOP_LOCATION_FAR_END                                 :[停止位置:終端]
+STR_ORDER_STOP_LOCATION_IN_PARTS                                :{SPACE}[分割積載]
 
 STR_ORDER_OUT_OF_RANGE                                          :{RED} (航続距離不足)
 
 STR_ORDER_CONDITIONAL_UNCONDITIONAL                             :指令{COMMA}にジャンプ
 STR_ORDER_CONDITIONAL_NUM                                       :{1:STRING}が{3:COMMA}{2:STRING}時、指令{0:COMMA}にジャンプ
 STR_ORDER_CONDITIONAL_TRUE_FALSE                                :{1:STRING}が{2:STRING}時、指令{0:COMMA}にジャンプ
+STR_ORDER_CONDITIONAL_STATION                                   :{1:STRING} ({2:STATION}) {3:STRING} {4:COMMA} のとき指令{0:COMMA}へ
 
 STR_INVALID_ORDER                                               :{RED} (不正な指令)
 
@@ -4951,6 +5952,19 @@ STR_TIMETABLE_RESET_LATENESS_TOOLTIP                            :{BLACK}ダイ�
 
 STR_TIMETABLE_AUTOFILL                                          :{BLACK}オートフィル
 STR_TIMETABLE_AUTOFILL_TOOLTIP                                  :{BLACK}実際に各指令が実行された時の所要時間を収集してダイヤを作成します。Ctrl+クリックでは既存の停車時間は維持して移動時間のみ更新します(輸送機器を上位モデルに置き換えたときに便利です)
+STR_TIMETABLE_DEPARTURES_FLAG                                   :、{COMMA}日ごとに発車 (+{COMMA})
+STR_TIMETABLE_DEPARTURES                                        :発車時刻...
+STR_TIMETABLE_DEPARTURES_TOOLTIP                                :{BLACK}この路線の車両は、選んだ停留施設を決まった日数ごとに1台ずつ発車します。早く準備できた車両は待ちます。満載の指令では、満載になるまで待ち続けます
+STR_TIMETABLE_DEPARTURES_OFFSET                                 :ずらす...
+STR_TIMETABLE_DEPARTURES_OFFSET_TOOLTIP                         :{BLACK}発車を数日ずらします。全路線が同じ時計を使うので、間隔が同じなら、2日ずらした路線は0の路線より常に2日後に発車します
+STR_TIMETABLE_DEPARTURES_QUERY                                  :{WHITE}発車と発車の間の日数 (0で時刻なし)
+STR_TIMETABLE_DEPARTURES_OFFSET_QUERY                           :{WHITE}発車をずらす日数
+STR_TIMETABLE_DEPARTURES_SELECT                                 :{BLACK}定時発車: 一覧から停留施設を選んでください
+STR_TIMETABLE_DEPARTURES_NONE                                   :{BLACK}この停留施設には定時発車がありません
+STR_TIMETABLE_DEPARTURES_NEXT                                   :{BLACK}次の発車は{COMMA}日後、{COMMA}日後、{COMMA}日後
+STR_TIMETABLE_DEPARTURES_UNKNOWN                                :{BLACK}必要な台数を知るには、1台が路線全体を1周する必要があります
+STR_TIMETABLE_DEPARTURES_ENOUGH                                 :{BLACK}{COMMA}台必要、路線には{COMMA}台
+STR_TIMETABLE_DEPARTURES_TOO_FEW                                :{RED}{COMMA}台必要、路線には{COMMA}台: 一部の便が欠けます
 
 STR_TIMETABLE_EXPECTED                                          :{BLACK}予想日時
 STR_TIMETABLE_SCHEDULED                                         :{BLACK}定刻日時
@@ -5249,6 +6263,7 @@ STR_ERROR_TOO_MANY_STATION_SPECS                                :駅の部分が
 STR_ERROR_TOO_MANY_BUS_STOPS                                    :バス停が多すぎます
 STR_ERROR_TOO_MANY_TRUCK_STOPS                                  :荷役所が多すぎます
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_DOCK                             :他の埠頭に近すぎます
+STR_ERROR_TOO_MANY_AIRPORTS_IN_STATION                          :{WHITE}... この停留施設にはすでに空港が8つあります
 STR_ERROR_TOO_CLOSE_TO_ANOTHER_AIRPORT                          :他の空港に近すぎます
 STR_ERROR_CAN_T_RENAME_STATION                                  :駅名を変更できません
 STR_ERROR_CAN_T_MOVE_STATION_NAME                               :駅の標識を移動できません
@@ -5348,6 +6363,7 @@ STR_ERROR_CAN_T_REMOVE_SIGNALS_FROM                             :ここから信
 STR_ERROR_SIGNAL_CAN_T_CONVERT_SIGNALS_HERE                     :この信号を交換できません
 STR_ERROR_THERE_IS_NO_RAILROAD_TRACK                            :線路がありません
 STR_ERROR_THERE_ARE_NO_SIGNALS                                  :信号がありません
+STR_ERROR_TRAIN_IN_SIGNALLED_TUNNEL                             :トンネルの中や信号のある橋の上では、車両をつないだまま折り返せません
 
 STR_ERROR_CAN_T_CONVERT_RAIL                                    :この線路の種類を変更できません
 
@@ -5372,6 +6388,7 @@ STR_ERROR_CAN_T_PLACE_RIVERS                                    :ここには川
 STR_ERROR_MUST_BE_BUILT_ON_WATER                                :水上に建設しなければなりません
 STR_ERROR_CAN_T_BUILD_ON_WATER                                  :水上には建設できません
 STR_ERROR_CAN_T_BUILD_ON_SEA                                    :海上には建設できません
+STR_ERROR_CAN_T_TERRAFORM_UNDERGROUND                           :地下では地形を変えられません
 STR_ERROR_CAN_T_BUILD_ON_CANAL                                  :運河上には建設できません
 STR_ERROR_CAN_T_BUILD_ON_RIVER                                  :河川上には建設できません
 STR_ERROR_MUST_DEMOLISH_CANAL_FIRST                             :先に運河を撤去しなければなりません
@@ -5410,6 +6427,62 @@ STR_ERROR_CAN_T_BUILD_TUNNEL_HERE                               :ここにはト
 STR_ERROR_SITE_UNSUITABLE_FOR_TUNNEL                            :斜面がトンネルの入り口に不適当です
 STR_ERROR_MUST_DEMOLISH_TUNNEL_FIRST                            :先にトンネルを撤去しなければなりません
 STR_ERROR_ANOTHER_TUNNEL_IN_THE_WAY                             :他のトンネルが既にあります
+STR_ERROR_LAYER_TUNNEL_UNDERGROUND_NOT_FREE                     :斜路の出口には、建設物のない岩盤が必要です
+STR_ERROR_LAYER_TUNNEL_NO_DEEPER_LAYER                          :これ以上深くできません: 最も深いレベルです
+STR_ERROR_UNDERGROUND_NO_GROUND_ABOVE                           :上に地面がありません: この高さでは地上に出てしまいます
+STR_ERROR_UNDERGROUND_TOO_CLOSE                                 :すぐ上か下に別のトンネルがあります: 間に岩盤を1レベル残してください
+STR_ERROR_UNDERGROUND_WATER_ABOVE                               :上に水があります: 水の下に岩盤を1レベル以上残してください
+STR_ERROR_ELEVATED_TOO_LOW                                      :地面に近すぎます: 高架橋は下の土地の最も高い角より1レベル以上上でなければなりません
+STR_ERROR_ELEVATED_TOO_HIGH                                     :地面から高すぎて橋脚を建てられません(橋の最大高度まで)
+STR_ERROR_ELEVATED_NOTHING_TO_STAND_ON                          :橋脚は空き地、木、水面、線路、道路の上にしか建てられません
+STR_ERROR_ELEVATED_IN_THE_WAY                                   :すぐ上に高架橋があります: 先に撤去してください
+STR_ERROR_ELEVATED_RAMP_NEEDS_OPEN_LAND                         :斜路のふもとには空き地が必要です
+STR_ERROR_CAN_T_BUILD_ESCALATORS                                :{WHITE}エスカレーターを設置できません...
+STR_ERROR_CAN_T_CHANGE_TRANSFER                                 :{WHITE}連絡通路を変更できません...
+STR_ERROR_CAN_T_CHANGE_STATION_SHARED                           :{WHITE}停留施設の共同・専用を変更できません...
+STR_ERROR_CAN_T_BUILD_VENT_SHAFT                                :{WHITE}換気塔を建設できません...
+STR_ERROR_VENT_SHAFT_ALREADY                                    :{WHITE}... ここにはすでに換気塔があります
+STR_ERROR_NO_TRANSFER_WALKWAY                                   :{WHITE}... この停留施設に連絡通路はありません
+STR_ERROR_TRANSFER_WALKWAY_ALREADY                              :{WHITE}... この停留施設にはすでに連絡通路があります
+STR_ERROR_NO_STATION_FOR_WALKWAY                                :{WHITE}... 4タイル以内に、通路のない自社の停留施設も、共同の停留所や停留施設もありません
+STR_ERROR_TOWN_STOP_ONLY_ROAD_STOPS                             :{WHITE}... 街の共同停留所には、バス、トラック、路面電車の停留所しか追加できません。隣に自社の停留施設を建設し、連絡通路で結んでください
+STR_ERROR_COMMON_STOP_ALREADY_HERE                              :{WHITE}... ここにはすでに共同停留所があります: 輸送機器をそこへ向かわせるか、隣に増設してください
+STR_ERROR_TOWN_STOP_CAN_T_CLOSE                                 :{WHITE}... 街の共同停留所は誰も閉鎖できません
+STR_ERROR_TOWN_STOP_IN_USE                                      :{WHITE}... 他社の車両がこの共同停留所を使っています
+STR_ERROR_CAN_T_RESERVE_ROAD_STOP                               :{WHITE}停留所の利用者を変更できません...
+STR_ERROR_ROAD_STOP_NOT_YOURS                                   :{WHITE}... ここに自社が建設した停留所はありません
+STR_ERROR_ROAD_STOPS_RESERVED                                   :{WHITE}この停留施設の停留所は他社専用です。共同停留施設なら、中に自社の停留所を建設してください
+STR_ERROR_CAN_T_BUILD_TOLL                                      :{WHITE}ここに料金所は建設できません...
+STR_ERROR_CAN_T_REMOVE_TOLL                                     :{WHITE}料金所を撤去できません...
+STR_ERROR_CAN_T_CHANGE_TOLL                                     :{WHITE}料金を変更できません...
+STR_ERROR_CAN_T_CHANGE_STATION_FEE                              :{WHITE}停留施設の料金を変更できません...
+STR_ERROR_TOLL_ONLY_COMPANY_ROAD                                :{WHITE}... 自社の道路だけです。街や他社の道路には建設できません
+STR_ERROR_TOLL_ALREADY_HERE                                     :{WHITE}... ここにはすでに料金所があります
+STR_ERROR_TOLL_NEEDS_ROAD                                       :{WHITE}... ここに普通の道路はありません
+STR_ERROR_TOLL_NEEDS_STRAIGHT_ROAD                              :{WHITE}... 料金所には、交差点やカーブのない直線の道路が必要です
+STR_ERROR_TOLL_NONE_HERE                                        :{WHITE}... ここに料金所はありません
+STR_ERROR_TOLL_NOT_YOURS                                        :{WHITE}... 料金所は他社のものです
+STR_ERROR_STATION_NOT_UNDERGROUND                               :{WHITE}... 停留施設の一部が地上にあります
+STR_ERROR_ESCALATORS_ALREADY_BUILT                              :{WHITE}... この停留施設にはすでにエスカレーターがあります
+STR_ERROR_UNDERGROUND_NOTHING_TO_DIG                            :ここにはもう掘れる岩盤がありません
+STR_ERROR_UNDERGROUND_CAN_T_DIG                                 :{WHITE}ここは掘れません...
+STR_ERROR_AUTO_TUNNEL_FROM_SURFACE                              :{WHITE}... 両端は地上になければなりません
+STR_ERROR_AUTO_TUNNEL_NOT_STRAIGHT                              :{WHITE}... 直線でなければなりません
+STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... 両端は平地でなければなりません
+STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... 短すぎます: 1レベルの上り下りにはそれぞれ2タイル必要です
+STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... これらの点の間に通れる経路がありません。別の点か、もっと離れた点を試してください
+STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}ここに高架橋は建設できません...
+STR_ERROR_CAN_T_BUILD_HIGHWAY_HERE                              :{WHITE}ここに高速道路は建設できません...
+STR_ERROR_CAN_T_BUILD_INTERCHANGE_HERE                          :{WHITE}ここにインターチェンジは建設できません...
+STR_ERROR_HIGHWAY_NONE                                          :{WHITE}... これらの点の間に道路2本分の経路がありません。別の点を試すか、間の点を指定してください
+STR_ERROR_HIGHWAY_START                                         :{WHITE}... 最初の点に道路2本分の場所がありません
+STR_ERROR_HIGHWAY_PLAN_MODE                                     :{WHITE}... 高速道路は設計図にできません。設計モードをオフにしてください
+STR_ERROR_INTERCHANGE_NO_HIGHWAY                                :{WHITE}... 自社の高速道路の、交差点のない3タイルの直線部分をクリックしてください
+STR_ERROR_INTERCHANGE_NO_ROOM                                   :{WHITE}... 両側に、長さ3タイル、幅2タイルの平らな空き地が必要です
+STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :先にここまで線路を敷いてください(1本だけ)。入口は同じ向きに続きます
+STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :先にここまで道路を敷いてください(1本だけ)。入口は同じ向きに続きます
+STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :上り斜路は地下から始まります
+STR_ERROR_LAYER_TUNNEL_DESCENT_IN_THE_WAY                       :下り斜路の列車がここを通ります
 STR_ERROR_TUNNEL_THROUGH_MAP_BORDER                             :トンネル出口がマップ外です
 STR_ERROR_UNABLE_TO_EXCAVATE_LAND                               :トンネル出口を掘削できません
 STR_ERROR_TUNNEL_TOO_LONG                                       :トンネルが長すぎます
@@ -5428,6 +6501,7 @@ STR_ERROR_GROUP_CAN_T_CREATE                                    :グループを
 STR_ERROR_GROUP_CAN_T_DELETE                                    :グループを削除できません
 STR_ERROR_GROUP_CAN_T_RENAME                                    :グループ名を変更できません
 STR_ERROR_GROUP_CAN_T_SET_PARENT                                :親グループを設定できません
+STR_ERROR_GROUP_CAN_T_SET_MODEL                                 :{WHITE}見本の列車を設定できません...
 STR_ERROR_GROUP_CAN_T_SET_PARENT_RECURSION                      :グループ階層のループは許可されていません
 STR_ERROR_GROUP_CAN_T_REMOVE_ALL_VEHICLES                       :グループの全輸送機器を削除することができません
 STR_ERROR_GROUP_CAN_T_ADD_VEHICLE                               :このグループに輸送機器を追加できません
@@ -5531,6 +6605,12 @@ STR_ERROR_AIRCRAFT_IS_IN_FLIGHT                                 :航空機は飛
 STR_ERROR_NO_MORE_SPACE_FOR_ORDERS                              :これ以上の指令を追加できません
 STR_ERROR_TOO_MANY_ORDERS                                       :指令が多すぎます
 STR_ERROR_CAN_T_INSERT_NEW_ORDER                                :新規指令を挿入できません
+STR_ERROR_CAN_T_ADD_RETURN_TRIP                                 :{WHITE}復路を追加できません...
+STR_ERROR_RETURN_TRIP_TOO_FEW                                   :{WHITE}... 指令が3つ以上必要です。2つなら、もともと往復します
+STR_ERROR_RETURN_TRIP_CONDITIONAL                               :{WHITE}... 条件付きの指令では使えません
+STR_ERROR_CAN_T_REVERSE_ORDERS                                  :{WHITE}指令を逆順にできません...
+STR_ERROR_REVERSE_ORDERS_SHARED                                 :{WHITE}... 指令が他の輸送機器と共有されています: 先に共有せずにコピーしてください
+STR_ERROR_REVERSE_ORDERS_TOO_FEW                                :{WHITE}... 指令が2つ以上必要です
 STR_ERROR_CAN_T_DELETE_THIS_ORDER                               :この指令を削除できません
 STR_ERROR_CAN_T_MODIFY_THIS_ORDER                               :この指令を変更できません
 STR_ERROR_CAN_T_MOVE_THIS_ORDER                                 :この指令を移動できません

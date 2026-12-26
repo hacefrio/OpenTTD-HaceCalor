@@ -186,7 +186,7 @@ function MetroRival::StartLongBus(a, b, ta, tb, tiles, toll)
 		this.AddVehicle(line, depot);
 		this.Sleep(4 * 74);
 	}
-	AILog.Info("Buses de larga distancia entre " + this.LineName(line) + " (" + tiles + " casillas, peajes " + toll + ")");
+	AILog.Info("Long-distance buses between " + this.LineName(line) + " (" + tiles + " tiles, tolls " + toll + ")");
 	this.Announce(AICompany.LK_BUS, line);
 	return true;
 }

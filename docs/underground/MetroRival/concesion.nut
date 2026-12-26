@@ -76,7 +76,7 @@ function MetroRival::OpenHighway()
 			this.Block("highway", a, b, 2);
 			continue;
 		}
-		AILog.Info("Autopista entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ": costó " + cost + ", espero " + this.TollYear(pair[2]) + " al año de " + pair[2] + " autos al mes");
+		AILog.Info("Highway between " + AITown.GetName(a) + " and " + AITown.GetName(b) + ": cost " + cost + ", expecting " + this.TollYear(pair[2]) + " a year from " + pair[2] + " cars a month");
 		this.AddHighway(a, b, cost);
 		return true;
 	}
@@ -113,7 +113,7 @@ function MetroRival::PlaceBooths(h)
 			this.PriceBooth(h.booths.top(), 100);
 		}
 	}
-	if (h.booths.len() == 0) AILog.Warning("La autopista entre " + AITown.GetName(h.a) + " y " + AITown.GetName(h.b) + " quedó sin casetas");
+	if (h.booths.len() == 0) AILog.Warning("The highway between " + AITown.GetName(h.a) + " and " + AITown.GetName(h.b) + " was left without toll booths");
 }
 
 /** Cambia el precio de una caseta: autos y buses pagan lo mismo; los camiones, su doble de siempre. */
@@ -150,7 +150,7 @@ function MetroRival::ManageTolls()
 			else if (booth.income >= 0 && income < booth.income * 97 / 100) booth.step = -booth.step;
 			booth.income = income;
 			local new = this.PriceBooth(booth, now + booth.step);
-			if (new != now) AILog.Info("Peaje entre " + AITown.GetName(h.a) + " y " + AITown.GetName(h.b) + ": de " + now + " % a " + new + " %, pagaron " + AIRoad.GetTollPayers(booth.tile) + " el mes pasado");
+			if (new != now) AILog.Info("Toll between " + AITown.GetName(h.a) + " and " + AITown.GetName(h.b) + ": from " + now + " % to " + new + " %, paid by " + AIRoad.GetTollPayers(booth.tile) + " last month");
 		}
 	}
 }

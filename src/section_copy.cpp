@@ -546,7 +546,7 @@ static Tlabel NumberToLabel(uint32_t value)
 	return Tlabel(bytes);
 }
 
-/** First line of a template file. */
+/** First line of a template file. It stays in Spanish, so older templates can still be read. */
 static const std::string_view TEMPLATE_HEADER = "OTTD-PLANTILLA";
 
 /**
@@ -555,7 +555,18 @@ static const std::string_view TEMPLATE_HEADER = "OTTD-PLANTILLA";
  */
 std::string GetSectionTemplateDir()
 {
-	return _personal_dir + "plantillas" PATHSEP;
+	std::string dir = _personal_dir + "templates" PATHSEP;
+	/* This folder had a Spanish name before: move the templates the player already has. */
+	static bool checked = false;
+	if (!checked) {
+		checked = true;
+		const std::string old_dir = _personal_dir + "plantillas";
+		std::error_code error_code;
+		if (std::filesystem::exists(OTTD2FS(old_dir), error_code) && !std::filesystem::exists(OTTD2FS(dir), error_code)) {
+			std::filesystem::rename(OTTD2FS(old_dir), OTTD2FS(_personal_dir + "templates"), error_code);
+		}
+	}
+	return dir;
 }
 
 /**

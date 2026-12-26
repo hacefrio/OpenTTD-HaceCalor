@@ -1,463 +1,474 @@
-# OpenTTD Subterráneo
+# OpenTTD Underground
 
-Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **construir bajo tierra a cualquier profundidad**: vías, estaciones, señales, calles, tranvías y puentes, también dentro de las montañas y bajo el mar. Además trae autopistas con peaje, ciudades que crecen según su transporte y levantan rascacielos, licitaciones, desafíos con medallas, diez rivales con personalidad, estadísticas y herramientas para construir más cómodo.
+**English** | [Español](README.es.md)
 
-> Es un proyecto personal. No es una versión oficial de OpenTTD ni se envía al proyecto original.
+A modified version of [OpenTTD](https://www.openttd.org) in which you can **build under the ground at any depth**: rails, stations, signals, roads, trams and bridges, also inside mountains and under the sea. It also has toll highways, towns that grow with their transport and build skyscrapers, tenders, challenges with medals, ten rivals with a personality, statistics, and tools that make building easier.
 
-![Corte lateral del subsuelo](docs/underground/img/corte-lateral.png)
+> This is a personal project. It is not an official version of OpenTTD, and it is not submitted to the original project.
 
-## Índice
+![Side cut of the underground](docs/underground/img/corte-lateral.png)
 
-- [Cómo jugar](#cómo-jugar)
-- [El subsuelo](#el-subsuelo)
-- [Construir más cómodo](#construir-más-cómodo)
-- [Estaciones y pasajeros](#estaciones-y-pasajeros)
-- [Ciudades que crecen según su transporte](#ciudades-que-crecen-según-su-transporte)
-- [Calles, peajes y tráfico](#calles-peajes-y-tráfico)
-- [Órdenes y líneas](#órdenes-y-líneas)
-- [Señales y trenes](#señales-y-trenes)
-- [Contratos, desafíos, eventos y desgaste](#contratos-desafíos-eventos-y-desgaste)
-- [Estadísticas y mapas](#estadísticas-y-mapas)
-- [Inteligencia artificial y multijugador](#inteligencia-artificial-y-multijugador)
-- [Rendimiento](#rendimiento)
-- [Vehículos extra](#vehículos-extra)
-- [Compilar y probar](#compilar-y-probar)
-- [README original de OpenTTD](#openttd)
+*The pictures show the game in Spanish.*
 
-## Cómo jugar
+## Contents
 
-1. Descarga el paquete `OpenTTD-Subterraneo.zip` y descomprímelo en cualquier carpeta.
-2. Abre `openttd.exe`. Ya trae los gráficos libres OpenGFX.
-3. Para tener sonido, descarga OpenSFX desde el juego: menú principal > "Contenido en línea".
+- [How to play](#how-to-play)
+- [The underground](#the-underground)
+- [Building more easily](#building-more-easily)
+- [Stations and passengers](#stations-and-passengers)
+- [Towns that grow with their transport](#towns-that-grow-with-their-transport)
+- [Roads, tolls and traffic](#roads-tolls-and-traffic)
+- [Orders and lines](#orders-and-lines)
+- [Signals and trains](#signals-and-trains)
+- [Contracts, challenges, events and wear](#contracts-challenges-events-and-wear)
+- [Statistics and maps](#statistics-and-maps)
+- [Artificial intelligence and multiplayer](#artificial-intelligence-and-multiplayer)
+- [Performance](#performance)
+- [Extra vehicles](#extra-vehicles)
+- [Compiling and testing](#compiling-and-testing)
+- [Original README of OpenTTD](#openttd)
 
-Las partidas y la configuración se guardan en `Documentos\OpenTTD`, igual que en el OpenTTD normal. Hay una guía corta en [docs/underground/LEEME.txt](docs/underground/LEEME.txt).
+## How to play
 
-### Dónde está cada cosa
+1. Download the package `OpenTTD-Subterraneo.zip` and unpack it in any folder.
+2. Open `openttd.exe`. It already includes the free OpenGFX graphics.
+3. For sound, download OpenSFX from inside the game: main menu > "Online Content".
 
-Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tres líneas de colores):
+**Languages:** the game is in English, Spanish, Brazilian Portuguese, French, German, Italian, Polish, Russian, Simplified Chinese and Japanese. Choose one in "Game options". In the other languages of OpenTTD, what is new appears in English. Except for Spanish, no native speaker has reviewed the translations yet.
 
-![Menú Mi red](docs/underground/img/mi-red.png)
+Saved games and settings go to `Documents\OpenTTD`, as in the normal OpenTTD. There is a short guide in [docs/underground/README.txt](docs/underground/README.txt).
 
-| Dónde | Qué hay |
+### Where everything is
+
+What is new is in the main toolbar, under the **"My network"** button (the map with three coloured lines):
+
+![My network menu](docs/underground/img/mi-red.png)
+
+| Where | What it has |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes, trasbordos con otras empresas y concesiones; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; desafíos; opciones del mod |
-| **Ventana de cada pueblo** | crecimiento, cobertura, población y destinos |
-| **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
-| **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
-| **Ayuda (?)** | tutorial del subsuelo |
+| **My network** | lines, waiting passengers, map of lines, ticket prices, connections with other companies and concessions; underground and bridges, list of works and side cut; contracts, alerts and track maintenance; rivals; challenges; options of the mod |
+| **Window of each town** | growth, coverage, population and destinations |
+| **Graphs** | all the graphs, the annual report and the statistics |
+| **Rail, road and tram toolbars** | ramps, levels, and automatic tunnel and viaduct |
+| **Help (?)** | underground tutorial |
 
-Si la ventana del juego es muy angosta, las opciones de "Mi red" aparecen en el menú del mapa.
+If the game window is very narrow, the options of "My network" appear in the map menu.
 
-**¿Primera vez?** Abre el menú de ayuda (?) > **"Tutorial del subsuelo"** (también está en la ventana del subsuelo). Son 12 pasos dentro de tu propia partida: detecta lo que vas haciendo y "Muéstrame" marca el botón que hay que usar.
+**First time?** Open the help menu (?) > **"Underground tutorial"** (it is also in the underground window). It has 12 steps inside your own game: it notices what you do, and "Show me" marks the button to use.
 
-## El subsuelo
+## The underground
 
-![Superficie transparente](docs/underground/img/superficie-transparente.png)
+![Faded surface](docs/underground/img/superficie-transparente.png)
 
-Las barras normales de vías, carreteras y tranvías traen lo principal: **rampas** para subir y bajar, el **nivel** que ves con sus flechas y, en la de vías, **viaducto y túnel automáticos**.
+The normal rail, road and tram toolbars have the essentials: **ramps** to go up and down, the **level** you are looking at with its arrows and, in the rail toolbar, **automatic viaduct and tunnel**.
 
-![Puente con curvas a dos alturas](docs/underground/img/puente-curvas.png)
+![Curved bridge at two heights](docs/underground/img/puente-curvas.png)
 
-**Puentes con curvas y varias alturas:** sube con una rampa y construye en el aire igual que en el suelo, con curvas, diagonales, cruces y señales; los pilares se ponen solos. Desde la superficie puedes hacer clic en los trenes, estaciones y nombres que están en altura, y elegirlos para las órdenes. Abajo se ve el terreno oscurecido, y al construir se marca en azul dónde se puede y en rojo dónde no. Otra rampa cambia de altura o vuelve al suelo.
+**Bridges with curves and several heights:** go up with a ramp and build in the air just as on the ground, with curves, diagonals, junctions and signals; the pillars appear by themselves. From the surface you can click on trains, stations and names that are up high, and choose them for orders. The ground below is shown darker, and while building, blue marks where you can build and red where you can't. Another ramp changes the height or returns to the ground.
 
-**Señales en los puentes:** elige la herramienta de señales y haz clic en la vía del viaducto, o arrastra por ella, sin salir de la vista de superficie. Los túneles, los puentes normales y las rampas también admiten señales, [con otras reglas](#señales-y-trenes).
+**Signals on the bridges:** choose the signal tool and click on the track of the viaduct, or drag along it, without leaving the surface view. Tunnels, normal bridges and ramps accept signals too, [with other rules](#signals-and-trains).
 
-Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pestaña **Construir** eliges el **estilo de tus viaductos**: hormigón, acero o ladrillo.
+Bridges cast a shadow on the ground, so you can tell how high they are. In the **Build** tab you choose the **style of your viaducts**: concrete, steel or brick.
 
-![Viaductos de acero y de ladrillo](docs/underground/img/estilos-viaducto.png)
+![Steel and brick viaducts](docs/underground/img/estilos-viaducto.png)
 
-**Autopistas:** en la barra de carreteras, **"Autopista"** (tecla H) construye de una vez dos calzadas de un solo sentido.
-- Haz clic en el inicio, en los puntos por donde quieras que pase y dos veces en el final. Si partes o terminas en una calle, queda unida a ella.
-- El juego busca el camino: hace las curvas y pasa con puentes sobre ríos, vías y calles. Antes de construir ves el dibujo, el largo y el costo.
-- **"Enlace"** (tecla I) pone, sobre un tramo recto de tu autopista, un puente con entradas y salidas para los dos sentidos.
-- Con Mayús solo ves el costo, y todo se deshace de una vez.
+**Highways:** in the road toolbar, **"Highway"** (key H) builds two one-way carriageways at once.
+- Click on the start, on the points it should pass through, and twice on the end. If you start or end on a road, the highway is joined to it.
+- The game finds the way: it makes the curves, and crosses rivers, rails and roads with bridges. Before building you see the drawing, the length and the cost.
+- **"Interchange"** (key I) puts a bridge with entries and exits for both directions on a straight piece of your highway.
+- With Shift you only see the cost, and everything is undone in one go.
 
-![Una autopista con un enlace y un cruce sobre el tren](docs/underground/img/autopista.png)
+![A highway with an interchange and a crossing over the train](docs/underground/img/autopista.png)
 
-El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
+The **"More..."** button of those toolbars opens the **"Underground and bridges"** window, with everything else. It has four tabs: **View**, **Build**, **Copy** and **Plan**; the levels, Undo and the Tutorial are always visible.
 
-![El subsuelo: tierra, roca y piedra oscura, con luz junto a las obras](docs/underground/img/subsuelo.png)
+![The underground: earth, rock and dark stone, with light next to the works](docs/underground/img/subsuelo.png)
 
-**Niveles y vista**
-- Cada nivel de altura bajo el terreno se puede excavar, desde la cima de las montañas hasta 16 niveles bajo el mar.
-- Solo ocupa memoria lo que excavas: la roca sin tocar no pesa.
-- Para cambiar de nivel: botones Subir/Bajar, **Ctrl+U** y **Ctrl+Mayús+U**, o la barra de profundidad tipo ascensor (clic, arrastrar o rueda).
-- Botones "Obras más arriba" y "Obras más abajo" para saltar a los niveles donde tienes construcciones.
-- Colores bajo tierra:
-  - café: tierra, en los primeros 3 niveles bajo el terreno;
-  - gris: roca, hasta 8 niveles;
-  - gris oscuro: piedra profunda;
-  - más claro: roca iluminada, cerca de tus obras;
-  - con rayas: hay pueblos, vías u otras construcciones encima, en la superficie;
-  - negro: aire, porque a esa altura no hay tierra;
-  - rojo: no se puede construir.
-- Al pasar el ratón ves el nivel, qué hay, cuánta roca queda encima y por qué no se puede construir.
-- **Niveles vecinos:** muestra en azul lo construido justo arriba y justo abajo.
-- **Corte lateral:** el terreno de perfil, con tus túneles a su profundidad.
-- **Superficie transparente:** la ciudad se ve tenue y debajo aparecen tus túneles, estaciones y cavernas.
-- Túneles y cavernas tienen paredes y lámparas, las estaciones de metro tienen aspecto propio y los trenes llevan luz.
-- **Túneles desde arriba:** marca en la superficie dónde tienes túneles debajo.
-- Minimapa del subsuelo, y la cámara puede seguir a un tren de un nivel a otro.
+**Levels and view**
+- Every height level below the ground can be dug, from the top of the mountains down to 16 levels under the sea.
+- Only what you dig takes memory: untouched rock costs nothing.
+- To change level: the Up/Down buttons, **Ctrl+U** and **Ctrl+Shift+U**, or the depth bar that works like a lift (click, drag or wheel).
+- Buttons "Built higher up" and "Built deeper down" jump to the levels where you have built something.
+- Colours under the ground:
+  - brown: earth, in the first 3 levels below the ground;
+  - grey: rock, down to 8 levels;
+  - dark grey: deep stone;
+  - lighter: lit rock, close to your works;
+  - striped: there are towns, rails or other constructions above, on the surface;
+  - black: air, because there is no ground at that height;
+  - red: you can't build here.
+- With the mouse over a tile you see the level, what is there, how much rock is left above, and why you can't build.
+- **Neighbour levels:** shows in blue what is built just above and just below.
+- **Side cut:** the ground from the side, with your tunnels at their depth.
+- **Faded surface:** the city is faint, and your tunnels, stations and caverns appear below it.
+- Tunnels and caverns have walls and lamps, metro stations have their own look, and trains carry a light.
+- **Tunnels from above:** marks on the surface where you have tunnels below.
+- There is a minimap of the underground, and the camera can follow a train from one level to another.
 
-**Construcción bajo tierra**
-- Vías rectas, curvas y diagonales, desvíos, señales, depósitos, catenaria eléctrica y conversión de tipo de vía.
-- Calles y tranvías, con rampas propias.
-- Puentes dentro de las cavernas.
-- **Entrada al subsuelo:** desde una ladera, el túnel entra recto al cerro; en terreno plano, la entrada baja un nivel.
-- **Rampas** que suben o bajan un nivel siguiendo tu vía o calle, encadenadas como escalera, también en pendiente.
-- **Excavar zona:** arrastra para abrir una caverna de una vez.
-- **Túnel y viaducto automáticos,** con entradas, rampas y vía:
-  - arrastra de A a B para uno recto;
-  - o haz clic en varios puntos y otra vez en el último: el juego busca el camino entre ellos, con curvas, y esquiva lo que estorba;
-  - antes de construir se ve en azul por dónde va. Ctrl lo hace más alto o más profundo, y Mayús muestra el costo.
-- **Construcciones elevadas** sobre pilares: vías, calles y estaciones.
-- **Pasajeros en los andenes del metro:** se ve más gente mientras más espera, para notar qué estación está llena.
-- **Pozos de ventilación:** sin uno cerca, los trenes a vapor o diésel y los buses y camiones van a media velocidad.
-- **Minas subterráneas:** yacimientos de carbón y mineral escondidos en la roca.
-- **Lista de obras:** todas tus estaciones, rampas, depósitos y pozos bajo tierra, ordenados por nivel.
+**Building under the ground**
+- Straight, curved and diagonal rails, switches, signals, depots, electric catenary and conversion of the rail type.
+- Roads and trams, with their own ramps.
+- Bridges inside the caverns.
+- **Entrance underground:** on a hillside, the tunnel goes straight into the hill; on flat land, the entrance goes down one level.
+- **Ramps** that go up or down one level following your rail or road, one after another like a staircase, also on slopes.
+- **Dig out area:** drag to open a whole cavern at once.
+- **Automatic tunnel and viaduct,** with entrances, ramps and rails:
+  - drag from A to B for a straight one;
+  - or click on several points and again on the last one: the game finds the way between them, with curves, and avoids what is in the way;
+  - before building, blue shows where it goes. Ctrl makes it higher or deeper, and Shift shows the cost.
+- **Elevated constructions** on pillars: rails, roads and stations.
+- **Passengers on the metro platforms:** the more people wait, the more you see, so you notice which station is full.
+- **Ventilation shafts:** without one nearby, steam and diesel trains, buses and lorries go at half speed.
+- **Underground mines:** deposits of coal and ore hidden in the rock.
+- **List of works:** all your stations, ramps, depots and shafts under the ground, sorted by level.
 
-**Reglas**
-- Tiene que quedar tierra encima de lo que construyes.
-- Entre dos túneles, uno encima del otro, debe quedar un nivel de roca.
-- Bajo ríos y el mar hay que dejar un nivel de roca, y excavar cuesta el triple. A 2 o 3 niveles bajo el agua puede haber filtraciones, que cuestan reparaciones.
-- Excavar cuesta más cuanto más profundo, y todo lo subterráneo paga mantenimiento cada mes.
+**Rules**
+- There must be ground left above what you build.
+- Between two tunnels, one above the other, one level of rock must remain.
+- Under rivers and the sea you must leave one level of rock, and digging costs three times as much. 2 or 3 levels under the water there can be leaks, which cost repairs.
+- Digging costs more the deeper you go, and everything underground pays upkeep each month.
 
-## Construir más cómodo
+## Building more easily
 
-![Modo plan: vías y caminos en azul](docs/underground/img/plan.png)
+![Plan mode: rails and roads in blue](docs/underground/img/plan.png)
 
-- **Copiar y pegar secciones**, en el mismo nivel o en otro:
-  - copia vías, señales, depósitos, caminos, rampas, estaciones, paradas y puentes;
-  - botones **Girar** y **Espejo** antes de pegar;
-  - **vista previa** bajo el ratón: en azul lo que cabe y en rojo lo que no;
-  - Mayús+clic muestra el costo.
-- **Plantillas:** guarda una sección con nombre y úsala en cualquier partida. Quedan en `Documentos\OpenTTD\plantillas`.
-- **Deshacer (Ctrl+Z):** quita lo último que construiste y devuelve el 75 % de lo pagado.
-  - Un pegado completo se deshace de una vez.
-  - Guarda las últimas 30 acciones; no funciona en multijugador.
-- **Rehacer (Ctrl+Y):** vuelve a construir lo último que deshiciste. Tampoco funciona en multijugador.
-- **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir plan" lo levanta todo (Mayús = ver el costo) y "Borrar plan" lo descarta.
-  - sirve para vías, caminos, estaciones, paradas, depósitos, señales, puentes, túneles y rampas;
-  - poner lo mismo otra vez lo quita, y la herramienta de demoler borra del plan.
-- **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas. También se puede hacer [solo, cada mes](#contratos-desafíos-eventos-y-desgaste).
+- **Copy and paste sections**, on the same level or another one:
+  - it copies rails, signals, depots, roads, ramps, stations, stops and bridges;
+  - **Turn** and **Mirror** buttons before pasting;
+  - **preview** under the mouse: blue for what fits, red for what doesn't;
+  - Shift+click shows the cost.
+- **Templates:** save a section with a name and use it in any game. They are kept in `Documents\OpenTTD\templates`.
+- **Undo (Ctrl+Z):** removes the last thing you built and returns 75% of what you paid.
+  - A whole paste is undone in one go.
+  - It remembers the last 30 actions; it doesn't work in multiplayer.
+- **Redo (Ctrl+Y):** builds again what you last undid. It doesn't work in multiplayer either.
+- **Plan mode:** what you build is drawn in blue and costs nothing. Then "Build plan" builds it all (Shift = see the cost), and "Erase plan" throws it away.
+  - it works for rails, roads, stations, stops, depots, signals, bridges, tunnels and ramps;
+  - placing the same thing again removes it, and the demolition tool erases from the plan.
+- **Renew rail:** drag over an area to make worn rails like new. It can also be done [by itself, each month](#contracts-challenges-events-and-wear).
 
-## Estaciones y pasajeros
+## Stations and passengers
 
-- Estaciones de tren, bus y tranvía a cualquier profundidad.
-- **Escaleras mecánicas:** a los pasajeros no les gusta bajar mucho, y las escaleras reducen ese efecto.
-- **Pago por tramo:** si un viaje usa varios vehículos o empresas, cada una cobra su propio tramo cuando baja a los pasajeros o la carga, según lo que los hizo avanzar y su propio tiempo. Vale también entre tus vehículos. En "Mi red" > **"Trasbordos con otras empresas"** ves cuántos te trajo cada empresa y cuánto ganaste.
-- **Precios de pasajes:** en "Mi red" > **"Precios de pasajes..."** cambias lo que cobras, entre 50 % y 300 % del precio normal por casilla.
-  - Puedes fijarlo para todas tus líneas, por tipo de transporte o línea por línea. Manda siempre el más específico.
-  - Si cobras menos viene más gente, y si cobras más, menos. Las líneas de otras empresas entre las mismas ciudades también cuentan.
-  - Cuando varias empresas hacen el mismo viaje, la mitad de los pasajeros mira solo el precio; la otra mitad paga más por llegar antes. En un paradero común, quienes prefieren a la otra empresa la esperan unos 3 días y después suben al que haya.
-  - La ventana muestra, por línea, al rival más barato y cuánta gente atraes. "Ganarle al rival" cobra 5 puntos menos que él.
-  - Solo lo pagan los pasajeros; el correo y la carga siguen al precio normal.
+- Train, bus and tram stations at any depth.
+- **Escalators:** passengers don't like to go far down, and escalators reduce that effect.
+- **Payment for each leg:** if a trip uses several vehicles or companies, each one is paid for its own leg when it drops off the passengers or cargo, according to how far it brought them and its own time. This also applies between your own vehicles. In "My network" > **"Connections with other companies"** you see how many each company brought you and how much you earned.
+- **Ticket prices:** in "My network" > **"Ticket prices..."** you change what you charge, between 50% and 300% of the normal price for each tile.
+  - You can set it for all your lines, by kind of transport, or line by line. The most specific one always applies.
+  - If you charge less, more people come, and if you charge more, fewer. The lines of other companies between the same towns count too.
+  - When several companies make the same trip, half of the passengers look only at the price; the other half pay more to arrive sooner. At a common stop, those who prefer the other company wait for it about 3 days, and then take whatever comes.
+  - For each line, the window shows the cheapest rival and how many people you attract. "Beat the rival" charges 5 points less than the rival does.
+  - Only passengers pay it; mail and freight keep the normal price.
 
-![Precios de pasajes](docs/underground/img/precios.png)
+![Ticket prices](docs/underground/img/precios.png)
 
-- **Transbordo:** une con un pasillo dos estaciones cercanas, de distinto nivel o de la superficie. La carga pasa de una a otra, también con la distribución automática.
-- **Estaciones comunes:** con el botón "Privada / Común" de la estación la abres a todas las empresas. Pueden usarla con todos sus vehículos, ampliarla, y unirle sus propias estaciones con un pasillo de transbordo, también si están bajo tierra o en viaducto. Si la vuelves privada, esos pasillos se cierran.
-  - **Trenes:** pueden parar en cualquier andén de una estación común, sea de quien sea. Para llegar necesitan vías propias, o vías abiertas de otra empresa.
-- **Paradas reservadas:** cada empresa decide si las paradas de bus y camión que construye son para todos o solo para sus vehículos, también dentro de una estación común o del paradero de un pueblo.
-  - Al construir, elige "Todos" o "Solo yo". Después lo cambias con el botón "Reservadas" de la estación, o con Ctrl+clic en una parada para cambiar solo esa.
-  - Los vehículos de otras empresas pasan de largo por una parada reservada, que se ve del color de su dueña. En un paradero de pueblo siempre queda al menos una parada para todos.
-  - En las paradas que tú construiste no pagas tarifa, aunque la estación sea de otra empresa, y puedes quitarlas cuando quieras.
-- **Paraderos comunes de los pueblos:** cada pueblo parte con un paradero propio en sus calles y construye más al crecer (hasta 5).
-  - Cada uno trae una parada de buses para pasajeros y otra de camiones para correo y carga.
-  - Cualquier empresa puede mandar sus vehículos y agregar paradas de bus, camión o tranvía.
-  - Nadie puede cerrarlo. Una parte se puede quitar solo si no lo usan vehículos de otra empresa.
-  - Los trenes y metros se conectan con un pasillo de transbordo; varias empresas pueden conectarse al mismo paradero.
-- **Varios aeropuertos en una estación:** hasta 8, de cualquier tipo.
-  - Construye uno pegado a la estación y se une solo; con Ctrl+clic eliges a qué estación unirlo.
-  - Cada avión va al menos ocupado que le sirva, y los jets prefieren las pistas largas.
-  - Se pueden quitar de a uno mientras los demás siguen funcionando.
-  - Tienen que caber en el tamaño máximo de una estación (12 casillas). Para juntar aeropuertos grandes, sube "Máxima extensión de estaciones" en la configuración.
-- Los pueblos cuentan las estaciones que tienen debajo para su valoración y su crecimiento.
-- Los pueblos grandes piden un metro; la primera empresa que lo construye recibe una bonificación.
-- **Destinos de pasajeros:** en la ventana del pueblo, adónde querrían ir sus habitantes y cuántos llevas.
+- **Transfer:** joins two nearby stations with a corridor, on different levels or on the surface. Cargo moves from one to the other, also with automatic distribution.
+- **Common stations:** with the "Private / Common" button of the station you open it to every company. They can use it with all their vehicles, extend it, and join their own stations to it with a transfer corridor, also if they are underground or on a viaduct. If you make it private again, those corridors are closed.
+  - **Trains:** they can stop at any platform of a common station, whoever owns it. To get there they need their own rails, or open tracks of another company.
+- **Reserved stops:** each company decides if the bus and lorry stops it builds are for everybody or only for its own vehicles, also inside a common station or the stop of a town.
+  - When building, choose "Everybody" or "Only me". Change it later with the "Reserved" button of the station, or with Ctrl+click on a stop to change only that one.
+  - Vehicles of other companies drive past a reserved stop, which has the colour of its owner. A town stop always keeps at least one stop for everybody.
+  - You pay no fee at the stops you built, even if the station belongs to another company, and you can remove them whenever you like.
+- **Common stops of the towns:** each town starts with a stop of its own on its streets, and builds more as it grows (up to 5).
+  - Each one has a bus stop for passengers and a lorry stop for mail and freight.
+  - Any company can send its vehicles and add bus, lorry or tram stops.
+  - Nobody can close it. A part can only be removed if no vehicles of another company use it.
+  - Trains and metros connect with a transfer corridor; several companies can connect to the same stop.
+- **Several airports in one station:** up to 8, of any type.
+  - Build one next to the station and it joins by itself; with Ctrl+click you choose which station to join.
+  - Each aircraft goes to the least busy one that suits it, and jets prefer the long runways.
+  - They can be removed one at a time while the others keep working.
+  - They must fit in the maximum size of a station (12 tiles). To put large airports together, raise "Maximum station spread" in the settings.
+- Towns count the stations below them for their rating and their growth.
+- Large towns ask for a metro; the first company to build it gets a bonus.
+- **Passenger destinations:** in the town window, where its people would like to go and how many you carry.
 
-## Ciudades que crecen según su transporte
+## Towns that grow with their transport
 
-![Una metrópolis con rascacielos](docs/underground/img/rascacielos.png)
+![A metropolis with skyscrapers](docs/underground/img/rascacielos.png)
 
-Las ciudades crecen más rápido mientras mejor es su transporte, y al crecer cambian de categoría:
+Towns grow faster the better their transport is, and as they grow they change rank:
 
-| Categoría | Habitantes | Qué construye | Qué pide para crecer rápido |
+| Rank | Inhabitants | What it builds | What it asks for to grow fast |
 |---|---|---|---|
-| Aldea | menos de 1.000 | casas bajas | una parada |
-| Pueblo | desde 1.000 | edificios medianos | más destinos directos |
-| Ciudad | desde 5.000 | edificios corporativos | más destinos directos |
-| Gran ciudad | desde 10.000 | torres de departamentos y de vidrio | una estación de trenes |
-| Metrópolis | desde 25.000 | torre mirador, rascacielos y centro financiero | metro o trenes en altura |
+| Village | fewer than 1,000 | low houses | a stop |
+| Town | from 1,000 | medium buildings | more direct destinations |
+| City | from 5,000 | company headquarters | more direct destinations |
+| Big city | from 10,000 | apartment and glass towers | a train station |
+| Metropolis | from 25,000 | lookout tower, skyscrapers and financial centre | metro or elevated trains |
 
-- **Nota del transporte, de 0 a 100:** suma los pasajeros llevados, los pueblos a los que se llega sin trasbordo y la nota de las estaciones. Los tacos graves en el centro restan. Cuenta el servicio de todas las empresas juntas.
-- **Edificios altos junto a los trenes:** las torres y los rascacielos aparecen en el centro y cerca de las estaciones de tren y metro. Mientras más habitantes, más edificios altos.
-- **Ventana de crecimiento:** en la ventana del pueblo, botón **"Crecimiento"**. Muestra cuánto falta para la próxima categoría, la nota por partes y qué ayudaría más.
-- Funciona también en partidas ya empezadas. Se apaga en las opciones del mod; así vuelve a contar solo la cantidad de estaciones.
+- **Transport score, from 0 to 100:** it adds up the passengers carried, the towns that can be reached without changing, and the rating of the stations. Heavy jams in the centre take points away. It counts the service of all companies together.
+- **Tall buildings next to the trains:** towers and skyscrapers appear in the centre and near train and metro stations. The more inhabitants, the more tall buildings.
+- **Growth window:** the **"Growth"** button in the town window. It shows how far the next rank is, each part of the score, and what would help most.
+- It also works in games you already started. It can be turned off in the options of the mod; then only the number of stations counts again.
 
-![Ventana de crecimiento](docs/underground/img/crecimiento.png)
+![Growth window](docs/underground/img/crecimiento.png)
 
-## Calles, peajes y tráfico
+## Roads, tolls and traffic
 
-![Mapa de tráfico](docs/underground/img/trafico.png)
+![Traffic map](docs/underground/img/trafico.png)
 
-**Ciudades en cuadrícula:** en las partidas nuevas, las calles de todas las ciudades siguen una cuadrícula de 3x3. Se puede cambiar antes de crear el mapa, en la opción "Patrón de carreteras para los nuevos municipios" de la configuración.
+**Towns on a grid:** in new games, the streets of all towns follow a 3x3 grid. You can change it before creating the map, with the setting "Road layout for new towns".
 
-**Peajes**
-- Se construyen en calles de tu empresa (tecla P en la barra de carreteras).
-- Tres tarifas: autos, buses y camiones.
-- La competencia rodea los peajes caros, y el pueblo se molesta si la tarifa es muy alta.
-- Cada peaje tiene ventana propia y gráfico de recaudación.
+**Tolls**
+- Toll booths are built on roads of your company (key P in the road toolbar).
+- Three fees: cars, buses and lorries.
+- The competition drives around expensive booths, and the town is annoyed if the fee is very high.
+- Each booth has its own window and a graph of its income.
 
-**Vivir de la infraestructura**
+**Living from infrastructure**
 
-Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estaciones, y los demás pagan por usarlas.
+You can earn money without any vehicles: you build roads, rails and stations, and the others pay to use them.
 
-- **Tarifa por usar estaciones:** cada vehículo ajeno paga al parar en tus estaciones comunes. Un tren, barco o avión paga más que un bus. Los paraderos de los pueblos son gratis.
-- **Ventana de concesiones:** en "Mi red" > **"Concesiones: peajes y tarifas..."** ves cuánto deja cada obra, cuántos la usan, en cuántos años se paga y qué empresas te pagan más. Ahí mismo subes o bajas cada tarifa.
-- **Finanzas con detalle:** los peajes, el uso de vías y estaciones, los contratos y el subsuelo tienen su propia línea, tanto lo que cobras como lo que pagas.
-- **Los rivales hacen cuentas:** antes de usar un peaje, una estación o un aeropuerto ajeno miran si les conviene. También cobran por los suyos y ajustan la tarifa cada tres meses. Todavía no usan vías de tren ajenas.
-- En partidas guardadas con versiones anteriores, las estaciones que ya eran comunes siguen gratis hasta que les pongas tarifa.
+- **Fee for using stations:** each vehicle of another company pays when it stops at your common stations. A train, ship or aircraft pays more than a bus. The stops of the towns are free.
+- **Concessions window:** in "My network" > **"Concessions: tolls and fees..."** you see how much each work brings in, how many use it, in how many years it pays off, and which companies pay you most. You raise or lower each fee right there.
+- **Detailed finances:** tolls, the use of tracks and stations, contracts and the underground have their own line, both for what you earn and what you pay.
+- **Rivals do the sums:** before using a toll road, a station or an airport of somebody else, they check if it is worth it. They also charge for theirs, and adjust the fee every three months. They don't use the rails of others yet.
+- In games saved with earlier versions, the stations that were already common stay free until you set a fee.
 
-![Finanzas con detalle](docs/underground/img/finanzas.png)
+![Detailed finances](docs/underground/img/finanzas.png)
 
-**Tráfico**
-- **Autos particulares:** cada mes la gente viaja dentro de su pueblo y hacia los pueblos grandes o cercanos.
-  - Eligen el camino más rápido según la velocidad de la calle, los atascos y los peajes. Una buena carretera, un puente o un túnel que acorte el viaje atrae más autos.
-  - Por no pagar un peaje con la tarifa normal aceptan un desvío de 5 a 15 casillas, según su apuro. Mientras más caro, más gente se queda en casa.
-  - Se ven en las calles que estás mirando, también en los puentes en altura y bajo tierra. Son solo un dibujo: en "Mi red" > "Opciones del mod" eliges ninguno, algunos o muchos.
-- **Tus carreteras sin cruces ajenos:** los pueblos ya no unen sus calles a la mitad de las carreteras de las empresas. En "Mi red" > "Opciones del mod" > "Cruces en carreteras de empresas" eliges si pueden hacerlo solo la dueña, otras empresas o todos. Las puntas quedan abiertas, para que dejes un tramo corto donde quieras una conexión.
-- **Atascos:** con mucho tráfico en una calle, los vehículos van más lento.
-- **Vías abiertas con tarifa:** otras empresas pueden usar tus vías pagando.
+**Traffic**
+- **Private cars:** each month people travel within their town and to large or nearby towns.
+  - They choose the fastest way according to the speed of the road, the jams and the tolls. A good road, bridge or tunnel that shortens the trip attracts more cars.
+  - To avoid a booth with the normal fee they accept a detour of 5 to 15 tiles, depending on their hurry. The more expensive it is, the more people stay at home.
+  - They appear on the roads you are looking at, also on elevated bridges and underground. They are only a drawing: in "My network" > "Options of the mod" you choose none, some or many.
+- **Your roads without junctions of others:** towns no longer join their streets to the middle of company roads. In "My network" > "Options of the mod" > "Junctions on roads of companies" you choose who can do it: only the owner, other companies or everybody. The ends stay open, so leave a short stub wherever you want a connection.
+- **Jams:** with a lot of traffic on a road, vehicles go slower.
+- **Open tracks with a fee:** other companies can use your rails if they pay.
 
-![Autos particulares en una calle en altura](docs/underground/img/autos.png)
+![Private cars on an elevated road](docs/underground/img/autos.png)
 
-## Órdenes y líneas
+## Orders and lines
 
-- Botón **"Ida y vuelta"**: 1, 2, 3 queda 1, 2, 3, 2.
-- Botón **"Invertir"**: pone las órdenes al revés.
-- **Ventana de líneas**, en el menú "Mi red":
-  - **Repartir:** mantiene a los vehículos separados a la misma distancia;
-  - **Agregar solos:** compra vehículos cuando se acumula carga;
-  - **Frecuencia:** "un vehículo cada N días"; cada mes la línea agrega o vende vehículos para cumplirla.
-- **Salidas programadas**, en la ventana de horario de un vehículo:
+- **"Return trip"** button: 1, 2, 3 becomes 1, 2, 3, 2.
+- **"Reverse"** button: turns the orders around.
+- **Lines window**, in the "My network" menu:
+  - **Spread:** keeps the vehicles the same distance apart;
+  - **Add automatically:** buys vehicles when cargo piles up;
+  - **Frequency:** "one vehicle every N days"; each month the line adds or sells vehicles to meet it.
+- **Scheduled departures**, in the timetable window of a vehicle:
 
-![Salidas programadas de una línea](docs/underground/img/salidas.png)
+![Scheduled departures of a line](docs/underground/img/salidas.png)
 
-  - elige una estación de la lista y usa **"Salidas..."** para que salga un vehículo cada N días, uno por vez;
-  - con **"Desfase..."** coordinas líneas: todas usan el mismo reloj, así que con igual intervalo una línea con desfase 2 siempre sale 2 días después que una con desfase 0;
-  - la ventana muestra las próximas salidas y cuántos vehículos hacen falta;
-  - el vehículo que llega un poco tarde sale igual; si llega muy tarde, espera la salida siguiente;
-  - mientras espera, el vehículo ocupa el andén, así que conviene tener más de uno.
-- **Pasajeros esperando por línea**, en el menú "Mi red" o con el botón "Esperando" de la ventana de líneas:
+  - choose a station in the list and use **"Departures..."** so that one vehicle leaves every N days, one at a time;
+  - with **"Shift..."** you coordinate lines: they all use the same clock, so with the same interval a line with shift 2 always leaves 2 days after one with shift 0;
+  - the window shows the next departures and how many vehicles are needed;
+  - a vehicle that arrives a little late still leaves; if it is very late, it waits for the next departure;
+  - while it waits, the vehicle occupies the platform, so it is better to have more than one.
+- **Passengers waiting for each line**, in the "My network" menu or with the "Waiting" button of the lines window:
 
-![Pasajeros esperando en cada línea](docs/underground/img/esperando.png)
+![Passengers waiting for each line](docs/underground/img/esperando.png)
 
-  - a la izquierda, tus líneas, primero la que tiene más gente esperando;
-  - a la derecha, las paradas de la línea elegida y cuántos la esperan en cada una;
-  - los vehículos que hacen el mismo recorrido cuentan como una sola línea;
-  - quien puede tomar cualquier vehículo cuenta en todas las líneas que pasan por esa parada.
-- **Órdenes condicionales nuevas,** que miran la próxima estación de la lista:
-  - **carga esperando:** por ejemplo, saltar a otra orden si hay más de 200 pasajeros;
-  - **andenes o paradas libres:** para saltarse una estación llena, pon antes de ella un salto a la orden siguiente cuando los andenes libres sean 0.
+  - on the left, your lines, starting with the one that has most people waiting;
+  - on the right, the stops of the chosen line and how many wait for it at each one;
+  - vehicles that make the same trip count as a single line;
+  - those who can take any vehicle count for every line that stops there.
+- **New conditional orders,** which look at the next station in the list:
+  - **cargo waiting:** for example, jump to another order if there are more than 200 passengers;
+  - **free platforms or stops:** to skip a full station, put before it a jump to the following order for when the free platforms are 0.
 
-## Señales y trenes
+## Signals and trains
 
-![Varios trenes a la vez en un puente con señales](docs/underground/img/senales-puente.png)
+![Several trains at once on a bridge with signals](docs/underground/img/senales-puente.png)
 
-**Señales en túneles y puentes normales:** así caben varios trenes a la vez, uno detrás de otro.
+**Signals in tunnels and on normal bridges:** they let several trains in at once, one behind another.
 
-- Con la herramienta de señales, haz clic en la boca por donde deben entrar los trenes. Otro clic cambia el sentido, y la herramienta de quitar las saca.
-- También sirve en las rampas entre niveles. Para cambiarlas, el túnel o puente tiene que estar vacío.
-- Quedan de un solo sentido. Para ida y vuelta, construye dos.
-- Deja espacio para un tren completo después de la salida: cada tren espera adentro hasta tener la vía libre.
+- With the signal tool, click on the mouth where the trains should enter. Another click changes the direction, and the removal tool takes them away.
+- It also works on the ramps between levels. To change them, the tunnel or bridge must be empty.
+- They are one-way. For both directions, build two.
+- Leave room for a whole train after the exit: each train waits inside until its way is clear.
 
-![Reglas de una señal](docs/underground/img/reglas.png)
+![Rules of a signal](docs/underground/img/reglas.png)
 
-**Reglas en las señales:** deciden qué trenes pasan por cada vía. En la ventana de señales, presiona **"Reglas"** y haz clic en una señal.
+**Rules on signals:** they decide which trains use each track. In the signal window, press **"Rules"** and click on a signal.
 
-- Cada regla **prohíbe** el paso o hace que el tren lo **evite** si hay otro camino razonable.
-- Puede depender de la carga, de si va vacío, de su próxima parada, grupo, largo o velocidad, o de si es de otra empresa.
-- Hasta 8 por señal, y se copian de una señal a otra. Un punto naranja marca las señales con reglas.
-- Sirven donde el tren puede elegir otro camino. Si se le prohíbe el único que hay, se pierde.
+- Each rule **forbids** the way, or makes the train **avoid** it if there is another reasonable one.
+- It can depend on the cargo, on whether the train is empty, on its next stop, group, length or speed, or on whether it belongs to another company.
+- Up to 8 for each signal, and they can be copied from one signal to another. An orange dot marks the signals with rules.
+- They are useful where the train can choose another way. If you forbid the only one there is, it gets lost.
 
-**Tren modelo:** en la ventana de grupos, "Elegir tren modelo" y clic en un tren. Los demás trenes del grupo se cambian a ese diseño cuando pasan por un depósito, y la ventana muestra cuántos faltan.
+**Model train:** in the group window, "Choose model train" and click on a train. The other trains of the group change to that design when they pass through a depot, and the window shows how many are left.
 
-**Trenes más largos que el andén:** doble clic en una estación de las órdenes hasta que diga **"[carga por partes]"**. El tren avanza solo y va cargando el resto de los vagones.
+**Trains longer than the platform:** double-click on a station in the orders until it says **"[loads in parts]"**. The train moves forward by itself and loads the rest of the wagons.
 
-## Contratos, desafíos, eventos y desgaste
+## Contracts, challenges, events and wear
 
-![Contratos y eventos](docs/underground/img/contratos.png)
+![Contracts and events](docs/underground/img/contratos.png)
 
-Ventana **"Contratos y eventos"**, en el menú "Mi red":
+The **"Contracts and events"** window, in the "My network" menu:
 
-- **Contratos:** pueblos e industrias ofrecen "lleva N de carga en un año", con un premio en dinero y mejor valoración. Si no cumples, el pueblo se molesta. Son distintos de los subsidios.
-- **Licitaciones:** de vez en cuando un pueblo quiere una **autopista** o un **tren de pasajeros** hasta otro pueblo, y dice cuánto paga como máximo.
-  - Elígela y presiona "Ofertar...". Las ofertas son secretas: ves cuántas hay, pero no de cuánto. Gana la más barata, y tu buena fama en el pueblo cuenta hasta un 10 %.
-  - Si ganas, recibes el 25 % de inmediato y el resto al terminar. Tienes unos dos años, más tiempo si es lejos.
-  - Si no terminas a tiempo, devuelves el anticipo y pagas un 10 % de multa.
-  - Lo que construyes queda tuyo: puedes ponerle peaje. El avance se revisa una vez al mes.
-  - Los rivales también ofertan y construyen lo que ganan.
-- **Desafíos con medallas:** en "Mi red" > **"Desafíos..."** eliges una meta con plazo, en cualquier partida. Hay ocho:
-  - vivir de los peajes sin tener vehículos;
-  - llevar el metro a 10 pueblos más;
-  - construir estaciones elevadas en 8;
-  - terminar 3 licitaciones;
-  - llevar 150.000 pasajeros;
-  - hacer crecer un pueblo chico;
-  - ser la empresa más valiosa;
-  - ganar una suma sin deber nada.
+- **Contracts:** towns and industries offer "deliver N of a cargo in one year", with a reward in money and a better rating. If you fail, the town is annoyed. They are different from subsidies.
+- **Tenders:** now and then a town wants a **highway** or a **passenger train** to another town, and says how much it will pay at most.
+  - Choose it and press "Bid...". Bids are secret: you see how many there are, but not for how much. The cheapest one wins, and your good name in the town counts for up to 10%.
+  - If you win, you get 25% at once and the rest when it is finished. You have about two years, more if it is far.
+  - If you don't finish in time, you return the advance and pay a 10% fine.
+  - What you build is yours: you can put a toll booth on it. The progress is checked once a month.
+  - The rivals bid too, and build what they win.
+- **Challenges with medals:** in "My network" > **"Challenges..."** you choose a goal with a time limit, in any game. There are eight:
+  - live from tolls without any vehicles;
+  - bring the metro to 10 more towns;
+  - build elevated stations in 8;
+  - finish 3 tenders;
+  - carry 150,000 passengers;
+  - make a small town grow;
+  - be the most valuable company;
+  - earn a sum without owing anything.
 
-  Ganas oro si lo logras en la mitad del tiempo, plata en tres cuartos y bronce si llegas justo. El juego recuerda tu mejor medalla de todas las partidas.
+  You win gold if you do it in half the time, silver in three quarters, and bronze if you just make it. The game remembers your best medal of all games.
 
-  ![Desafíos con medallas](docs/underground/img/desafios.png)
+  ![Challenges with medals](docs/underground/img/desafios.png)
 
-- **Eventos aleatorios**, cada uno con su noticia:
-  - fiestas: el pueblo da el doble de pasajeros y correo;
-  - turistas: 1,5 veces más pasajeros;
-  - huelgas: la industria deja de producir;
-  - bonanzas: la industria produce el doble.
-- **Desgaste de vías:** con muchas pasadas de trenes, la vía hace que vayan a 3/4 de velocidad y después a la mitad. Se arregla con "Renovar vías".
-- **Mantenimiento de vías** (menú "Mi red"): renueva solas las vías más gastadas cada mes, desde el desgaste que elijas y sin pasar del dinero máximo que fijes.
-- **Panel de alertas** (menú "Mi red"): lista de los problemas actuales, con clic para ir a cada uno: vehículos accidentados, detenidos, perdidos, viejos o sin órdenes, estaciones llenas, líneas con pérdidas, vías gastadas y contratos por vencer.
-- **Avisos inteligentes:**
-  - vehículo detenido 20 días;
-  - estación con mucha carga esperando;
-  - línea con pérdidas 3 meses seguidos;
-  - vías muy gastadas;
-  - contrato por vencer.
+- **Random events**, each with its news:
+  - festivals: the town gives twice the passengers and mail;
+  - tourists: 1.5 times more passengers;
+  - strikes: the industry stops producing;
+  - booms: the industry produces twice as much.
+- **Track wear:** after many train passes, the rail slows trains to 3/4 of their speed, and later to half. "Renew rail" fixes it.
+- **Track maintenance** ("My network" menu): renews the most worn rails by itself each month, from the wear you choose and without spending more than the maximum you set.
+- **Alerts panel** ("My network" menu): a list of the current problems, with a click to go to each one: vehicles that are crashed, stopped, lost, old or without orders, full stations, lines that lose money, worn rails and contracts about to expire.
+- **Smart alerts:**
+  - a vehicle stopped for 20 days;
+  - a station with a lot of cargo waiting;
+  - a line that loses money 3 months in a row;
+  - very worn rails;
+  - a contract about to expire.
 
-Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pueden apagar en "Mi red" > **"Opciones del mod"**.
+Events, wear, alerts and the new town stops can be turned off in "My network" > **"Options of the mod"**.
 
-**Años más largos:** en esa misma ventana, "Duración del año" hace el calendario 2, 4 u 8 veces más lento, o lo detiene. Los modelos nuevos llegan más tarde y los vehículos envejecen más lento. Los ingresos y costos siguen a su ritmo normal, por lo que las finanzas de la empresa muestran años más adelantados que el calendario.
+**Longer years:** in that same window, "Length of a year" makes the calendar 2, 4 or 8 times slower, or stops it. New models arrive later and vehicles age more slowly. Income and costs keep their normal pace, so the finances of the company show years further ahead than the calendar.
 
-## Estadísticas y mapas
+## Statistics and maps
 
-![Mapa de líneas](docs/underground/img/metro.png)
+![Map of lines](docs/underground/img/metro.png)
 
-- **Mapa de líneas:** plano de todas tus líneas en colores, con sus estaciones, generado solo.
-  - "Esquema" lo ordena como un plano de metro; apagado, muestra las posiciones reales;
-  - cada línea rodea las estaciones donde no para, y las que comparten camino van en paralelo;
-  - la rueda acerca y el botón derecho mueve el mapa;
-  - al dejar el ratón sobre una estación se ven sus líneas;
-  - clic en una estación para ir a ella, clic en una línea para destacarla.
-![Gráficos](docs/underground/img/graficos.png)
+- **Map of lines:** a plan of all your lines in colours, with their stations, made by itself.
+  - "Diagram" arranges it like a metro plan; when it is off, it shows the real positions;
+  - each line goes around the stations where it doesn't stop, and those that share the way run side by side;
+  - the wheel zooms and the right button moves the map;
+  - leave the mouse on a station to see its lines;
+  - click on a station to go there, click on a line to highlight it.
 
-- **Mapa a pantalla completa:** aleja la vista con la rueda más allá del máximo, o elígelo en el menú del mapa. Al acercarte, o con doble clic, vas a ese lugar.
-- **Gráficos más claros,** los del mod y los originales:
-  - **Estilo:** líneas, líneas suaves, áreas, barras o torta.
-  - **Valores exactos:** aparecen al pasar el ratón.
-  - **Acercar:** con la rueda. Con Ctrl y la rueda se avanza o retrocede en el tiempo, y con doble clic se vuelve a ver todo.
-  - **Comparar:** muestra los últimos 12 períodos sobre los 12 anteriores.
-- **Gráficos nuevos:**
-  - población (del mapa y de cada pueblo);
-  - ganancia por línea;
-  - tráfico de cada peaje.
-- **Ventana de estadísticas:**
-  - comparar empresas;
-  - ingresos y gastos (de dónde sale la plata y en qué se gasta);
-  - panel del subsuelo por nivel;
-  - línea de tiempo con hitos;
-  - ocupación de los vehículos.
-- **Informe anual**, con noticia cada 2 de enero.
-- **Exportar a Excel (CSV):** población, empresas, líneas, estaciones, ingresos e hitos.
-- **Modos nuevos del minimapa:**
-  - tráfico de calles;
-  - pasajeros;
-  - ganancias por estación;
-  - estaciones saturadas;
-  - atascos de trenes y vehículos de carretera.
+![Graphs](docs/underground/img/graficos.png)
 
-## Inteligencia artificial y multijugador
+- **Map over the whole screen:** zoom out with the wheel beyond the maximum, or choose it in the map menu. When you zoom in or double-click, you go to that place.
+- **Clearer graphs,** both those of the mod and the original ones:
+  - **Style:** lines, smooth lines, areas, bars or pie.
+  - **Exact values:** they appear when the mouse is over the graph.
+  - **Zoom:** with the wheel. Ctrl and the wheel move forward or back in time, and a double-click shows everything again.
+  - **Compare:** shows the last 12 periods over the 12 before them.
+- **New graphs:**
+  - population (of the map and of each town);
+  - profit of each line;
+  - traffic of each toll booth.
+- **Statistics window:**
+  - compare companies;
+  - income and costs (where the money comes from and where it goes);
+  - underground panel by level;
+  - timeline with milestones;
+  - how full the vehicles are.
+- **Annual report**, with news every 2 January.
+- **Export to a spreadsheet (CSV):** population, companies, lines, stations, income and milestones. The files go to `Documents\OpenTTD\statistics`.
+- **New modes of the minimap:**
+  - road traffic;
+  - passengers;
+  - income by station;
+  - saturated stations;
+  - jams of trains and road vehicles.
 
-**Diez rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+## Artificial intelligence and multiplayer
 
-| Rival | Cómo juega |
+**Ten rivals with a personality.** Each one has its name, president, colour and way of playing:
+
+| Rival | How it plays |
 |---|---|
-| **El Metro** | pocas líneas, profundas y en las ciudades grandes; donde los pueblos son chicos parte con buses |
-| **Buses Baratos** | llena los pueblos de buses y crece rápido |
-| **El Carguero** | carbón, petróleo y fábricas, en tren y camión; nada de pasajeros |
-| **La Aerolínea** | une ciudades lejanas en avión y agranda sus aeropuertos |
-| **El Puentero** | trenes en viaducto, por encima del mar y los valles |
-| **El Tiburón** | se mete donde tú ya estás y quiere todos los contratos |
-| **La Conectora** | une con buses todos los pueblos del mapa, uno tras otro |
-| **El Expreso** | líneas de tren muy largas por la superficie: una sola que va sumando ciudades |
-| **El Interurbano** | buses directos entre ciudades lejanas, por las carreteras y autopistas de cualquiera |
-| **El Concesionario** | autopistas y puentes con peaje; vive de los autos y de los buses de los demás |
+| **The Metro** | few lines, deep and in the large towns; where towns are small it starts with buses |
+| **Budget Buses** | fills the towns with buses and grows fast |
+| **The Hauler** | coal, oil and factories, by train and lorry; no passengers |
+| **The Airline** | joins far towns by air and enlarges its airports |
+| **The Bridge Builder** | trains on viaducts, over the sea and the valleys |
+| **The Shark** | goes where you already are, and wants every contract |
+| **The Connector** | joins every town of the map by bus, one after another |
+| **The Express** | very long railway lines on the surface: a single one that keeps adding towns |
+| **The Intercity** | direct coaches between cities far apart, over the roads and highways of anyone |
+| **The Toll Company** | highways and bridges with tolls; it lives from cars and from the buses of the others |
 
-![Ventana de rivales](docs/underground/img/rivales.png)
+![Rivals window](docs/underground/img/rivales.png)
 
-- **Cómo jugar contra ellos:** en "Mi red" > **"Rivales..."** eliges el personaje y la dificultad, y presionas "Que juegue". Ahí mismo puedes ver cuánto vale cada empresa o sacarla del juego.
-- **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
-- **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
-- **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
-- **Buses de larga distancia:** El Interurbano, y de vez en cuando Buses Baratos, El Tiburón y La Conectora, unen ciudades a entre 90 y 350 casillas. Usan las carreteras que ya existen, también tus autopistas, y pagan tus peajes si les sale a cuenta. Si no hay camino, lo construyen de pueblo en pueblo.
-- **Peajes que compiten:** El Concesionario construye donde muchos autos ahorrarían tiempo, y solo si la obra se paga en unos 12 años. Cada tres meses ajusta sus peajes, y si hay una caseta tuya cerca, cobra menos que tú, sin bajar del 60 % del peaje normal. En las licitaciones de autopistas oferta casi al costo, porque después gana con los autos.
-- **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
-- **Menos buses y más grandes:** compran otro bus solo si los que tienen van llenos, venden los que andan medio vacíos y cambian los chicos cuando sale un modelo más grande. Mueven a la misma gente con menos vehículos.
-- **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan; ayuda si el juego se pone lento en partidas largas.
-- **Estaciones de intercambio:** abren a todos sus aeropuertos y estaciones de tren, metro y viaducto. Los unen con un pasillo al paradero del pueblo o, si queda lejos, les construyen paradas y ponen buses hasta el centro. Otros rivales mandan ahí sus buses, comparten aeropuertos, y agregan paradas donde los buses hacen fila. Tú también puedes usarlas.
-- **Noticias:** el juego avisa cuando un rival abre una línea importante, y siempre que llega a una ciudad o industria donde tú tienes estaciones.
-![Aeropuerto abierto con buses de tres empresas](docs/underground/img/intercambio.png)
+- **How to play against them:** in "My network" > **"Rivals..."** you choose the character and the difficulty, and press "Let it play". There you can also see how much each company is worth, or take it out of the game.
+- **In new games:** choose in that window how many rivals you want. Each one will be a different character while there are any left.
+- **Names:** you see them in the language you chose, also in games you already started.
+- **Prices:** each one charges in its own way and reviews its tickets every three months, according to the people waiting and what the others charge. The Shark tries to charge less than the cheapest one.
+- **Connections:** they prefer the stops where other companies already stop, yours too, to exchange passengers.
+- **Long-distance buses:** The Intercity, and now and then Budget Buses, The Shark and The Connector, join towns between 90 and 350 tiles apart. They use the roads that already exist, your highways too, and pay your tolls if it is worth it. If there is no way, they build it from town to town.
+- **Tolls that compete:** The Toll Company builds where many cars would save time, and only if the work pays off in about 12 years. Every three months it adjusts its tolls, and if one of your booths is nearby it charges less than you, but never below 60% of the normal toll. In highway tenders it bids almost at cost, because it earns from the cars later.
+- **They look after their money:** they count what it costs to maintain each tunnel or viaduct before opening another one, and if they are about to go bankrupt they close the line that loses most.
+- **Fewer and larger buses:** they buy another bus only if the ones they have are full, sell those that run half empty, and replace the small ones when a larger model comes out. They move the same people with fewer vehicles.
+- **Vehicle limit:** in "Options of the mod" you can choose how many buses and lorries each rival has at most. There is no limit at first. With one, they sell those that earn least; it helps if the game gets slow in long games.
+- **Interchange stations:** they open their airports and their train, metro and viaduct stations to everybody. They join them to the town stop with a corridor or, if it is far, build stops there and run buses to the centre. Other rivals send their buses there, share airports, and add stops where buses queue up. You can use them too.
+- **News:** the game tells you when a rival opens an important line, and always when it arrives at a town or industry where you have stations.
 
-- Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
-- Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
-- Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
+![Open airport with buses of three companies](docs/underground/img/intercambio.png)
 
-## Rendimiento
+- They are all the same AI, **MetroRival**. It can also be started from the console: `start_ai MetroRival personality=6,difficulty=3`.
+- AIs can use the underground through the script API. It includes **MetroDemo**, an example AI that builds a metro: open the console (the key left of 1) and type `start_ai MetroDemo`.
+- Network games work if everybody uses this same version. Pasting and building a plan go a few pieces at a time, so large works take some seconds to appear.
 
-En partidas largas con muchos rivales, cada paso del juego usa cerca de un 40 % menos de procesador que antes. Está medido en tres partidas reales con 14 rivales, una de ellas con los vehículos extra. No se quitó nada del juego.
+## Performance
 
-**Al avanzar rápido** la partida corre cerca de un 50 % más veloz. Cuando el juego no alcanza la velocidad pedida, dibuja 30 imágenes por segundo como mínimo y usa el tiempo que sobra para simular. A velocidad normal no cambia nada, salvo que el PC no dé abasto.
+In long games with many rivals, each step of the game uses about 40% less processor than before. This was measured in three real games with 14 rivals, one of them with the extra vehicles. Nothing was taken out of the game.
 
-Con vehículos extra, el dibujo de cada vagón se recuerda y solo se vuelve a calcular cuando cambia algo que lo afecta, como la carga, la dirección o los colores.
+**When fast-forwarding**, the game runs about 50% faster. When it can't reach the speed you asked for, it draws at least 30 images per second and uses the time left to simulate. At normal speed nothing changes, unless the PC can't keep up.
 
-Las partidas con vehículos extra también abren más rápido, porque sus archivos se leen en bloques grandes.
+With extra vehicles, the drawing of each wagon is remembered and only worked out again when something that affects it changes, such as its cargo, direction or colours.
 
-Si aun así va lento, lo que más ayuda es jugar con 6 a 8 rivales, poner el límite de buses y camiones por rival, y bajar el humo de los vehículos en las opciones del juego.
+Games with extra vehicles also open faster, because their files are read in large blocks.
 
-## Vehículos extra
+If it is still slow, what helps most is playing with 6 to 8 rivals, setting the limit of buses and lorries for each rival, and reducing the smoke of the vehicles in the game options.
 
-El juego acepta los mismos vehículos (NewGRF) que OpenTTD y JGR. El paquete trae estos sets, probados con los túneles, los puentes en altura y los rivales:
+## Extra vehicles
 
-| Set | Qué agrega | Licencia |
+The game accepts the same vehicles (NewGRF) as OpenTTD and JGR. The package includes these sets, tested with the tunnels, the elevated bridges and the rivals:
+
+| Set | What it adds | Licence |
 |---|---|---|
-| **Iron Horse 4** | trenes de 1860 a 2020, alta velocidad, metro y vía angosta | GPL v2 |
-| **2cc Trains In NML (Revival)** | trenes de todo el mundo; alternativa a Iron Horse | GPL v3 |
-| **Timberwolf's UK Road Vehicles 3** | buses, camiones y tranvías | CC BY-SA 3.0 |
-| **World Airliners Set** y **RAV8** | aviones de muchas épocas y aerolíneas | GPL v3 y GPL v2 |
-| **Squid Ate FISH** | barcos | GPL v2 |
+| **Iron Horse 4** | trains from 1860 to 2020, high speed, metro and narrow gauge | GPL v2 |
+| **2cc Trains In NML (Revival)** | trains of the whole world; an alternative to Iron Horse | GPL v3 |
+| **Timberwolf's UK Road Vehicles 3** | buses, lorries and trams | CC BY-SA 3.0 |
+| **World Airliners Set** and **RAV8** | aircraft of many times and airlines | GPL v3 and GPL v2 |
+| **Squid Ate FISH** | ships | GPL v2 |
 
-- **Para usarlos:** al crear una partida nueva presiona "Configuración de NewGRF", agrega los que quieras y genera el mapa. Hay más sets en "Contenido en línea", en el menú principal.
-- **Reemplazan a los vehículos originales** del mismo tipo.
-- **Elige un solo set de trenes.** Con Iron Horse los rivales construyen más trenes, porque las locomotoras cuestan menos.
-- **No los cambies en una partida ya empezada:** puede dañarla.
+- **To use them:** when creating a new game press "NewGRF Settings", add the ones you want and generate the map. There are more sets in "Online Content", in the main menu.
+- **They replace the original vehicles** of the same type.
+- **Choose only one train set.** With Iron Horse the rivals build more trains, because the engines cost less.
+- **Don't change them in a game you already started:** it can damage it.
 
-## Compilar y probar
+## Compiling and testing
 
-Se compila igual que OpenTTD (ver [COMPILING.md](./COMPILING.md)). En Windows se usó Visual Studio Build Tools 2022, CMake y vcpkg:
+It is compiled like OpenTTD (see [COMPILING.md](./COMPILING.md)). On Windows, Visual Studio Build Tools 2022, CMake and vcpkg were used:
 
 ```
 cmake --build build --config RelWithDebInfo --target openttd
 ```
 
-El juego trae una prueba automática que se lanza desde la consola con `underground_test <escenario>`. Cada escenario construye y revisa una parte del mod:
-- `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`, `curvebridge`: subsuelo, rampas y túneles;
-- `copypaste`, `features`: construcción, plan, deshacer, contratos, frecuencia, renovación de vías, alertas, mapa de líneas y tutorial;
-- `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: peajes, tarifas y paradas reservadas, pasillos, minas y reglas de juego;
-- `demolish`, `stress`, `ai`, `verify`: demolición, carga pesada, IA y guardado;
-- `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
-- `platforms`: trenes de dos empresas en un mismo andén de una estación común;
-- `engines`: cuántos vehículos hay a la venta con los NewGRF activos;
-- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, paradas reservadas, pago por tramo, precios de pasajes, y la IA rival y sus diez personajes jugando varios años;
-- `towngrowth`, `townyears`: categorías, nota del transporte, edificios altos y población con el paso de los años;
-- `highway`, `tenders`, `challenges`: autopistas y enlaces, licitaciones y desafíos;
-- `orders`, `departures`, `parts`, `signalrules`, `tunnelsignals`, `airports`: órdenes, salidas programadas, carga por partes, señales y varios aeropuertos.
+The game has an automatic test that is started from the console with `underground_test <scenario>`. Each scenario builds and checks a part of the mod:
+- `route`, `levels`, `deep`, `slopes`, `road`, `bridge`, `midramp`, `autotunnel`, `viaduct`, `curvebridge`: underground, ramps and tunnels;
+- `copypaste`, `features`: building, plan, undo, contracts, frequency, track renewal, alerts, map of lines and tutorial;
+- `toll`, `transfer`, `mine`, `sharedtracks`, `gameplay`: tolls, fees and reserved stops, corridors, mines and rules of the game;
+- `demolish`, `stress`, `ai`, `verify`: demolition, heavy load, AI and saving;
+- `autoroute`: tunnels and viaducts with curves, preview and redo;
+- `platforms`: trains of two companies at the same platform of a common station;
+- `engines`: how many vehicles are for sale with the active NewGRFs;
+- `townstops`, `rival`, `rivals`: common stops of the towns, reserved stops, payment for each leg, ticket prices, and the rival AI and its ten characters playing several years;
+- `towngrowth`, `townyears`: ranks, transport score, tall buildings and population over the years;
+- `highway`, `tenders`, `challenges`: highways and interchanges, tenders and challenges;
+- `orders`, `departures`, `parts`, `signalrules`, `tunnelsignals`, `airports`: orders, scheduled departures, loading in parts, signals and several airports.
 
-Hay tres pruebas más, con sus propios comandos:
-- `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;
-- `ug_speed <vehículos>`: mide cuánto tardan las ventanas y los cálculos en una partida grande;
-- `ug_netplay <n>`: usa las funciones nuevas como jugador conectado a un servidor.
+There are three more tests, with their own commands:
+- `ug_windows <rounds> <seed>`: opens the windows of the mod and clicks in them while it sells vehicles, deletes stations and removes companies;
+- `ug_speed <vehicles>`: measures how long the windows and calculations take in a large game;
+- `ug_netplay <n>`: uses the new functions as a player connected to a server.
+
+To check that no translation is missing or malformed: `python .github/check-translations.py`. The texts of the mod are translated in `src/lang` of this repository, not in the online translation tool of OpenTTD.
 
 ---
 
