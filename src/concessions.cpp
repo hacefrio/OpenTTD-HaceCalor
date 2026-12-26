@@ -8,6 +8,7 @@
 /** @file concessions.cpp Living from the infrastructure: what other companies pay for roads, tracks and stations. */
 
 #include "stdafx.h"
+#include "challenges.h"
 #include "concessions.h"
 #include "airport.h"
 #include "command_func.h"
@@ -54,6 +55,7 @@ void PayInfraFee(InfraKind kind, Vehicle *v, Owner receiver, Money amount)
 	}
 	AutoRestoreBackup cur_company(_current_company, receiver);
 	SubtractMoneyFromCompany(receiver, CommandCost(REVENUE[to_underlying(kind)], -amount));
+	NoteChallengeFees(receiver, amount);
 }
 
 /**

@@ -176,6 +176,8 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 
 ![Mapa de tráfico](docs/underground/img/trafico.png)
 
+**Ciudades en cuadrícula:** en las partidas nuevas, las calles de todas las ciudades siguen una cuadrícula de 3x3. Se puede cambiar antes de crear el mapa, en la opción "Patrón de carreteras para los nuevos municipios" de la configuración.
+
 **Peajes**
 - Se construyen en calles de tu empresa (tecla P en la barra de carreteras).
 - Tres tarifas: autos, buses y camiones.
@@ -271,6 +273,20 @@ Ventana **"Contratos y eventos"**, en el menú "Mi red":
   - Si no terminas a tiempo, devuelves el anticipo y pagas un 10 % de multa.
   - Lo que construyes queda tuyo: puedes ponerle peaje. El avance se revisa una vez al mes.
   - Los rivales también ofertan y construyen lo que ganan.
+- **Desafíos con medallas:** en "Mi red" > **"Desafíos..."** eliges una meta con plazo, en cualquier partida. Hay ocho:
+  - vivir de los peajes sin tener vehículos;
+  - llevar el metro a 10 pueblos más;
+  - construir estaciones elevadas en 8;
+  - terminar 3 licitaciones;
+  - llevar 150.000 pasajeros;
+  - hacer crecer un pueblo chico;
+  - ser la empresa más valiosa;
+  - ganar una suma sin deber nada.
+
+  Ganas oro si lo logras en la mitad del tiempo, plata en tres cuartos y bronce si llegas justo. El juego recuerda tu mejor medalla de todas las partidas.
+
+  ![Desafíos con medallas](docs/underground/img/desafios.png)
+
 - **Eventos aleatorios**, cada uno con su noticia:
   - fiestas: el pueblo da el doble de pasajeros y correo;
   - turistas: 1,5 veces más pasajeros;
@@ -329,7 +345,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 ## Inteligencia artificial y multijugador
 
-**Nueve rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+**Diez rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
 
 | Rival | Cómo juega |
 |---|---|
@@ -342,6 +358,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 | **La Conectora** | une con buses todos los pueblos del mapa, uno tras otro |
 | **El Expreso** | líneas de tren muy largas por la superficie: una sola que va sumando ciudades |
 | **El Interurbano** | buses directos entre ciudades lejanas, por las carreteras y autopistas de cualquiera |
+| **El Concesionario** | autopistas y puentes con peaje; vive de los autos y de los buses de los demás |
 
 ![Ventana de rivales](docs/underground/img/rivales.png)
 
@@ -350,6 +367,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
 - **Buses de larga distancia:** El Interurbano, y de vez en cuando Buses Baratos, El Tiburón y La Conectora, unen ciudades a entre 90 y 350 casillas. Usan las carreteras que ya existen, también tus autopistas, y pagan tus peajes si les sale a cuenta. Si no hay camino, lo construyen de pueblo en pueblo.
+- **Peajes que compiten:** El Concesionario construye donde muchos autos ahorrarían tiempo, y solo si la obra se paga en unos 12 años. Cada tres meses ajusta sus peajes, y si hay una caseta tuya cerca, cobra menos que tú, sin bajar del 60 % del peaje normal. En las licitaciones de autopistas oferta casi al costo, porque después gana con los autos.
 - **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
 - **Menos buses y más grandes:** compran otro bus solo si los que tienen van llenos, venden los que andan medio vacíos y cambian los chicos cuando sale un modelo más grande. Mueven a la misma gente con menos vehículos.
 - **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan; ayuda si el juego se pone lento en partidas largas.

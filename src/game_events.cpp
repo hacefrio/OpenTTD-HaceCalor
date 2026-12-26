@@ -300,6 +300,7 @@ static void RemoveDoneContracts()
  */
 void NoteContractTownDelivery(CompanyID company, CargoType cargo, StationID station, uint amount)
 {
+	if (IsCargoInClass(cargo, CargoClass::Passengers)) NoteChallengePassengers(company, amount);
 	if (_contracts.empty() || amount == 0) return;
 	const Station *st = Station::GetIfValid(station);
 	if (st == nullptr || st->town == nullptr) return;
@@ -459,6 +460,7 @@ void GameplayMonthlyLoop()
 	UpdateEvents();
 	UpdateContracts();
 	UpdateTenders();
+	ChallengesMonthlyLoop();
 	TrackWearMonthlyLoop();
 	AlertsMonthlyLoop();
 }
@@ -469,6 +471,7 @@ void ClearGameplay()
 	_gameplay_options = {};
 	_game_events.clear();
 	_contracts.clear();
+	ClearChallenges();
 	_signal_rules.clear();
 	_next_contract_id = 1;
 	_track_wear.clear();

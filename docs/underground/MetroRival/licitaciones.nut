@@ -6,7 +6,7 @@
 /** ¿Es de los que hacen esta clase de obra? */
 function MetroRival::DoesTender(kind)
 {
-	if (kind == AIContract.CT_HIGHWAY) return this.who == 2 || this.who == 6 || this.who == 7 || this.who == 8 || this.who == 10;
+	if (kind == AIContract.CT_HIGHWAY) return this.who == 2 || this.who == 6 || this.who == 7 || this.who == 8 || this.who == 10 || this.who == 11;
 	return this.who == 1 || this.who == 5 || this.who == 6 || this.who == 7;
 }
 
@@ -44,7 +44,8 @@ function MetroRival::ManageTenders()
 			local cost = this.HighwayCost(c);
 			/* Tiene que alcanzarle con lo que tiene y el anticipo. */
 			if (cost < 0 || cost > this.Budget() + most / 8) continue;
-			price = cost * (112 + AIBase.RandRange(35)) / 100;
+			/* El que vive de los peajes puede cobrar casi lo justo: después gana con los autos. */
+			price = cost * ((this.who == 11 ? 92 : 112) + AIBase.RandRange(this.who == 11 ? 25 : 35)) / 100;
 		} else {
 			/* El tren queda para él: puede cobrar menos de lo que cuesta. */
 			if (this.Budget() < 130000 || this.IsBlocked("metro", AIContract.GetTown(c), AIContract.GetOtherTown(c))) continue;
@@ -74,6 +75,7 @@ function MetroRival::DoTender(c)
 		if (!AIContract.BuildHighway(c)) return;
 		this.tenders["built" + c] <- 0;
 		AILog.Info("Licitación " + c + ": autopista entre " + AITown.GetName(a) + " y " + AITown.GetName(b) + ", costo " + cost);
+		if (this.who == 11) this.AddHighway(a, b, cost);
 		return;
 	}
 	foreach (line in this.lines) if (line.kind == "metro" && !line.closing && this.Key("metro", line.a, line.b) == this.Key("metro", a, b)) return;

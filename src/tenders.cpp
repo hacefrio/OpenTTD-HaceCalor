@@ -231,6 +231,7 @@ void UpdateTenders()
 			}
 		}
 		AddNewsItem(GetEncodedString(STR_NEWS_TENDER_DONE, GetString(STR_COMPANY_NAME, c.company), GetContractText(c), c.reward - c.reward * TENDER_ADVANCE / 100), NewsType::General, NewsStyle::Normal, {}, c.town);
+		NoteChallengeTender(c.company);
 		c.goal = 0;
 	}
 	std::erase_if(_contracts, [](const Contract &c) { return c.goal == 0; });
@@ -302,19 +303,18 @@ static std::vector<TileIndex> GetTownExits(const Town *t, TileIndex toward)
 }
 
 /**
- * Build the whole highway of a tender, from the edge of one town to the edge of the other. For computer players.
+ * Build a whole highway from the edge of one town to the edge of another. For computer players.
  * @param flags Operation to perform.
- * @param contract_id The number of the tender.
+ * @param from One town.
+ * @param to The other town.
  * @param roadtype Type of the road.
  * @return The cost of this operation or an error.
  */
-CommandCost CmdBuildTenderHighway(DoCommandFlags flags, uint32_t contract_id, RoadType roadtype)
+CommandCost CmdBuildTownHighway(DoCommandFlags flags, TownID from, TownID to, RoadType roadtype)
 {
 	if (!Company::IsValidID(_current_company) || !ValParamRoadType(roadtype) || !RoadTypeIsRoad(roadtype)) return CMD_ERROR;
-	const Contract *c = FindTender(contract_id);
-	if (c == nullptr || c->kind != ContractKind::TownHighway) return CommandCost(STR_ERROR_TENDER_CLOSED);
-	const Town *a = Town::GetIfValid(c->town), *b = Town::GetIfValid(c->other_town);
-	if (a == nullptr || b == nullptr) return CMD_ERROR;
+	const Town *a = Town::GetIfValid(from), *b = Town::GetIfValid(to);
+	if (a == nullptr || b == nullptr || a == b) return CMD_ERROR;
 
 	const std::vector<TileIndex> starts = GetTownExits(a, b->xy), ends = GetTownExits(b, a->xy);
 	HighwayPlan plan;
@@ -333,4 +333,19 @@ CommandCost CmdBuildTenderHighway(DoCommandFlags flags, uint32_t contract_id, Ro
 		if (BuildPieces(plan.pieces, true).built == 0) return CMD_ERROR;
 	}
 	return CommandCost(ExpensesType::Construction, plan.cost);
+}
+
+/**
+ * Build the whole highway of a tender, from the edge of one town to the edge of the other. For computer players.
+ * @param flags Operation to perform.
+ * @param contract_id The number of the tender.
+ * @param roadtype Type of the road.
+ * @return The cost of this operation or an error.
+ */
+CommandCost CmdBuildTenderHighway(DoCommandFlags flags, uint32_t contract_id, RoadType roadtype)
+{
+	if (!Company::IsValidID(_current_company) || !ValParamRoadType(roadtype) || !RoadTypeIsRoad(roadtype)) return CMD_ERROR;
+	const Contract *c = FindTender(contract_id);
+	if (c == nullptr || c->kind != ContractKind::TownHighway) return CommandCost(STR_ERROR_TENDER_CLOSED);
+	return CmdBuildTownHighway(flags, c->town, c->other_town, roadtype);
 }

@@ -77,6 +77,15 @@ public:
 	};
 
 	/**
+	 * Who pays at a toll booth.
+	 */
+	enum TollPayer {
+		TP_CARS, ///< Private cars.
+		TP_BUSES, ///< Buses of other companies.
+		TP_TRUCKS, ///< Lorries of other companies.
+	};
+
+	/**
 	 * Types of road-related objects in the game.
 	 */
 	enum BuildType {
@@ -593,6 +602,99 @@ public:
 	 * @return The sum of the tolls on the way that GetTripLength measures.
 	 */
 	static Money GetTripToll(TileIndex from, TileIndex to);
+
+	/**
+	 * Gets how many private cars want to drive between two towns.
+	 * @param town_a One town.
+	 * @param town_b The other town.
+	 * @pre ScriptTown::IsValidTown(town_a) && ScriptTown::IsValidTown(town_b).
+	 * @return The cars a month, both ways together, when there is a good way without tolls; 0 when nobody wants to.
+	 */
+	static SQInteger GetCarsBetween(TownID town_a, TownID town_b);
+
+	/**
+	 * Gets how good the way of the private cars between two towns is today, with its traffic jams and tolls.
+	 * @param town_a One town.
+	 * @param town_b The other town.
+	 * @pre ScriptTown::IsValidTown(town_a) && ScriptTown::IsValidTown(town_b).
+	 * @return Its cost: 10 for a tile of good road, 15 for each tenth of the normal toll; 0 when no car drives between them.
+	 */
+	static SQInteger GetCarTripCost(TownID town_a, TownID town_b);
+
+	/**
+	 * Builds a whole highway from the edge of one town to the edge of another.
+	 * In test mode it tells whether that is possible, and what it costs.
+	 * @param town_a One town.
+	 * @param town_b The other town.
+	 * @pre ScriptTown::IsValidTown(town_a) && ScriptTown::IsValidTown(town_b).
+	 * @pre IsRoadTypeAvailable(GetCurrentRoadType()).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the highway has been/can be built or not.
+	 */
+	static bool BuildHighway(TownID town_a, TownID town_b);
+
+	/**
+	 * Gets the best tile for a toll booth on the way between two road tiles: straight, yours, and close to the middle.
+	 * @param from The start.
+	 * @param to Where to go. The way back may use another carriageway, that needs its own booth.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return The tile; it may have a booth of yours already. ScriptMap::TILE_INVALID when there is none.
+	 */
+	static TileIndex GetTollSite(TileIndex from, TileIndex to);
+
+	/**
+	 * Builds a toll booth on a straight piece of your road.
+	 * @param tile The tile.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the booth has been/can be built or not.
+	 */
+	static bool BuildTollBooth(TileIndex tile);
+
+	/**
+	 * Checks whether one of your toll booths is on a tile.
+	 * @param tile The tile.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 */
+	static bool IsTollBooth(TileIndex tile);
+
+	/**
+	 * Changes what one kind of vehicle pays at one of your toll booths.
+	 * @param tile The tile of the booth.
+	 * @param payer Who pays it.
+	 * @param percent The toll, in percent of the normal one; in steps of 10, 1000 at most, and 0 for free. No car pays 400 or more.
+	 * @pre IsTollBooth(tile).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return Whether the toll has been changed or not.
+	 */
+	static bool SetTollPercent(TileIndex tile, TollPayer payer, SQInteger percent);
+
+	/**
+	 * Gets what private cars pay at one of your toll booths.
+	 * @param tile The tile of the booth.
+	 * @return Percent of the normal toll; -1 if you have no booth there.
+	 */
+	static SQInteger GetTollPercent(TileIndex tile);
+
+	/**
+	 * Gets how many vehicles and private cars paid at one of your toll booths in the last full month.
+	 * @param tile The tile of the booth.
+	 * @return The number; -1 if you have no booth there.
+	 */
+	static SQInteger GetTollPayers(TileIndex tile);
+
+	/**
+	 * Gets the lowest toll private cars pay at the booths of other companies near a tile.
+	 * @param tile The tile.
+	 * @param distance How far away the booths may be, in tiles.
+	 * @return Percent of the normal toll; -1 if there are no such booths.
+	 */
+	static SQInteger GetRivalTollPercent(TileIndex tile, SQInteger distance);
+
+	/**
+	 * Gets the normal toll of a private car.
+	 * @return The money a car pays at a booth with a toll of 100 percent.
+	 */
+	static Money GetNormalToll();
 
 	/**
 	 * Checks whether your vehicles may load and unload at a bus or lorry stop.

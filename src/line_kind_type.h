@@ -19,6 +19,7 @@ enum class LineKind : uint8_t {
 	Truck, ///< Lorries between industries.
 	FreightTrain, ///< Trains between industries.
 	Express, ///< Trains along many towns.
+	Highway, ///< A toll highway between towns.
 	End, ///< End marker.
 };
 

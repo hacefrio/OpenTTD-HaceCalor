@@ -225,6 +225,8 @@ Señales y trenes
 
 Calles y peajes
 ---------------
+- En las partidas nuevas, las ciudades crecen en cuadrícula de 3x3. Se cambia
+  en la configuración, antes de crear el mapa.
 - Peaje: botón en la barra de carreteras (tecla P), en calles de tu empresa.
   Tiene tres tarifas: autos, buses y camiones. La competencia rodea los
   peajes caros, y el pueblo se molesta si la tarifa es muy alta.
@@ -274,6 +276,10 @@ Mi red > "Contratos y eventos":
 - Contratos: pueblos e industrias ofrecen "lleva N de carga en un año", con
   premio en dinero y mejor valoración del pueblo. Selecciona uno y pulsa
   "Aceptar". Si no lo cumples a tiempo, el pueblo se molesta.
+- Desafíos: metas con plazo y medalla, en "Mi red" > "Desafíos...". Elige uno
+  y presiona "Empezar"; sirve en cualquier partida, y solo uno a la vez. Oro si
+  lo logras en la mitad del tiempo, plata en tres cuartos, bronce si llegas
+  justo.
 - Licitaciones: un pueblo quiere una autopista o un tren hasta otro. Elige la
   licitación, presiona "Ofertar..." y di cuánto cobras. Gana la oferta más
   barata. Recibes el 25 % al ganar y el resto al terminar. Si no cumples,
@@ -342,7 +348,7 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
-Hay nueve rivales, cada uno con su manera de jugar:
+Hay diez rivales, cada uno con su manera de jugar:
 - El Metro: pocas líneas, profundas y en las ciudades grandes. Donde los
   pueblos son chicos parte con buses.
 - Buses Baratos: llena los pueblos de buses y crece rápido.
@@ -354,6 +360,8 @@ Hay nueve rivales, cada uno con su manera de jugar:
 - El Expreso: una línea de tren muy larga, que va sumando ciudades.
 - El Interurbano: buses directos entre ciudades lejanas. Usa las carreteras y
   autopistas de cualquiera, también las tuyas, y paga tus peajes.
+- El Concesionario: construye autopistas con peaje y vive de los autos. Si
+  tienes una caseta cerca de la suya, cobra menos que tú.
 Cada tres meses revisan el precio de sus pasajes, y prefieren parar donde
 ya paran otras empresas, también la tuya.
 Ajustan sus buses y camiones a la gente que llevan: venden los que andan medio

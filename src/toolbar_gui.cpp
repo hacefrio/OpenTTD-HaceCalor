@@ -79,6 +79,7 @@
 #include "dropdown_common_type.h"
 
 #include "gameplay.h"
+#include "challenges.h"
 #include "fares.h"
 #include "metro_map.h"
 #include "underground_tutorial.h"
@@ -465,6 +466,7 @@ enum class NetworkMenuEntries : uint8_t {
 	ShowConnections, ///< Open the connections with other companies.
 	ShowFares, ///< Open the prices of the tickets.
 	ShowConcessions, ///< Open the works that others pay for.
+	ShowChallenges, ///< Open the challenges.
 };
 
 /**
@@ -488,6 +490,7 @@ static void AddNetworkMenuEntries(DropDownList &list)
 	list.push_back(MakeDropDownListStringItem(STR_MAP_MENU_SHOW_SURFACE, NetworkMenuEntries::ShowSurface, _view_layer == MAP_LAYER_SURFACE));
 	list.push_back(MakeDropDownListDividerItem());
 	list.push_back(MakeDropDownListStringItem(STR_GRAPH_MENU_CONTRACTS, NetworkMenuEntries::ShowContracts));
+	list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_CHALLENGES, NetworkMenuEntries::ShowChallenges));
 	list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_RIVALS, NetworkMenuEntries::ShowRivals));
 	if (company) {
 		list.push_back(MakeDropDownListStringItem(STR_NETWORK_MENU_CONCESSIONS, NetworkMenuEntries::ShowConcessions));
@@ -527,6 +530,7 @@ static CallBackFunction MenuClickNetwork(int index)
 		case NetworkMenuEntries::ShowTrackMaintenance: ShowTrackMaintenanceWindow(); break;
 		case NetworkMenuEntries::ShowOptions: ShowModOptionsWindow(); break;
 		case NetworkMenuEntries::ShowRivals: ShowRivalsWindow(); break;
+		case NetworkMenuEntries::ShowChallenges: ShowChallengesWindow(); break;
 		case NetworkMenuEntries::ShowConnections: if (Company::IsValidID(_local_company)) ShowConnectionsWindow(_local_company); break;
 		case NetworkMenuEntries::ShowFares: if (Company::IsValidID(_local_company)) ShowFaresWindow(_local_company); break;
 		case NetworkMenuEntries::ShowConcessions: if (Company::IsValidID(_local_company)) ShowConcessionsWindow(_local_company); break;

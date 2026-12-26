@@ -490,6 +490,7 @@ STR_NETWORK_MENU_CONCESSIONS                                    :Concesiones: pe
 STR_NETWORK_MENU_WORKS                                          :Lista de obras subterráneas...
 STR_NETWORK_MENU_SECTION                                        :Corte lateral del terreno...
 STR_NETWORK_MENU_RIVALS                                         :Rivales...
+STR_NETWORK_MENU_CHALLENGES                                     :Desafíos...
 STR_NETWORK_MENU_OPTIONS                                        :Opciones del mod...
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}SUBSUELO, NIVEL {NUM} {SILVER}(el mar está en el nivel 0) - Ctrl+U: bajar, Ctrl+Mayús+U: subir
 STR_UL_CAPTION                                                  :{WHITE}Subsuelo y puentes
@@ -996,6 +997,7 @@ STR_RIVAL_NAME_6                                                :El Tiburón
 STR_RIVAL_NAME_7                                                :La Conectora
 STR_RIVAL_NAME_8                                                :El Expreso
 STR_RIVAL_NAME_9                                                :El Interurbano
+STR_RIVAL_NAME_10                                               :El Concesionario
 STR_RIVAL_STYLE_1                                               :Pocas líneas, caras y profundas, en las ciudades grandes
 STR_RIVAL_STYLE_2                                               :Llena los pueblos de buses y crece rápido
 STR_RIVAL_STYLE_3                                               :Carbón, petróleo y fábricas, en tren y camión; nada de pasajeros
@@ -1005,6 +1007,7 @@ STR_RIVAL_STYLE_6                                               :Se mete donde t
 STR_RIVAL_STYLE_7                                               :Une con buses todos los pueblos del mapa, uno tras otro
 STR_RIVAL_STYLE_8                                               :Trenes que pasan por muchas ciudades, en una línea que no para de crecer
 STR_RIVAL_STYLE_9                                               :Buses entre ciudades lejanas, por las carreteras y autopistas de cualquiera
+STR_RIVAL_STYLE_10                                              :Autopistas y puentes con peaje, y precios más bajos que los tuyos
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}¡{STRING} viene por tus pasajeros!{}{}Abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {INDUSTRY} y {INDUSTRY}
@@ -1016,6 +1019,54 @@ STR_NEWS_RIVAL_AIR                                              :una línea aér
 STR_NEWS_RIVAL_TRUCK                                            :una línea de camiones
 STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :un tren de carga
 STR_NEWS_RIVAL_EXPRESS                                          :una línea larga de tren
+STR_NEWS_RIVAL_HIGHWAY                                          :una autopista con peaje
+
+STR_CHALLENGE_NAME_TOLLS                                        :Vivir de los peajes
+STR_CHALLENGE_NAME_METRO                                        :Metro para diez ciudades
+STR_CHALLENGE_NAME_VIADUCTS                                     :Por las alturas
+STR_CHALLENGE_NAME_TENDERS                                      :Constructor de ciudades
+STR_CHALLENGE_NAME_PASSENGERS                                   :A tope de gente
+STR_CHALLENGE_NAME_GROWTH                                       :De pueblo a ciudad
+STR_CHALLENGE_NAME_LEADER                                       :La número uno
+STR_CHALLENGE_NAME_NODEBT                                       :Sin deudas
+STR_CHALLENGE_TEXT_TOLLS                                        :Gana {CURRENCY_LONG} con peajes y tarifas en {COMMA} años, sin tener ningún vehículo
+STR_CHALLENGE_TEXT_METRO                                        :Estaciones de metro con trenes en {COMMA} pueblos más, en {COMMA} años
+STR_CHALLENGE_TEXT_VIADUCTS                                     :Estaciones elevadas con trenes en {COMMA} pueblos más, en {COMMA} años
+STR_CHALLENGE_TEXT_TENDERS                                      :Gana {COMMA} licitaciones y termínalas a tiempo, en {COMMA} años
+STR_CHALLENGE_TEXT_PASSENGERS                                   :Lleva {COMMA} pasajeros en {COMMA} años
+STR_CHALLENGE_TEXT_GROWTH                                       :Haz que un pueblo chico sume {COMMA} habitantes en {COMMA} años
+STR_CHALLENGE_TEXT_LEADER                                       :Llega al {COMMA} % del valor de la mejor empresa y pásala, en {COMMA} años
+STR_CHALLENGE_TEXT_NODEBT                                       :Gana {CURRENCY_LONG} en cuatro trimestres sin préstamo, antes de {COMMA} años
+STR_CHALLENGE_GROWTH_TOWN                                       :Haz que {TOWN} sume {COMMA} habitantes en {COMMA} años
+STR_CHALLENGE_MEDAL_NONE                                        :sin medalla
+STR_CHALLENGE_MEDAL_BRONZE                                      :medalla de bronce
+STR_CHALLENGE_MEDAL_SILVER                                      :medalla de plata
+STR_CHALLENGE_MEDAL_GOLD                                        :medalla de oro
+STR_CHALLENGES_CAPTION                                          :{WHITE}Desafíos
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING} (en curso)
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING} ({STRING})
+STR_CHALLENGES_NONE_DOING                                       :Elige un desafío y presiona "Empezar". Si lo logras en la mitad del tiempo ganas oro; en tres cuartos, plata; y si llegas justo, bronce. El color de cada cuadro es tu mejor medalla de todas las partidas.
+STR_CHALLENGES_DOING                                            :En curso: {STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA} de {COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG} de {CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :Vas en el {COMMA} % del valor de la mejor empresa
+STR_CHALLENGES_TIME                                             :Hasta {1:DATE_SHORT}: {0:STRING}. El desafío termina en {2:DATE_SHORT}
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}Los desafíos. Haz doble clic para empezar uno
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}Verde: lo que llevas. Rojo: el tiempo que pasó. Las marcas son hasta dónde llegan el oro y la plata. Haz clic para ver el pueblo del desafío, si tiene uno
+STR_CHALLENGES_START                                            :{BLACK}Empezar
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}Empieza el desafío elegido. Solo uno a la vez; sirve en cualquier partida
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}Abandonar
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}Abandona el desafío. No cuesta nada, y puedes volver a empezarlo desde cero
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}¿Quieres abandonar el desafío? Pierdes lo que llevas
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}¡Desafío cumplido!{}{}Ganas la {STRING} por "{STRING}"
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}Se acabó el tiempo{}{}Terminó el desafío "{STRING}". Puedes intentarlo de nuevo en Mi red > Desafíos
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}No se puede empezar el desafío...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}... ya tienes otro en curso
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}... primero vende tus vehículos: este se trata solo de caminos, vías y estaciones
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}... tiene que haber al menos tres empresas
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}... no queda ningún pueblo chico en el mapa
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}... ya lo tienes cumplido
 STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}No se puede agregar este rival...
 STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... solo puede el servidor, y si permite jugadores del computador
 STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... ya hay 15 empresas

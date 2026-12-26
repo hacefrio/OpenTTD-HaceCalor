@@ -59,11 +59,16 @@ PERSONAJES <- [
 		name = "El Interurbano", president = "Nelson Ruta", female = false, colour = AICompany.COLOUR_MAUVE,
 		kinds = ["long"], fallback = "bus", lines = 80, buses = 12, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 6, fare = 100,
 		motto = "De punta a punta por la autopista"
+	},
+	{
+		name = "El Concesionario", president = "Arturo Peaje", female = false, colour = AICompany.COLOUR_DARK_GREEN,
+		kinds = ["highway"], fallback = "bus", lines = 40, buses = 6, tracks = 1, loan = 100, contracts = 0, pace = 1, per_town = 3, fare = 100,
+		motto = "Pase nomás, son dos moneditas"
 	}
 ];
 
 /** Los personajes que entran solos; el 7 es para partidas antiguas y para quien lo pida. */
-ELENCO <- [1, 2, 3, 4, 5, 6, 8, 9, 10];
+ELENCO <- [1, 2, 3, 4, 5, 6, 8, 9, 10, 11];
 
 /** Elige un personaje que no esté jugando; si están todos, uno al azar. Le pone nombre, presidente y color a la empresa. */
 function MetroRival::BecomeSomeone()
@@ -139,6 +144,13 @@ function MetroRival::ExpandInStyle()
 		if (this.OpenLongBus(40)) return true;
 		if (this.broke && other >= 4) return false;
 		return other < 4 + own && this.OpenLine("bus");
+	}
+	if (this.who == 11) {
+		this.broke = false;
+		if (this.OpenHighway()) return true;
+		/* Unos pocos buses para partir; después, la plata es para la próxima autopista. */
+		if (this.broke && other >= 4) return false;
+		return other < 4 + this.highways.len() && this.OpenLine("bus");
 	}
 	foreach (kind in this.me.kinds) if (this.OpenLine(kind)) return true;
 	if (this.me.fallback != this.me.kinds[0] && other < 3 + own / 2) return this.OpenLine(this.me.fallback);

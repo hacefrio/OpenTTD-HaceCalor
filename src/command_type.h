@@ -404,6 +404,8 @@ enum class Commands : uint8_t {
 	AcceptContract, ///< accept a transport contract
 	BidTender, ///< offer to do a tender for a price
 	BuildTenderHighway, ///< build the highway of a tender
+	BuildTownHighway, ///< build a whole highway between two towns
+	StartChallenge, ///< start a challenge, or give it up
 	SetGameplayOptions, ///< turn random events, track wear and alerts on or off
 	SetLineTargetInterval, ///< how often a vehicle of a line should come; vehicles are added or taken away for it
 	RenewAllTrack, ///< renew all rail of a company that is worn enough

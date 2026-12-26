@@ -13,6 +13,8 @@
 #include "script_map.hpp"
 #include "script_station.hpp"
 #include "script_cargo.hpp"
+#include "script_town.hpp"
+#include "../../gameplay_cmd.h"
 #include "../../landscape_cmd.h"
 #include "../../road_cmd.h"
 #include "../../station_cmd.h"
@@ -680,6 +682,112 @@ static bool NeighbourHasReachableRoad(::RoadType rt, TileIndex start_tile, DiagD
 	Money total = 0;
 	for (TileIndex tile : ::FindRoadTrip(from, to).booths) total += ScriptRoad::GetToll(tile);
 	return total;
+}
+
+/* static */ SQInteger ScriptRoad::GetCarsBetween(TownID town_a, TownID town_b)
+{
+	if (!ScriptTown::IsValidTown(town_a) || !ScriptTown::IsValidTown(town_b)) return 0;
+
+	return ::GetCarDemand(town_a, town_b).cars;
+}
+
+/* static */ SQInteger ScriptRoad::GetCarTripCost(TownID town_a, TownID town_b)
+{
+	if (!ScriptTown::IsValidTown(town_a) || !ScriptTown::IsValidTown(town_b)) return 0;
+
+	return ::GetCarDemand(town_a, town_b).cost;
+}
+
+/* static */ bool ScriptRoad::BuildHighway(TownID town_a, TownID town_b)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, ScriptTown::IsValidTown(town_a) && ScriptTown::IsValidTown(town_b));
+	EnforcePrecondition(false, IsRoadTypeAvailable(GetCurrentRoadType()));
+
+	return ScriptObject::Command<Commands::BuildTownHighway>::Do(town_a, town_b, ScriptObject::GetRoadType());
+}
+
+/** The toll booth of a company on a tile, or \c nullptr. */
+static const TollBooth *GetOwnTollBooth(TileIndex tile, ::CompanyID company)
+{
+	const TollBooth *tb = ::IsValidTile(tile) ? ::GetTollBooth(tile) : nullptr;
+	return tb != nullptr && tb->owner == company && ::HasValidTollBooth(tile) ? tb : nullptr;
+}
+
+/* static */ TileIndex ScriptRoad::GetTollSite(TileIndex from, TileIndex to)
+{
+	EnforceCompanyModeValid(::INVALID_TILE);
+	if (!::IsValidTile(from) || !::IsValidTile(to)) return ::INVALID_TILE;
+
+	const std::vector<TileIndex> way = ::FindRoadTrip(from, to, ScriptObject::GetCompany()).way;
+	TileIndex best = ::INVALID_TILE;
+	size_t best_distance = 0;
+	for (size_t i = 0; i < way.size(); i++) {
+		if (!::IsTollBoothSite(way[i], ScriptObject::GetCompany())) continue;
+		if (GetOwnTollBooth(way[i], ScriptObject::GetCompany()) != nullptr) return way[i];
+		const size_t middle = way.size() / 2, distance = i < middle ? middle - i : i - middle;
+		if (best != ::INVALID_TILE && distance >= best_distance) continue;
+		best = way[i];
+		best_distance = distance;
+	}
+	return best;
+}
+
+/* static */ bool ScriptRoad::BuildTollBooth(TileIndex tile)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, ::IsValidTile(tile));
+
+	return ScriptObject::Command<Commands::BuildTollBooth>::Do(tile);
+}
+
+/* static */ bool ScriptRoad::IsTollBooth(TileIndex tile)
+{
+	EnforceCompanyModeValid(false);
+	return GetOwnTollBooth(tile, ScriptObject::GetCompany()) != nullptr;
+}
+
+/* static */ bool ScriptRoad::SetTollPercent(TileIndex tile, TollPayer payer, SQInteger percent)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsTollBooth(tile));
+	EnforcePrecondition(false, payer >= TP_CARS && payer <= TP_TRUCKS);
+	EnforcePrecondition(false, percent >= 0 && percent <= 1000);
+
+	const ::TollFeeKind kind = static_cast<::TollFeeKind>(payer);
+	const uint level = static_cast<uint>(percent) * ::TOLL_NORMAL_LEVEL[payer] / 100;
+	return ScriptObject::Command<Commands::SetTollFee>::Do(tile, kind, static_cast<uint8_t>(std::min<uint>(level, ::TOLL_MAX_LEVEL)));
+}
+
+/* static */ SQInteger ScriptRoad::GetTollPercent(TileIndex tile)
+{
+	const TollBooth *tb = GetOwnTollBooth(tile, ScriptObject::GetCompany());
+	return tb == nullptr ? -1 : tb->fee_level * 100 / ::TOLL_DEFAULT_LEVEL;
+}
+
+/* static */ SQInteger ScriptRoad::GetTollPayers(TileIndex tile)
+{
+	const TollBooth *tb = GetOwnTollBooth(tile, ScriptObject::GetCompany());
+	if (tb == nullptr) return -1;
+	return tb->history[LAST_MONTH].paid;
+}
+
+/* static */ SQInteger ScriptRoad::GetRivalTollPercent(TileIndex tile, SQInteger distance)
+{
+	if (!::IsValidTile(tile)) return -1;
+
+	SQInteger lowest = -1;
+	for (const auto &[t, tb] : ::_toll_booths) {
+		if (tb.owner == ScriptObject::GetCompany() || tb.fee_level == 0 || ::DistanceManhattan(t, tile) > distance || !::HasValidTollBooth(t)) continue;
+		const SQInteger percent = tb.fee_level * 100 / ::TOLL_DEFAULT_LEVEL;
+		if (lowest < 0 || percent < lowest) lowest = percent;
+	}
+	return lowest;
+}
+
+/* static */ Money ScriptRoad::GetNormalToll()
+{
+	return ::GetTollFee(::TOLL_DEFAULT_LEVEL);
 }
 
 /* static */ SQInteger ScriptRoad::GetMaintenanceCostFactor(RoadType roadtype)

@@ -489,6 +489,7 @@ STR_NETWORK_MENU_CONCESSIONS                                    :Concessions: to
 STR_NETWORK_MENU_WORKS                                          :List of underground works...
 STR_NETWORK_MENU_SECTION                                        :Side cut of the ground...
 STR_NETWORK_MENU_RIVALS                                         :Rivals...
+STR_NETWORK_MENU_CHALLENGES                                     :Challenges...
 STR_NETWORK_MENU_OPTIONS                                        :Options of the mod...
 STR_UNDERGROUND_VIEW_INDICATOR                                  :{WHITE}UNDERGROUND, LEVEL {NUM} {SILVER}(sea level is level 0) - Ctrl+U: down, Ctrl+Shift+U: up
 STR_UL_CAPTION                                                  :{WHITE}Underground and bridges
@@ -995,6 +996,7 @@ STR_RIVAL_NAME_6                                                :El Tiburón
 STR_RIVAL_NAME_7                                                :La Conectora
 STR_RIVAL_NAME_8                                                :El Expreso
 STR_RIVAL_NAME_9                                                :El Interurbano
+STR_RIVAL_NAME_10                                               :El Concesionario
 STR_RIVAL_STYLE_1                                               :Few lines, deep and expensive, in the large towns
 STR_RIVAL_STYLE_2                                               :Fills the towns with buses and grows fast
 STR_RIVAL_STYLE_3                                               :Coal, oil and factories, by train and lorry; no passengers
@@ -1004,6 +1006,7 @@ STR_RIVAL_STYLE_6                                               :Goes where you 
 STR_RIVAL_STYLE_7                                               :Joins every town of the map by bus, one after another
 STR_RIVAL_STYLE_8                                               :Trains through many towns, in one line that keeps growing
 STR_RIVAL_STYLE_9                                               :Coaches between cities far apart, over the roads and highways of anyone
+STR_RIVAL_STYLE_10                                              :Highways and bridges with tolls, and prices below yours
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}{RAW_STRING} comes after your passengers!{}{}It opens {STRING} between {TOWN} and {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{RAW_STRING} opens {STRING} between {INDUSTRY} and {INDUSTRY}
@@ -1015,6 +1018,54 @@ STR_NEWS_RIVAL_AIR                                              :an air line
 STR_NEWS_RIVAL_TRUCK                                            :a lorry line
 STR_NEWS_RIVAL_FREIGHT_TRAIN                                    :a freight train
 STR_NEWS_RIVAL_EXPRESS                                          :a long railway line
+STR_NEWS_RIVAL_HIGHWAY                                          :a toll highway
+
+STR_CHALLENGE_NAME_TOLLS                                        :Living from tolls
+STR_CHALLENGE_NAME_METRO                                        :Metro for ten towns
+STR_CHALLENGE_NAME_VIADUCTS                                     :Up in the air
+STR_CHALLENGE_NAME_TENDERS                                      :Builder of the towns
+STR_CHALLENGE_NAME_PASSENGERS                                   :Full buses and trains
+STR_CHALLENGE_NAME_GROWTH                                       :From village to town
+STR_CHALLENGE_NAME_LEADER                                       :Number one
+STR_CHALLENGE_NAME_NODEBT                                       :Without debts
+STR_CHALLENGE_TEXT_TOLLS                                        :Earn {CURRENCY_LONG} with tolls and fees in {COMMA} years, without a single vehicle
+STR_CHALLENGE_TEXT_METRO                                        :Metro stations with trains in {COMMA} more towns, in {COMMA} years
+STR_CHALLENGE_TEXT_VIADUCTS                                     :Elevated stations with trains in {COMMA} more towns, in {COMMA} years
+STR_CHALLENGE_TEXT_TENDERS                                      :Win {COMMA} tenders and build them in time, in {COMMA} years
+STR_CHALLENGE_TEXT_PASSENGERS                                   :Deliver {COMMA} passengers in {COMMA} years
+STR_CHALLENGE_TEXT_GROWTH                                       :Let a small town grow by {COMMA} people in {COMMA} years
+STR_CHALLENGE_TEXT_LEADER                                       :Reach {COMMA}% of the value of the best company and pass it, in {COMMA} years
+STR_CHALLENGE_TEXT_NODEBT                                       :Earn {CURRENCY_LONG} in four quarters without a loan, within {COMMA} years
+STR_CHALLENGE_GROWTH_TOWN                                       :Let {TOWN} grow by {COMMA} people in {COMMA} years
+STR_CHALLENGE_MEDAL_NONE                                        :no medal
+STR_CHALLENGE_MEDAL_BRONZE                                      :bronze medal
+STR_CHALLENGE_MEDAL_SILVER                                      :silver medal
+STR_CHALLENGE_MEDAL_GOLD                                        :gold medal
+STR_CHALLENGES_CAPTION                                          :{WHITE}Challenges
+STR_CHALLENGES_NAME                                             :{STRING}
+STR_CHALLENGES_NAME_DOING                                       :{STRING} (doing it now)
+STR_CHALLENGES_NAME_MEDAL                                       :{STRING} ({STRING})
+STR_CHALLENGES_NONE_DOING                                       :Choose a challenge and press "Start". You get a gold medal within half of the time, silver within three quarters, and bronze if you finish in time. The colour of each square is your best medal of all games.
+STR_CHALLENGES_DOING                                            :Going on: {STRING}
+STR_CHALLENGES_PROGRESS                                         :{COMMA} of {COMMA}
+STR_CHALLENGES_PROGRESS_MONEY                                   :{CURRENCY_LONG} of {CURRENCY_LONG}
+STR_CHALLENGES_PROGRESS_LEADER                                  :You are at {COMMA}% of the value of the best company
+STR_CHALLENGES_TIME                                             :Before {1:DATE_SHORT}: {0:STRING}. The challenge ends in {2:DATE_SHORT}
+STR_CHALLENGES_LIST_TOOLTIP                                     :{BLACK}The challenges. Double-click to start one
+STR_CHALLENGES_STATUS_TOOLTIP                                   :{BLACK}Green: how far you are. Red: time gone. The marks are the ends of the gold and silver medals. Click to see the town of the challenge, if it has one
+STR_CHALLENGES_START                                            :{BLACK}Start
+STR_CHALLENGES_START_TOOLTIP                                    :{BLACK}Start the selected challenge. Only one at a time; it works in any game
+STR_CHALLENGES_GIVE_UP                                          :{BLACK}Give up
+STR_CHALLENGES_GIVE_UP_TOOLTIP                                  :{BLACK}Give up the challenge. It costs nothing, and you can start it again from zero
+STR_CHALLENGES_GIVE_UP_QUERY                                    :{YELLOW}Do you want to give up the challenge? What you have so far is lost
+STR_NEWS_CHALLENGE_DONE                                         :{BIG_FONT}{BLACK}Challenge done!{}{}You win the {STRING} for "{RAW_STRING}"
+STR_NEWS_CHALLENGE_FAILED                                       :{BIG_FONT}{BLACK}Out of time{}{}The challenge "{RAW_STRING}" is over. You can try it again at My network > Challenges
+STR_ERROR_CAN_T_START_CHALLENGE                                 :{WHITE}Can't start the challenge...
+STR_ERROR_CHALLENGE_BUSY                                        :{WHITE}... you are doing another one already
+STR_ERROR_CHALLENGE_VEHICLES                                    :{WHITE}... sell your vehicles first: this one is only about roads, tracks and stations
+STR_ERROR_CHALLENGE_COMPANIES                                   :{WHITE}... there have to be three companies at least
+STR_ERROR_CHALLENGE_NO_TOWN                                     :{WHITE}... there is no small town left on the map
+STR_ERROR_CHALLENGE_ALREADY                                     :{WHITE}... you have reached it already
 STR_ERROR_CAN_T_START_RIVAL                                     :{WHITE}Can't start this rival...
 STR_ERROR_RIVAL_ONLY_SERVER                                     :{WHITE}... only the server can, and only when it allows computer players
 STR_ERROR_RIVAL_NO_ROOM                                         :{WHITE}... there are already 15 companies

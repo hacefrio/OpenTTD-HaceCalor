@@ -18,6 +18,7 @@
 #include "../rail_map.h"
 #include "../game_stats.h"
 #include "../gameplay.h"
+#include "../challenges.h"
 #include "../build_plan.h"
 
 #include "../safeguards.h"
@@ -791,6 +792,64 @@ struct CNTRChunkHandler : ChunkHandler {
 	}
 };
 
+/** One challenge going on or medal won, for saving. */
+struct ChallengeSave {
+	uint8_t company = 0; ///< The company.
+	uint8_t kind = 0; ///< The challenge.
+	uint8_t medal = 0; ///< The medal, when it was won; 0 for the challenge going on.
+	int32_t start = 0; ///< When it started.
+	int64_t base = 0; ///< What there was at the start.
+	int64_t counted = 0; ///< What was added up since then.
+	int64_t progress = 0; ///< How far it is.
+	uint16_t town = 0; ///< The town that has to grow.
+};
+
+static const SaveLoad _challenge_desc[] = {
+	SaveLoad::Variable<VarFileType::U8>("company", SLE_OBJECT_ADDRESS(ChallengeSave, company)),
+	SaveLoad::Variable<VarFileType::U8>("kind", SLE_OBJECT_ADDRESS(ChallengeSave, kind)),
+	SaveLoad::Variable<VarFileType::U8>("medal", SLE_OBJECT_ADDRESS(ChallengeSave, medal)),
+	SaveLoad::Variable<VarFileType::I32>("start", SLE_OBJECT_ADDRESS(ChallengeSave, start)),
+	SaveLoad::Variable<VarFileType::I64>("base", SLE_OBJECT_ADDRESS(ChallengeSave, base)),
+	SaveLoad::Variable<VarFileType::I64>("counted", SLE_OBJECT_ADDRESS(ChallengeSave, counted)),
+	SaveLoad::Variable<VarFileType::I64>("progress", SLE_OBJECT_ADDRESS(ChallengeSave, progress)),
+	SaveLoad::Variable<VarFileType::U16>("town", SLE_OBJECT_ADDRESS(ChallengeSave, town)),
+};
+
+/** The challenges of the companies, and their medals. */
+struct CHALChunkHandler : ChunkHandler {
+	CHALChunkHandler() : ChunkHandler("CHAL", ChunkType::Table) {}
+
+	void Save() const override
+	{
+		SlTableHeader(_challenge_desc);
+		int index = 0;
+		auto save = [&index](ChallengeSave s) {
+			SlSetArrayIndex(index++);
+			SlObject(&s, _challenge_desc);
+		};
+		for (const auto &[c, ch] : _challenges) save({static_cast<uint8_t>(c.base()), to_underlying(ch.kind), 0, ch.start.base(), ch.base, ch.counted, ch.progress, ch.town.base()});
+		for (const auto &[key, medal] : _challenge_medals) save({static_cast<uint8_t>(key.first.base()), to_underlying(key.second), to_underlying(medal)});
+	}
+
+	void Load() const override
+	{
+		const std::vector<SaveLoad> slt = SlTableHeader(_challenge_desc);
+		ClearChallenges();
+		while (SlIterateArray() != -1) {
+			ChallengeSave s;
+			SlObject(&s, slt);
+			if (s.kind >= to_underlying(ChallengeKind::End) || s.medal > to_underlying(Medal::Gold)) continue;
+			const CompanyID c(s.company);
+			const ChallengeKind kind = static_cast<ChallengeKind>(s.kind);
+			if (s.medal != 0) {
+				_challenge_medals[{c, kind}] = static_cast<Medal>(s.medal);
+			} else {
+				_challenges[c] = Challenge{kind, TimerGameEconomy::Date{s.start}, s.base, s.counted, s.progress, TownID(s.town)};
+			}
+		}
+	}
+};
+
 /** A number for each tile, for saving. */
 struct TileCountSave {
 	TileIndex tile = INVALID_TILE; ///< The tile.
@@ -1035,6 +1094,7 @@ static const TMILChunkHandler TMIL;
 static const GPLOChunkHandler GPLO;
 static const GEVTChunkHandler GEVT;
 static const CNTRChunkHandler CNTR;
+static const CHALChunkHandler CHAL;
 static const TWEAChunkHandler TWEA;
 static const JAMSChunkHandler JAMS;
 static const INFAChunkHandler INFA;
@@ -1059,6 +1119,7 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	GPLO,
 	GEVT,
 	CNTR,
+	CHAL,
 	TWEA,
 	JAMS,
 	INFA,

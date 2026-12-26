@@ -88,6 +88,14 @@ public:
 	void Run(TileIndex from, std::span<const TileIndex> targets, uint toll_weight);
 	void DriveInTown(const Town *t);
 
+	/** What the way to a tile costs; 0 without a way. */
+	uint GetCost(TileIndex to)
+	{
+		const std::vector<TileIndex> way = this->GetWay(to);
+		if (way.empty()) return 0;
+		return std::max<uint>(1, this->nodes[this->GetNode(to)].cost);
+	}
+
 	/** The way to a tile, from there back to the start; empty without a way. */
 	std::vector<TileIndex> GetWay(TileIndex to)
 	{
@@ -186,6 +194,7 @@ RoadTrip FindRoadTrip(TileIndex from, TileIndex to, CompanyID company)
 				if (!is_own(t)) continue;
 				trip.own += n.parent == INVALID_TILE ? 1 : n.length - nodes.at(n.parent.base()).length;
 				if (IsNormalRoadTile(t) && GetDisallowedRoadDirections(t).Any()) trip.one_way++;
+				trip.way.push_back(t);
 			}
 			return trip;
 		}
@@ -353,6 +362,61 @@ static void DriveCars(std::span<const TileIndex> way, uint32_t cars)
 	}
 }
 
+/** A town where the cars of another town drive to. */
+struct CarDestination {
+	uint64_t weight; ///< How much it attracts.
+	TownID town; ///< The town.
+	TileIndex tile; ///< Its centre.
+};
+
+/** The towns that attract the people of a town most, the best first. */
+static std::vector<CarDestination> GetCarDestinations(const Town *a)
+{
+	std::vector<CarDestination> to;
+	for (const Town *b : Town::Iterate()) {
+		if (b == a || b->cache.population == 0) continue;
+		const uint d = DistanceManhattan(a->xy, b->xy);
+		if (d > CAR_MAX_DISTANCE || !IsCarRoad(b->xy)) continue;
+		to.push_back({uint64_t{b->cache.population} * 256 / (d + 16) + 1, b->index, b->xy});
+	}
+	std::ranges::sort(to, [](const CarDestination &x, const CarDestination &y) { return x.weight != y.weight ? x.weight > y.weight : x.town < y.town; });
+	if (to.size() > CAR_DESTINATIONS) to.resize(CAR_DESTINATIONS);
+	return to;
+}
+
+/** How many of the travellers of a town choose a destination. */
+static uint32_t GetCarsTo(uint32_t travellers, uint64_t weight, uint64_t total)
+{
+	return static_cast<uint32_t>((travellers * weight + total / 2) / total);
+}
+
+/**
+ * The cars that want to drive between two towns, and how good their way is today.
+ * @param from One town.
+ * @param dest The other town.
+ */
+CarDemand GetCarDemand(TownID from, TownID dest)
+{
+	CarDemand demand;
+	const Town *a = Town::GetIfValid(from), *b = Town::GetIfValid(dest);
+	if (a == nullptr || b == nullptr || a == b || !IsCarRoad(a->xy) || !IsCarRoad(b->xy)) return demand;
+	for (const auto &[t, other] : {std::pair{a, b}, std::pair{b, a}}) {
+		uint64_t total = 0, weight = 0;
+		for (const CarDestination &d : GetCarDestinations(t)) {
+			total += d.weight;
+			if (d.town == other->index) weight = d.weight;
+		}
+		if (weight != 0) demand.cars += GetCarsTo(t->cache.population / CAR_PEOPLE_PER_TRIP, weight, total);
+	}
+	if (demand.cars == 0) return demand;
+	static CarSearch search;
+	const PrivateCarStats stats = _private_car_stats;
+	search.Run(a->xy, std::span(&b->xy, 1), CAR_THRIFTY);
+	_private_car_stats = stats;
+	demand.cost = search.GetCost(b->xy);
+	return demand;
+}
+
 /**
  * The cars of one town for this month: inside the town, and to the towns that attract its people most.
  * Big and close towns attract more people. Everybody takes the way that is best with the speed of the roads,
@@ -368,32 +432,19 @@ void SimulateTownCars(TownID town)
 
 	const uint32_t travellers = a->cache.population / CAR_PEOPLE_PER_TRIP;
 	if (travellers == 0) return;
-	struct Destination {
-		uint64_t weight;
-		TownID town;
-		TileIndex tile;
-	};
-	std::vector<Destination> to;
-	for (const Town *b : Town::Iterate()) {
-		if (b == a || b->cache.population == 0) continue;
-		const uint d = DistanceManhattan(a->xy, b->xy);
-		if (d > CAR_MAX_DISTANCE || !IsCarRoad(b->xy)) continue;
-		to.push_back({uint64_t{b->cache.population} * 256 / (d + 16) + 1, b->index, b->xy});
-	}
+	const std::vector<CarDestination> to = GetCarDestinations(a);
 	if (to.empty()) return;
-	std::ranges::sort(to, [](const Destination &x, const Destination &y) { return x.weight != y.weight ? x.weight > y.weight : x.town < y.town; });
-	if (to.size() > CAR_DESTINATIONS) to.resize(CAR_DESTINATIONS);
 
 	uint64_t total = 0;
 	std::vector<TileIndex> targets;
-	for (const Destination &d : to) {
+	for (const CarDestination &d : to) {
 		total += d.weight;
 		targets.push_back(d.tile);
 	}
 
 	auto drive = [&](uint share, uint shares) {
-		for (const Destination &d : to) {
-			const uint32_t cars = static_cast<uint32_t>((travellers * d.weight + total / 2) / total);
+		for (const CarDestination &d : to) {
+			const uint32_t cars = GetCarsTo(travellers, d.weight, total);
 			const uint32_t part = (cars + share) / shares;
 			if (part == 0) continue;
 			const std::vector<TileIndex> way = search.GetWay(d.tile);

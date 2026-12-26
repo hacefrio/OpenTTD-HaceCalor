@@ -60,7 +60,7 @@
 /* static */ bool ScriptCompany::AnnounceLine(LineKind kind, SQInteger from, SQInteger to)
 {
 	EnforceCompanyModeValid(false);
-	EnforcePrecondition(false, kind >= LK_BUS && kind <= LK_EXPRESS);
+	EnforcePrecondition(false, kind >= LK_BUS && kind <= LK_HIGHWAY);
 	EnforcePrecondition(false, from >= 0 && from <= UINT16_MAX && to >= 0 && to <= UINT16_MAX);
 	return ScriptObject::Command<Commands::AnnounceLine>::Do(static_cast<::LineKind>(kind), static_cast<uint16_t>(from), static_cast<uint16_t>(to));
 }

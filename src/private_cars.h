@@ -34,7 +34,14 @@ struct RoadTrip {
 	std::vector<TileIndex> booths; ///< The toll booths on it.
 	uint own = 0; ///< Tiles of it on roads of the company that was asked for.
 	uint one_way = 0; ///< Tiles of those that are one way roads.
+	std::vector<TileIndex> way; ///< The road tiles of the company on it, from the end to the start.
 };
+/** The cars that want to drive between two towns. */
+struct CarDemand {
+	uint cars = 0; ///< Cars a month, both ways together, when there is a good way without tolls.
+	uint cost = 0; ///< How long the best way takes today with its tolls: 10 for a tile of good road; 0 when there is none.
+};
+CarDemand GetCarDemand(TownID a, TownID b);
 RoadTrip FindRoadTrip(TileIndex from, TileIndex to, CompanyID company = CompanyID::Invalid());
 void SimulateTownCars(TownID town);
 void RunPrivateCarsTick();

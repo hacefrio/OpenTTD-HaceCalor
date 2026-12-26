@@ -8,6 +8,7 @@
  *  - Trenes largos por la superficie, que pasan por muchas ciudades (expreso.nut).
  *  - Abre sus estaciones a los demás: paraderos y buses de acercamiento en aeropuertos y estaciones (intercambio.nut).
  *  - Cambia el precio de sus pasajes según la gente que espera y lo que cobran los demás (precios.nut).
+ *  - Construye autopistas con peaje y vive de los autos (concesion.nut).
  *  - Compite por los contratos: pasajeros a un pueblo, o camiones con carga para una industria.
  *  - Agrega vehículos (o una segunda vía de metro) donde espera mucha gente, renueva los viejos
  *    y cierra las líneas que pierden plata.
@@ -34,6 +35,9 @@ class MetroRival extends AIController {
 	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
 	links = null;      // Con cuánto servicio de otras empresas se combina en cada paradero, para esta ronda.
 	long_next = 0;     // Cuándo vuelve a buscar una línea de buses larga.
+	highways = null;   // Las autopistas con peaje que construyó.
+	highway_next = 0;  // Cuándo vuelve a buscar dónde hacer una autopista.
+	tolls_next = 0;    // Cuándo toca revisar los peajes.
 	tenders = null;    // Licitaciones que ya miró, y cuándo volver a intentar las que ganó.
 	broke = false; ///< El último camino existía, pero no alcanzó la plata.
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
@@ -58,6 +62,7 @@ class MetroRival extends AIController {
 		this.leaving = [];
 		this.models = {};
 		this.tenders = {};
+		this.highways = [];
 	}
 }
 
@@ -71,10 +76,11 @@ require("tarifas.nut");
 require("flota.nut");
 require("interurbano.nut");
 require("licitaciones.nut");
+require("concesion.nut");
 
 function MetroRival::Save()
 {
-	return { lines = this.lines, blocked = this.blocked, who = this.who, leaving = this.leaving };
+	return { lines = this.lines, blocked = this.blocked, who = this.who, leaving = this.leaving, highways = this.highways };
 }
 
 function MetroRival::Load(version, data)
@@ -83,6 +89,7 @@ function MetroRival::Load(version, data)
 	if ("blocked" in data) this.blocked = data.blocked;
 	if ("who" in data) this.who = data.who;
 	if ("leaving" in data) this.leaving = data.leaving;
+	if ("highways" in data) this.highways = data.highways;
 	this.loaded = true;
 }
 
@@ -116,6 +123,7 @@ function MetroRival::Start()
 		this.ManageUseFees();
 		this.ManageContracts();
 		this.ManageTenders();
+		this.ManageTolls();
 		this.prey = {};
 		this.links = {};
 		if (round % [9, 3, 1][this.level - 1] == 0) {

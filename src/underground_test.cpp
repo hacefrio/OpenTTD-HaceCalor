@@ -108,6 +108,7 @@
 #include "section_copy.h"
 #include "lines.h"
 #include "gameplay.h"
+#include "challenges.h"
 #include "gameplay_cmd.h"
 #include "build_plan.h"
 #include "metro_map.h"
@@ -1257,6 +1258,25 @@ static void WatchRivalsTest()
 				TileX(v->tile), TileY(v->tile), v->cur_speed, v->cur_real_order_index, v->GetNumOrders(), v->last_station_visited.base(), v->vehstatus.Test(VehState::Stopped), v->age.base(), v->profit_this_year.base() / 256, v->profit_last_year.base() / 256, v->Next() != nullptr ? v->Next()->cargo.TotalCount() : 0, v->reliability));
 		if (last && v->GetNumOrders() > 0) if (const Station *st = Station::GetIfValid(v->last_station_visited); st != nullptr) MakeTileScreenshot(st->xy, 1200, 700, "ug_express");
 	}
+	/* The toll booths of the rivals. */
+	{
+		struct Tolls {
+			uint booths = 0;
+			uint64_t cars = 0, vehicles = 0;
+			Money income = 0;
+			std::string levels;
+		};
+		std::map<Owner, Tolls> tolls;
+		for (const auto &[tile, tb] : _toll_booths) {
+			Tolls &t = tolls[tb.owner];
+			t.booths++;
+			t.cars += tb.cars_last_year;
+			t.vehicles += tb.vehicles_last_year;
+			t.income += tb.car_income_last_year + tb.vehicle_income_last_year;
+			t.levels += fmt::format(" {}", tb.fee_level * 10);
+		}
+		for (const auto &[id, t] : tolls) test.Log(fmt::format("TOLLS {}-{:02} {}: {} booths, last year {} cars and {} vehicles paid {}, percent{}", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, records.contains(id) ? records[id].name : fmt::format("company {}", id), t.booths, t.cars, t.vehicles, t.income, t.levels));
+	}
 	/* How the tenders go. */
 	{
 		static std::map<uint32_t, Contract> tenders;
@@ -1984,7 +2004,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
 		if (argv.size() > 4) _gameplay_options.rival_road_vehicles = ParseInteger<uint16_t>(argv[4]).value_or(0);
-		for (uint i = 1; i <= 9; i++) {
+		for (uint i = 1; i <= 10; i++) {
 			if (only != 0 && only != i) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
 		}
@@ -5399,6 +5419,19 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "challenges") {
+		extern void RunChallengeTest(std::optional<FileHandle> &&file);
+		RunChallengeTest(std::move(file));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "challengestate") {
+		for (const auto &[c, ch] : _challenges) log(fmt::format("INFO company {}: {}, counted {}, since {}", c, GetChallengeText(ch.kind, ch.town), ch.counted, ch.start.base()));
+		for (const auto &[key, medal] : _challenge_medals) log(fmt::format("INFO company {}: medal {} of {}", key.first, to_underlying(medal), to_underlying(key.second)));
+		log(_challenges.empty() ? "RESULT FAIL: no challenge" : "RESULT PASS: challenge state");
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "tenderstate") {
 		for (const Contract &c : _contracts) {
 			if (c.IsTender()) log(fmt::format("INFO {}, price {}, company {}, bids {} and {}", GetContractText(c), c.reward, c.company, c.bids[0], c.bids[1]));
@@ -6840,6 +6873,8 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			}
 		}
 		ShowFaresWindow(most);
+	} else if (v.action == "challenges") {
+		ShowChallengesWindow();
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
 	} else if (v.action == "waiting") {

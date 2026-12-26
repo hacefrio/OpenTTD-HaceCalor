@@ -203,6 +203,10 @@ add_files(
     game_alerts.cpp
     game_events.cpp
     tenders.cpp
+    challenges.cpp
+    challenges.h
+    challenges_gui.cpp
+    challenge_test.cpp
     gameplay.h
     gameplay_cmd.h
     gameplay_gui.cpp
