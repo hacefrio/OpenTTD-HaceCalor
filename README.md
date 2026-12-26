@@ -172,6 +172,27 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 - Los pueblos grandes piden un metro; la primera empresa que lo construye recibe una bonificación.
 - **Destinos de pasajeros:** en la ventana del pueblo, adónde querrían ir sus habitantes y cuántos llevas.
 
+## Ciudades que crecen según su transporte
+
+![Una metrópolis con rascacielos](docs/underground/img/rascacielos.png)
+
+Las ciudades crecen más rápido mientras mejor es su transporte, y al crecer cambian de categoría:
+
+| Categoría | Habitantes | Qué construye | Qué pide para crecer rápido |
+|---|---|---|---|
+| Aldea | menos de 1.000 | casas bajas | una parada |
+| Pueblo | desde 1.000 | edificios medianos | más destinos directos |
+| Ciudad | desde 5.000 | edificios corporativos | más destinos directos |
+| Gran ciudad | desde 10.000 | torres de departamentos y de vidrio | una estación de trenes |
+| Metrópolis | desde 25.000 | torre mirador, rascacielos y centro financiero | metro o trenes en altura |
+
+- **Nota del transporte, de 0 a 100:** suma los pasajeros llevados, los pueblos a los que se llega sin trasbordo y la nota de las estaciones. Los tacos graves en el centro restan. Cuenta el servicio de todas las empresas juntas.
+- **Edificios altos junto a los trenes:** las torres y los rascacielos aparecen en el centro y cerca de las estaciones de tren y metro. Mientras más habitantes, más edificios altos.
+- **Ventana de crecimiento:** en la ventana del pueblo, botón **"Crecimiento"**. Muestra cuánto falta para la próxima categoría, la nota por partes y qué ayudaría más.
+- Funciona también en partidas ya empezadas. Se apaga en las opciones del mod; así vuelve a contar solo la cantidad de estaciones.
+
+![Ventana de crecimiento](docs/underground/img/crecimiento.png)
+
 ## Calles, peajes y tráfico
 
 ![Mapa de tráfico](docs/underground/img/trafico.png)

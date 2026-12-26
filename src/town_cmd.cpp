@@ -45,6 +45,7 @@
 #include "subsidy_func.h"
 #include "core/pool_func.hpp"
 #include "town.h"
+#include "town_growth.h"
 #include "town_kdtree.h"
 #include "townname_func.h"
 #include "core/random_func.hpp"
@@ -260,8 +261,9 @@ static TownDrawTileProc * const _town_draw_tile_procs[1] = {
 static void DrawTile_Town(TileInfo *ti)
 {
 	HouseID house_id = GetHouseType(ti->tile);
+	const uint tower = IsTowerHouse(house_id) ? house_id - TOWER_HOUSE_BASE : UINT_MAX;
 
-	if (house_id >= NEW_HOUSE_OFFSET) {
+	if (tower == UINT_MAX && house_id >= NEW_HOUSE_OFFSET) {
 		/* Houses don't necessarily need new graphics. If they don't have a
 		 * spritegroup associated with them, then the sprite for the substitute
 		 * house id is drawn instead. */
@@ -273,6 +275,15 @@ static void DrawTile_Town(TileInfo *ti)
 		}
 
 		if (house_id >= NEW_HOUSE_OFFSET) return;
+	}
+
+	if (tower != UINT_MAX) {
+		if (ti->tileh != SLOPE_FLAT) DrawFoundation(ti, Foundation::Leveled);
+		DrawGroundSprite(SPR_CONCRETE_GROUND, PAL_NONE);
+		if (IsInvisibilitySet(TransparencyOption::Houses)) return;
+		static constexpr SpriteBounds BOUNDS{{0, 0, 0}, {16, 16, 198}, {}};
+		AddSortableSpriteToDraw(SPR_UG_TOWER + tower * (TOWN_HOUSE_COMPLETED + 1) + GetHouseBuildingStage(ti->tile), PAL_NONE, *ti, BOUNDS, IsTransparencySet(TransparencyOption::Houses));
+		return;
 	}
 
 	/* Retrieve pointer to the draw town tile struct */
@@ -507,7 +518,7 @@ static void AdvanceSingleHouseConstruction(TileIndex tile)
  * Increase the construction stage of a house.
  * @param tile The tile of the house under construction.
  */
-static void AdvanceHouseConstruction(TileIndex tile)
+void AdvanceHouseConstruction(TileIndex tile)
 {
 	BuildingFlags flags = HouseSpec::Get(GetHouseType(tile))->building_flags;
 	if (flags.Any(BUILDING_HAS_1_TILE))  AdvanceSingleHouseConstruction(TileAddXY(tile, 0, 0));
@@ -640,7 +651,10 @@ static void TileLoop_Town(TileIndex tile)
 		switch (_settings_game.economy.town_cargogen_mode) {
 			case TownCargoGenMode::Original:
 				/* Original (quadratic) cargo generation algorithm */
-				TownGenerateCargoOriginal(t, TownProductionEffect::Passengers, hs->population, stations);
+				/* The rate goes up to 255; tall buildings have more people. */
+				for (uint rest = hs->population; rest > 0; rest -= std::min(rest, 255U)) {
+					TownGenerateCargoOriginal(t, TownProductionEffect::Passengers, std::min(rest, 255U), stations);
+				}
 				TownGenerateCargoOriginal(t, TownProductionEffect::Mail, hs->mail_generation, stations);
 				break;
 
@@ -649,7 +663,9 @@ static void TileLoop_Town(TileIndex tile)
 				/* Reduce generation rate to a 1/4, using tile bits to spread out distribution.
 				 * As tick counter is incremented by 256 between each call, we ignore the lower 8 bits. */
 				if (GB(TimerGameTick::counter, 8, 2) == GB(tile.base(), 0, 2)) {
-					TownGenerateCargoBinomial(t, TownProductionEffect::Passengers, hs->population, stations);
+					for (uint rest = hs->population; rest > 0; rest -= std::min(rest, 255U)) {
+						TownGenerateCargoBinomial(t, TownProductionEffect::Passengers, std::min(rest, 255U), stations);
+					}
 					TownGenerateCargoBinomial(t, TownProductionEffect::Mail, hs->mail_generation, stations);
 				}
 				break;
@@ -2864,6 +2880,18 @@ static bool TryBuildTownHouse(Town *t, TileIndex tile, TownExpandModes modes)
 	static std::vector<std::pair<HouseID, uint>> probs;
 	probs.clear();
 
+	/* With good transport it matters where the trains stop, and small towns build low. */
+	const bool ranks = _gameplay_options.town_growth;
+	const TownRank rank = _generating_world ? GetPopulationRank(t->cache.population) : GetTownRank(t);
+	const bool trains = ranks && HasTrainsNearby(t, tile);
+	if (trains) {
+		/* Around the trains it is busier than its distance to the centre tells. */
+		HouseZones wider{HouseZone::TownCentre};
+		if (rank < TownRank::City && !zones.Test(HouseZone::TownCentre)) wider = {HouseZone::TownInnerSuburb};
+		zones.Reset(HZ_ZONE_ALL);
+		zones.Set(wider);
+	}
+
 	uint probability_max = 0;
 
 	/* Generate a list of all possible houses that can be built. */
@@ -2880,7 +2908,7 @@ static bool TryBuildTownHouse(Town *t, TileIndex tile, TownExpandModes modes)
 			if (t->cache.building_counts.id_count[hs.Index()] == UINT16_MAX) continue;
 		}
 
-		uint cur_prob = hs.probability;
+		const uint cur_prob = ranks ? GetHouseWeight(hs, rank, trains) : hs.probability;
 		probability_max += cur_prob;
 		probs.emplace_back(hs.Index(), cur_prob);
 	}
@@ -3941,6 +3969,12 @@ static uint GetNormalGrowthRate(Town *t)
 	int n = CountActiveStations(t);
 	uint16_t m = _grow_count_values[t->fund_buildings_months != 0 ? 0 : 1][std::min(n, 5)];
 
+	/* With the towns of the mod, it is how good the transport is that counts, not the number of stations. */
+	if (t->growth_score != TOWN_SCORE_UNKNOWN && n > 0) {
+		const uint by_score = GetScoreGrowthRate(t->growth_score);
+		m = t->fund_buildings_months != 0 ? std::min<uint>(m, by_score) : by_score;
+	}
+
 	uint growth_multiplier = _settings_game.economy.town_growth_rate != 0 ? _settings_game.economy.town_growth_rate - 1 : 1;
 
 	m >>= growth_multiplier;
@@ -4280,7 +4314,9 @@ static const IntervalTimer<TimerGameEconomy> _economy_towns_monthly({TimerGameEc
 		for (auto &a : t->accepted) RotateHistory(a.history, t->valid_history, HISTORY_YEAR, TimerGameEconomy::month);
 		for (auto &received : t->received) received.NewMonth();
 
+		UpdateTownService(t);
 		UpdateTownGrowth(t);
+		if (t->growth_score != TOWN_SCORE_UNKNOWN && t->growth_score >= 35 && t->flags.Test(TownFlag::IsGrowing) && t->cache.towers < GetTowersAllowed(t) && Chance16(1, 2)) BuildTownTower(t);
 		UpdateTownRating(t);
 
 		SetWindowDirty(WindowClass::TownView, t->index);
@@ -4295,6 +4331,17 @@ static const IntervalTimer<TimerGameEconomy> _economy_towns_yearly({TimerGameEco
 		IncrementHouseAge(t);
 	}
 });
+
+/**
+ * Build a certain house, whatever the layout of the town is. The place has to be free.
+ * @param t The town.
+ * @param tile Northern tile.
+ * @param house The house.
+ */
+void PlaceTownHouse(Town *t, TileIndex tile, HouseID house)
+{
+	BuildTownHouse(t, tile, HouseSpec::Get(house), house, 0, false, false);
+}
 
 /** @copydoc TerraformTileProc */
 static CommandCost TerraformTile_Town(TileIndex tile, DoCommandFlags flags, int z_new, Slope tileh_new)

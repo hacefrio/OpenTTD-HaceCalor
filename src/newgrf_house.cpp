@@ -12,6 +12,7 @@
 #include "landscape.h"
 #include "newgrf_badge.h"
 #include "newgrf_house.h"
+#include "town_growth.h"
 #include "newgrf_spritegroup.h"
 #include "newgrf_town.h"
 #include "company_func.h"
@@ -28,7 +29,7 @@
 static BuildingCounts<uint32_t> _building_counts{};
 static std::vector<HouseClassMapping> _class_mapping{};
 
-HouseOverrideManager _house_mngr(NEW_HOUSE_OFFSET, NUM_HOUSES, INVALID_HOUSE_ID);
+HouseOverrideManager _house_mngr(NEW_HOUSE_OFFSET, TOWER_HOUSE_BASE, INVALID_HOUSE_ID);
 
 /**
  * Retrieve the grf file associated with a house.
@@ -59,6 +60,7 @@ std::vector<HouseSpec> &HouseSpec::Specs()
  */
 HouseID HouseSpec::Index() const
 {
+	if (const HouseID tower = GetTowerIndex(this); tower != INVALID_HOUSE_ID) return tower;
 	return static_cast<HouseID>(this - _house_specs.data());
 }
 
@@ -73,6 +75,7 @@ HouseSpec *HouseSpec::Get(size_t house_id)
 	static HouseSpec empty = {};
 
 	assert(house_id < NUM_HOUSES);
+	if (IsTowerHouse(static_cast<HouseID>(house_id))) return GetTowerSpec(static_cast<HouseID>(house_id));
 	if (house_id >= _house_specs.size()) return &empty;
 	return &_house_specs[house_id];
 }
@@ -159,6 +162,7 @@ HouseClassID AllocateHouseClassID(uint8_t grf_class_id, GrfID grfid)
  */
 void InitializeBuildingCounts(Town *t)
 {
+	t->cache.towers = 0;
 	t->cache.building_counts.id_count.clear();
 	t->cache.building_counts.class_count.clear();
 	t->cache.building_counts.id_count.resize(HouseSpec::Specs().size());
@@ -197,6 +201,11 @@ std::span<const uint> GetBuildingHouseIDCounts()
  */
 void IncreaseBuildingCount(Town *t, HouseID house_id)
 {
+	if (IsTowerHouse(house_id)) {
+		/* Not known to NewGRFs, so only counted all together, by their northern tile. */
+		if (HouseSpec::Get(house_id)->building_flags.Any(BUILDING_HAS_1_TILE)) t->cache.towers++;
+		return;
+	}
 	HouseClassID class_id = HouseSpec::Get(house_id)->class_id;
 
 	t->cache.building_counts.id_count[house_id]++;
@@ -216,6 +225,10 @@ void IncreaseBuildingCount(Town *t, HouseID house_id)
  */
 void DecreaseBuildingCount(Town *t, HouseID house_id)
 {
+	if (IsTowerHouse(house_id)) {
+		if (HouseSpec::Get(house_id)->building_flags.Any(BUILDING_HAS_1_TILE) && t->cache.towers > 0) t->cache.towers--;
+		return;
+	}
 	HouseClassID class_id = HouseSpec::Get(house_id)->class_id;
 
 	if (t->cache.building_counts.id_count[house_id] > 0) t->cache.building_counts.id_count[house_id]--;

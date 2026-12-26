@@ -382,7 +382,7 @@ static const SpriteID SPR_BRIDGE_DECKS_ROAD = SPR_BRIDGE_DECKS_BASE + 18;
  * @{
  * Sprites of underground.grf, in the order of media/baseset/underground/make_sprites.py. */
 static constexpr SpriteID SPR_UNDERGROUND_BASE = SPR_BRIDGE_DECKS_BASE + BRIDGE_DECKS_SPRITE_COUNT;
-static constexpr uint16_t UNDERGROUND_SPRITE_COUNT = 214;
+static constexpr uint16_t UNDERGROUND_SPRITE_COUNT = 262;
 static constexpr SpriteID SPR_UG_ROCK = SPR_UNDERGROUND_BASE + 0; ///< Solid rock: 3 depths * 4 amounts of light.
 static constexpr SpriteID SPR_UG_CAVERN = SPR_UNDERGROUND_BASE + 12; ///< Dug out floor: 3 depths.
 static constexpr SpriteID SPR_UG_FOOTPRINT = SPR_UNDERGROUND_BASE + 15; ///< Stripes below what is built on the surface.
@@ -410,6 +410,7 @@ static constexpr SpriteID SPR_UG_DECK_HALF = SPR_UNDERGROUND_BASE + 169; ///< Ha
 static constexpr SpriteID SPR_UG_METRO_CROWD = SPR_UNDERGROUND_BASE + 181; ///< People on the platforms: 4 amounts * 2 axes * (back, front).
 static constexpr SpriteID SPR_UG_ICON_NETWORK = SPR_UNDERGROUND_BASE + 197; ///< Toolbar button of the network: a map of lines.
 static constexpr SpriteID SPR_UG_CAR = SPR_UNDERGROUND_BASE + 198; ///< Private cars: (car, van) * 8 directions.
+static constexpr SpriteID SPR_UG_TOWER = SPR_UNDERGROUND_BASE + 214; ///< Tall buildings: 12 tiles * 4 stages of construction.
 /** @} */
 
 /** From where can we start putting NewGRFs. */

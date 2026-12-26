@@ -109,6 +109,7 @@
 #include "lines.h"
 #include "gameplay.h"
 #include "challenges.h"
+#include "town_growth.h"
 #include "gameplay_cmd.h"
 #include "build_plan.h"
 #include "metro_map.h"
@@ -5431,6 +5432,18 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && (argv[1] == "towngrowth" || argv[1] == "towngrowthstate")) {
+		extern void RunTownGrowthTest(std::optional<FileHandle> &&file, bool state);
+		RunTownGrowthTest(std::move(file), argv[1] == "towngrowthstate");
+		return true;
+	}
+
+	if (argv.size() > 3 && argv[1] == "townyears") {
+		extern void RunTownYearsTest(std::optional<FileHandle> &&file, uint half_years, bool option);
+		RunTownYearsTest(std::move(file), ParseInteger<uint>(argv[2]).value_or(4), argv[3] == "on");
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "challenges") {
 		extern void RunChallengeTest(std::optional<FileHandle> &&file);
 		RunChallengeTest(std::move(file));
@@ -6887,6 +6900,11 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 		ShowFaresWindow(most);
 	} else if (v.action == "challenges") {
 		ShowChallengesWindow();
+	} else if (v.action == "towngrowth") {
+		const Town *biggest = nullptr;
+		for (const Town *t : Town::Iterate()) if (biggest == nullptr || t->cache.population > biggest->cache.population) biggest = t;
+		ShowTownGrowthWindow(biggest->index);
+		ShowTownViewWindow(biggest->index);
 	} else if (v.action == "contracts") {
 		ShowContractsWindow();
 	} else if (v.action == "waiting") {

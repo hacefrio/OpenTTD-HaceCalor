@@ -351,6 +351,8 @@ static const SaveLoad _town_desc[] = {
 
 	SaveLoad::Variable<VarFileType::U8>("fund_buildings_months", SLE_OBJECT_ADDRESS(Town, fund_buildings_months)),
 	SaveLoad::Variable<VarFileType::U8>("road_build_months", SLE_OBJECT_ADDRESS(Town, road_build_months)),
+	SaveLoad::Variable<VarFileType::U8>("rank", SLE_OBJECT_ADDRESS(Town, rank), SaveLoadVersion::Departures),
+	SaveLoad::Variable<VarFileType::U8>("growth_score", SLE_OBJECT_ADDRESS(Town, growth_score), SaveLoadVersion::Departures),
 	SaveLoad::Variable<VarFileType::U8>("metro_state", SLE_OBJECT_ADDRESS(Town, metro_state), SaveLoadVersion::UndergroundGameplay),
 
 	SaveLoad::Variable<VarFileType::U8>("exclusivity", SLE_OBJECT_ADDRESS(Town, exclusivity), SaveLoadVersion::VehicleCurrencyStationChanges),

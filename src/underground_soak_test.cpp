@@ -98,7 +98,7 @@ struct SoakLog {
 
 /** Windows of the fork, and windows of the game it changed. */
 static constexpr WindowClass _soak_classes[] = {
-	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Rivals, WindowClass::Challenges, WindowClass::Connections, WindowClass::Fares, WindowClass::Alerts,
+	WindowClass::Lines, WindowClass::AnnualReport, WindowClass::LineProfitGraph, WindowClass::MetroMap, WindowClass::LineWaiting, WindowClass::Rivals, WindowClass::Challenges, WindowClass::TownGrowth, WindowClass::Connections, WindowClass::Fares, WindowClass::Alerts,
 	WindowClass::TrackMaintenance, WindowClass::Contracts, WindowClass::StatsPanel, WindowClass::Milestones, WindowClass::Statistics,
 	WindowClass::TollBooth, WindowClass::TollGraph, WindowClass::UndergroundLayers, WindowClass::UndergroundWorks,
 	WindowClass::UndergroundSection, WindowClass::UndergroundTutorial, WindowClass::SmallMap, WindowClass::StationView,

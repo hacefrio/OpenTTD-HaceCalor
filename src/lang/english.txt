@@ -1041,6 +1041,57 @@ STR_CHALLENGE_MEDAL_NONE                                        :no medal
 STR_CHALLENGE_MEDAL_BRONZE                                      :bronze medal
 STR_CHALLENGE_MEDAL_SILVER                                      :silver medal
 STR_CHALLENGE_MEDAL_GOLD                                        :gold medal
+STR_TOWN_RANK_VILLAGE                                           :Village
+STR_TOWN_RANK_TOWN                                              :Town
+STR_TOWN_RANK_CITY                                              :City
+STR_TOWN_RANK_BIG_CITY                                          :Big city
+STR_TOWN_RANK_METROPOLIS                                        :Metropolis
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN} is a village
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}{TOWN} is a town now!
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}{TOWN} is a city now! The first office buildings are coming
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}{TOWN} is a big city now! It builds towers, and wants trains to keep growing fast
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}{TOWN} is a metropolis now! It builds skyscrapers, and wants a metro or elevated trains to keep growing fast
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN} starts to build a new {STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :Company headquarters building
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :Apartment tower
+STR_TOWN_BUILDING_TOWER_GLASS                                   :Glass office tower
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :Lookout tower
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :Skyscraper
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :Financial centre
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :Towns grow with their transport
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}Towns grow faster the better their transport is, and get offices, towers and skyscrapers as they get bigger. Without this, only the number of stations counts, like in the original game
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN} ({STRING})
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}Growth
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}Show how fast this town grows, what holds it back and what to do
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}Growth of {TOWN}
+STR_TOWN_GROWTH_RANK                                            :{STRING} with {COMMA} inhabitants and {COMMA} tall building{P "" s}
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}Village, town, city, big city and metropolis. Cities build offices, big cities towers and metropolises skyscrapers. A big city wants trains, a metropolis a metro or elevated trains
+STR_TOWN_GROWTH_NEXT_RANK                                       :Next: {STRING}, from {COMMA} inhabitants
+STR_TOWN_GROWTH_TOP_RANK                                        :There is no higher rank
+STR_TOWN_GROWTH_NOT_GROWING                                     :It is not growing now
+STR_TOWN_GROWTH_SPEED                                           :It tries to build a house every {COMMA} day{P "" s}
+STR_TOWN_GROWTH_SCORE                                           :Transport score: {COMMA} of 100
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}The better the transport, the faster the town grows. The service of all companies counts together
+STR_TOWN_GROWTH_CARRIED                                         :Passengers carried: {COMMA}% ({COMMA} of {COMMA} points)
+STR_TOWN_GROWTH_DESTINATIONS                                    :Towns without changing: {COMMA} of {COMMA} ({COMMA} of {COMMA} points)
+STR_TOWN_GROWTH_SERVICE                                         :Rating of the stations: {COMMA}% ({COMMA} of {COMMA} points)
+STR_TOWN_GROWTH_JAMS                                            :Heavy jams in the centre: {COMMA} road tile{P "" s} ({COMMA} point{P "" s} less)
+STR_TOWN_GROWTH_ADVICE                                          :What would help most
+STR_TOWN_GROWTH_OFF                                             :This town grows like in the original game (see the options of the mod)
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- Nobody carries its passengers: connect it to another town by bus or train
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- A big city wants trains: without a station the score stays at {COMMA} at most
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- A metropolis wants a metro or elevated trains: without them the score stays at {COMMA} at most
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- {COMMA}% of the houses have no stop close by, most of them in the {STRING}
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- Only {COMMA}% of the passengers are carried: add vehicles or stops
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- Connect it directly to {COMMA} more town{P "" s}
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- Vehicles come too seldom or are too old: improve the frequency
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- There are heavy jams on {COMMA} road tile{P "" s} of the centre: build another way around, or carry people below the ground
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- Nothing: this town has excellent transport
+STR_TOWN_GROWTH_NORTH                                           :north
+STR_TOWN_GROWTH_EAST                                            :east
+STR_TOWN_GROWTH_SOUTH                                           :south
+STR_TOWN_GROWTH_WEST                                            :west
+
 STR_CHALLENGES_CAPTION                                          :{WHITE}Challenges
 STR_CHALLENGES_NAME                                             :{STRING}
 STR_CHALLENGES_NAME_DOING                                       :{STRING} (doing it now)

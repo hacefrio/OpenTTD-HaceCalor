@@ -612,6 +612,145 @@ for van in (False, True):
 				c.face((ux * a + wx * b, uy * a + wy * b, 1.0), (wx * .6, wy * .6, 0), (0, 0, .7), lamp)
 		add(c)
 
+# ---- Tall buildings of the bigger towns ------------------------------------------------------------
+group('TOWER')  # For each building, for each of its tiles (N, then +y, +x, both): three stages of construction, and finished.
+
+
+class TallCanvas(Canvas):
+	"""Room for a building of 200 pixels."""
+	W, H, OX, OY = 160, 256, 80, 212
+
+
+FLOOR = 5  # Pixels from one floor to the next.
+
+
+def wall(frame, glass, column=2.0, open_=.68, band=3, lit=.10, grain=4):
+	"""Windows between frames: fn(a, z, shade) gives RGB, a along the wall in units, z in pixels."""
+	frame, glass = np.array(frame, float), np.array(glass, float)
+
+	def fn(a, z, shade):
+		col, row = np.floor(a / column).astype(int), np.floor(z / FLOOR).astype(int)
+		window = ((a % column) / column < open_) & (z % FLOOR < band)
+		h = (col * 7919 + row * 104729 + col * row * 31) % 997 / 997  # The same windows are lit on every tile.
+		pane = glass * (.82 + .36 * h)[:, None]
+		pane = np.where((h < lit)[:, None], np.array([246, 224, 150.]) / shade * .9, pane)
+		return np.where(window[:, None], pane, frame + rng.normal(0, grain, a.shape)[:, None]) * shade
+	return fn
+
+
+def curtain(glass, line, column=1.5):
+	"""A wall of glass that reflects the sky, lighter to the top."""
+	glass, line = np.array(glass, float), np.array(line, float)
+
+	def fn(a, z, shade):
+		sky = .72 + .5 * (z / 200) + .10 * np.sin(z / 17 + a / 5)
+		joint = (z % FLOOR < 1) | ((a % column) < column * .22)
+		return np.where(joint[:, None], line, glass * sky[:, None]) * shade
+	return fn
+
+
+def skeleton(a, z, shade):
+	"""Floors and columns, without walls yet."""
+	solid = (z % FLOOR < 1.5) | (a % 4 < .9)
+	return np.where(solid[:, None], np.array([176, 170, 158.]), np.array([52, 48, 46.])) * shade
+
+
+def block3(c, tile, x0, y0, z0, x1, y1, z1, tex, roof):
+	"""The part of a box on one tile; the walls continue on the next tile."""
+	tx, ty = tile
+	ax0, ay0, ax1, ay1 = max(x0, tx), max(y0, ty), min(x1, tx + 16), min(y1, ty + 16)
+	if ax0 >= ax1 or ay0 >= ay1 or z1 <= z0:
+		return
+	px0, py0, px1, py1 = ax0 - tx, ay0 - ty, ax1 - tx, ay1 - ty
+	w, d, h = ax1 - ax0, ay1 - ay0, z1 - z0
+	c.face((px0, py0, z1), (w, 0, 0), (0, d, 0), flat(roof, 3))
+	c.face((px1, py0, z0), (0, d, 0), (0, 0, h), lambda s, t: np.clip(tex(ay0 + s * d - y0, z0 + t * h, .66), 0, 255))
+	c.face((px0, py1, z0), (w, 0, 0), (0, 0, h), lambda s, t: np.clip(tex(ax0 + s * w - x0, z0 + t * h, .94), 0, 255))
+	# A bright edge around the roof.
+	edge = flat(np.array(roof, float) * 1.18, 2)
+	if x1 <= tx + 16:
+		c.face((px1 - .5, py0, z1), (.5, 0, 0), (0, d, 0), edge)
+	if y1 <= ty + 16:
+		c.face((px0, py1 - .5, z1), (w, 0, 0), (0, .5, 0), edge)
+
+
+plain = lambda rgb: lambda a, z, shade: np.tile(np.array(rgb, float) * shade, (len(a), 1))
+BEIGE, BRICK, WHITE, STONE = (206, 190, 158), (164, 92, 66), (226, 224, 216), (196, 180, 148)
+GREY_ROOF, DARK_ROOF = (136, 134, 130), (84, 86, 92)
+mast = plain((190, 194, 200))
+
+TOWERS = [
+	# Offices of a city.
+	(1, [(1, 1, 0, 15, 15, 92, wall(BEIGE, (70, 92, 116), 14, .96), GREY_ROOF),
+		(4, 4, 92, 11, 11, 99, plain((168, 160, 146)), GREY_ROOF)]),
+	# Apartments: brick, with white balconies.
+	(1, [(1, 1, 0, 15, 15, 14, wall(WHITE, (92, 112, 128), 3.5), GREY_ROOF),
+		(2, 2, 14, 14, 14, 128, wall(BRICK, (150, 172, 188), 3, .6, 3, .16), DARK_ROOF),
+		(5, 5, 128, 12, 12, 138, plain((206, 200, 190)), GREY_ROOF)]),
+	# Offices of blue glass.
+	(1, [(1, 1, 0, 15, 15, 10, wall(WHITE, (60, 84, 110), 3.5), GREY_ROOF),
+		(1.5, 1.5, 10, 14.5, 14.5, 138, curtain((96, 148, 196), (196, 212, 226)), GREY_ROOF),
+		(4, 4, 138, 12, 12, 156, curtain((96, 148, 196), (196, 212, 226)), DARK_ROOF),
+		(7.5, 7.5, 156, 8.5, 8.5, 178, mast, WHITE)]),
+	# A slender lookout tower.
+	(1, [(1, 1, 0, 15, 15, 24, wall(STONE, (74, 78, 88), 2.8), GREY_ROOF),
+		(3, 3, 24, 13, 13, 150, curtain((78, 128, 122), (54, 74, 78), 1.25), DARK_ROOF),
+		(1.5, 1.5, 150, 14.5, 14.5, 162, wall(WHITE, (108, 150, 176), 13, .97, 4, 0), GREY_ROOF),
+		(5, 5, 162, 11, 11, 172, curtain((78, 128, 122), (54, 74, 78)), GREY_ROOF),
+		(7.5, 7.5, 172, 8.5, 8.5, 197, mast, WHITE)]),
+	# Skyscraper in steps, of stone.
+	(4, [(1, 1, 0, 31, 31, 46, wall(STONE, (76, 80, 92), 2.5, .55, 3.5), GREY_ROOF),
+		(5, 5, 46, 27, 27, 104, wall(STONE, (76, 80, 92), 2.5, .55, 3.5), GREY_ROOF),
+		(9, 9, 104, 23, 23, 150, wall(STONE, (76, 80, 92), 2.5, .55, 3.5), GREY_ROOF),
+		(12, 12, 150, 20, 20, 168, wall((178, 190, 176), (76, 80, 92), 2.5, .5, 4), (104, 148, 124)),
+		(14.5, 14.5, 168, 17.5, 17.5, 180, plain((116, 162, 136)), (128, 176, 148)),
+		(15.6, 15.6, 180, 16.4, 16.4, 198, mast, WHITE)]),
+	# Financial centre: two towers of glass on one base.
+	(4, [(1, 1, 0, 31, 31, 18, wall(WHITE, (66, 88, 112), 3.75), GREY_ROOF),
+		(3, 3, 18, 16, 16, 186, curtain((112, 164, 206), (214, 224, 234)), GREY_ROOF),
+		(6, 6, 186, 13, 13, 196, plain((180, 184, 190)), DARK_ROOF),
+		(16.5, 16.5, 18, 29, 29, 150, curtain((88, 132, 176), (186, 200, 216)), GREY_ROOF),
+		(20, 20, 150, 26, 26, 158, plain((180, 184, 190)), DARK_ROOF)]),
+]
+
+
+def crane(c, height, tile):
+	"""A yellow crane at the back of the site."""
+	yellow = lambda a, z, shade: np.where((((z + a * 3) % 5) < 2)[:, None], np.array([120, 90, 20.]), np.array([240, 190, 40.])) * shade
+	block3(c, tile, 1, 1, 0, 2.4, 2.4, height, yellow, (240, 190, 40))
+	block3(c, tile, 1.3, 0, height - 4, 2.1, 14, height - 2, yellow, (240, 190, 40))
+
+
+for tiles, parts in TOWERS:
+	top = max(p[5] for p in parts if p[3] - p[0] > 4)
+	for tile in [(0, 0), (0, 16), (16, 0), (16, 16)][:tiles]:
+		for stage in range(4):
+			c = TallCanvas()
+			if stage == 0:
+				size = 32 if tiles == 4 else 16
+				block3(c, tile, 1, 1, 0, size - 1, size - 1, 3, plain((150, 144, 134)), (166, 158, 146))
+				for x in range(3, size - 2, 4):
+					for y in range(3, size - 2, 4):
+						block3(c, tile, x, y, 3, x + .8, y + .8, 8, plain((176, 170, 158)), (196, 190, 178))
+				if tile == (0, 0):
+					crane(c, 40, tile)
+			elif stage < 3:
+				limit = top * (.36 if stage == 1 else .74) // FLOOR * FLOOR
+				if tile == (0, 0):
+					crane(c, min(limit + 30, 196), tile)
+				for x0, y0, z0, x1, y1, z1, tex, roof in parts:
+					if x1 - x0 <= 4 or z0 >= limit:
+						continue
+					# The lower floors get their walls first.
+					walls = min(z1, limit * .55 // FLOOR * FLOOR) if stage == 2 else 0
+					if walls > z0:
+						block3(c, tile, x0, y0, z0, x1, y1, walls, tex, roof)
+					block3(c, tile, x0, y0, max(z0, walls), x1, y1, min(z1, limit), skeleton, (166, 158, 146))
+			else:
+				for x0, y0, z0, x1, y1, z1, tex, roof in parts:
+					block3(c, tile, x0, y0, z0, x1, y1, z1, tex, roof)
+			add(c)
+
 # ---- Output: a container version 1 GRF ------------------------------------------------------------
 out = bytearray()
 for s in sprites:

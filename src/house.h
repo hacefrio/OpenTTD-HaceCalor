@@ -107,7 +107,7 @@ struct HouseSpec {
 	/* Standard properties */
 	TimerGameCalendar::Year min_year;         ///< introduction year of the house
 	TimerGameCalendar::Year max_year;         ///< last year it can be built
-	uint8_t population;                          ///< population (Zero on other tiles in multi tile house.)
+	uint16_t population; ///< population (Zero on other tiles in multi tile house.)
 	uint8_t removal_cost;                        ///< cost multiplier for removing it
 	StringID building_name;                   ///< building name
 	uint16_t remove_rating_decrease;            ///< rating decrease if removed

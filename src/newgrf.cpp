@@ -18,6 +18,7 @@
 #include "bridge.h"
 #include "string_func.h"
 #include "town.h"
+#include "town_growth.h"
 #include "newgrf_engine.h"
 #include "newgrf_text.h"
 #include "spritecache.h"
@@ -1041,6 +1042,8 @@ static void EnsureEarlyHouse(HouseZones bitmask)
  */
 static void FinaliseHouseArray()
 {
+	ResetTowers();
+
 	/* If there are no houses with start dates before 1930, then all houses
 	 * with start dates of 1930 have them reset to 0. This is in order to be
 	 * compatible with TTDPatch, where if no houses have start dates before

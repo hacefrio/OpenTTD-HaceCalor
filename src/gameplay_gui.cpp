@@ -308,6 +308,7 @@ struct ModOptionsWindow : Window {
 			case WID_MO_EVENTS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::Events, !_gameplay_options.events); break;
 			case WID_MO_WEAR: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TrackWear, !_gameplay_options.track_wear); break;
 			case WID_MO_ALERTS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::Alerts, !_gameplay_options.alerts); break;
+			case WID_MO_TOWN_GROWTH: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownGrowth, !_gameplay_options.town_growth); break;
 			case WID_MO_TOWN_STOPS: Command<Commands::SetGameplayOptions>::Post(GameplayOption::TownStops, !_gameplay_options.town_stops); break;
 			case WID_MO_RIVAL_VEHICLES: {
 				DropDownList list;
@@ -377,6 +378,7 @@ struct ModOptionsWindow : Window {
 		this->SetWidgetLoweredState(WID_MO_WEAR, _gameplay_options.track_wear);
 		this->SetWidgetLoweredState(WID_MO_ALERTS, _gameplay_options.alerts);
 		this->SetWidgetLoweredState(WID_MO_TOWN_STOPS, _gameplay_options.town_stops);
+		this->SetWidgetLoweredState(WID_MO_TOWN_GROWTH, _gameplay_options.town_growth);
 		this->SetWidgetLoweredState(WID_MO_FADE, _settings_client.gui.layer_fade);
 		this->SetWidgetLoweredState(WID_MO_FULL_MAP, _settings_client.gui.full_map_on_zoom_out);
 		this->SetDirty();
@@ -407,6 +409,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_TOWN_STOPS, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
 				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_TOWN_STOPS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP),
+			EndContainer(),
+			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
+				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_TOWN_GROWTH, STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP),
+				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_TOWN_GROWTH), SetAlternateColourTip(Colours::Grey, STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP),
 			EndContainer(),
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_MOD_OPTIONS_RIVAL_VEHICLES, STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP),

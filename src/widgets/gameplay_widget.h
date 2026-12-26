@@ -24,6 +24,7 @@ enum ModOptionsWidgets : WidgetID {
 	WID_MO_EVENTS, ///< Random events on or off.
 	WID_MO_WEAR, ///< Track wear on or off.
 	WID_MO_ALERTS, ///< Smart alerts on or off.
+	WID_MO_TOWN_GROWTH, ///< Growth of towns by the quality of their transport on or off.
 	WID_MO_TOWN_STOPS, ///< Common stops of towns on or off.
 	WID_MO_RIVAL_VEHICLES, ///< How many road vehicles rivals may have.
 	WID_MO_ROAD_JOINING, ///< Who may make junctions on the roads of companies.

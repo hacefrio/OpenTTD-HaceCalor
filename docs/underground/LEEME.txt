@@ -223,6 +223,18 @@ Señales y trenes
   libres de la próxima estación.
 
 
+Crecimiento de las ciudades
+---------------------------
+- Las ciudades crecen más rápido mientras mejor es su transporte.
+- Categorías: aldea, pueblo (1.000 habitantes), ciudad (5.000), gran ciudad
+  (10.000) y metrópolis (25.000). Una gran ciudad quiere trenes, y una
+  metrópolis quiere metro o trenes en altura.
+- Desde la categoría ciudad aparecen edificios altos, en el centro y junto a
+  las estaciones de tren. Los rascacielos solo salen en las metrópolis.
+- Botón "Crecimiento" en la ventana del pueblo: la nota de su transporte y qué
+  ayudaría más.
+- Se apaga en las opciones del mod.
+
 Calles y peajes
 ---------------
 - En las partidas nuevas, las ciudades crecen en cuadrícula de 3x3. Se cambia

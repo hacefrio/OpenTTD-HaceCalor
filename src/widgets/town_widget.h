@@ -47,6 +47,7 @@ enum TownViewWidgets : WidgetID {
 	WID_TV_DELETE,         ///< Delete this town (scenario editor only).
 	WID_TV_GRAPH,
 	WID_TV_POPULATION, ///< Population graph of the town.
+	WID_TV_GROWTH, ///< How the town grows.
 	WID_TV_DESTINATIONS, ///< Where the passengers of the town want to go.
 };
 

@@ -18,6 +18,7 @@
 #include "newgrf_storage.h"
 #include "cargo_type.h"
 #include "station_type.h"
+#include "town_rank_type.h"
 #include "underground_economy.h"
 
 template <typename T>
@@ -58,6 +59,8 @@ struct TownCache {
 	PartsOfSubsidy part_of_subsidy{}; ///< Is this town a source/destination of a subsidy?
 	std::array<uint32_t, NUM_HOUSE_ZONES> squared_town_zone_radius{}; ///< UpdateTownRadius updates this given the house count
 	BuildingCounts<uint16_t> building_counts{}; ///< The number of each type of building in the town
+
+	uint16_t towers = 0; ///< Amount of tall buildings, see town_growth.h.
 
 	auto operator<=>(const TownCache &) const = default;
 };
@@ -204,6 +207,8 @@ struct Town : TownPool::PoolItem<&_town_pool> {
 
 	uint8_t fund_buildings_months = 0; ///< fund buildings program in action?
 	uint8_t road_build_months = 0; ///< fund road reconstruction in action?
+	TownRank rank = TownRank::Unknown; ///< How big the town is.
+	uint8_t growth_score = TOWN_SCORE_UNKNOWN; ///< How good its transport was last month, 0 to 100.
 	TownMetroState metro_state = TownMetroState::None; ///< Has the town asked for a metro, or got one?
 
 	bool larger_town = false; ///< if this is a larger town and should grow more quickly
@@ -321,6 +326,7 @@ enum class TownAction : uint8_t {
 using TownActions = EnumBitSet<TownAction, uint8_t>;
 
 void ClearTownHouse(Town *t, TileIndex tile);
+void PlaceTownHouse(Town *t, TileIndex tile, HouseID house);
 void UpdateTownMaxPass(Town *t);
 void UpdateTownRadius(Town *t);
 CommandCost CheckIfAuthorityAllowsNewStation(TileIndex tile, DoCommandFlags flags);

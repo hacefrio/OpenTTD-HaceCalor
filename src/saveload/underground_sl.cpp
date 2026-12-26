@@ -582,6 +582,7 @@ struct GameplaySave {
 	uint16_t rival_road_vehicles = GameplayOptions{}.rival_road_vehicles; ///< Road vehicles of a rival at most.
 	uint8_t road_joining = to_underlying(GameplayOptions{}.road_joining); ///< Who may make junctions on the roads of companies.
 	uint32_t next_contract_id = 1; ///< Number of the next contract.
+	bool town_growth = GameplayOptions{}.town_growth; ///< Towns grow with the quality of their transport.
 };
 
 static const SaveLoad _gameplay_desc[] = {
@@ -592,6 +593,7 @@ static const SaveLoad _gameplay_desc[] = {
 	SaveLoad::Variable<VarFileType::U16>("rival_road_vehicles", SLE_OBJECT_ADDRESS(GameplaySave, rival_road_vehicles), SaveLoadVersion::RivalVehicles),
 	SaveLoad::Variable<VarFileType::U8>("road_joining", SLE_OBJECT_ADDRESS(GameplaySave, road_joining)),
 	SaveLoad::Variable<VarFileType::U32>("next_contract_id", SLE_OBJECT_ADDRESS(GameplaySave, next_contract_id)),
+	SaveLoad::Variable<VarFileType::Bool>("town_growth", SLE_OBJECT_ADDRESS(GameplaySave, town_growth)),
 };
 
 /** The gameplay options. */
@@ -601,7 +603,7 @@ struct GPLOChunkHandler : ChunkHandler {
 	void Save() const override
 	{
 		SlTableHeader(_gameplay_desc);
-		GameplaySave s{_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts, _gameplay_options.town_stops, _gameplay_options.rival_road_vehicles, to_underlying(_gameplay_options.road_joining), _next_contract_id};
+		GameplaySave s{_gameplay_options.events, _gameplay_options.track_wear, _gameplay_options.alerts, _gameplay_options.town_stops, _gameplay_options.rival_road_vehicles, to_underlying(_gameplay_options.road_joining), _next_contract_id, _gameplay_options.town_growth};
 		SlSetArrayIndex(0);
 		SlObject(&s, _gameplay_desc);
 	}
@@ -612,7 +614,7 @@ struct GPLOChunkHandler : ChunkHandler {
 		while (SlIterateArray() != -1) {
 			GameplaySave s;
 			SlObject(&s, slt);
-			_gameplay_options = {s.events, s.track_wear, s.alerts, s.town_stops, s.rival_road_vehicles, s.road_joining < to_underlying(RoadJoining::End) ? static_cast<RoadJoining>(s.road_joining) : RoadJoining::Companies};
+			_gameplay_options = {s.events, s.track_wear, s.alerts, s.town_stops, s.rival_road_vehicles, s.road_joining < to_underlying(RoadJoining::End) ? static_cast<RoadJoining>(s.road_joining) : RoadJoining::Companies, s.town_growth};
 			_next_contract_id = s.next_contract_id;
 		}
 	}

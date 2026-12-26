@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include "signal_rules.h"
 #include "gameplay.h"
+#include "town_growth.h"
 #include "town_stops.h"
 #include "gameplay_cmd.h"
 #include "town.h"
@@ -441,6 +442,11 @@ CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, u
 			case GameplayOption::TownStops: _gameplay_options.town_stops = value != 0; break;
 			case GameplayOption::RivalRoadVehicles: _gameplay_options.rival_road_vehicles = value; break;
 			case GameplayOption::RoadJoining: _gameplay_options.road_joining = static_cast<RoadJoining>(value); break;
+			case GameplayOption::TownGrowth:
+				_gameplay_options.town_growth = value != 0;
+				for (Town *t : Town::Iterate()) UpdateTownService(t);
+				InvalidateWindowClassesData(WindowClass::TownView);
+				break;
 			case GameplayOption::YearLength: _settings_game.economy.minutes_per_calendar_year = value; break;
 			default: break;
 		}

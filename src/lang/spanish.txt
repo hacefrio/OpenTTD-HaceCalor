@@ -1042,6 +1042,57 @@ STR_CHALLENGE_MEDAL_NONE                                        :sin medalla
 STR_CHALLENGE_MEDAL_BRONZE                                      :medalla de bronce
 STR_CHALLENGE_MEDAL_SILVER                                      :medalla de plata
 STR_CHALLENGE_MEDAL_GOLD                                        :medalla de oro
+STR_TOWN_RANK_VILLAGE                                           :Aldea
+STR_TOWN_RANK_TOWN                                              :Pueblo
+STR_TOWN_RANK_CITY                                              :Ciudad
+STR_TOWN_RANK_BIG_CITY                                          :Gran ciudad
+STR_TOWN_RANK_METROPOLIS                                        :Metrópolis
+STR_NEWS_TOWN_RANK_VILLAGE                                      :{BLACK}{BIG_FONT}{TOWN} es una aldea
+STR_NEWS_TOWN_RANK_TOWN                                         :{BLACK}{BIG_FONT}¡{TOWN} ya es un pueblo!
+STR_NEWS_TOWN_RANK_CITY                                         :{BLACK}{BIG_FONT}¡{TOWN} ya es una ciudad! Llegan los primeros edificios de oficinas
+STR_NEWS_TOWN_RANK_BIG_CITY                                     :{BLACK}{BIG_FONT}¡{TOWN} ya es una gran ciudad! Construye torres, y quiere trenes para seguir creciendo rápido
+STR_NEWS_TOWN_RANK_METROPOLIS                                   :{BLACK}{BIG_FONT}¡{TOWN} ya es una metrópolis! Construye rascacielos, y quiere metro o trenes en altura para seguir creciendo rápido
+STR_NEWS_TOWN_SKYSCRAPER                                        :{BLACK}{TOWN} empieza a construir un nuevo edificio: {STRING}
+STR_TOWN_BUILDING_TOWER_OFFICES                                 :Edificio corporativo
+STR_TOWN_BUILDING_TOWER_APARTMENTS                              :Torre de departamentos
+STR_TOWN_BUILDING_TOWER_GLASS                                   :Torre de oficinas de vidrio
+STR_TOWN_BUILDING_TOWER_LOOKOUT                                 :Torre mirador
+STR_TOWN_BUILDING_TOWER_SKYSCRAPER                              :Rascacielos
+STR_TOWN_BUILDING_TOWER_FINANCIAL                               :Centro financiero
+STR_MOD_OPTIONS_TOWN_GROWTH                                     :Las ciudades crecen según su transporte
+STR_MOD_OPTIONS_TOWN_GROWTH_TOOLTIP                             :{BLACK}Mientras mejor es su transporte, más rápido crece una ciudad, y al crecer levanta oficinas, torres y rascacielos. Sin esto solo cuenta la cantidad de estaciones, como en el juego original
+STR_TOWN_VIEW_RANK_CAPTION                                      :{WHITE}{TOWN} ({STRING})
+STR_TOWN_VIEW_GROWTH                                            :{BLACK}Crecimiento
+STR_TOWN_VIEW_GROWTH_TOOLTIP                                    :{BLACK}Muestra qué tan rápido crece este pueblo, qué lo frena y qué hacer
+STR_TOWN_GROWTH_CAPTION                                         :{WHITE}Crecimiento de {TOWN}
+STR_TOWN_GROWTH_RANK                                            :{STRING} con {COMMA} habitantes y {COMMA} edificio{P "" s} alto{P 2 "" s}
+STR_TOWN_GROWTH_RANK_TOOLTIP                                    :{BLACK}Aldea, pueblo, ciudad, gran ciudad y metrópolis. Las ciudades levantan oficinas, las grandes ciudades torres y las metrópolis rascacielos. Una gran ciudad quiere trenes; una metrópolis, metro o trenes en altura
+STR_TOWN_GROWTH_NEXT_RANK                                       :Lo que sigue: {STRING}, desde {COMMA} habitantes
+STR_TOWN_GROWTH_TOP_RANK                                        :No hay una categoría más alta
+STR_TOWN_GROWTH_NOT_GROWING                                     :Ahora no está creciendo
+STR_TOWN_GROWTH_SPEED                                           :Intenta construir una casa cada {COMMA} día{P "" s}
+STR_TOWN_GROWTH_SCORE                                           :Nota del transporte: {COMMA} de 100
+STR_TOWN_GROWTH_SCORE_TOOLTIP                                   :{BLACK}Mientras mejor es el transporte, más rápido crece. Cuenta el servicio de todas las empresas juntas
+STR_TOWN_GROWTH_CARRIED                                         :Pasajeros llevados: {COMMA} % ({COMMA} de {COMMA} puntos)
+STR_TOWN_GROWTH_DESTINATIONS                                    :Pueblos sin trasbordo: {COMMA} de {COMMA} ({COMMA} de {COMMA} puntos)
+STR_TOWN_GROWTH_SERVICE                                         :Nota de las estaciones: {COMMA} % ({COMMA} de {COMMA} puntos)
+STR_TOWN_GROWTH_JAMS                                            :Tacos graves en el centro: {COMMA} casilla{P "" s} ({COMMA} punto{P "" s} menos)
+STR_TOWN_GROWTH_ADVICE                                          :Lo que más ayudaría
+STR_TOWN_GROWTH_OFF                                             :Este pueblo crece como en el juego original (mira las opciones del mod)
+STR_TOWN_GROWTH_ADVICE_NOTHING                                  :- Nadie lleva a sus pasajeros: conéctalo con otro pueblo en bus o en tren
+STR_TOWN_GROWTH_ADVICE_RAIL                                     :- Una gran ciudad quiere trenes: sin una estación, la nota no pasa de {COMMA}
+STR_TOWN_GROWTH_ADVICE_METRO                                    :- Una metrópolis quiere metro o trenes en altura: sin ellos, la nota no pasa de {COMMA}
+STR_TOWN_GROWTH_ADVICE_COVERAGE                                 :- El {COMMA} % de las casas no tiene una parada cerca, sobre todo en el {STRING}
+STR_TOWN_GROWTH_ADVICE_CARRIED                                  :- Solo se lleva al {COMMA} % de los pasajeros: agrega vehículos o paradas
+STR_TOWN_GROWTH_ADVICE_DESTINATIONS                             :- Conéctalo directo con {COMMA} pueblo{P "" s} más
+STR_TOWN_GROWTH_ADVICE_SERVICE                                  :- Los vehículos pasan muy poco o están viejos: mejora la frecuencia
+STR_TOWN_GROWTH_ADVICE_JAMS                                     :- Hay tacos graves en {COMMA} casilla{P "" s} del centro: haz otro camino que lo rodee, o lleva a la gente bajo tierra
+STR_TOWN_GROWTH_ADVICE_GOOD                                     :- Nada: este pueblo tiene un transporte excelente
+STR_TOWN_GROWTH_NORTH                                           :norte
+STR_TOWN_GROWTH_EAST                                            :este
+STR_TOWN_GROWTH_SOUTH                                           :sur
+STR_TOWN_GROWTH_WEST                                            :oeste
+
 STR_CHALLENGES_CAPTION                                          :{WHITE}Desafíos
 STR_CHALLENGES_NAME                                             :{STRING}
 STR_CHALLENGES_NAME_DOING                                       :{STRING} (en curso)

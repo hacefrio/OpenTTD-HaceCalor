@@ -600,9 +600,14 @@ add_files(
     town_destinations.cpp
     town_destinations.h
     town_cmd.h
+    town_growth.cpp
+    town_growth.h
+    town_growth_gui.cpp
+    town_growth_test.cpp
     town_gui.cpp
     town_kdtree.h
     town_map.h
+    town_rank_type.h
     town_type.h
     townname.cpp
     townname_func.h

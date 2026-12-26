@@ -43,6 +43,7 @@ struct GameplayOptions {
 	bool town_stops = true; ///< Towns build common stops, that every company may use.
 	uint16_t rival_road_vehicles = 0; ///< Buses and lorries every computer player may have at most; 0 for only the limit of the game.
 	RoadJoining road_joining = RoadJoining::Companies; ///< Who may make junctions on the roads of companies.
+	bool town_growth = true; ///< Towns grow with the quality of their transport, and have ranks and tall buildings.
 };
 
 /** Which option #CmdSetGameplayOptions changes. */
@@ -54,6 +55,7 @@ enum class GameplayOption : uint8_t {
 	RivalRoadVehicles, ///< #GameplayOptions::rival_road_vehicles.
 	RoadJoining, ///< #GameplayOptions::road_joining.
 	YearLength, ///< Minutes of a calendar year, 0 stops the calendar; the accounts keep their pace.
+	TownGrowth, ///< #GameplayOptions::town_growth.
 	End, ///< End marker.
 };
 

@@ -49,6 +49,8 @@
 #include "hotkeys.h"
 #include "graph_gui.h"
 #include "town_destinations.h"
+#include "town_growth.h"
+#include "gameplay.h"
 
 #include "widgets/town_widget.h"
 
@@ -375,6 +377,7 @@ public:
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_TV_CAPTION && _gameplay_options.town_growth) return GetString(STR_TOWN_VIEW_RANK_CAPTION, this->town->index, STR_TOWN_RANK_VILLAGE + to_underlying(GetTownRank(this->town)));
 		if (widget == WID_TV_CAPTION) return GetString(this->town->larger_town ? STR_TOWN_VIEW_CITY_CAPTION : STR_TOWN_VIEW_TOWN_CAPTION, this->town->index);
 
 		return this->Window::GetWidgetString(widget, stringid);
@@ -516,6 +519,10 @@ public:
 				ShowPopulationGraph(static_cast<TownID>(this->window_number));
 				break;
 
+			case WID_TV_GROWTH:
+				ShowTownGrowthWindow(static_cast<TownID>(this->window_number));
+				break;
+
 			case WID_TV_DESTINATIONS:
 				ShowTownDestinations(static_cast<TownID>(this->window_number));
 				break;
@@ -640,6 +647,9 @@ static constexpr std::initializer_list<NWidgetPart> _nested_town_game_view_widge
 	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_TV_SHOW_AUTHORITY), SetMinimalSize(80, 12), SetFill(1, 1), SetResize(1, 0), SetStringTip(STR_TOWN_VIEW_LOCAL_AUTHORITY_BUTTON, STR_TOWN_VIEW_LOCAL_AUTHORITY_TOOLTIP),
 		NWidget(WWT_TEXTBTN, Colours::Brown, WID_TV_CATCHMENT), SetMinimalSize(40, 12), SetFill(1, 1), SetResize(1, 0), SetStringTip(STR_BUTTON_CATCHMENT, STR_TOOLTIP_CATCHMENT),
+		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_TV_GROWTH), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_TOWN_VIEW_GROWTH, STR_TOWN_VIEW_GROWTH_TOOLTIP),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_TV_GRAPH), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_TOWN_VIEW_CARGO_GRAPH, STR_TOWN_VIEW_CARGO_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_TV_POPULATION), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_TOWN_VIEW_POPULATION_GRAPH, STR_TOWN_VIEW_POPULATION_GRAPH_TOOLTIP),
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_TV_DESTINATIONS), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_TOWN_VIEW_DESTINATIONS, STR_TOWN_VIEW_DESTINATIONS_TOOLTIP),
