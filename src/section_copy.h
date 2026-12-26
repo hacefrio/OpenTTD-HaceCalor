@@ -46,6 +46,7 @@ struct SectionPiece {
 	RoadType roadtype = INVALID_ROADTYPE; ///< Road or tram type of roads, depots and road ramps.
 	Track track = Track::Invalid; ///< Track of rail and signals.
 	RoadBits road_bits{}; ///< Road pieces.
+	DisallowedRoadDirections one_way{}; ///< Directions of a road to close, or to open again when closed; not copied.
 	DiagDirection direction = DiagDirection::Invalid; ///< Direction of depots and ramps.
 	SignalType signal_type{}; ///< Type of the signals.
 	SignalVariant signal_variant{}; ///< Electric or semaphore.
@@ -87,6 +88,7 @@ std::string GetSectionTemplateDir();
 std::vector<PlacedPiece> PlaceSection(const SectionClipboard &clip, TileIndex north, uint *outside = nullptr);
 SectionPasteResult EstimatePieces(const std::vector<PlacedPiece> &pieces, std::vector<bool> *buildable = nullptr);
 SectionPasteResult BuildPieces(const std::vector<PlacedPiece> &pieces, bool at_once = false);
+void BuildPiecesPatiently(const std::vector<PlacedPiece> &pieces);
 SectionPasteResult EstimatePasteSection(const SectionClipboard &clip, TileIndex north);
 SectionPasteResult PasteSection(const SectionClipboard &clip, TileIndex north, bool at_once = false);
 

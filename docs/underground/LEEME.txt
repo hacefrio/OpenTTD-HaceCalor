@@ -289,6 +289,11 @@ Mi red > "Contratos y eventos":
 Los eventos, el desgaste, las alertas y los paraderos nuevos de los pueblos se
 pueden apagar en Mi red > "Opciones del mod".
 
+Autopistas: en la barra de carreteras, "Autopista" (tecla H). Haz clic en el
+inicio, en los puntos por donde pase y dos veces en el final. Hace las dos
+calzadas, las curvas y los puentes. "Enlace" (tecla I), sobre un tramo recto de
+tu autopista, pone un puente con entradas y salidas para los dos sentidos.
+
 Mi red > "Opciones del mod" > "Cruces en carreteras de empresas": elige quién
 puede unir calles a la mitad de tus carreteras: solo tú, otras empresas o todos.
 Los pueblos vienen bloqueados. Los cruces que ya existen no se quitan solos.
@@ -332,7 +337,7 @@ Estadísticas y mapas
 
 Inteligencia artificial
 -----------------------
-Hay ocho rivales, cada uno con su manera de jugar:
+Hay nueve rivales, cada uno con su manera de jugar:
 - El Metro: pocas líneas, profundas y en las ciudades grandes. Donde los
   pueblos son chicos parte con buses.
 - Buses Baratos: llena los pueblos de buses y crece rápido.
@@ -342,6 +347,8 @@ Hay ocho rivales, cada uno con su manera de jugar:
 - El Tiburón: se mete donde tú ya estás y quiere todos los contratos.
 - La Conectora: une con buses todos los pueblos del mapa, uno tras otro.
 - El Expreso: una línea de tren muy larga, que va sumando ciudades.
+- El Interurbano: buses directos entre ciudades lejanas. Usa las carreteras y
+  autopistas de cualquiera, también las tuyas, y paga tus peajes.
 Cada tres meses revisan el precio de sus pasajes, y prefieren parar donde
 ya paran otras empresas, también la tuya.
 Ajustan sus buses y camiones a la gente que llevan: venden los que andan medio

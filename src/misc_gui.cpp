@@ -525,6 +525,19 @@ void ShowEstimatedCostOrIncome(Money cost, int x, int y)
 	ShowErrorMessage(GetEncodedString(msg, cost), {}, WarningLevel::Info, x, y);
 }
 
+static CostAnimationSum *_cost_animation_sum = nullptr; ///< What adds up the costs now, if anything does.
+
+CostAnimationSum::CostAnimationSum() : outer(_cost_animation_sum)
+{
+	_cost_animation_sum = this;
+}
+
+CostAnimationSum::~CostAnimationSum()
+{
+	_cost_animation_sum = this->outer;
+	ShowCostOrIncomeAnimation(this->x, this->y, this->z, this->cost);
+}
+
 /**
  * Display animated income or costs on the map. Does nothing if cost is zero.
  * @param x    World X position of the animation location.
@@ -535,6 +548,10 @@ void ShowEstimatedCostOrIncome(Money cost, int x, int y)
 void ShowCostOrIncomeAnimation(int x, int y, int z, Money cost)
 {
 	if (cost == 0) {
+		return;
+	}
+	if (_cost_animation_sum != nullptr) {
+		_cost_animation_sum->Add(x, y, z, cost);
 		return;
 	}
 	Point pt = RemapCoords(x, y, z);

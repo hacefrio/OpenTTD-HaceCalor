@@ -62,6 +62,14 @@ Los puentes dejan sombra en el suelo, así se nota a qué altura van. En la pest
 
 ![Viaductos de acero y de ladrillo](docs/underground/img/estilos-viaducto.png)
 
+**Autopistas:** en la barra de carreteras, **"Autopista"** (tecla H) construye de una vez dos calzadas de un solo sentido.
+- Haz clic en el inicio, en los puntos por donde quieras que pase y dos veces en el final. Si partes o terminas en una calle, queda unida a ella.
+- El juego busca el camino: hace las curvas y pasa con puentes sobre ríos, vías y calles. Antes de construir ves el dibujo, el largo y el costo.
+- **"Enlace"** (tecla I) pone, sobre un tramo recto de tu autopista, un puente con entradas y salidas para los dos sentidos.
+- Con Mayús solo ves el costo, y todo se deshace de una vez.
+
+![Una autopista con un enlace y un cruce sobre el tren](docs/underground/img/autopista.png)
+
 El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**, con todo lo demás. Tiene cuatro pestañas: **Ver**, **Construir**, **Copiar** y **Plan**; los niveles, Deshacer y el Tutorial están siempre a la vista.
 
 ![El subsuelo: tierra, roca y piedra oscura, con luz junto a las obras](docs/underground/img/subsuelo.png)
@@ -315,7 +323,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 
 ## Inteligencia artificial y multijugador
 
-**Ocho rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
+**Nueve rivales con personalidad.** Cada uno tiene su nombre, presidente, color y manera de jugar:
 
 | Rival | Cómo juega |
 |---|---|
@@ -327,6 +335,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 | **El Tiburón** | se mete donde tú ya estás y quiere todos los contratos |
 | **La Conectora** | une con buses todos los pueblos del mapa, uno tras otro |
 | **El Expreso** | líneas de tren muy largas por la superficie: una sola que va sumando ciudades |
+| **El Interurbano** | buses directos entre ciudades lejanas, por las carreteras y autopistas de cualquiera |
 
 ![Ventana de rivales](docs/underground/img/rivales.png)
 
@@ -334,6 +343,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - **En partidas nuevas:** elige en esa ventana cuántos rivales quieres. Cada uno será un personaje distinto mientras queden libres.
 - **Precios:** cada uno cobra a su manera y revisa sus pasajes cada tres meses, según la gente que espera y lo que cobran los demás. El Tiburón intenta cobrar menos que el más barato.
 - **Conexiones:** prefieren los paraderos donde ya paran otras empresas, también la tuya, para pasarse pasajeros.
+- **Buses de larga distancia:** El Interurbano, y de vez en cuando Buses Baratos, El Tiburón y La Conectora, unen ciudades a entre 90 y 350 casillas. Usan las carreteras que ya existen, también tus autopistas, y pagan tus peajes si les sale a cuenta. Si no hay camino, lo construyen de pueblo en pueblo.
 - **Cuidan la plata:** cuentan lo que cuesta mantener cada túnel o viaducto antes de abrir otro, y si están por quebrar cierran la línea que más pierde.
 - **Menos buses y más grandes:** compran otro bus solo si los que tienen van llenos, venden los que andan medio vacíos y cambian los chicos cuando sale un modelo más grande. Mueven a la misma gente con menos vehículos.
 - **Límite de vehículos:** en "Opciones del mod" puedes elegir cuántos buses y camiones tiene como máximo cada rival. Viene sin límite. Con uno, venden los que menos ganan; ayuda si el juego se pone lento en partidas largas.

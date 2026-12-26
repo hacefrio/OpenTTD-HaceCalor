@@ -9,6 +9,7 @@
 
 #include "../../stdafx.h"
 #include "../../road_toll.h"
+#include "../../private_cars.h"
 #include "script_map.hpp"
 #include "script_station.hpp"
 #include "script_cargo.hpp"
@@ -663,6 +664,22 @@ static bool NeighbourHasReachableRoad(::RoadType rt, TileIndex start_tile, DiagD
 {
 	const TollBooth *tb = ::GetTollBooth(tile);
 	return tb == nullptr || tb->owner == ScriptObject::GetCompany() ? Money(0) : ::GetTollFee(tb->bus_fee_level);
+}
+
+/* static */ SQInteger ScriptRoad::GetTripLength(TileIndex from, TileIndex to)
+{
+	if (!::IsValidTile(from) || !::IsValidTile(to)) return 0;
+
+	return ::FindRoadTrip(from, to).length;
+}
+
+/* static */ Money ScriptRoad::GetTripToll(TileIndex from, TileIndex to)
+{
+	if (!::IsValidTile(from) || !::IsValidTile(to)) return 0;
+
+	Money total = 0;
+	for (TileIndex tile : ::FindRoadTrip(from, to).booths) total += ScriptRoad::GetToll(tile);
+	return total;
 }
 
 /* static */ SQInteger ScriptRoad::GetMaintenanceCostFactor(RoadType roadtype)

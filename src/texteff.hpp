@@ -40,6 +40,29 @@ void UpdateFillingPercent(TextEffectID te_id, uint8_t percent, StringID colour);
 void HideFillingPercent(TextEffectID *te_id);
 
 void ShowCostOrIncomeAnimation(int x, int y, int z, Money cost);
+
+/** While this exists, costs are added up; at its end they are shown on the map as one. */
+class CostAnimationSum {
+public:
+	CostAnimationSum();
+	~CostAnimationSum();
+	CostAnimationSum(const CostAnimationSum &) = delete;
+	CostAnimationSum &operator=(const CostAnimationSum &) = delete;
+
+	/** Add a cost. */
+	void Add(int x, int y, int z, Money cost)
+	{
+		this->x = x;
+		this->y = y;
+		this->z = z;
+		this->cost += cost;
+	}
+
+private:
+	CostAnimationSum *outer; ///< The one that was there before.
+	int x = 0, y = 0, z = 0; ///< Where the last cost was.
+	Money cost = 0; ///< All of them.
+};
 void ShowFeederIncomeAnimation(int x, int y, int z, Money transfer, Money income);
 
 #endif /* TEXTEFF_HPP */

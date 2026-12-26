@@ -42,8 +42,8 @@
 #include "safeguards.h"
 
 static constexpr std::string_view RIVAL_AI = "MetroRival"; ///< The AI that plays the characters.
-static constexpr uint RIVAL_CHARACTERS = 8; ///< Characters to choose from.
-static constexpr std::array<int, RIVAL_CHARACTERS> RIVAL_PERSONALITIES = {1, 2, 3, 4, 5, 6, 8, 9}; ///< Setting "personality" of each; 7 is the rival of old games.
+static constexpr uint RIVAL_CHARACTERS = 9; ///< Characters to choose from.
+static constexpr std::array<int, RIVAL_CHARACTERS> RIVAL_PERSONALITIES = {1, 2, 3, 4, 5, 6, 8, 9, 10}; ///< Setting "personality" of each; 7 is the rival of old games.
 static constexpr uint RIVAL_MAX_NEW_GAMES = 8; ///< Highest number of rivals to choose for new games.
 
 /**

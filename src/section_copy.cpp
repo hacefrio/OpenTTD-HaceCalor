@@ -45,6 +45,8 @@
 #include "openttd.h"
 #include "timer/timer.h"
 #include "timer/timer_window.h"
+#include "texteff.hpp"
+
 #include "table/strings.h"
 
 #include "safeguards.h"
@@ -339,7 +341,7 @@ static CommandCost DoPiece(const SectionPiece &p, TileIndex tile, PieceMode mode
 		case SectionPieceKind::Rail: return RunPiece<Commands::BuildRail>(mode, tile, p.railtype, p.track, false);
 		case SectionPieceKind::Signal: return RunPiece<Commands::BuildSignal>(mode, tile, p.track, p.signal_type, p.signal_variant, false, false, false, p.signal_type, p.signal_type, static_cast<uint8_t>(0), p.signals);
 		case SectionPieceKind::RailDepot: return RunPiece<Commands::BuildRailDepot>(mode, tile, p.railtype, p.direction);
-		case SectionPieceKind::Road: return RunPiece<Commands::BuildRoad>(mode, tile, p.road_bits, p.roadtype, DisallowedRoadDirections{}, TownID::Invalid());
+		case SectionPieceKind::Road: return RunPiece<Commands::BuildRoad>(mode, tile, p.road_bits, p.roadtype, p.one_way, TownID::Invalid());
 		case SectionPieceKind::RoadDepot: return RunPiece<Commands::BuildRoadDepot>(mode, tile, p.roadtype, p.direction);
 		case SectionPieceKind::RailRamp: return RunPiece<Commands::BuildLayerTunnel>(mode, tile, p.railtype, p.direction);
 		case SectionPieceKind::RoadRamp: return RunPiece<Commands::BuildLayerRoadTunnel>(mode, tile, p.roadtype, p.direction);
@@ -428,6 +430,7 @@ struct PasteSending {
 	uint built = 0; ///< Pieces sent.
 	uint failed = 0; ///< Pieces outside the map.
 	uint idle = 0; ///< Times without anything that could be sent.
+	bool single = false; ///< Pieces of a game without network, that something was in the way of.
 };
 static PasteSending _paste_sending; ///< What is being sent, in a network game.
 
@@ -435,7 +438,7 @@ static PasteSending _paste_sending; ///< What is being sent, in a network game.
 static const IntervalTimer<TimerWindow> _paste_sending_interval = {std::chrono::milliseconds(PACED_BUILD_INTERVAL), [](auto) {
 	PasteSending &s = _paste_sending;
 	if (s.pieces.empty()) return;
-	if (!_networking || _game_mode != GameMode::Normal || s.company != _local_company || !Company::IsValidID(s.company)) {
+	if ((!_networking && !s.single) || _game_mode != GameMode::Normal || s.company != _local_company || !Company::IsValidID(s.company)) {
 		s = {};
 		return;
 	}
@@ -473,6 +476,7 @@ SectionPasteResult BuildPieces(const std::vector<PlacedPiece> &pieces, bool at_o
 		_paste_sending.idle = 0;
 		return result;
 	}
+	CostAnimationSum sum;
 	for (const auto &[p, tile] : pieces) {
 		if (DoPiece(p, tile, at_once ? PieceMode::Execute : PieceMode::Post).Succeeded()) {
 			result.built++;
@@ -481,6 +485,30 @@ SectionPasteResult BuildPieces(const std::vector<PlacedPiece> &pieces, bool at_o
 		}
 	}
 	return result;
+}
+
+/**
+ * Build pieces that all belong together, on roads that may be in use: what a vehicle is in the way of now is tried again
+ * a little later.
+ * @param pieces The pieces and their tiles, in the order to build them.
+ */
+void BuildPiecesPatiently(const std::vector<PlacedPiece> &pieces)
+{
+	if (_networking) {
+		BuildPieces(pieces);
+		return;
+	}
+	std::vector<PlacedPiece> later;
+	CostAnimationSum sum;
+	for (const auto &[p, tile] : pieces) {
+		if (DoPiece(p, tile, PieceMode::Post).Succeeded()) continue;
+		if (DoPiece(p, tile, PieceMode::Test).GetErrorMessage() != STR_ERROR_ALREADY_BUILT) later.emplace_back(p, tile);
+	}
+	if (later.empty()) return;
+	if (_paste_sending.company != _local_company || !_paste_sending.single) _paste_sending = {_local_company};
+	_paste_sending.single = true;
+	_paste_sending.idle = 0;
+	_paste_sending.pieces.insert(_paste_sending.pieces.end(), later.begin(), later.end());
 }
 
 /**

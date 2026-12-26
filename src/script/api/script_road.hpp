@@ -577,6 +577,24 @@ public:
 	static Money GetToll(TileIndex tile);
 
 	/**
+	 * Gets how long the way between two road tiles is, over the roads that exist, whoever owns them.
+	 * One way roads are respected, so the way back may be another one.
+	 * @param from The start, for example a drive through road stop.
+	 * @param to Where to go.
+	 * @return The length in tiles; 0 if there is no way, or only one that is much longer than the distance.
+	 * @note This looks at many tiles; do not call it for every pair of towns.
+	 */
+	static SQInteger GetTripLength(TileIndex from, TileIndex to);
+
+	/**
+	 * Gets the tolls one of your buses pays on the way between two road tiles.
+	 * @param from The start.
+	 * @param to Where to go.
+	 * @return The sum of the tolls on the way that GetTripLength measures.
+	 */
+	static Money GetTripToll(TileIndex from, TileIndex to);
+
+	/**
 	 * Checks whether your vehicles may load and unload at a bus or lorry stop.
 	 * @param tile The tile of the stop.
 	 * @game @pre ScriptCompanyMode::IsValid().

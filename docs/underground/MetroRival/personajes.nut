@@ -54,11 +54,16 @@ PERSONAJES <- [
 		name = "El Expreso", president = "Ernesto Rieles", female = false, colour = AICompany.COLOUR_WHITE,
 		kinds = ["express"], fallback = "bus", lines = 60, buses = 10, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 4, fare = 100,
 		motto = "Una sola línea, todas las ciudades"
+	},
+	{
+		name = "El Interurbano", president = "Nelson Ruta", female = false, colour = AICompany.COLOUR_MAUVE,
+		kinds = ["long"], fallback = "bus", lines = 80, buses = 12, tracks = 1, loan = 100, contracts = 1, pace = 1, per_town = 6, fare = 100,
+		motto = "De punta a punta por la autopista"
 	}
 ];
 
 /** Los personajes que entran solos; el 7 es para partidas antiguas y para quien lo pida. */
-ELENCO <- [1, 2, 3, 4, 5, 6, 8, 9];
+ELENCO <- [1, 2, 3, 4, 5, 6, 8, 9, 10];
 
 /** Elige un personaje que no esté jugando; si están todos, uno al azar. Le pone nombre, presidente y color a la empresa. */
 function MetroRival::BecomeSomeone()
@@ -128,6 +133,12 @@ function MetroRival::ExpandInStyle()
 		if (this.ExpandExpress()) return true;
 		if (this.broke && other >= 4) return false;
 		return other < 3 + own * 2 && this.OpenLine("bus");
+	}
+	if (this.who == 10) {
+		this.broke = false;
+		if (this.OpenLongBus(40)) return true;
+		if (this.broke && other >= 4) return false;
+		return other < 4 + own && this.OpenLine("bus");
 	}
 	foreach (kind in this.me.kinds) if (this.OpenLine(kind)) return true;
 	if (this.me.fallback != this.me.kinds[0] && other < 3 + own / 2) return this.OpenLine(this.me.fallback);
@@ -203,6 +214,7 @@ function MetroRival::ConnectNext()
 /** El estilo de una línea: un metro en viaducto es otra cosa que uno profundo. */
 function MetroRival::Style(line)
 {
+	if (this.IsLong(line)) return "long";
 	return line.kind == "metro" && "high" in line && line.high ? "viaduct" : line.kind;
 }
 

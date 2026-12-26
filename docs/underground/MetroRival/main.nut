@@ -2,6 +2,7 @@
  * MetroRival: rivales que juegan con las reglas del mod subterráneo.
  * Son varios personajes (personajes.nut) con el mismo cerebro; cada uno construye a su manera.
  *  - Buses entre los paraderos comunes de dos pueblos, por las calles que ya hay o construyendo las que faltan.
+ *  - Buses de larga distancia entre ciudades lejanas, por las carreteras y autopistas que haya (interurbano.nut).
  *  - Metros debajo de los paraderos comunes; el juego los une solo con un pasillo de transbordo.
  *  - Metros en viaducto, donde el subsuelo no sirve o de vez en cuando para variar.
  *  - Trenes largos por la superficie, que pasan por muchas ciudades (expreso.nut).
@@ -32,6 +33,7 @@ class MetroRival extends AIController {
 	me = null;         // Sus gustos, de PERSONAJES.
 	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
 	links = null;      // Con cuánto servicio de otras empresas se combina en cada paradero, para esta ronda.
+	long_next = 0;     // Cuándo vuelve a buscar una línea de buses larga.
 	broke = false; ///< El último camino existía, pero no alcanzó la plata.
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
 	used = null;       // Cuántas veces habían parado otros en cada estación, la última vez que miró.
@@ -65,6 +67,7 @@ require("precios.nut");
 require("intercambio.nut");
 require("tarifas.nut");
 require("flota.nut");
+require("interurbano.nut");
 
 function MetroRival::Save()
 {
@@ -229,6 +232,7 @@ function MetroRival::Expand()
 	if (this.saving) return false;
 	/* Con plata de sobra y un negocio andando, varios se animan con una línea larga. */
 	if ((this.who == 5 || this.who == 6 || this.who == 7) && this.level > 1 && this.lines.len() >= 8 && this.Budget() > 250000 && this.ExpandExpress(1 + this.lines.len() / 15)) return true;
+	if ((this.who == 2 || this.who >= 6 && this.who <= 8) && this.level > 1 && this.lines.len() >= 6 && this.Budget() > 100000 && this.OpenLongBus(1 + this.lines.len() / 12)) return true;
 	if (this.lines.len() - this.CountLines("feeder", null) >= this.max_lines) return false;
 	if (this.me.kinds != null) return this.ExpandInStyle();
 	/* El de siempre: un metro si alcanza la plata y ya hay buses, o buses. */
@@ -1289,7 +1293,7 @@ function MetroRival::ManageLines()
 		} else if (!this.IsTrain(line)) {
 			/* Otro más solo si los que hay van llenos. */
 			local busy = contract || count < 2 || this.IsFreight(line) || line.full >= 45;
-			if (count < (line.kind == "feeder" ? 5 : this.who == 8 && !this.complete ? 3 : this.max_buses) && busy && waiting > (contract || count < 2 ? 1 : 2) * capacity && this.RoadRoom() > 0) this.AddVehicle(line, line.depots[0]);
+			if (count < (line.kind == "feeder" ? 5 : this.IsLong(line) ? this.max_buses + 8 : this.who == 8 && !this.complete ? 3 : this.max_buses) && busy && waiting > (contract || count < 2 ? 1 : 2) * capacity && this.RoadRoom() > 0) this.AddVehicle(line, line.depots[0]);
 		} else if (line.kind == "metro" && line.paths.len() < this.max_tracks && waiting > 3 * capacity / 2 && this.YearResult() > this.Upkeep(line.paths[0])) {
 			if (!this.AddTrack(line)) line.added = today;
 		}

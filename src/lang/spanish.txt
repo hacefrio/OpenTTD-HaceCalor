@@ -683,6 +683,13 @@ STR_AUTO_ROUTE_ERROR                                            :{BLACK}Así no 
 STR_AUTO_ROUTE_FIRST_POINT                                      :{BLACK}Marca el punto siguiente
 STR_AUTO_ROUTE_PREVIEW                                          :{BLACK}Nivel {NUM}, costo: {CURRENCY_LONG}{}Clic para marcar este punto, y otra vez sobre él para construir
 STR_AUTO_ROUTE_READY                                            :{BLACK}Nivel {NUM}, costo: {CURRENCY_LONG}{}Haz clic otra vez para construir, o marca otro punto
+STR_ROAD_TOOLBAR_HIGHWAY                                        :{BLACK}Autopista
+STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP                                :{BLACK}Construye una autopista completa: dos calzadas de un sentido, una junto a la otra. Haz clic donde empieza, en los puntos por donde debe pasar y donde termina, y otra vez en el último punto para construir. Empieza o termina en una calle para conectarla. Toma las curvas y pasa sobre vías, calles y agua sola. Con Shift muestra solo el costo
+STR_ROAD_TOOLBAR_INTERCHANGE                                    :{BLACK}Enlace
+STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP                            :{BLACK}Construye un enlace en un tramo recto de autopista: un puente por encima, con entradas y salidas para ambos sentidos. Necesita tres casillas libres a lo largo y dos a cada lado. Se conecta con las calles que lleguen hasta ahí. Con Shift muestra solo el costo
+STR_HIGHWAY_PREVIEW                                             :{BLACK}{NUM} casillas, {NUM} cruce{P "" s} con puente, costo: {CURRENCY_LONG}{}Clic para marcar este punto, y otra vez sobre él para construir
+STR_HIGHWAY_READY                                               :{BLACK}{NUM} casillas, {NUM} cruce{P "" s} con puente, costo: {CURRENCY_LONG}{}Haz clic otra vez para construir, o marca otro punto
+STR_INTERCHANGE_READY                                           :{BLACK}Enlace, costo: {CURRENCY_LONG}{}Clic para construir
 STR_LAYER_RAMP_UP_PREVIEW                                       :{BLACK}Sube al nivel {NUM}, en la casilla marcada. Coste: {CURRENCY_LONG}
 STR_LAYER_RAMP_UP_PREVIEW_SURFACE                               :{BLACK}Sube a la superficie, en la casilla marcada. Coste: {CURRENCY_LONG}
 
@@ -979,6 +986,7 @@ STR_RIVAL_NAME_5                                                :El Puentero
 STR_RIVAL_NAME_6                                                :El Tiburón
 STR_RIVAL_NAME_7                                                :La Conectora
 STR_RIVAL_NAME_8                                                :El Expreso
+STR_RIVAL_NAME_9                                                :El Interurbano
 STR_RIVAL_STYLE_1                                               :Pocas líneas, caras y profundas, en las ciudades grandes
 STR_RIVAL_STYLE_2                                               :Llena los pueblos de buses y crece rápido
 STR_RIVAL_STYLE_3                                               :Carbón, petróleo y fábricas, en tren y camión; nada de pasajeros
@@ -987,6 +995,7 @@ STR_RIVAL_STYLE_5                                               :Trenes en viadu
 STR_RIVAL_STYLE_6                                               :Se mete donde tú ya estás y quiere todos los contratos
 STR_RIVAL_STYLE_7                                               :Une con buses todos los pueblos del mapa, uno tras otro
 STR_RIVAL_STYLE_8                                               :Trenes que pasan por muchas ciudades, en una línea que no para de crecer
+STR_RIVAL_STYLE_9                                               :Buses entre ciudades lejanas, por las carreteras y autopistas de cualquiera
 STR_NEWS_RIVAL_TOWNS                                            :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_TOWNS_MINE                                       :{BIG_FONT}{BLACK}¡{STRING} viene por tus pasajeros!{}{}Abre {STRING} entre {TOWN} y {TOWN}
 STR_NEWS_RIVAL_INDUSTRIES                                       :{BIG_FONT}{BLACK}{STRING} abre {STRING} entre {INDUSTRY} y {INDUSTRY}
@@ -6349,6 +6358,13 @@ STR_ERROR_AUTO_TUNNEL_NOT_FLAT                                  :{WHITE}... los 
 STR_ERROR_AUTO_TUNNEL_TOO_SHORT                                 :{WHITE}... demasiado corto: cada nivel que baja y sube ocupa dos casillas
 STR_ERROR_AUTO_ROUTE_NONE                                       :{WHITE}... no hay un camino libre entre esos puntos; prueba con otros o más separados
 STR_ERROR_CAN_T_BUILD_VIADUCT_HERE                              :{WHITE}No se puede construir un viaducto aquí...
+STR_ERROR_CAN_T_BUILD_HIGHWAY_HERE                              :{WHITE}No se puede construir una autopista aquí...
+STR_ERROR_CAN_T_BUILD_INTERCHANGE_HERE                          :{WHITE}No se puede construir un enlace aquí...
+STR_ERROR_HIGHWAY_NONE                                          :{WHITE}... no hay un camino libre para dos calzadas entre esos puntos; prueba con otros, o marca puntos intermedios
+STR_ERROR_HIGHWAY_START                                         :{WHITE}... no hay espacio para dos calzadas en el primer punto
+STR_ERROR_HIGHWAY_PLAN_MODE                                     :{WHITE}... las autopistas no se pueden planificar; apaga el modo plan
+STR_ERROR_INTERCHANGE_NO_HIGHWAY                                :{WHITE}... haz clic en un tramo recto de una autopista de tu empresa, de tres casillas y sin cruces
+STR_ERROR_INTERCHANGE_NO_ROOM                                   :{WHITE}... necesita terreno plano y libre a ambos lados, de tres casillas de largo y dos de ancho
 STR_ERROR_LAYER_TUNNEL_NEEDS_RAIL                               :primero haz una vía hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_NEEDS_ROAD                               :primero haz una calle hasta aquí (una sola); la entrada sigue en esa dirección
 STR_ERROR_LAYER_TUNNEL_UP_UNDERGROUND                           :una rampa que sube empieza bajo tierra

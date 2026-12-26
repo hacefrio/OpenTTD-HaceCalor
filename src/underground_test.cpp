@@ -1257,6 +1257,25 @@ static void WatchRivalsTest()
 				TileX(v->tile), TileY(v->tile), v->cur_speed, v->cur_real_order_index, v->GetNumOrders(), v->last_station_visited.base(), v->vehstatus.Test(VehState::Stopped), v->age.base(), v->profit_this_year.base() / 256, v->profit_last_year.base() / 256, v->Next() != nullptr ? v->Next()->cargo.TotalCount() : 0, v->reliability));
 		if (last && v->GetNumOrders() > 0) if (const Station *st = Station::GetIfValid(v->last_station_visited); st != nullptr) MakeTileScreenshot(st->xy, 1200, 700, "ug_express");
 	}
+	{
+		/* The long distance buses: how many, how far, and what they earn. */
+		struct LongBuses {
+			uint number = 0, distance = 0, longest = 0;
+			Money profit = 0;
+		};
+		std::map<CompanyID, LongBuses> coaches;
+		for (const Vehicle *v : Vehicle::Iterate()) {
+			if (v->type != VehicleType::Road || !v->IsPrimaryVehicle() || !records.contains(v->owner) || v->GetNumOrders() != 2) continue;
+			const Station *a = Station::GetIfValid(v->orders->GetOrders()[0].GetDestination().ToStationID()), *b = Station::GetIfValid(v->orders->GetOrders()[1].GetDestination().ToStationID());
+			if (a == nullptr || b == nullptr || DistanceManhattan(a->xy, b->xy) < 80) continue;
+			LongBuses &l = coaches[v->owner];
+			l.number++;
+			l.distance += DistanceManhattan(a->xy, b->xy);
+			l.longest = std::max(l.longest, DistanceManhattan(a->xy, b->xy));
+			l.profit += v->profit_last_year;
+		}
+		for (const auto &[id, l] : coaches) test.Log(fmt::format("COACH {}-{:02} {}: {} buses, {} tiles, longest {}, profit last year {} each", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, records[id].name, l.number, l.distance / l.number, l.longest, l.profit.base() / 256 / l.number));
+	}
 	if (last || TimerGameEconomy::month == 11) {
 		/* Where the money of the last whole year went. */
 		for (const auto &[id, r] : records) {
@@ -1951,7 +1970,7 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
 		if (argv.size() > 4) _gameplay_options.rival_road_vehicles = ParseInteger<uint16_t>(argv[4]).value_or(0);
-		for (uint i = 1; i <= 8; i++) {
+		for (uint i = 1; i <= 9; i++) {
 			if (only != 0 && only != i) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
 		}
@@ -5357,6 +5376,12 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->viaduct = true;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "highway") {
+		extern void RunHighwayTest(std::optional<FileHandle> &&file);
+		RunHighwayTest(std::move(file));
 		return true;
 	}
 

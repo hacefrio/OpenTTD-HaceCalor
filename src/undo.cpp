@@ -39,6 +39,8 @@
 #include "window_func.h"
 #include "underground_tutorial.h"
 #include "misc/endian_buffer.hpp"
+#include "texteff.hpp"
+
 #include "table/strings.h"
 
 #include "company_base.h"
@@ -456,6 +458,7 @@ bool RedoBuild()
 		AutoRestoreBackup redoing(_redoing, true);
 		AutoRestoreBackup plan(_build_plan_mode, false);
 		UndoGroup group;
+		CostAnimationSum sum;
 		for (const auto &[cmd, args] : entry.commands) built |= RepeatCommand(cmd, args);
 	}
 	if (!built) return fail(STR_ERROR_REDO_BLOCKED);

@@ -25,6 +25,8 @@
 #include "timer/timer_game_economy.h"
 #include "timer/timer_game_tick.h"
 
+#include <unordered_map>
+
 #include "safeguards.h"
 
 PrivateCarStats _private_car_stats;
@@ -137,6 +139,62 @@ static void ForEachCarExit(TileIndex t, TileIndex back, F &&f)
 		const TileIndex n = GetCarExit(t, d);
 		if (n != INVALID_TILE && n != back) f(n, 1U);
 	}
+}
+
+/**
+ * Find a way for a long trip, over the roads there are now, whoever owns them. One way roads are respected.
+ * @param from The start: a road tile.
+ * @param to Where to go.
+ * @return The way; its length is 0 when there is none that makes sense.
+ */
+RoadTrip FindRoadTrip(TileIndex from, TileIndex to)
+{
+	static constexpr size_t MAX_NODES = 60000; ///< Road tiles looked at.
+	static constexpr uint TOLL_TILES = 10; ///< A toll booth is worth this detour.
+	struct Node {
+		TileIndex parent; ///< Tile before it.
+		uint32_t cost; ///< Tiles from the start, and the detours for tolls.
+		uint32_t length; ///< Tiles from the start.
+		bool done; ///< Its cost is final.
+	};
+
+	RoadTrip trip;
+	if (!IsCarRoad(from) || !IsCarRoad(to) || from == to) return trip;
+	const uint limit = DistanceManhattan(from, to) * 2 + 60;
+	std::unordered_map<uint32_t, Node> nodes;
+	/* What it costs at least, what is still to come of that, and the tile. */
+	using Entry = std::tuple<uint32_t, uint32_t, uint32_t>;
+	std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> open;
+	nodes[from.base()] = {INVALID_TILE, 0, 0, false};
+	open.emplace(DistanceManhattan(from, to), DistanceManhattan(from, to), from.base());
+	while (!open.empty()) {
+		const TileIndex tile{std::get<2>(open.top())};
+		open.pop();
+		Node &node = nodes.at(tile.base());
+		if (node.done) continue;
+		node.done = true;
+		const Node cur = node;
+		if (tile == to) {
+			trip.length = cur.length;
+			for (TileIndex t = tile; t != INVALID_TILE; t = nodes.at(t.base()).parent) {
+				if (GetTollBooth(t) != nullptr) trip.booths.push_back(t);
+			}
+			return trip;
+		}
+		if (nodes.size() >= MAX_NODES) return trip;
+		ForEachCarExit(tile, cur.parent, [&](TileIndex n, uint length) {
+			const uint32_t cost = cur.cost + length + (GetTollBooth(n) != nullptr ? TOLL_TILES : 0);
+			const uint32_t rest = DistanceManhattan(TileOnLayer(n, GetTileLayer(to)), to);
+			if (cost + rest > limit) return;
+			auto [it, added] = nodes.try_emplace(n.base(), Node{tile, cost, cur.length + length, false});
+			if (!added) {
+				if (it->second.done || it->second.cost <= cost) return;
+				it->second = {tile, cost, cur.length + length, false};
+			}
+			open.emplace(cost + rest, rest, n.base());
+		});
+	}
+	return trip;
 }
 
 /**

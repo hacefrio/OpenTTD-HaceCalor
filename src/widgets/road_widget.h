@@ -28,6 +28,8 @@ enum RoadToolbarWidgets : WidgetID {
 	WID_ROT_REMOVE,         ///< Remove road.
 	WID_ROT_CONVERT_ROAD,   ///< Convert road.
 	WID_ROT_TOLL,           ///< Build a toll booth, or open the window of one.
+	WID_ROT_HIGHWAY,        ///< Build a whole highway.
+	WID_ROT_INTERCHANGE,    ///< Build an interchange on a highway.
 	WID_ROT_RAMP_UP,        ///< Build a ramp up.
 	WID_ROT_RAMP_DOWN,      ///< Build a ramp down.
 	WID_ROT_LEVEL_DOWN,     ///< Show a deeper level.

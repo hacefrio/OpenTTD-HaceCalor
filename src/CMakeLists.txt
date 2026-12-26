@@ -275,6 +275,8 @@ add_files(
     highscore_gui.cpp
     hotkeys.cpp
     hotkeys.h
+    highway.cpp
+    highway.h
     house.h
     house_type.h
     industry.h
@@ -643,6 +645,7 @@ add_files(
     underground_layers_gui.cpp
     underground_section_gui.cpp
     underground_soak_test.cpp
+    highway_test.cpp
     underground_test.cpp
     vehicle.cpp
     vehicle_base.h

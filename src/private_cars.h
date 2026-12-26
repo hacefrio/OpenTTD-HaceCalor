@@ -26,6 +26,13 @@ struct PrivateCarStats {
 extern PrivateCarStats _private_car_stats;
 
 TileIndex GetCarExit(TileIndex t, DiagDirection d);
+
+/** A way over the roads there are. */
+struct RoadTrip {
+	uint length = 0; ///< Tiles from one end to the other; 0 when there is no way.
+	std::vector<TileIndex> booths; ///< The toll booths on it.
+};
+RoadTrip FindRoadTrip(TileIndex from, TileIndex to);
 void SimulateTownCars(TownID town);
 void RunPrivateCarsTick();
 void SimulateAllPrivateCars();

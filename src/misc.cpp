@@ -42,6 +42,7 @@
 #include "underground_tutorial.h"
 #include "undo.h"
 #include "auto_route.h"
+#include "highway.h"
 #include "build_ghost.h"
 #include "build_plan.h"
 
@@ -132,6 +133,7 @@ void InitializeGame(uint size_x, uint size_y, bool reset_date, bool reset_settin
 	ResetTutorial();
 	ClearUndo();
 	AutoRouteReset();
+	HighwayReset();
 	ClearBuildGhost();
 	ClearBuildPlan();
 	_world_population_history = {};

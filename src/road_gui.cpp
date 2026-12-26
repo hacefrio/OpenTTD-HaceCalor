@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "gameplay_cmd.h"
 #include "gui.h"
+#include "highway.h"
 #include "window_gui.h"
 #include "station_gui.h"
 #include "terraform_gui.h"
@@ -569,6 +570,8 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_TUNNEL: return GetRoadTypeInfo(this->roadtype)->cursor.tunnel;
 			case WID_ROT_CONVERT_ROAD: return GetRoadTypeInfo(this->roadtype)->cursor.convert_road;
 			case WID_ROT_TOLL: return SPR_CURSOR_SIGN;
+			case WID_ROT_HIGHWAY:
+			case WID_ROT_INTERCHANGE: return GetRoadTypeInfo(this->roadtype)->cursor.autoroad;
 			case WID_ROT_RAMP_UP:
 			case WID_ROT_RAMP_DOWN: return GetRoadTypeInfo(this->roadtype)->cursor.tunnel;
 			default: NOT_REACHED();
@@ -594,7 +597,9 @@ struct BuildRoadToolbarWindow : Window {
 			case WID_ROT_BUILD_BRIDGE: return HT_RECT;
 			case WID_ROT_BUILD_TUNNEL: return HT_SPECIAL;
 			case WID_ROT_CONVERT_ROAD: return HT_RECT | HT_DIAGONAL;
-			case WID_ROT_TOLL: return HT_RECT;
+			case WID_ROT_TOLL:
+			case WID_ROT_HIGHWAY:
+			case WID_ROT_INTERCHANGE: return HT_RECT;
 			case WID_ROT_RAMP_UP:
 			case WID_ROT_RAMP_DOWN: return HT_SPECIAL;
 			default: NOT_REACHED();
@@ -764,6 +769,11 @@ struct BuildRoadToolbarWindow : Window {
 				PlaceRamp({TransportType::Road, GetRoadTramType(this->roadtype), this->roadtype}, tile, this->last_started_action == WID_ROT_RAMP_UP);
 				break;
 
+			case WID_ROT_HIGHWAY:
+			case WID_ROT_INTERCHANGE:
+				HighwayClick(tile, this->roadtype, this->last_started_action == WID_ROT_INTERCHANGE);
+				break;
+
 			case WID_ROT_TOLL:
 				if (GetTollBooth(tile) != nullptr && HasValidTollBooth(tile)) {
 					ShowTollBoothWindow(tile);
@@ -780,6 +790,7 @@ struct BuildRoadToolbarWindow : Window {
 	{
 		if (_game_mode != GameMode::Editor && (this->IsWidgetLowered(WID_ROT_BUS_STATION) || this->IsWidgetLowered(WID_ROT_TRUCK_STATION))) SetViewportCatchmentStation(nullptr, true);
 
+		HighwayReset();
 		this->RaiseButtons();
 		this->SetWidgetDisabledState(WID_ROT_REMOVE, true);
 		this->SetWidgetDirty(WID_ROT_REMOVE);
@@ -949,6 +960,10 @@ struct BuildRoadToolbarWindow : Window {
 	void OnRealtimeTick([[maybe_unused]] uint delta_ms) override
 	{
 		if (_game_mode == GameMode::Normal && this->IsWidgetLowered(WID_ROT_BUILD_WAYPOINT)) CheckRedrawRoadWaypointCoverage(this);
+		if (_game_mode != GameMode::Normal || !RoadTypeIsRoad(this->roadtype)) return;
+		for (WidgetID widget : {WID_ROT_HIGHWAY, WID_ROT_INTERCHANGE}) {
+			if (this->IsWidgetLowered(widget)) HighwayHover(this, this->roadtype, widget == WID_ROT_INTERCHANGE);
+		}
 	}
 
 	/**
@@ -1004,6 +1019,8 @@ struct BuildRoadToolbarWindow : Window {
 		Hotkey('R', "remove", WID_ROT_REMOVE),
 		Hotkey('C', "convert", WID_ROT_CONVERT_ROAD),
 		Hotkey('P', "toll", WID_ROT_TOLL),
+		Hotkey('H', "highway", WID_ROT_HIGHWAY),
+		Hotkey('I', "interchange", WID_ROT_INTERCHANGE),
 		Hotkey(WKC_L_BRACKET, "prev_roadtype", to_underlying(SpecialListHotkeys::PreviousItem)),
 		Hotkey(WKC_R_BRACKET, "next_roadtype", to_underlying(SpecialListHotkeys::NextItem)),
 		Hotkey(WKC_L_BRACKET | WKC_CTRL, "first_roadtype", to_underlying(SpecialListHotkeys::FirstItem)),
@@ -1068,6 +1085,10 @@ static constexpr std::initializer_list<NWidgetPart> _nested_build_road_widgets =
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_CONVERT_ROAD, STR_ROAD_TOOLBAR_TOOLTIP_CONVERT_ROAD),
 		NWidget(WWT_IMGBTN, Colours::DarkGreen, WID_ROT_TOLL),
 						SetFill(0, 1), SetToolbarMinimalSize(1), SetSpriteTip(SPR_IMG_COMPANY_FINANCE, STR_ROAD_TOOLBAR_TOOLTIP_BUILD_TOLL),
+	EndContainer(),
+	NWidget(NWID_HORIZONTAL, NWidContainerFlag::EqualSize),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_HIGHWAY), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_ROAD_TOOLBAR_HIGHWAY, STR_ROAD_TOOLBAR_HIGHWAY_TOOLTIP),
+		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_INTERCHANGE), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_ROAD_TOOLBAR_INTERCHANGE, STR_ROAD_TOOLBAR_INTERCHANGE_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
 		NWidget(WWT_TEXTBTN, Colours::DarkGreen, WID_ROT_RAMP_UP), SetFill(1, 1), SetMinimalSize(0, 16), SetStringTip(STR_LEVEL_TOOLS_RAMP_UP, STR_UL_RAMP_UP_TOOLTIP),
