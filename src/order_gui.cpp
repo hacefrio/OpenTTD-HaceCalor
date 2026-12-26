@@ -1190,6 +1190,23 @@ public:
 		/* The orders just changed and the window has not been told yet: its buttons are for orders that may be gone. */
 		if (this->vscroll->GetCount() != static_cast<Scrollbar::size_type>(this->vehicle->GetNumOrders() + 1)) return;
 
+		/* Turning the orders around deselects the order but keeps their number, so these need a look of their own. */
+		switch (widget) {
+			case WID_O_NON_STOP:
+			case WID_O_FULL_LOAD:
+			case WID_O_UNLOAD:
+			case WID_O_REFIT:
+			case WID_O_REFIT_DROPDOWN:
+			case WID_O_DEPOT_ACTION:
+			case WID_O_COND_VARIABLE:
+			case WID_O_COND_COMPARATOR:
+			case WID_O_COND_VALUE:
+				if (this->vehicle->GetOrder(this->OrderGetSel()) == nullptr) return;
+				break;
+
+			default: break;
+		}
+
 		switch (widget) {
 			case WID_O_ORDER_LIST: {
 				if (this->goto_type == OPOS_CONDITIONAL) {
