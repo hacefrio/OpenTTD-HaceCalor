@@ -34,6 +34,7 @@ class MetroRival extends AIController {
 	prey = null;       // Servicio de otras empresas en cada pueblo, para esta ronda.
 	links = null;      // Con cuánto servicio de otras empresas se combina en cada paradero, para esta ronda.
 	long_next = 0;     // Cuándo vuelve a buscar una línea de buses larga.
+	tenders = null;    // Licitaciones que ya miró, y cuándo volver a intentar las que ganó.
 	broke = false; ///< El último camino existía, pero no alcanzó la plata.
 	complete = false; ///< Si La Conectora ya unió todos los pueblos.
 	used = null;       // Cuántas veces habían parado otros en cada estación, la última vez que miró.
@@ -56,6 +57,7 @@ class MetroRival extends AIController {
 		this.bad = {};
 		this.leaving = [];
 		this.models = {};
+		this.tenders = {};
 	}
 }
 
@@ -68,6 +70,7 @@ require("intercambio.nut");
 require("tarifas.nut");
 require("flota.nut");
 require("interurbano.nut");
+require("licitaciones.nut");
 
 function MetroRival::Save()
 {
@@ -112,6 +115,7 @@ function MetroRival::Start()
 		this.ManageHubs();
 		this.ManageUseFees();
 		this.ManageContracts();
+		this.ManageTenders();
 		this.prey = {};
 		this.links = {};
 		if (round % [9, 3, 1][this.level - 1] == 0) {
@@ -409,6 +413,7 @@ function MetroRival::ManageContracts()
 	local offers = [], mine = 0;
 	for (local i = 0; i < AIContract.GetContractCount(); i++) {
 		local c = AIContract.GetContract(i);
+		if (AIContract.IsTender(c)) continue;
 		if (AIContract.GetCompany(c) == this.Me()) mine++;
 		if (AIContract.GetCompany(c) == AICompany.COMPANY_INVALID) offers.append(c);
 	}

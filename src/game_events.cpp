@@ -149,6 +149,8 @@ static void UpdateEvents()
  */
 std::string GetContractText(const Contract &c)
 {
+	if (c.kind == ContractKind::TownHighway) return GetString(STR_TENDER_HIGHWAY, c.town, c.other_town);
+	if (c.kind == ContractKind::TownRail) return GetString(STR_TENDER_RAIL, c.town, c.other_town);
 	if (c.kind == ContractKind::IndustrySupply) return GetString(STR_CONTRACT_INDUSTRY, c.cargo, c.goal, c.industry);
 	return GetString(STR_CONTRACT_TOWN, c.cargo, c.goal, c.town);
 }
@@ -211,13 +213,15 @@ static void UpdateContracts()
 	for (auto it = _contracts.begin(); it != _contracts.end();) {
 		Contract &c = *it;
 		const bool gone = (c.kind == ContractKind::TownDelivery && !Town::IsValidID(c.town)) ||
-				(c.kind == ContractKind::IndustrySupply && !Industry::IsValidID(c.industry));
+				(c.kind == ContractKind::IndustrySupply && !Industry::IsValidID(c.industry)) ||
+				(c.IsTender() && (!Town::IsValidID(c.town) || !Town::IsValidID(c.other_town)));
 		if (gone) {
 			it = _contracts.erase(it);
 			continue;
 		}
 		if (c.company == CompanyID::Invalid()) {
-			if (c.offer_end <= today) {
+			if (c.offer_end <= today && c.IsTender()) ResolveTender(c);
+			if (c.offer_end <= today && c.company == CompanyID::Invalid()) {
 				it = _contracts.erase(it);
 				continue;
 			}
@@ -231,6 +235,14 @@ static void UpdateContracts()
 				ChangeTownRating(Town::Get(c.town), -150, RATING_MINIMUM, DoCommandFlag::Execute);
 				cur_company.Restore();
 			}
+			if (c.IsTender()) {
+				/* The advance back, and a fine. */
+				const Money fine = c.reward * (TENDER_ADVANCE + TENDER_FINE) / 100;
+				SubtractMoneyFromCompany(c.company, CommandCost(ExpensesType::ContractRevenue, fine));
+				AddNewsItem(GetEncodedString(STR_NEWS_TENDER_FAILED, GetString(STR_COMPANY_NAME, c.company), GetContractText(c), fine), NewsType::General, NewsStyle::Normal, {}, c.town);
+				it = _contracts.erase(it);
+				continue;
+			}
 			AddNewsItem(GetEncodedString(STR_NEWS_CONTRACT_FAILED, GetString(STR_COMPANY_NAME, c.company), GetContractText(c)),
 					NewsType::General, NewsStyle::Normal, {}, c.town == TownID::Invalid() ? NewsReference{} : NewsReference{c.town});
 			it = _contracts.erase(it);
@@ -239,7 +251,7 @@ static void UpdateContracts()
 		++it;
 	}
 
-	const uint offers = static_cast<uint>(std::ranges::count_if(_contracts, [](const Contract &c) { return c.company == CompanyID::Invalid(); }));
+	const uint offers = static_cast<uint>(std::ranges::count_if(_contracts, [](const Contract &c) { return c.company == CompanyID::Invalid() && !c.IsTender(); }));
 	if (offers >= CONTRACT_MAX_OFFERS || !Chance16(1, 2)) return;
 
 	Contract c;
@@ -331,8 +343,8 @@ CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id)
 {
 	if (!Company::IsValidID(_current_company)) return CMD_ERROR;
 	auto it = std::ranges::find_if(_contracts, [contract_id](const Contract &c) { return c.id == contract_id; });
-	if (it == _contracts.end() || it->company != CompanyID::Invalid()) return CommandCost(STR_ERROR_CONTRACT_TAKEN);
-	const uint mine = static_cast<uint>(std::ranges::count_if(_contracts, [](const Contract &c) { return c.company == _current_company; }));
+	if (it == _contracts.end() || it->company != CompanyID::Invalid() || it->IsTender()) return CommandCost(STR_ERROR_CONTRACT_TAKEN);
+	const uint mine = static_cast<uint>(std::ranges::count_if(_contracts, [](const Contract &c) { return c.company == _current_company && !c.IsTender(); }));
 	if (mine >= CONTRACT_MAX_PER_COMPANY) return CommandCost(STR_ERROR_CONTRACT_TOO_MANY);
 
 	if (flags.Test(DoCommandFlag::Execute)) {
@@ -446,6 +458,7 @@ void GameplayMonthlyLoop()
 	BuildTownStops();
 	UpdateEvents();
 	UpdateContracts();
+	UpdateTenders();
 	TrackWearMonthlyLoop();
 	AlertsMonthlyLoop();
 }

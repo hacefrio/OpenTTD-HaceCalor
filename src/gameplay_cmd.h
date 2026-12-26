@@ -13,10 +13,13 @@
 #include "command_type.h"
 #include "order_type.h"
 #include "gameplay.h"
+#include "road_type.h"
 
 CommandCost CmdUndoBuild(DoCommandFlags flags, uint8_t count);
 CommandCost CmdRenewTrack(DoCommandFlags flags, TileIndex tile, TileIndex start_tile);
 CommandCost CmdAcceptContract(DoCommandFlags flags, uint32_t contract_id);
+CommandCost CmdBidTender(DoCommandFlags flags, uint32_t contract_id, Money price);
+CommandCost CmdBuildTenderHighway(DoCommandFlags flags, uint32_t contract_id, RoadType roadtype);
 CommandCost CmdSetGameplayOptions(DoCommandFlags flags, GameplayOption option, uint16_t value);
 CommandCost CmdRenewAllTrack(DoCommandFlags flags, uint8_t percent);
 CommandCost CmdSetTrackRenewal(DoCommandFlags flags, bool enabled, uint8_t percent, Money budget);
@@ -31,6 +34,8 @@ CommandCost CmdSetDepartures(DoCommandFlags flags, VehicleID veh, VehicleOrderID
 DEF_CMD_TRAIT(Commands::UndoBuild, CmdUndoBuild, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::RenewTrack, CmdRenewTrack, {}, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::AcceptContract, CmdAcceptContract, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::BidTender, CmdBidTender, {}, CommandType::OtherManagement)
+DEF_CMD_TRAIT(Commands::BuildTenderHighway, CmdBuildTenderHighway, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::SetGameplayOptions, CmdSetGameplayOptions, {}, CommandType::ServerSetting)
 DEF_CMD_TRAIT(Commands::SetLineTargetInterval, CmdSetLineTargetInterval, {}, CommandType::RouteManagement)
 DEF_CMD_TRAIT(Commands::RenewAllTrack, CmdRenewAllTrack, {}, CommandType::LandscapeConstruction)

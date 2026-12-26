@@ -805,6 +805,15 @@ STR_CONTRACTS_ACCEPT                                            :Aceptar
 STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Acepta el contrato elegido: tienes un año para cumplirlo. Como máximo 3 contratos a la vez
 STR_CONTRACTS_GOTO                                              :Ir al lugar
 STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Muestra el pueblo o la industria de la fila elegida
+STR_CONTRACTS_HEADING_TENDERS                                   :Licitaciones: gana la oferta más barata
+STR_CONTRACTS_NONE_TENDERS                                      :  Ninguna por ahora: los pueblos abren una de vez en cuando
+STR_CONTRACTS_ROW_TENDER                                        :  {STRING}: hasta {CURRENCY_LONG}, cierra en {COMMA} día{P "" s}, {COMMA} oferta{P "" s}
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {STRING}: hasta {CURRENCY_LONG}, cierra en {COMMA} día{P "" s}, {COMMA} oferta{P "" s}, la tuya {CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {STRING}: {COMMA} % listo, {CURRENCY_LONG} al terminar, quedan {COMMA} día{P "" s}
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}: {STRING}, {COMMA} % listo
+STR_CONTRACTS_BID                                               :Ofertar...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}Di por cuánto lo harías. Nadie ve tu oferta. Gana la más barata, y tener buena fama en el pueblo cuenta hasta un 10 %. Escribe 0 para retirar tu oferta
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}¿Cuánto cobras por hacerlo?
 STR_CONTRACTS_OPTION_EVENTS                                     :Eventos aleatorios
 STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Festivales, turistas, huelgas y bonanzas, para toda la partida
 STR_CONTRACTS_OPTION_WEAR                                       :Desgaste de vías
@@ -813,7 +822,7 @@ STR_CONTRACTS_OPTION_ALERTS                                     :Alertas intelig
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}Noticias de vehículos detenidos por semanas, estaciones saturadas, líneas que pierden plata, vías gastadas y contratos que se acaban
 STR_CONTRACTS_OPTION_TOWN_STOPS                                 :Paraderos comunes de los pueblos
 STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Los pueblos construyen paraderos comunes en sus calles, para buses y para camiones de correo y carga, y más a medida que crecen. Cualquier empresa puede usarlos y agregarles más paradas. Al apagarlo quedan los que ya existen
-STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta
+STR_CONTRACTS_INFO                                              :{BLACK}Los contratos pagan un premio además de lo normal, y el pueblo queda más contento con la empresa. Si no se cumplen a tiempo, el pueblo queda molesto. Los subsidios son otra cosa: pagan más por una ruta.{}En una licitación recibes el 25 % al ganar y el resto al terminar; si no cumples, devuelves el anticipo y pagas un 10 % de multa. La autopista debe tener una calzada por sentido y ser casi toda tuya. El tren debe haber ganado dinero. Se revisa cada mes
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opciones del mod
 STR_MOD_OPTIONS_GAME                                            :Para toda la partida y todos los jugadores
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses y camiones de cada rival, como máximo
@@ -1095,6 +1104,12 @@ STR_CONTRACT_INDUSTRY                                           :Entregar {CARGO
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}No se puede aceptar el contrato...
 STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... ya lo tomó otra empresa o terminó
 STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... ya tienes 3 contratos
+STR_TENDER_HIGHWAY                                              :Autopista entre {TOWN} y {TOWN}
+STR_TENDER_RAIL                                                 :Tren de pasajeros entre {TOWN} y {TOWN}
+STR_ERROR_CAN_T_BID                                             :{WHITE}No se puede ofertar en esta licitación...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}... ya está cerrada
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}... el pueblo paga como máximo {CURRENCY_LONG}
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}... ya estás construyendo 2 licitaciones
 STR_ERROR_UNDO_FAILED                                           :{WHITE}No se puede deshacer...
 STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... solo en partidas sin red
 STR_ERROR_UNDO_NOTHING                                          :{WHITE}... no hay obras para deshacer
@@ -1774,6 +1789,10 @@ STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLAC
 STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}¡Nuevo contrato ofrecido!{}{}{STRING} en un año. Premio: {CURRENCY_LONG}. Acéptalo en Mi red > Contratos y eventos
 STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}¡{STRING} cumple un contrato!{}{}{STRING}: listo. Se pagó el premio de {CURRENCY_LONG}
 STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{STRING} no cumplió un contrato{}{}{STRING}: no se hizo a tiempo. El pueblo quedó molesto
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}¡Nueva licitación!{}{}{STRING}, por hasta {CURRENCY_LONG}. Se reciben ofertas hasta el {DATE_SHORT} en Mi red > Contratos y eventos
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{STRING} gana una licitación{}{}{STRING}, por {CURRENCY_LONG}, entre {COMMA} oferta{P "" s}. Tiene plazo hasta el {DATE_SHORT}
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}¡{STRING} termina una licitación!{}{}{STRING}: listo. Se pagaron los {CURRENCY_LONG} que faltaban
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{STRING} no cumplió una licitación{}{}{STRING}: no estuvo a tiempo. Devuelve el anticipo y paga una multa: {CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}¡Caos circulatorio en {TOWN}!{}{}¡El programa de reconstrucción de carreteras financiado por {STRING} provoca 6 minutos de desesperación a los conductores!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}¡Monopolio de transportes!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}¡Las autoridades locales de {TOWN} firman un contrato de exclusividad de derechos de transporte con {STRING} durante 12 meses!

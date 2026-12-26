@@ -1257,6 +1257,20 @@ static void WatchRivalsTest()
 				TileX(v->tile), TileY(v->tile), v->cur_speed, v->cur_real_order_index, v->GetNumOrders(), v->last_station_visited.base(), v->vehstatus.Test(VehState::Stopped), v->age.base(), v->profit_this_year.base() / 256, v->profit_last_year.base() / 256, v->Next() != nullptr ? v->Next()->cargo.TotalCount() : 0, v->reliability));
 		if (last && v->GetNumOrders() > 0) if (const Station *st = Station::GetIfValid(v->last_station_visited); st != nullptr) MakeTileScreenshot(st->xy, 1200, 700, "ug_express");
 	}
+	/* How the tenders go. */
+	{
+		static std::map<uint32_t, Contract> tenders;
+		for (auto &[id, old] : tenders) {
+			if (old.goal == 0 || std::ranges::any_of(_contracts, [id](const Contract &c) { return c.id == id; })) continue;
+			test.Log(fmt::format("TENDER {}-{:02} {} is over: company {}, last seen {}% ready, {} days before its end", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, GetContractText(old), old.company, old.progress, (old.deadline - TimerGameEconomy::date).base()));
+			old.goal = 0;
+		}
+		for (const Contract &c : _contracts) {
+			if (!c.IsTender()) continue;
+			tenders[c.id] = c;
+			if (c.company != CompanyID::Invalid()) test.Log(fmt::format("TENDER {}-{:02} {}: company {}, {}% ready, {} days left", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, GetContractText(c), c.company, c.progress, (c.deadline - TimerGameEconomy::date).base()));
+		}
+	}
 	{
 		/* The long distance buses: how many, how far, and what they earn. */
 		struct LongBuses {
@@ -5376,6 +5390,19 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		_test->viaduct = true;
 		_test_timer = std::make_unique<IntervalTimer<TimerGameTick>>(TimerGameTick::TPeriod(TimerGameTick::Priority::None, 1), [](uint) { WatchUndergroundTest(); });
 		_test->Log(fmt::format("INFO watching the train for {} ticks", ticks));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "tenders") {
+		extern void RunTenderTest(std::optional<FileHandle> &&file);
+		RunTenderTest(std::move(file));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "tenderstate") {
+		for (const Contract &c : _contracts) {
+			if (c.IsTender()) log(fmt::format("INFO {}, price {}, company {}, bids {} and {}", GetContractText(c), c.reward, c.company, c.bids[0], c.bids[1]));
+		}
 		return true;
 	}
 

@@ -10,6 +10,7 @@
 #ifndef PRIVATE_CARS_H
 #define PRIVATE_CARS_H
 
+#include "company_type.h"
 #include "direction_type.h"
 #include "tile_type.h"
 #include "town_type.h"
@@ -31,8 +32,10 @@ TileIndex GetCarExit(TileIndex t, DiagDirection d);
 struct RoadTrip {
 	uint length = 0; ///< Tiles from one end to the other; 0 when there is no way.
 	std::vector<TileIndex> booths; ///< The toll booths on it.
+	uint own = 0; ///< Tiles of it on roads of the company that was asked for.
+	uint one_way = 0; ///< Tiles of those that are one way roads.
 };
-RoadTrip FindRoadTrip(TileIndex from, TileIndex to);
+RoadTrip FindRoadTrip(TileIndex from, TileIndex to, CompanyID company = CompanyID::Invalid());
 void SimulateTownCars(TownID town);
 void RunPrivateCarsTick();
 void SimulateAllPrivateCars();

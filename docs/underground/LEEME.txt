@@ -274,6 +274,11 @@ Mi red > "Contratos y eventos":
 - Contratos: pueblos e industrias ofrecen "lleva N de carga en un año", con
   premio en dinero y mejor valoración del pueblo. Selecciona uno y pulsa
   "Aceptar". Si no lo cumples a tiempo, el pueblo se molesta.
+- Licitaciones: un pueblo quiere una autopista o un tren hasta otro. Elige la
+  licitación, presiona "Ofertar..." y di cuánto cobras. Gana la oferta más
+  barata. Recibes el 25 % al ganar y el resto al terminar. Si no cumples,
+  devuelves el anticipo y pagas un 10 % de multa. Lo construido queda tuyo, y
+  puedes ponerle peaje. Los rivales también ofertan.
 - Eventos aleatorios, con su noticia:
   - fiesta: el pueblo da el doble de pasajeros y correo (30 días);
   - turistas: 1,5 veces más pasajeros y correo (90 días);

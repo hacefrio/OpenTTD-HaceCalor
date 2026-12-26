@@ -25,6 +25,11 @@
 #include "timer/timer_window.h"
 #include "settings_type.h"
 #include "settings_internal.h"
+#include "currency_func.h"
+#include "querystring_gui.h"
+#include "string_func.h"
+#include "textbuf_gui.h"
+#include "core/string_consumer.hpp"
 #include "widgets/gameplay_widget.h"
 #include "table/strings.h"
 
@@ -39,6 +44,7 @@ struct ContractRow {
 	uint32_t contract = 0; ///< The contract; 0 for a heading or an event.
 	TileIndex tile = INVALID_TILE; ///< Where clicking scrolls to.
 	bool offered = false; ///< A contract that can be accepted.
+	bool tender = false; ///< A tender that takes bids.
 };
 
 /** Contracts offered and accepted, and events going on. */
@@ -46,6 +52,7 @@ struct ContractsWindow : Window {
 	std::vector<ContractRow> rows{}; ///< The rows of the list.
 	Scrollbar *vscroll = nullptr; ///< Scrollbar of the list.
 	int selected = -1; ///< Selected row.
+	uint32_t bidding = 0; ///< The tender the player types a price for.
 
 	ContractsWindow(WindowDesc &desc, WindowNumber number) : Window(desc)
 	{
@@ -77,16 +84,35 @@ struct ContractsWindow : Window {
 		for (const Contract &c : _contracts) {
 			if (c.company != _local_company || c.goal == 0) continue;
 			const int days = (c.deadline - today).base();
+			if (c.IsTender()) {
+				this->rows.push_back({GetString(STR_CONTRACTS_ROW_TENDER_MINE, GetContractText(c), c.progress, c.reward - c.reward * TENDER_ADVANCE / 100, std::max(0, days)),
+						TextColour::Black, c.id, ContractTile(c)});
+				any = true;
+				continue;
+			}
 			this->rows.push_back({GetString(STR_CONTRACTS_ROW_MINE, GetContractText(c), c.progress, c.goal, c.reward, std::max(0, days)),
 					TextColour::Black, c.id, ContractTile(c)});
 			any = true;
 		}
 		if (!any) this->rows.push_back({GetString(STR_CONTRACTS_NONE_MINE), TextColour::Grey});
 
+		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_TENDERS), TextColour::Gold});
+		any = false;
+		for (const Contract &c : _contracts) {
+			if (c.company != CompanyID::Invalid() || !c.IsTender()) continue;
+			const int days = std::max(0, (c.offer_end - today).base());
+			const uint bids = static_cast<uint>(std::ranges::count_if(c.bids, [](int64_t bid) { return bid > 0; }));
+			const int64_t own = Company::IsValidID(_local_company) ? c.bids[_local_company.base()] : 0;
+			this->rows.push_back({own > 0 ? GetString(STR_CONTRACTS_ROW_TENDER_BID, GetContractText(c), c.reward, days, bids, own) : GetString(STR_CONTRACTS_ROW_TENDER, GetContractText(c), c.reward, days, bids),
+					TextColour::Black, c.id, ContractTile(c), false, true});
+			any = true;
+		}
+		if (!any) this->rows.push_back({GetString(STR_CONTRACTS_NONE_TENDERS), TextColour::Grey});
+
 		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_OFFERED), TextColour::Gold});
 		any = false;
 		for (const Contract &c : _contracts) {
-			if (c.company != CompanyID::Invalid()) continue;
+			if (c.company != CompanyID::Invalid() || c.IsTender()) continue;
 			const int days = (c.offer_end - today).base();
 			this->rows.push_back({GetString(STR_CONTRACTS_ROW_OFFERED, GetContractText(c), c.reward, std::max(0, days)),
 					TextColour::Black, c.id, ContractTile(c), true});
@@ -99,7 +125,7 @@ struct ContractsWindow : Window {
 			if (c.company == CompanyID::Invalid() || c.company == _local_company || !Company::IsValidID(c.company)) continue;
 			if (!others) this->rows.push_back({GetString(STR_CONTRACTS_HEADING_OTHERS), TextColour::Gold});
 			others = true;
-			this->rows.push_back({GetString(STR_CONTRACTS_ROW_OTHER, c.company, GetContractText(c), c.progress, c.goal), TextColour::Grey, c.id, ContractTile(c)});
+			this->rows.push_back({c.IsTender() ? GetString(STR_CONTRACTS_ROW_TENDER_OTHER, c.company, GetContractText(c), c.progress) : GetString(STR_CONTRACTS_ROW_OTHER, c.company, GetContractText(c), c.progress, c.goal), TextColour::Grey, c.id, ContractTile(c)});
 		}
 
 		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_EVENTS), TextColour::Gold});
@@ -131,8 +157,10 @@ struct ContractsWindow : Window {
 
 	void UpdateButtons()
 	{
-		const bool can_accept = this->selected >= 0 && this->rows[this->selected].offered && Company::IsValidID(_local_company);
+		const bool tender = this->selected >= 0 && this->rows[this->selected].tender;
+		const bool can_accept = this->selected >= 0 && (tender || this->rows[this->selected].offered) && Company::IsValidID(_local_company);
 		this->SetWidgetDisabledState(WID_CT_ACCEPT, !can_accept);
+		this->GetWidget<NWidgetCore>(WID_CT_ACCEPT)->SetStringTip(tender ? STR_CONTRACTS_BID : STR_CONTRACTS_ACCEPT, tender ? STR_CONTRACTS_BID_TOOLTIP : STR_CONTRACTS_ACCEPT_TOOLTIP);
 	}
 
 	void UpdateWidgetSize(WidgetID widget, Dimension &size, [[maybe_unused]] const Dimension &padding, [[maybe_unused]] Dimension &fill, Dimension &resize) override
@@ -177,6 +205,14 @@ struct ContractsWindow : Window {
 			}
 
 			case WID_CT_ACCEPT:
+				if (this->selected >= 0 && this->rows[this->selected].tender) {
+					this->bidding = this->rows[this->selected].contract;
+					auto it = std::ranges::find_if(_contracts, [this](const Contract &c) { return c.id == this->bidding; });
+					if (it == _contracts.end() || !Company::IsValidID(_local_company)) break;
+					const int64_t own = it->bids[_local_company.base()];
+					ShowQueryString(GetString(STR_JUST_INT, (own > 0 ? Money{own} : it->reward) * GetCurrency().rate), STR_CONTRACTS_BID_QUERY, 14, this, CS_NUMERAL, {});
+					break;
+				}
 				if (this->selected >= 0 && this->rows[this->selected].offered) {
 					Command<Commands::AcceptContract>::Post(STR_ERROR_CAN_T_ACCEPT_CONTRACT, this->rows[this->selected].contract);
 				}
@@ -188,6 +224,14 @@ struct ContractsWindow : Window {
 
 			default: break;
 		}
+	}
+
+	void OnQueryTextFinished(std::optional<std::string> str) override
+	{
+		if (!str.has_value()) return;
+		const auto value = ParseInteger<int64_t>(*str, 10, true);
+		if (!value.has_value()) return;
+		Command<Commands::BidTender>::Post(STR_ERROR_CAN_T_BID, this->bidding, Money{*value / GetCurrency().rate});
 	}
 
 	void OnResize() override
@@ -223,7 +267,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_contracts_widgets = 
 		NWidget(WWT_PUSHTXTBTN, Colours::Brown, WID_CT_GOTO), SetFill(1, 0), SetResize(1, 0), SetStringTip(STR_CONTRACTS_GOTO, STR_CONTRACTS_GOTO_TOOLTIP),
 	EndContainer(),
 	NWidget(NWID_HORIZONTAL),
-		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 40), EndContainer(),
+		NWidget(WWT_PANEL, Colours::Brown, WID_CT_INFO), SetFill(1, 0), SetResize(1, 0), SetMinimalSize(0, 66), EndContainer(),
 		NWidget(WWT_RESIZEBOX, Colours::Brown),
 	EndContainer(),
 };

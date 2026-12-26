@@ -54,7 +54,6 @@ static constexpr int COST_BRIDGE = 80; ///< Extra cost of a pair of bridges.
 static constexpr int COST_BRIDGE_TILE = 12; ///< Extra cost of each tile of them.
 static constexpr int MAX_BRIDGE = 20; ///< Longest bridge: tiles from one end to the other.
 static constexpr int HIGHWAY_MARGIN = 24; ///< Tiles around the points where a way is searched.
-static constexpr uint HIGHWAY_BUDGET = 120'000; ///< States looked at for one highway.
 
 /** The next tile in a direction, or #INVALID_TILE at the edge of the map. */
 static TileIndex Step(TileIndex tile, DiagDirection d, int count = 1)
@@ -186,7 +185,7 @@ using HighwayLeg = std::unordered_map<uint64_t, HighwayNode>;
 /** The search of a highway. */
 class HighwaySearch {
 public:
-	HighwaySearch(const std::vector<TileIndex> &points, RoadType roadtype) : points(points), roadtype(roadtype)
+	HighwaySearch(const std::vector<TileIndex> &points, RoadType roadtype, uint budget) : points(points), roadtype(roadtype), budget(budget)
 	{
 		this->x0 = this->y0 = INT_MAX;
 		for (TileIndex t : points) {
@@ -207,7 +206,7 @@ private:
 	const std::vector<TileIndex> &points; ///< Tiles to pass.
 	RoadType roadtype; ///< Type of the road.
 	int x0, y0, x1 = 0, y1 = 0; ///< Where a way is searched.
-	uint budget = HIGHWAY_BUDGET; ///< States that may still be looked at.
+	uint budget; ///< States that may still be looked at.
 	std::unordered_map<uint64_t, bool> fits; ///< Whether a piece of road can be built on a tile, once known.
 
 	/** Can new road be built on a tile? */
@@ -455,9 +454,10 @@ HighwayPlan HighwaySearch::Find()
  * Find a highway along some points of the surface.
  * @param points The points; the first and the last may be roads to join, or free land.
  * @param roadtype Type of the road.
+ * @param budget How many places are looked at, before giving up.
  * @return What to build, or why it is not possible.
  */
-HighwayPlan FindHighway(const std::vector<TileIndex> &points, RoadType roadtype)
+HighwayPlan FindHighway(const std::vector<TileIndex> &points, RoadType roadtype, uint budget)
 {
 	HighwayPlan plan;
 	plan.error = STR_ERROR_HIGHWAY_NONE;
@@ -465,7 +465,7 @@ HighwayPlan FindHighway(const std::vector<TileIndex> &points, RoadType roadtype)
 	for (TileIndex t : points) {
 		if (!IsValidTile(t) || !IsInnerTile(t) || GetTileLayer(t) != MAP_LAYER_SURFACE) return plan;
 	}
-	return HighwaySearch(points, roadtype).Find();
+	return HighwaySearch(points, roadtype, budget).Find();
 }
 
 /** Is this a straight piece of road of the company, without anything joined to it? */

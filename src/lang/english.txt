@@ -804,6 +804,15 @@ STR_CONTRACTS_ACCEPT                                            :Accept
 STR_CONTRACTS_ACCEPT_TOOLTIP                                    :{BLACK}Accept the chosen contract: you have a year to do it. At most 3 contracts at the same time
 STR_CONTRACTS_GOTO                                              :Go there
 STR_CONTRACTS_GOTO_TOOLTIP                                      :{BLACK}Show the town or industry of the chosen row
+STR_CONTRACTS_HEADING_TENDERS                                   :Tenders: the cheapest bid wins
+STR_CONTRACTS_NONE_TENDERS                                      :  None for now: towns open one now and then
+STR_CONTRACTS_ROW_TENDER                                        :  {RAW_STRING}: up to {CURRENCY_LONG}, closes in {COMMA} day{P "" s}, {COMMA} bid{P "" s}
+STR_CONTRACTS_ROW_TENDER_BID                                    :  {RAW_STRING}: up to {CURRENCY_LONG}, closes in {COMMA} day{P "" s}, {COMMA} bid{P "" s}, yours {CURRENCY_LONG}
+STR_CONTRACTS_ROW_TENDER_MINE                                   :  {RAW_STRING}: {COMMA}% ready, {CURRENCY_LONG} when done, {COMMA} day{P "" s} left
+STR_CONTRACTS_ROW_TENDER_OTHER                                  :  {COMPANY}: {RAW_STRING}, {COMMA}% ready
+STR_CONTRACTS_BID                                               :Bid...
+STR_CONTRACTS_BID_TOOLTIP                                       :{BLACK}Say for how much you would build it. Nobody sees your bid. The cheapest one wins, and a good rating in the town counts for up to 10%. Type 0 to take your bid back
+STR_CONTRACTS_BID_QUERY                                         :{WHITE}What do you ask for it?
 STR_CONTRACTS_OPTION_EVENTS                                     :Random events
 STR_CONTRACTS_OPTION_EVENTS_TOOLTIP                             :{BLACK}Festivals, tourists, strikes and booms, for the whole game
 STR_CONTRACTS_OPTION_WEAR                                       :Track wear
@@ -812,7 +821,7 @@ STR_CONTRACTS_OPTION_ALERTS                                     :Smart alerts
 STR_CONTRACTS_OPTION_ALERTS_TOOLTIP                             :{BLACK}News about vehicles that have not moved for weeks, full stations, lines losing money, worn rail and contracts running out of time
 STR_CONTRACTS_OPTION_TOWN_STOPS                                 :Common stops of towns
 STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns build common stops on their streets, for buses and for lorries with mail and cargo, more as they grow. Every company may use them and add bus, lorry and tram stops. Turning it off keeps those already built
-STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route
+STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route.{}In a tender you get 25% when you win and the rest when it is ready; if you are late, you give the advance back and pay a fine of 10%. The highway needs a carriageway for each direction, most of it yours. The train must have earned money. It is checked every month
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Options of the mod
 STR_MOD_OPTIONS_GAME                                            :For the whole game and every player
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses and lorries of each rival, at most
@@ -1094,6 +1103,12 @@ STR_CONTRACT_INDUSTRY                                           :Deliver {CARGO_
 STR_ERROR_CAN_T_ACCEPT_CONTRACT                                 :{WHITE}Can't accept the contract...
 STR_ERROR_CONTRACT_TAKEN                                        :{WHITE}... it was already taken or ended
 STR_ERROR_CONTRACT_TOO_MANY                                     :{WHITE}... you already have 3 contracts
+STR_TENDER_HIGHWAY                                              :Highway between {TOWN} and {TOWN}
+STR_TENDER_RAIL                                                 :Passenger train between {TOWN} and {TOWN}
+STR_ERROR_CAN_T_BID                                             :{WHITE}Can't bid for this tender...
+STR_ERROR_TENDER_CLOSED                                         :{WHITE}... it is closed already
+STR_ERROR_TENDER_TOO_EXPENSIVE                                  :{WHITE}... the town pays at most {CURRENCY_LONG}
+STR_ERROR_TENDER_TOO_MANY                                       :{WHITE}... you are building 2 tenders already
 STR_ERROR_UNDO_FAILED                                           :{WHITE}Can't undo...
 STR_ERROR_UNDO_NOT_IN_NETWORK                                   :{WHITE}... only in a game without network
 STR_ERROR_UNDO_NOTHING                                          :{WHITE}... nothing built to undo
@@ -1773,6 +1788,10 @@ STR_NEWS_EVENT_BOOM                                             :{BIG_FONT}{BLAC
 STR_NEWS_CONTRACT_OFFERED                                       :{BIG_FONT}{BLACK}New contract offered!{}{}{RAW_STRING} within a year. Reward: {CURRENCY_LONG}. Accept it in My network > Contracts and events
 STR_NEWS_CONTRACT_DONE                                          :{BIG_FONT}{BLACK}{RAW_STRING} fulfils a contract!{}{}{RAW_STRING}: done. Reward of {CURRENCY_LONG} paid
 STR_NEWS_CONTRACT_FAILED                                        :{BIG_FONT}{BLACK}{RAW_STRING} fails a contract{}{}{RAW_STRING}: not done in time. The town is disappointed
+STR_NEWS_TENDER_OPEN                                            :{BIG_FONT}{BLACK}New tender!{}{}{RAW_STRING}, for up to {CURRENCY_LONG}. Bids until {DATE_SHORT} at My network > Contracts and events
+STR_NEWS_TENDER_WON                                             :{BIG_FONT}{BLACK}{RAW_STRING} wins a tender{}{}{RAW_STRING}, for {CURRENCY_LONG}, among {COMMA} bid{P "" s}. It has to be ready by {DATE_SHORT}
+STR_NEWS_TENDER_DONE                                            :{BIG_FONT}{BLACK}{RAW_STRING} finishes a tender!{}{}{RAW_STRING}: ready. The last {CURRENCY_LONG} were paid
+STR_NEWS_TENDER_FAILED                                          :{BIG_FONT}{BLACK}{RAW_STRING} did not finish a tender{}{}{RAW_STRING}: not ready in time. It gives back the advance and pays a fine: {CURRENCY_LONG}
 STR_NEWS_ROAD_REBUILDING_MINUTES                                :{BIG_FONT}{BLACK}Traffic chaos in {TOWN}!{}{}Road rebuilding programme funded by {RAW_STRING} brings 6 minutes of misery to motorists!
 STR_NEWS_EXCLUSIVE_RIGHTS_TITLE                                 :{BIG_FONT}{BLACK}Transport monopoly!
 STR_NEWS_EXCLUSIVE_RIGHTS_DESCRIPTION_MONTHS                    :{BIG_FONT}{BLACK}Local authority of {TOWN} signs contract with {RAW_STRING} for 12 months of exclusive transport rights!

@@ -202,6 +202,7 @@ add_files(
     game_stats_gui.cpp
     game_alerts.cpp
     game_events.cpp
+    tenders.cpp
     gameplay.h
     gameplay_cmd.h
     gameplay_gui.cpp
@@ -646,6 +647,7 @@ add_files(
     underground_section_gui.cpp
     underground_soak_test.cpp
     highway_test.cpp
+    tender_test.cpp
     underground_test.cpp
     vehicle.cpp
     vehicle_base.h

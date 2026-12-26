@@ -676,6 +676,8 @@ struct ContractSave {
 	int32_t offer_end = 0; ///< When the offer ends.
 	int32_t deadline = 0; ///< When it has to be done.
 	bool warned = false; ///< The company was warned.
+	uint16_t other_town = 0; ///< Second town of a tender.
+	std::array<int64_t, MAX_COMPANIES> bids{}; ///< Bids for a tender.
 };
 
 static const SaveLoad _contract_desc[] = {
@@ -691,6 +693,8 @@ static const SaveLoad _contract_desc[] = {
 	SaveLoad::Variable<VarFileType::I32>("offer_end", SLE_OBJECT_ADDRESS(ContractSave, offer_end)),
 	SaveLoad::Variable<VarFileType::I32>("deadline", SLE_OBJECT_ADDRESS(ContractSave, deadline)),
 	SaveLoad::Variable<VarFileType::Bool>("warned", SLE_OBJECT_ADDRESS(ContractSave, warned)),
+	SaveLoad::Variable<VarFileType::U16>("other_town", SLE_OBJECT_ADDRESS(ContractSave, other_town)),
+	SaveLoad::Array<VarFileType::I64, MAX_COMPANIES>("bids", SLE_OBJECT_ADDRESS(ContractSave, bids)),
 };
 
 /** One rule of a signal, for saving. */
@@ -752,7 +756,7 @@ struct CNTRChunkHandler : ChunkHandler {
 		int index = 0;
 		for (const Contract &c : _contracts) {
 			ContractSave s{c.id, to_underlying(c.kind), c.town.base(), c.industry.base(), c.cargo, c.goal, c.progress, c.reward.base(),
-					static_cast<uint8_t>(c.company.base()), c.offer_end.base(), c.deadline.base(), c.warned};
+					static_cast<uint8_t>(c.company.base()), c.offer_end.base(), c.deadline.base(), c.warned, c.other_town.base(), c.bids};
 			SlSetArrayIndex(index++);
 			SlObject(&s, _contract_desc);
 		}
@@ -760,11 +764,12 @@ struct CNTRChunkHandler : ChunkHandler {
 
 	void Load() const override
 	{
-		SlTableHeader(_contract_desc);
+		/* Older games have no tenders. */
+		const std::vector<SaveLoad> slt = SlTableHeader(_contract_desc);
 		_contracts.clear();
 		while (SlIterateArray() != -1) {
 			ContractSave s;
-			SlObject(&s, _contract_desc);
+			SlObject(&s, slt);
 			if (s.kind >= to_underlying(ContractKind::End)) continue;
 			Contract c;
 			c.id = s.id;
@@ -779,6 +784,8 @@ struct CNTRChunkHandler : ChunkHandler {
 			c.offer_end = TimerGameEconomy::Date{s.offer_end};
 			c.deadline = TimerGameEconomy::Date{s.deadline};
 			c.warned = s.warned;
+			c.other_town = TownID(s.other_town);
+			c.bids = s.bids;
 			_contracts.push_back(c);
 		}
 	}

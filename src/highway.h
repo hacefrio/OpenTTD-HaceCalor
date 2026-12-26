@@ -24,7 +24,7 @@ struct HighwayPlan {
 	StringID error = INVALID_STRING_ID; ///< Why it is not possible.
 };
 
-HighwayPlan FindHighway(const std::vector<TileIndex> &points, RoadType roadtype);
+HighwayPlan FindHighway(const std::vector<TileIndex> &points, RoadType roadtype, uint budget = 120'000);
 HighwayPlan PlanInterchange(TileIndex tile, RoadType roadtype);
 DisallowedRoadDirections GetOneWayFor(DiagDirection dir);
 

@@ -22,6 +22,7 @@
 #include "order_type.h"
 #include "economy_type.h"
 #include "timer/timer_game_economy.h"
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -91,6 +92,8 @@ uint GetIndustryEventPercent(IndustryID industry);
 enum class ContractKind : uint8_t {
 	TownDelivery, ///< Deliver an amount of a cargo at the stations of a town.
 	IndustrySupply, ///< Deliver an amount of a cargo to an industry.
+	TownHighway, ///< Tender: build a highway from one town to another.
+	TownRail, ///< Tender: run passenger trains between two towns.
 	End, ///< End marker.
 };
 
@@ -108,6 +111,11 @@ struct Contract {
 	TimerGameEconomy::Date offer_end{}; ///< When the offer ends, if nobody accepted it.
 	TimerGameEconomy::Date deadline{}; ///< When it has to be done, once accepted.
 	bool warned = false; ///< The company was warned that time runs out.
+	TownID other_town = TownID::Invalid(); ///< The second town of a tender.
+	std::array<int64_t, MAX_COMPANIES> bids{}; ///< What each company asks for a tender; 0 for no bid. Only the company knows its own.
+
+	/** Is it given to the cheapest bid, and not to the first company that accepts it? Then the reward is the most that is paid, until a company won it. */
+	bool IsTender() const { return this->kind == ContractKind::TownHighway || this->kind == ContractKind::TownRail; }
 };
 
 extern std::vector<Contract> _contracts;
@@ -116,6 +124,17 @@ extern uint32_t _next_contract_id;
 static constexpr uint CONTRACT_MAX_OFFERS = 4; ///< Contracts offered at the same time.
 static constexpr uint CONTRACT_MAX_PER_COMPANY = 3; ///< Contracts a company can have at the same time.
 static constexpr int CONTRACT_DAYS = 365; ///< Days to do an accepted contract.
+
+static constexpr uint TENDER_MAX_OPEN = 2; ///< Tenders open at the same time.
+static constexpr uint TENDER_MAX_ACTIVE = 6; ///< Tenders open or being built at the same time.
+static constexpr uint TENDER_MAX_PER_COMPANY = 2; ///< Tenders a company can build at the same time.
+static constexpr int TENDER_ADVANCE = 25; ///< Percent of its price a company gets when it wins.
+static constexpr int TENDER_FINE = 10; ///< Percent of its price a company pays, besides giving back the advance, when it is not ready in time.
+
+void UpdateTenders();
+bool OfferTender(ContractKind kind, TownID from, TownID to);
+void ResolveTender(Contract &c);
+uint GetTenderProgress(const Contract &c);
 
 void NoteContractTownDelivery(CompanyID company, CargoType cargo, StationID station, uint amount);
 void NoteContractIndustryDelivery(CompanyID company, IndustryID industry, CargoType cargo, uint amount);

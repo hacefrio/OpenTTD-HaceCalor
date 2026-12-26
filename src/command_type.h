@@ -402,6 +402,8 @@ enum class Commands : uint8_t {
 	UndoBuild, ///< undo the last thing the company built
 	RenewTrack, ///< renew worn rail in an area
 	AcceptContract, ///< accept a transport contract
+	BidTender, ///< offer to do a tender for a price
+	BuildTenderHighway, ///< build the highway of a tender
 	SetGameplayOptions, ///< turn random events, track wear and alerts on or off
 	SetLineTargetInterval, ///< how often a vehicle of a line should come; vehicles are added or taken away for it
 	RenewAllTrack, ///< renew all rail of a company that is worn enough

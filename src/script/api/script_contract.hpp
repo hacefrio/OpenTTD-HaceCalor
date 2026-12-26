@@ -25,6 +25,8 @@ public:
 	enum ContractType {
 		CT_TOWN = 0, ///< Deliver a cargo at the stations of a town.
 		CT_INDUSTRY = 1, ///< Deliver a cargo to an industry.
+		CT_HIGHWAY = 2, ///< Tender: build a highway between two towns.
+		CT_RAIL = 3, ///< Tender: run passenger trains between two towns.
 		CT_INVALID = 0xFF, ///< There is no such contract.
 	};
 
@@ -120,6 +122,47 @@ public:
 	 * @return True if and only if the company got the contract.
 	 */
 	static bool Accept(SQInteger contract);
+
+	/**
+	 * Check whether a contract is a tender: every company may send one bid, and the cheapest one wins when it closes.
+	 * @param contract The number of the contract.
+	 * @return True if and only if it is a tender, open or being built.
+	 */
+	static bool IsTender(SQInteger contract);
+
+	/**
+	 * Get the second town of a tender.
+	 * @param contract The number of the contract.
+	 * @return The town; invalid if it is not a tender.
+	 */
+	static TownID GetOtherTown(SQInteger contract);
+
+	/**
+	 * Offer to do a tender for a price, or change your bid.
+	 * @param contract The number of the tender.
+	 * @param price What you ask, at most GetReward(contract); 0 takes the bid back.
+	 * @pre IsTender(contract).
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if and only if the bid was taken.
+	 */
+	static bool Bid(SQInteger contract, Money price);
+
+	/**
+	 * Get your own bid for a tender.
+	 * @param contract The number of the tender.
+	 * @return The bid; 0 if there is none.
+	 */
+	static Money GetBid(SQInteger contract);
+
+	/**
+	 * Build the highway of a tender, with the current road type, from one town to the other.
+	 * @param contract The number of the tender.
+	 * @pre GetType(contract) == CT_HIGHWAY.
+	 * @game @pre ScriptCompanyMode::IsValid().
+	 * @return True if and only if it was built. In test mode it tells what it costs, also before you won it.
+	 * @note This looks for a way; do not call it more often than needed.
+	 */
+	static bool BuildHighway(SQInteger contract);
 };
 
 #endif /* SCRIPT_CONTRACT_HPP */

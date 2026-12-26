@@ -145,9 +145,10 @@ static void ForEachCarExit(TileIndex t, TileIndex back, F &&f)
  * Find a way for a long trip, over the roads there are now, whoever owns them. One way roads are respected.
  * @param from The start: a road tile.
  * @param to Where to go.
+ * @param company When it is a company, the way uses its roads where it can.
  * @return The way; its length is 0 when there is none that makes sense.
  */
-RoadTrip FindRoadTrip(TileIndex from, TileIndex to)
+RoadTrip FindRoadTrip(TileIndex from, TileIndex to, CompanyID company)
 {
 	static constexpr size_t MAX_NODES = 60000; ///< Road tiles looked at.
 	static constexpr uint TOLL_TILES = 10; ///< A toll booth is worth this detour.
@@ -160,7 +161,10 @@ RoadTrip FindRoadTrip(TileIndex from, TileIndex to)
 
 	RoadTrip trip;
 	if (!IsCarRoad(from) || !IsCarRoad(to) || from == to) return trip;
-	const uint limit = DistanceManhattan(from, to) * 2 + 60;
+	/* A tile of somebody else is worth a detour of some tiles on the roads of the company. */
+	const uint other = company == CompanyID::Invalid() ? 1 : 4;
+	auto is_own = [company](TileIndex t) { return company != CompanyID::Invalid() && !IsTileType(t, TileType::Station) && GetRoadOwner(t, RoadTramType::Road) == company; };
+	const uint limit = (DistanceManhattan(from, to) * 2 + 60) * other;
 	std::unordered_map<uint32_t, Node> nodes;
 	/* What it costs at least, what is still to come of that, and the tile. */
 	using Entry = std::tuple<uint32_t, uint32_t, uint32_t>;
@@ -178,12 +182,16 @@ RoadTrip FindRoadTrip(TileIndex from, TileIndex to)
 			trip.length = cur.length;
 			for (TileIndex t = tile; t != INVALID_TILE; t = nodes.at(t.base()).parent) {
 				if (GetTollBooth(t) != nullptr) trip.booths.push_back(t);
+				const Node &n = nodes.at(t.base());
+				if (!is_own(t)) continue;
+				trip.own += n.parent == INVALID_TILE ? 1 : n.length - nodes.at(n.parent.base()).length;
+				if (IsNormalRoadTile(t) && GetDisallowedRoadDirections(t).Any()) trip.one_way++;
 			}
 			return trip;
 		}
 		if (nodes.size() >= MAX_NODES) return trip;
 		ForEachCarExit(tile, cur.parent, [&](TileIndex n, uint length) {
-			const uint32_t cost = cur.cost + length + (GetTollBooth(n) != nullptr ? TOLL_TILES : 0);
+			const uint32_t cost = cur.cost + length * (is_own(n) ? 1 : other) + (GetTollBooth(n) != nullptr ? TOLL_TILES : 0);
 			const uint32_t rest = DistanceManhattan(TileOnLayer(n, GetTileLayer(to)), to);
 			if (cost + rest > limit) return;
 			auto [it, added] = nodes.try_emplace(n.base(), Node{tile, cost, cur.length + length, false});

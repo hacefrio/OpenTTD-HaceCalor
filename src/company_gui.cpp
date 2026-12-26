@@ -663,7 +663,8 @@ private:
 			livery = &c->livery[scheme];
 			if (scheme != LiveryScheme::Default) default_livery = &c->livery[LiveryScheme::Default];
 		} else {
-			const Group *g = Group::Get(this->sel.group);
+			const Group *g = Group::GetIfValid(this->sel.group);
+			if (g == nullptr) return;
 			livery = &g->livery;
 			if (g->parent == GroupID::Invalid()) {
 				default_livery = &c->livery[LiveryScheme::Default];
@@ -827,7 +828,10 @@ public:
 		this->SetWidgetDisabledState(WID_SCL_PRI_COL_DROPDOWN, !local || disabled);
 		this->SetWidgetDisabledState(WID_SCL_SEC_COL_DROPDOWN, !local || disabled);
 
-		this->BuildGroupList(this->window_number);
+		if (this->groups.NeedRebuild()) {
+			this->BuildGroupList(this->window_number);
+			this->SetRows();
+		}
 
 		this->DrawWidgets();
 	}
@@ -853,8 +857,7 @@ public:
 						}
 					}
 				} else {
-					if (this->sel.group != GroupID::Invalid()) {
-						const Group *g = Group::Get(this->sel.group);
+					if (const Group *g = Group::GetIfValid(this->sel.group); g != nullptr) {
 						const Livery &livery = g->livery;
 						if (livery.in_use.Test(primary ? Livery::Flag::Primary : Livery::Flag::Secondary)) {
 							colour = STR_COLOUR_DARK_BLUE + GetColourOffset(livery, primary);
@@ -1039,7 +1042,8 @@ public:
 	 */
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
-		if (!gui_scope) return;
+		/* A group may just have been deleted, and the window can be drawn before the scheduled update, so rebuild the group list at once. */
+		if (!gui_scope && data == -1) return;
 
 		if (data != -1) {
 			/* data contains a VehicleType, rebuild list if it is displayed */

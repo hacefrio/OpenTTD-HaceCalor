@@ -10,6 +10,8 @@
 #include "../../stdafx.h"
 #include "script_contract.hpp"
 #include "script_error.hpp"
+#include "../../company_base.h"
+#include "script_road.hpp"
 #include "../script_instance.hpp"
 #include "../../gameplay_cmd.h"
 
@@ -41,7 +43,7 @@ static const Contract *FindContract(SQInteger id)
 /* static */ ScriptContract::ContractType ScriptContract::GetType(SQInteger contract)
 {
 	const Contract *c = FindContract(contract);
-	return c == nullptr ? CT_INVALID : c->kind == ContractKind::TownDelivery ? CT_TOWN : CT_INDUSTRY;
+	return c == nullptr ? CT_INVALID : static_cast<ContractType>(to_underlying(c->kind));
 }
 
 /* static */ TownID ScriptContract::GetTown(SQInteger contract)
@@ -98,4 +100,40 @@ static const Contract *FindContract(SQInteger id)
 	EnforcePrecondition(false, IsValidContract(contract));
 
 	return ScriptObject::Command<Commands::AcceptContract>::Do(static_cast<uint32_t>(contract));
+}
+
+/* static */ bool ScriptContract::IsTender(SQInteger contract)
+{
+	const Contract *c = FindContract(contract);
+	return c != nullptr && c->IsTender();
+}
+
+/* static */ TownID ScriptContract::GetOtherTown(SQInteger contract)
+{
+	const Contract *c = FindContract(contract);
+	return c == nullptr || !c->IsTender() ? TownID::Invalid() : c->other_town;
+}
+
+/* static */ bool ScriptContract::Bid(SQInteger contract, Money price)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, IsTender(contract));
+
+	return ScriptObject::Command<Commands::BidTender>::Do(static_cast<uint32_t>(contract), price);
+}
+
+/* static */ Money ScriptContract::GetBid(SQInteger contract)
+{
+	const Contract *c = FindContract(contract);
+	const ::CompanyID company = ScriptObject::GetCompany();
+	return c == nullptr || !::Company::IsValidID(company) ? Money{0} : Money{c->bids[company.base()]};
+}
+
+/* static */ bool ScriptContract::BuildHighway(SQInteger contract)
+{
+	EnforceCompanyModeValid(false);
+	EnforcePrecondition(false, GetType(contract) == CT_HIGHWAY);
+	EnforcePrecondition(false, ScriptRoad::IsRoadTypeAvailable(ScriptRoad::GetCurrentRoadType()));
+
+	return ScriptObject::Command<Commands::BuildTenderHighway>::Do(static_cast<uint32_t>(contract), ScriptObject::GetRoadType());
 }

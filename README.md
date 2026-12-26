@@ -265,6 +265,12 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
 Ventana **"Contratos y eventos"**, en el menú "Mi red":
 
 - **Contratos:** pueblos e industrias ofrecen "lleva N de carga en un año", con un premio en dinero y mejor valoración. Si no cumples, el pueblo se molesta. Son distintos de los subsidios.
+- **Licitaciones:** de vez en cuando un pueblo quiere una **autopista** o un **tren de pasajeros** hasta otro pueblo, y dice cuánto paga como máximo.
+  - Elígela y presiona "Ofertar...". Las ofertas son secretas: ves cuántas hay, pero no de cuánto. Gana la más barata, y tu buena fama en el pueblo cuenta hasta un 10 %.
+  - Si ganas, recibes el 25 % de inmediato y el resto al terminar. Tienes unos dos años, más tiempo si es lejos.
+  - Si no terminas a tiempo, devuelves el anticipo y pagas un 10 % de multa.
+  - Lo que construyes queda tuyo: puedes ponerle peaje. El avance se revisa una vez al mes.
+  - Los rivales también ofertan y construyen lo que ganan.
 - **Eventos aleatorios**, cada uno con su noticia:
   - fiestas: el pueblo da el doble de pasajeros y correo;
   - turistas: 1,5 veces más pasajeros;
