@@ -1394,6 +1394,18 @@ static void WatchRivalsTest()
 			case 6: expect(r.trains + r.road > 0 && std::ranges::any_of(records, [](const auto &p) { return !p.second.contracts.empty(); }), fmt::format("{} has {} contracts, and some rival has one", r.name, r.contracts.size())); break; // Which ones are offered is luck.
 			case 8: expect(r.towns.size() >= std::min<size_t>(15, Town::GetNumItems() / 2), fmt::format("{} joins {} of {} towns", r.name, r.towns.size(), Town::GetNumItems())); break;
 			case 9: expect(r.trains > 0 && r.longest >= 3, fmt::format("{} runs trains through {} towns in one line", r.name, r.longest)); break;
+			case 11: {
+				/* It lives from its toll booths; its few buses may be new. */
+				Money income = 0;
+				uint booths = 0;
+				for (const auto &[tile, tb] : _toll_booths) {
+					if (tb.owner != id) continue;
+					booths++;
+					income += tb.car_income_last_year + tb.vehicle_income_last_year;
+				}
+				expect(booths >= 4 && income > 0, fmt::format("{} lives from tolls: {} booths, {} last year", r.name, booths, income.base()));
+				continue;
+			}
 			default: break;
 		}
 		expect(r.profit > 0, fmt::format("the vehicles of {} make money: {}", r.name, r.profit.base()));
