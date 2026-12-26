@@ -1,6 +1,6 @@
 # OpenTTD Subterráneo
 
-Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **construir bajo tierra a cualquier profundidad**: vías, estaciones, señales, calles, tranvías y puentes, también dentro de las montañas y bajo el mar. Además trae peajes, líneas, estadísticas, contratos, eventos y herramientas para construir más cómodo.
+Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **construir bajo tierra a cualquier profundidad**: vías, estaciones, señales, calles, tranvías y puentes, también dentro de las montañas y bajo el mar. Además trae autopistas con peaje, ciudades que crecen según su transporte y levantan rascacielos, licitaciones, desafíos con medallas, diez rivales con personalidad, estadísticas y herramientas para construir más cómodo.
 
 > Es un proyecto personal. No es una versión oficial de OpenTTD ni se envía al proyecto original.
 
@@ -12,12 +12,15 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 - [El subsuelo](#el-subsuelo)
 - [Construir más cómodo](#construir-más-cómodo)
 - [Estaciones y pasajeros](#estaciones-y-pasajeros)
+- [Ciudades que crecen según su transporte](#ciudades-que-crecen-según-su-transporte)
 - [Calles, peajes y tráfico](#calles-peajes-y-tráfico)
 - [Órdenes y líneas](#órdenes-y-líneas)
 - [Señales y trenes](#señales-y-trenes)
-- [Contratos, eventos y desgaste](#contratos-eventos-y-desgaste)
+- [Contratos, desafíos, eventos y desgaste](#contratos-desafíos-eventos-y-desgaste)
 - [Estadísticas y mapas](#estadísticas-y-mapas)
 - [Inteligencia artificial y multijugador](#inteligencia-artificial-y-multijugador)
+- [Rendimiento](#rendimiento)
+- [Vehículos extra](#vehículos-extra)
 - [Compilar y probar](#compilar-y-probar)
 - [README original de OpenTTD](#openttd)
 
@@ -37,7 +40,8 @@ Lo nuevo está en la barra principal, en el botón **"Mi red"** (el mapa con tre
 
 | Dónde | Qué hay |
 |---|---|
-| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes, trasbordos con otras empresas y concesiones; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; opciones del mod |
+| **Mi red** | líneas, pasajeros esperando, mapa de líneas, precios de pasajes, trasbordos con otras empresas y concesiones; subsuelo y puentes, lista de obras y corte lateral; contratos, alertas y mantenimiento de vías; rivales; desafíos; opciones del mod |
+| **Ventana de cada pueblo** | crecimiento, cobertura, población y destinos |
 | **Gráficos** | todos los gráficos, el informe anual y las estadísticas |
 | **Barras de vías, carreteras y tranvías** | rampas, niveles, y túnel y viaducto automáticos |
 | **Ayuda (?)** | tutorial del subsuelo |
@@ -135,7 +139,7 @@ El botón **"Más..."** de esas barras abre la ventana **"Subsuelo y puentes"**,
 - **Modo plan:** lo que construyes queda dibujado en azul y no cuesta nada. Después "Construir plan" lo levanta todo (Mayús = ver el costo) y "Borrar plan" lo descarta.
   - sirve para vías, caminos, estaciones, paradas, depósitos, señales, puentes, túneles y rampas;
   - poner lo mismo otra vez lo quita, y la herramienta de demoler borra del plan.
-- **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas. También se puede hacer [solo, cada mes](#contratos-eventos-y-desgaste).
+- **Renovar vías:** arrastra un área para dejar como nuevas las vías gastadas. También se puede hacer [solo, cada mes](#contratos-desafíos-eventos-y-desgaste).
 
 ## Estaciones y pasajeros
 
@@ -281,7 +285,7 @@ Puedes ganar plata sin tener vehículos: construyes carreteras, vías y estacion
 
 **Trenes más largos que el andén:** doble clic en una estación de las órdenes hasta que diga **"[carga por partes]"**. El tren avanza solo y va cargando el resto de los vagones.
 
-## Contratos, eventos y desgaste
+## Contratos, desafíos, eventos y desgaste
 
 ![Contratos y eventos](docs/underground/img/contratos.png)
 
@@ -445,7 +449,10 @@ El juego trae una prueba automática que se lanza desde la consola con `undergro
 - `autoroute`: túneles y viaductos con curvas, vista previa y rehacer;
 - `platforms`: trenes de dos empresas en un mismo andén de una estación común;
 - `engines`: cuántos vehículos hay a la venta con los NewGRF activos;
-- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, paradas reservadas, pago por tramo, precios de pasajes, y la IA rival y sus ocho personajes jugando varios años.
+- `townstops`, `rival`, `rivals`: paraderos comunes de los pueblos, paradas reservadas, pago por tramo, precios de pasajes, y la IA rival y sus diez personajes jugando varios años;
+- `towngrowth`, `townyears`: categorías, nota del transporte, edificios altos y población con el paso de los años;
+- `highway`, `tenders`, `challenges`: autopistas y enlaces, licitaciones y desafíos;
+- `orders`, `departures`, `parts`, `signalrules`, `tunnelsignals`, `airports`: órdenes, salidas programadas, carga por partes, señales y varios aeropuertos.
 
 Hay tres pruebas más, con sus propios comandos:
 - `ug_windows <rondas> <semilla>`: abre las ventanas del mod y hace clic en ellas mientras vende vehículos, borra estaciones y elimina empresas;
