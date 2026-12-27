@@ -83,7 +83,7 @@ struct ContractsWindow : Window {
 		this->rows.push_back({GetString(STR_CONTRACTS_HEADING_MINE), TextColour::Gold});
 		bool any = false;
 		for (const Contract &c : _contracts) {
-			if (c.company != _local_company || c.goal == 0) continue;
+			if (!Company::IsValidID(c.company) || c.company != _local_company || c.goal == 0) continue;
 			const int days = (c.deadline - today).base();
 			if (c.IsTender()) {
 				this->rows.push_back({GetString(STR_CONTRACTS_ROW_TENDER_MINE, GetContractText(c), c.progress, c.reward - c.reward * TENDER_ADVANCE / 100, std::max(0, days)),
