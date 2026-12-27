@@ -381,9 +381,38 @@ struct MAP8ChunkHandler : ChunkHandler {
 	}
 };
 
+/** The bits of owners that do not fit in their old place. */
+struct MAP9ChunkHandler : ChunkHandler {
+	MAP9ChunkHandler() : ChunkHandler("MAP9", ChunkType::Riff) {}
+
+	void Load() const override
+	{
+		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
+		uint size = GetSavedMapSize();
+
+		for (TileIndex i{}; i != size;) {
+			SlCopy<VarFileType::U16>(buf);
+			for (auto b : buf) Tile(LoadedTile(i++)).m9() = b;
+		}
+	}
+
+	void Save() const override
+	{
+		std::array<uint16_t, MAP_SL_BUF_SIZE> buf;
+		uint size = Map::Size();
+
+		SlSetLength(static_cast<uint32_t>(size) * sizeof(uint16_t));
+		for (TileIndex i{}; i != size;) {
+			for (auto &b : buf) b = Tile(i++).m9();
+			SlCopy<VarFileType::U16>(buf);
+		}
+	}
+};
+
 /** Size of one stored underground page in the savegame: layer, page number and the tile data. */
 static constexpr size_t MAPU_PAGE_TILES = UNDERGROUND_PAGE_SIZE * UNDERGROUND_PAGE_SIZE;
-static constexpr size_t MAPU_RECORD_SIZE = 2 + 4 + MAPU_PAGE_TILES * 12;
+static constexpr size_t MAPU_RECORD_SIZE = 2 + 4 + MAPU_PAGE_TILES * 14;
+static constexpr size_t MAPU_OLD_RECORD_SIZE = 2 + 4 + MAPU_PAGE_TILES * 12; ///< The size before there could be 100 companies.
 
 /**
  * Get the first tile of an underground page.
@@ -426,7 +455,7 @@ struct MAPUChunkHandler : ChunkHandler {
 				for (uint x = 0; x < UNDERGROUND_PAGE_SIZE; x++) {
 					Tile t(TileAddXY(first, x, y));
 					put8(t.type()); put8(t.height()); put8(t.m1()); put16(t.m2());
-					put8(t.m3()); put8(t.m4()); put8(t.m5()); put8(t.m6()); put8(t.m7()); put16(t.m8());
+					put8(t.m3()); put8(t.m4()); put8(t.m5()); put8(t.m6()); put8(t.m7()); put16(t.m8()); put16(t.m9());
 				}
 			}
 			assert(pos == MAPU_RECORD_SIZE);
@@ -437,11 +466,14 @@ struct MAPUChunkHandler : ChunkHandler {
 	void Load() const override
 	{
 		const size_t length = SlGetFieldLength();
-		if (length % MAPU_RECORD_SIZE != 0) SlErrorCorrupt("Invalid MAPU chunk length");
+		const bool old = IsSavegameVersionBefore(SaveLoadVersion::HundredCompanies);
+		const size_t record_size = old ? MAPU_OLD_RECORD_SIZE : MAPU_RECORD_SIZE;
+		if (length % record_size != 0) SlErrorCorrupt("Invalid MAPU chunk length");
 		const uint pages_per_layer = Map::Size() >> (2 * UNDERGROUND_PAGE_BITS);
 		std::array<uint8_t, MAPU_RECORD_SIZE> buf;
-		for (size_t n = length / MAPU_RECORD_SIZE; n > 0; n--) {
-			SlCopy<VarFileType::U8>(buf);
+		for (size_t n = length / record_size; n > 0; n--) {
+			std::span<uint8_t> record{buf.data(), record_size};
+			SlCopy<VarFileType::U8>(record);
 			size_t pos = 0;
 			auto get8 = [&]() { return buf[pos++]; };
 			auto get16 = [&]() { uint16_t hi = get8(); return static_cast<uint16_t>((hi << 8) | get8()); };
@@ -455,6 +487,7 @@ struct MAPUChunkHandler : ChunkHandler {
 					Tile t(TileAddXY(first, x, y));
 					t.type() = get8(); t.height() = get8(); t.m1() = get8(); t.m2() = get16();
 					t.m3() = get8(); t.m4() = get8(); t.m5() = get8(); t.m6() = get8(); t.m7() = get8(); t.m8() = get16();
+					if (!old) t.m9() = get16();
 				}
 			}
 		}
@@ -472,6 +505,7 @@ static const MAP5ChunkHandler MAP5;
 static const MAPEChunkHandler MAPE;
 static const MAP7ChunkHandler MAP7;
 static const MAP8ChunkHandler MAP8;
+static const MAP9ChunkHandler MAP9;
 static const MAPUChunkHandler MAPU;
 static const ChunkHandlerRef map_chunk_handlers[] = {
 	MAPS,
@@ -485,6 +519,7 @@ static const ChunkHandlerRef map_chunk_handlers[] = {
 	MAPE,
 	MAP7,
 	MAP8,
+	MAP9,
 	MAPU,
 };
 

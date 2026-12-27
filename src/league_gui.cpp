@@ -61,6 +61,7 @@ private:
 	uint text_width = 0; ///< The width of the actual text
 	int line_height = 0; ///< Height of the text lines
 	Dimension icon{}; ///< Dimension of the company icon.
+	Scrollbar *vscroll = nullptr; ///< Scrollbar of the companies.
 
 	/**
 	 * (Re)Build the company league list
@@ -88,7 +89,9 @@ private:
 public:
 	PerformanceLeagueWindow(WindowDesc &desc, WindowNumber window_number) : Window(desc)
 	{
-		this->InitNested(window_number);
+		this->CreateNestedTree();
+		this->vscroll = this->GetScrollbar(WID_PLT_SCROLLBAR);
+		this->FinishInitNested(window_number);
 		this->companies.ForceRebuild();
 		this->companies.NeedResort();
 	}
@@ -97,8 +100,14 @@ public:
 	{
 		this->BuildCompanyList();
 		this->companies.Sort(&PerformanceSorter);
+		this->vscroll->SetCount(this->companies.size());
 
 		this->DrawWidgets();
+	}
+
+	void OnResize() override
+	{
+		this->vscroll->SetCapacityFromWidget(this, WID_PLT_BACKGROUND, WidgetDimensions::scaled.framerect.Vertical());
 	}
 
 	void DrawWidget(const Rect &r, WidgetID widget) const override
@@ -114,7 +123,9 @@ public:
 		Rect icon_rect = ir.Indent(this->rank_width + WidgetDimensions::scaled.hsep_wide, rtl).WithWidth(this->icon.width, rtl);
 		Rect text_rect = ir.Indent(this->rank_width + this->icon.width + WidgetDimensions::scaled.hsep_wide * 2, rtl);
 
-		for (uint i = 0; i != this->companies.size(); i++) {
+		const uint first = this->vscroll->GetPosition();
+		const uint last = std::min<uint>(first + this->vscroll->GetCapacity(), static_cast<uint>(this->companies.size()));
+		for (uint i = first; i < last; i++) {
 			const Company *c = this->companies[i];
 			DrawString(rank_rect.left, rank_rect.right, ir.top + text_y_offset, GetString(STR_COMPANY_LEAGUE_COMPANY_RANK, i + 1));
 
@@ -154,7 +165,8 @@ public:
 		this->text_width = widest_width + WidgetDimensions::scaled.hsep_indent * 3; // Keep some extra spacing
 
 		size.width = WidgetDimensions::scaled.framerect.Horizontal() + this->rank_width + WidgetDimensions::scaled.hsep_wide + this->icon.width + WidgetDimensions::scaled.hsep_wide + this->text_width;
-		size.height = this->line_height * MAX_COMPANIES + WidgetDimensions::scaled.framerect.Vertical();
+		size.height = this->line_height * OLD_MAX_COMPANIES + WidgetDimensions::scaled.framerect.Vertical();
+		fill.height = resize.height = this->line_height;
 	}
 
 	void OnGameTick() override
@@ -187,7 +199,13 @@ static constexpr std::initializer_list<NWidgetPart> _nested_performance_league_w
 		NWidget(WWT_SHADEBOX, Colours::Brown),
 		NWidget(WWT_STICKYBOX, Colours::Brown),
 	EndContainer(),
-	NWidget(WWT_PANEL, Colours::Brown, WID_PLT_BACKGROUND), SetMinimalSize(400, 0), SetMinimalTextLines(15, WidgetDimensions::unscaled.framerect.Vertical()),
+	NWidget(NWID_HORIZONTAL),
+		NWidget(WWT_PANEL, Colours::Brown, WID_PLT_BACKGROUND), SetMinimalSize(400, 0), SetMinimalTextLines(15, WidgetDimensions::unscaled.framerect.Vertical()), SetResize(0, 1), SetScrollbar(WID_PLT_SCROLLBAR),
+		EndContainer(),
+		NWidget(NWID_VERTICAL),
+			NWidget(NWID_VSCROLLBAR, Colours::Brown, WID_PLT_SCROLLBAR),
+			NWidget(WWT_RESIZEBOX, Colours::Brown),
+		EndContainer(),
 	EndContainer(),
 };
 

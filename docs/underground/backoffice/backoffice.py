@@ -35,7 +35,7 @@ SESSION_SECONDS = 12 * 3600
 MAX_TRIES = 6  # Wrong passwords of one address, or of everybody together ten times as many, before a pause.
 TRY_SECONDS = 15 * 60
 SAVE_NAME = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9 ._-]{0,79}")
-OPTIONS = {"events", "track_wear", "alerts", "town_stops", "town_growth", "rival_road_vehicles", "road_joining", "year_length"}
+OPTIONS = {"events", "track_wear", "alerts", "town_stops", "town_growth", "rival_road_vehicles", "road_joining", "year_length", "max_companies", "max_clients"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
 
 

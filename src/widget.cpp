@@ -9,6 +9,7 @@
 
 #include "stdafx.h"
 #include "core/backup_type.hpp"
+#include "company_base.h"
 #include "company_func.h"
 #include "settings_gui.h"
 #include "strings_type.h"
@@ -3480,6 +3481,40 @@ std::unique_ptr<NWidgetBase> MakeWindowNWidgetTree(std::span<const NWidgetPart> 
 }
 
 /**
+ * Make a part of a window that is only there while one of some companies exists.
+ * The window has to be initialised again when companies come and go, see #GetValidCompanies.
+ * @param row The part.
+ * @param first The first of the companies.
+ * @param last The last of the companies.
+ * @return The part, ready to be added.
+ */
+std::unique_ptr<NWidgetBase> MakeCompanyRow(std::unique_ptr<NWidgetBase> &&row, uint first, uint last)
+{
+	/** A row that takes no place while none of its companies exists. */
+	class NWidgetCompanyRow : public NWidgetStacked {
+	public:
+		NWidgetCompanyRow(uint first, uint last) : NWidgetStacked(INVALID_WIDGET), first(first), last(last) {}
+
+		void SetupSmallestSize(Window *w) override
+		{
+			bool shown = false;
+			for (uint c = this->first; c <= this->last && !shown; c++) shown = Company::IsValidID(c);
+			this->shown_plane = shown ? 0 : SZSP_NONE;
+			/* The hidden widgets need their place set up too, as windows still set their state. */
+			this->NWidgetStacked::SetupSmallestSize(w);
+		}
+
+	private:
+		uint first; ///< First company of the row.
+		uint last; ///< Last company of the row.
+	};
+
+	auto stacked = std::make_unique<NWidgetCompanyRow>(first, last);
+	stacked->Add(std::move(row));
+	return stacked;
+}
+
+/**
  * Make a number of rows with button-like graphics, for enabling/disabling each company.
  * @param widget_first The first widget index to use.
  * @param widget_last The last widget index to use.
@@ -3495,6 +3530,16 @@ std::unique_ptr<NWidgetBase> MakeCompanyButtonRows(WidgetID widget_first, Widget
 	std::unique_ptr<NWidgetVertical> vert = nullptr; // Storage for all rows.
 	std::unique_ptr<NWidgetHorizontal> hor = nullptr; // Storage for buttons in one row.
 	int hor_length = 0;
+	/* The rows of the first companies are always there; the others only while they have companies. */
+	int rows = 0;
+	auto finish_row = [&]() {
+		const uint first = rows * max_length;
+		rows++;
+		std::unique_ptr<NWidgetBase> row = std::move(hor);
+		if (first >= OLD_MAX_COMPANIES) row = MakeCompanyRow(std::move(row), first, std::min<uint>(first + max_length, MAX_COMPANIES) - 1);
+		vert->Add(std::move(row));
+		hor = nullptr;
+	};
 
 	Dimension sprite_size = GetSpriteSize(SPR_COMPANY_ICON, nullptr, ZoomLevel::Normal);
 	sprite_size.width  += WidgetDimensions::unscaled.matrix.Horizontal();
@@ -3504,8 +3549,7 @@ std::unique_ptr<NWidgetBase> MakeCompanyButtonRows(WidgetID widget_first, Widget
 		/* Ensure there is room in 'hor' for another button. */
 		if (hor_length == max_length) {
 			if (vert == nullptr) vert = std::make_unique<NWidgetVertical>();
-			vert->Add(std::move(hor));
-			hor = nullptr;
+			finish_row();
 			hor_length = 0;
 		}
 		if (hor == nullptr) {
@@ -3530,7 +3574,7 @@ std::unique_ptr<NWidgetBase> MakeCompanyButtonRows(WidgetID widget_first, Widget
 		if (resizable) spc->SetResize(1, 0);
 		hor->Add(std::move(spc));
 	}
-	if (hor != nullptr) vert->Add(std::move(hor));
+	if (hor != nullptr) finish_row();
 	return vert;
 }
 

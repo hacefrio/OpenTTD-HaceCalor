@@ -75,6 +75,8 @@ struct GraphLegendWindow : Window {
 		}
 	}
 
+	CompanyMask companies = GetValidCompanies(); ///< The companies there are rows for.
+
 	void DrawWidget(const Rect &r, WidgetID widget) const override
 	{
 		if (!IsInsideMM(widget, WID_GL_FIRST_COMPANY, WID_GL_FIRST_COMPANY + MAX_COMPANIES)) return;
@@ -117,7 +119,11 @@ struct GraphLegendWindow : Window {
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
 		if (!gui_scope) return;
-		if (Company::IsValidID(data)) return;
+		if (this->companies != GetValidCompanies()) {
+			this->companies = GetValidCompanies();
+			this->ReInit();
+		}
+		if (data >= MAX_COMPANIES || Company::IsValidID(data)) return;
 
 		_legend_excluded_companies.Set(static_cast<CompanyID>(data));
 		this->RaiseWidget(data + WID_GL_FIRST_COMPANY);
@@ -130,19 +136,24 @@ struct GraphLegendWindow : Window {
  */
 static std::unique_ptr<NWidgetBase> MakeNWidgetCompanyLines()
 {
-	auto vert = std::make_unique<NWidgetVertical>(NWidContainerFlag::EqualSize);
-	vert->SetPadding(2, 2, 2, 2);
+	constexpr uint ROWS = 25; ///< Companies in each column.
+	auto columns = std::make_unique<NWidgetHorizontal>();
+	columns->SetPadding(2, 2, 2, 2);
+	std::unique_ptr<NWidgetVertical> vert;
 	uint sprite_height = GetSpriteSize(SPR_COMPANY_ICON, nullptr, ZoomLevel::Normal).height;
 
 	for (WidgetID widnum = WID_GL_FIRST_COMPANY; widnum <= WID_GL_LAST_COMPANY; widnum++) {
+		const uint company = widnum - WID_GL_FIRST_COMPANY;
+		if (vert == nullptr) vert = std::make_unique<NWidgetVertical>();
 		auto panel = std::make_unique<NWidgetBackground>(WWT_PANEL, Colours::Brown, widnum);
 		panel->SetMinimalSize(246, sprite_height + WidgetDimensions::unscaled.framerect.Vertical());
 		panel->SetMinimalTextLines(1, WidgetDimensions::unscaled.framerect.Vertical(), FontSize::Normal);
 		panel->SetFill(1, 1);
 		panel->SetToolTip(STR_GRAPH_KEY_COMPANY_SELECTION_TOOLTIP);
-		vert->Add(std::move(panel));
+		vert->Add(MakeCompanyRow(std::move(panel), company, company));
+		if (company % ROWS == ROWS - 1 || widnum == WID_GL_LAST_COMPANY) columns->Add(MakeCompanyRow(std::move(vert), company - company % ROWS, company));
 	}
-	return vert;
+	return columns;
 }
 
 static constexpr std::initializer_list<NWidgetPart> _nested_graph_legend_widgets = {
@@ -178,7 +189,7 @@ static void ShowGraphLegend()
 
 struct BaseGraphWindow : Window {
 protected:
-	static const int GRAPH_MAX_DATASETS     =  64;
+	static const int GRAPH_MAX_DATASETS     = 128;
 	static constexpr PixelColour GRAPH_BASE_COLOUR      =  GREY_SCALE(2);
 	static constexpr PixelColour GRAPH_GRID_COLOUR      =  GREY_SCALE(3);
 	static constexpr PixelColour GRAPH_AXIS_LINE_COLOUR =  GREY_SCALE(1);
@@ -381,7 +392,7 @@ protected:
 	 */
 	bool IsShown(const DataSet &dataset) const
 	{
-		return !HasBit(this->excluded_data, dataset.exclude_bit) && !HasBit(this->excluded_range, dataset.range_bit);
+		return !this->IsExcluded(dataset) && !HasBit(this->excluded_range, dataset.range_bit);
 	}
 
 	/**
@@ -509,7 +520,14 @@ protected:
 	 * @param dataset The dataset.
 	 * @return True when it is.
 	 */
-	virtual bool IsInPie(const DataSet &dataset) const { return !HasBit(this->excluded_data, dataset.exclude_bit); }
+	virtual bool IsInPie(const DataSet &dataset) const { return !this->IsExcluded(dataset); }
+
+	/**
+	 * Did the player hide a dataset, or is it about something that does not exist?
+	 * @param dataset The dataset.
+	 * @return Whether it is hidden.
+	 */
+	virtual bool IsExcluded(const DataSet &dataset) const { return HasBit(this->excluded_data, dataset.exclude_bit); }
 
 	/**
 	 * Actually draw the graph.
@@ -1066,6 +1084,10 @@ class BaseCompanyGraphWindow : public BaseGraphWindow {
 public:
 	BaseCompanyGraphWindow(WindowDesc &desc, StringID format_str_y_axis) : BaseGraphWindow(desc, format_str_y_axis) {}
 
+	CompanyMask excluded_companies; ///< Companies that are not shown.
+
+	bool IsExcluded(const DataSet &dataset) const override { return this->excluded_companies.Test(CompanyID{dataset.exclude_bit}); }
+
 	void InitializeWindow(WindowNumber number)
 	{
 		/* Initialise the dataset */
@@ -1105,13 +1127,13 @@ public:
 			mo += 12;
 		}
 
-		if (!initialize && this->excluded_data == excluded_companies.base() && this->num_on_x_axis == nums &&
+		if (!initialize && this->excluded_companies == excluded_companies && this->num_on_x_axis == nums &&
 				this->year == yr && this->month == mo) {
 			/* There's no reason to get new stats */
 			return;
 		}
 
-		this->excluded_data = excluded_companies.base();
+		this->excluded_companies = excluded_companies;
 		this->num_on_x_axis = nums;
 		this->year = yr;
 		this->month = mo;
@@ -1122,7 +1144,7 @@ public:
 			if (c == nullptr) continue;
 
 			DataSet &dataset = this->data.emplace_back();
-			dataset.colour = GetColourGradient(c->colour, Shade::Lighter);
+			dataset.colour = GetCompanyShade(c, Shade::Lighter);
 			dataset.exclude_bit = k.base();
 
 			for (int j = this->num_on_x_axis, i = 0; --j >= 0;) {
@@ -1747,6 +1769,7 @@ void ShowCargoPaymentRates()
 
 struct PerformanceRatingDetailWindow : Window {
 	static CompanyID company;
+	CompanyMask companies = GetValidCompanies(); ///< The companies there are buttons for.
 	int timeout = 0;
 	uint score_info_left = 0;
 	uint score_info_right = 0;
@@ -1936,6 +1959,10 @@ struct PerformanceRatingDetailWindow : Window {
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
 		if (!gui_scope) return;
+		if (this->companies != GetValidCompanies()) {
+			this->companies = GetValidCompanies();
+			this->ReInit();
+		}
 		/* Disable the companies who are not active */
 		for (CompanyID i = CompanyID::Begin(); i < MAX_COMPANIES; ++i) {
 			this->SetWidgetDisabledState(WID_PRD_COMPANY_FIRST + i, !Company::IsValidID(i));

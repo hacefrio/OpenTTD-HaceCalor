@@ -417,6 +417,7 @@ Partidas en red
 Funcionan, pero todos los jugadores deben usar esta misma versión. Deshacer
 y Rehacer no funcionan en red. Pegar y construir un plan van de a pocas piezas, así que las
 obras grandes tardan unos segundos en aparecer.
+Puede haber hasta 100 empresas; de fábrica el máximo es 15.
 Las opciones del mod que valen para toda la partida solo las cambia el servidor.
 Hay una versión del servidor para Linux con una página web para administrarlo:
 estadísticas, película del mapa, opciones, jugadores y partidas guardadas.

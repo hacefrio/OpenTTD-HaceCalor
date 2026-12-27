@@ -70,6 +70,7 @@ private:
 		uint8_t m6 = 0; ///< General purpose
 		uint8_t m7 = 0; ///< Primarily used for newgrf support
 		uint16_t m8 = 0; ///< General purpose
+		uint16_t m9 = 0; ///< The bits of the owners that do not fit in their old place: tile (0..2), road (3..5) and tram (6..9)
 	};
 
 	static std::unique_ptr<TileBase[]> base_tiles; ///< Pointer to the tile-array.
@@ -253,6 +254,15 @@ public:
 	[[debug_inline]] inline uint16_t &m8()
 	{
 		return this->Extended().m8;
+	}
+
+	/**
+	 * The bits of owners that do not fit in their old place: tile (0..2), road (3..5) and tram (6..9).
+	 * @return reference to the uint16_t holding the data.
+	 */
+	[[debug_inline]] inline uint16_t &m9()
+	{
+		return this->Extended().m9;
 	}
 };
 

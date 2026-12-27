@@ -364,7 +364,7 @@ function actionText(what) {
 	const option = what.match(/^(\w+) = (\d+)$/);
 	if (option) {
 		const [, key, v] = option;
-		return `${t("o_" + key)}: ${key === "year_length" ? yearText(+v) : key === "road_joining" ? t("joining")[v] || v : key === "rival_road_vehicles" ? (+v ? number(+v) : t("no_limit")) : t(+v ? "on" : "off")}`;
+		return `${t("o_" + key)}: ${key === "year_length" ? yearText(+v) : key === "road_joining" ? t("joining")[v] || v : key === "rival_road_vehicles" ? (+v ? number(+v) : t("no_limit")) : key === "max_companies" || key === "max_clients" ? number(+v) : t(+v ? "on" : "off")}`;
 	}
 	const other = what.match(/^(\w+)(?:: (.*))?$/s);
 	return !other ? what : TEXTS["a_" + other[1]] ? t("a_" + other[1], other[2]) : t(other[1]);
@@ -393,7 +393,8 @@ const options = {
 		};
 		main.append(quiet(t("options_note")), el("section", {className: "card"},
 			choice("year_length", [12, 24, 48, 96, 240, 480, 1440, 0], yearText), flag("town_growth"), flag("town_stops"), choice("road_joining", [0, 1, 2], v => t("joining")[v]),
-			flag("events"), flag("track_wear"), flag("alerts"), choice("rival_road_vehicles", [0, 50, 100, 200, 300, 500], v => v ? number(v) : t("no_limit"))));
+			flag("events"), flag("track_wear"), flag("alerts"), choice("rival_road_vehicles", [0, 50, 100, 200, 300, 500], v => v ? number(v) : t("no_limit"))),
+			el("section", {className: "card"}, choice("max_companies", [5, 10, 15, 25, 40, 60, 80, 100], number), choice("max_clients", [5, 10, 15, 25, 50, 75, 100, 150, 200, 255], number)));
 		this.set();
 	},
 	set() {

@@ -94,9 +94,9 @@ static constexpr PerformanceElement GetAIPerformanceElement(CompanyID company)
 			PerformanceMeasurer framerate(GetAIPerformanceElement(c->index));
 			AutoRestoreBackup cur_company(_current_company, c->index);
 			c->ai_instance->GameLoop();
-			/* Occasionally collect garbage; every 255 ticks do one company.
-			 * Effectively collecting garbage once every two months per AI. */
-			if ((AI::frame_counter & 255) == 0 && (CompanyID)GB(AI::frame_counter, 8, 4) == c->index) {
+			/* Occasionally collect garbage; every 64 ticks do one company.
+			 * Effectively collecting garbage once every three months per AI. */
+			if ((AI::frame_counter & 63) == 0 && AI::frame_counter / 64 % MAX_COMPANIES == c->index.base()) {
 				c->ai_instance->CollectGarbage();
 			}
 		} else {

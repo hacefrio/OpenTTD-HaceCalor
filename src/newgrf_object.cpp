@@ -287,7 +287,7 @@ static uint32_t GetCountAndDistanceOfClosestInstance(const ResolverObject &objec
 			case 0x42: return TimerGameCalendar::date.base();
 
 			/* Object founder information */
-			case 0x44: return _current_company.base();
+			case 0x44: return EncodeOwner(_current_company);
 
 			/* Object view */
 			case 0x48: return this->view;
@@ -330,7 +330,7 @@ static uint32_t GetCountAndDistanceOfClosestInstance(const ResolverObject &objec
 		case 0x43: return GetAnimationFrame(this->tile);
 
 		/* Object founder information */
-		case 0x44: return GetTileOwner(this->tile).base();
+		case 0x44: return EncodeOwner(GetTileOwner(this->tile));
 
 		/* Get town zone and Manhattan distance of closest town */
 		case 0x45: return to_underlying(GetTownRadiusGroup(t, this->tile)) << 16 | ClampTo<uint16_t>(DistanceManhattan(this->tile, t->xy));

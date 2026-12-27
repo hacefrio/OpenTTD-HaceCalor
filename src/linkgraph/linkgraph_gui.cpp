@@ -11,6 +11,7 @@
 #include "../window_gui.h"
 #include "../window_func.h"
 #include "../company_base.h"
+#include "../company_func.h"
 #include "../company_gui.h"
 #include "../timer/timer_game_tick.h"
 #include "../viewport_func.h"
@@ -718,6 +719,11 @@ void LinkGraphLegendWindow::OnInvalidateData([[maybe_unused]] int data, [[maybe_
 	if (this->num_cargo != _sorted_cargo_specs.size()) {
 		this->Close();
 		return;
+	}
+
+	if (gui_scope && this->companies != GetValidCompanies()) {
+		this->companies = GetValidCompanies();
+		this->ReInit();
 	}
 
 	/* Disable the companies who are not active */

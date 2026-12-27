@@ -304,15 +304,19 @@ static const SaveLoad _town_desc[] = {
 	SaveLoad::String("name", SLE_OBJECT_ADDRESS(Town, name), StringValidationSetting::AllowControlCode, SaveLoadVersion::ReplaceCustomNameArray),
 
 	SaveLoad::Variable<VarFileType::U8>("flags", SLE_OBJECT_ADDRESS(Town, flags)),
-	SaveLoad::Variable<VarFileType::U8>("statues", SLE_OBJECT_ADDRESS(Town, statues), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
-	SaveLoad::Variable<VarFileType::U16>("statues", SLE_OBJECT_ADDRESS(Town, statues), SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U8>("statues", SLE_OBJECT_ADDRESS(Town, statues.words[0]), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("statues", SLE_OBJECT_ADDRESS(Town, statues.words[0]), SaveLoadVersion::MoreCompanies, SaveLoadVersion::HundredCompanies),
+	SaveLoad::Array<VarFileType::U64, 2>("statues", SLE_OBJECT_ADDRESS(Town, statues.words), SaveLoadVersion::HundredCompanies),
 
-	SaveLoad::Variable<VarFileType::U8>("have_ratings", SLE_OBJECT_ADDRESS(Town, have_ratings), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
-	SaveLoad::Variable<VarFileType::U16>("have_ratings", SLE_OBJECT_ADDRESS(Town, have_ratings), SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U8>("have_ratings", SLE_OBJECT_ADDRESS(Town, have_ratings.words[0]), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
+	SaveLoad::Variable<VarFileType::U16>("have_ratings", SLE_OBJECT_ADDRESS(Town, have_ratings.words[0]), SaveLoadVersion::MoreCompanies, SaveLoadVersion::HundredCompanies),
+	SaveLoad::Array<VarFileType::U64, 2>("have_ratings", SLE_OBJECT_ADDRESS(Town, have_ratings.words), SaveLoadVersion::HundredCompanies),
 	SaveLoad::Array<VarFileType::I16, 8>("ratings", SLE_OBJECT_ADDRESS(Town, ratings), SaveLoadVersion::MinVersion, SaveLoadVersion::MoreCompanies),
-	SaveLoad::Array<VarFileType::I16, MAX_COMPANIES>("ratings", SLE_OBJECT_ADDRESS(Town, ratings), SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I16, OLD_MAX_COMPANIES>("ratings", SLE_OBJECT_ADDRESS(Town, ratings), SaveLoadVersion::MoreCompanies, SaveLoadVersion::HundredCompanies),
+	SaveLoad::Array<VarFileType::I16, MAX_COMPANIES>("ratings", SLE_OBJECT_ADDRESS(Town, ratings), SaveLoadVersion::HundredCompanies),
 	SaveLoad::Array<VarFileType::I8, 8>("unwanted", SLE_OBJECT_ADDRESS(Town, unwanted), SaveLoadVersion::TownTolerancePauseMode, SaveLoadVersion::MoreCompanies),
-	SaveLoad::Array<VarFileType::I8, MAX_COMPANIES>("unwanted", SLE_OBJECT_ADDRESS(Town, unwanted), SaveLoadVersion::MoreCompanies),
+	SaveLoad::Array<VarFileType::I8, OLD_MAX_COMPANIES>("unwanted", SLE_OBJECT_ADDRESS(Town, unwanted), SaveLoadVersion::MoreCompanies, SaveLoadVersion::HundredCompanies),
+	SaveLoad::Array<VarFileType::I8, MAX_COMPANIES>("unwanted", SLE_OBJECT_ADDRESS(Town, unwanted), SaveLoadVersion::HundredCompanies),
 
 	/* Slots 0 and 2 are passengers and mail respectively for old saves. */
 	SaveLoad::Variable<VarFileType::U16>("supplied[CT_PASSENGERS].old_max", SLE_GLOBAL_ADDRESS(_old_pass_supplied[LAST_MONTH].production), SaveLoadVersion::MinVersion, SaveLoadVersion::LargerTownCargoStatistics),

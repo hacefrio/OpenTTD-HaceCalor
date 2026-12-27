@@ -442,6 +442,7 @@ enum class SaveLoadVersion : uint16_t {
 	RivalVehicles, ///< Saveload version: 385, underground fork\n Limit of the road vehicles of computer players.
 	TrainPlans, ///< Saveload version: 386, underground fork\n Conditions about the next station, trains loading in parts, model trains, signals in tunnels, rules of signals.
 	Departures, ///< Saveload version: 387, underground fork\n Scheduled departures.
+	HundredCompanies, ///< Saveload version: 388, underground fork\n Up to 100 companies.
 
 	MaxVersion, ///< Highest possible saveload version.
 };

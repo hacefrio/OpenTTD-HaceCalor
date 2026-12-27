@@ -207,6 +207,7 @@ add_files(
     challenges.h
     challenges_gui.cpp
     challenge_test.cpp
+    companies_test.cpp
     gameplay.h
     gameplay_cmd.h
     gameplay_gui.cpp

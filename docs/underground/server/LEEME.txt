@@ -53,7 +53,8 @@ Secciones:
 - Estadísticas: gráficos de cada empresa, líneas que más ganan y ciudades más grandes.
 - Timelapse: una imagen del mapa por cada mes del juego, con botón para reproducir y para crear un
   video. De lo más antiguo queda una imagen por año.
-- Opciones del mod: solo se pueden cambiar aquí. Los jugadores las ven, pero bloqueadas.
+- Opciones del mod: solo se pueden cambiar aquí. Los jugadores las ven, pero bloqueadas. Aquí también
+  se elige el máximo de empresas (hasta 100) y de jugadores.
 - Administrar: pausar, guardar, mandar mensajes, expulsar o bloquear jugadores, volver a una partida
   guardada y empezar una nueva.
 

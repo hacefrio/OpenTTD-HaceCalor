@@ -126,6 +126,7 @@ public:
 		Debug(Facility::Misc, severity, "m5     = 0x{:x}", tile.m5());
 		Debug(Facility::Misc, severity, "m6     = 0x{:x}", tile.m6());
 		Debug(Facility::Misc, severity, "m7     = 0x{:x}", tile.m7());
+		Debug(Facility::Misc, severity, "m9     = 0x{:x}", tile.m9());
 		Debug(Facility::Misc, severity, "m8     = 0x{:x}", tile.m8());
 
 		PrintWaterRegionDebugInfo(tile);

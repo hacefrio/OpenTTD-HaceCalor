@@ -410,6 +410,7 @@ Network games
 They work, but all players must use this same version. Undo and Redo don't work
 in network games. Pasting and building a plan go a few pieces at a time, so
 large works take some seconds to appear.
+There can be up to 100 companies; the default maximum is 15.
 Only the server can change the options of the mod that are for the whole game.
 There is a server for Linux with a web page to manage it: statistics, a film of
 the map, options, players and savegames.

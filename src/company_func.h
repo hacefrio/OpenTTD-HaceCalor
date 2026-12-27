@@ -12,6 +12,7 @@
 
 #include "command_type.h"
 #include "company_type.h"
+#include "palette_func.h"
 #include "gfx_type.h"
 #include "vehicle_type.h"
 
@@ -24,6 +25,9 @@ void CompanyAdminUpdate(const Company *company);
 void CompanyAdminBankrupt(CompanyID company_id);
 void UpdateLandscapingLimits();
 void UpdateCompanyLiveries(Company *c);
+CompanyMask GetValidCompanies();
+PixelColour GetCompanyShade(const Company *c, Shade shade);
+bool IsCompanyColourTaken(Colours colour, CompanyID except);
 
 Money GetAvailableMoney(CompanyID company);
 Money GetAvailableMoneyForCommand();

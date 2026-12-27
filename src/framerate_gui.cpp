@@ -80,6 +80,9 @@ namespace {
 		 */
 		explicit PerformanceData(double expected_rate) : expected_rate(expected_rate) { }
 
+		/** Initialize a data element whose rate does not matter. */
+		PerformanceData() : PerformanceData(1) { }
+
 		/**
 		 * Collect a complete measurement, given start and ending times for a processing block.
 		 * @param start_time The start of the measurement.
@@ -228,21 +231,7 @@ namespace {
 		PerformanceData(1000.0 * 8192 / 44100), // PerformanceElement::Sound
 		PerformanceData(1), // PerformanceElement::AllScripts
 		PerformanceData(1), // PerformanceElement::GameScript
-		PerformanceData(1), // PerformanceElement::AI0 ...
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1),
-		PerformanceData(1), // PerformanceElement::AI14
+		/* The AIs are recorded once per second, like the default. */
 	};
 
 }
@@ -373,37 +362,15 @@ void ShowFrametimeGraphWindow(PerformanceElement elem);
 
 
 /** Order of the performance elements in the user interface. */
-static constexpr EnumIndexArray<PerformanceElement, PerformanceElement, PerformanceElement::End> DISPLAY_ORDER_PFE = {
-	PerformanceElement::GameLoop,
-	PerformanceElement::GameLoopEconomy,
-	PerformanceElement::GameLoopTrains,
-	PerformanceElement::GameLoopRoadVehicles,
-	PerformanceElement::GameLoopShips,
-	PerformanceElement::GameLoopAircraft,
-	PerformanceElement::GameLoopLandscape,
-	PerformanceElement::AllScripts,
-	PerformanceElement::GameScript,
-	PerformanceElement::AI0,
-	PerformanceElement::AI1,
-	PerformanceElement::AI2,
-	PerformanceElement::AI3,
-	PerformanceElement::AI4,
-	PerformanceElement::AI5,
-	PerformanceElement::AI6,
-	PerformanceElement::AI7,
-	PerformanceElement::AI8,
-	PerformanceElement::AI9,
-	PerformanceElement::AI10,
-	PerformanceElement::AI11,
-	PerformanceElement::AI12,
-	PerformanceElement::AI13,
-	PerformanceElement::AI14,
-	PerformanceElement::GameLoopLinkGraph,
-	PerformanceElement::Drawing,
-	PerformanceElement::ViewportDrawing,
-	PerformanceElement::Video,
-	PerformanceElement::Sound,
-};
+static constexpr auto DISPLAY_ORDER_PFE = []() {
+	using enum PerformanceElement;
+	std::array<PerformanceElement, to_underlying(End)> order{};
+	size_t n = 0;
+	for (PerformanceElement e : {GameLoop, GameLoopEconomy, GameLoopTrains, GameLoopRoadVehicles, GameLoopShips, GameLoopAircraft, GameLoopLandscape, AllScripts, GameScript}) order[n++] = e;
+	for (uint8_t i = 0; i < MAX_COMPANIES; i++) order[n++] = static_cast<PerformanceElement>(to_underlying(AI0) + i);
+	for (PerformanceElement e : {GameLoopLinkGraph, Drawing, ViewportDrawing, Video, Sound}) order[n++] = e;
+	return order;
+}();
 
 /**
  * Get the \c CompanyID associated with the AI of the given \c PerformanceElement.

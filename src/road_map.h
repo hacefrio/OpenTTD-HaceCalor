@@ -244,11 +244,14 @@ inline bool HasTileAnyRoadType(Tile t, RoadTypes rts)
 inline Owner GetRoadOwner(Tile t, RoadTramType rtt)
 {
 	assert(MayHaveRoad(t));
-	if (rtt == RoadTramType::Road) return static_cast<Owner>(GB(IsNormalRoadTile(t) ? t.m1() : t.m7(), 0, 5));
+	if (rtt == RoadTramType::Road) {
+		if (IsNormalRoadTile(t)) return DecodeOwner(GB(t.m1(), 0, 5) | GB(t.m9(), 0, 3) << 5);
+		return DecodeOwner(GB(t.m7(), 0, 5) | GB(t.m9(), 3, 3) << 5);
+	}
 
 	/* Trams don't need OWNER_TOWN, and remapping OWNER_NONE
 	 * to OWNER_TOWN makes it use one bit less */
-	Owner o = static_cast<Owner>(GB(t.m3(), 4, 4));
+	Owner o = DecodeOwner(GB(t.m3(), 4, 4) | GB(t.m9(), 6, 4) << 4);
 	return o == OWNER_TOWN ? OWNER_NONE : o;
 }
 
@@ -261,9 +264,18 @@ inline Owner GetRoadOwner(Tile t, RoadTramType rtt)
 inline void SetRoadOwner(Tile t, RoadTramType rtt, Owner o)
 {
 	if (rtt == RoadTramType::Road) {
-		SB(IsNormalRoadTile(t) ? t.m1() : t.m7(), 0, 5, o.base());
+		const uint8_t code = EncodeOwner(o);
+		if (IsNormalRoadTile(t)) {
+			SB(t.m1(), 0, 5, GB(code, 0, 5));
+			SB(t.m9(), 0, 3, GB(code, 5, 3));
+		} else {
+			SB(t.m7(), 0, 5, GB(code, 0, 5));
+			SB(t.m9(), 3, 3, GB(code, 5, 3));
+		}
 	} else {
-		SB(t.m3(), 4, 4, (o == OWNER_NONE ? OWNER_TOWN : o).base());
+		const uint8_t code = EncodeOwner(o == OWNER_NONE ? OWNER_TOWN : o);
+		SB(t.m3(), 4, 4, GB(code, 0, 4));
+		SB(t.m9(), 6, 4, GB(code, 4, 4));
 	}
 }
 
@@ -678,8 +690,9 @@ inline void MakeRoadCrossing(Tile t, Owner road, Owner tram, Owner rail, Axis ro
 	t.m4() = INVALID_ROADTYPE;
 	t.m5() = to_underlying(RoadTileType::Crossing) << 6 | to_underlying(roaddir);
 	SB(t.m6(), 2, 6, 0);
-	t.m7() = road.base();
+	t.m7() = 0;
 	t.m8() = INVALID_ROADTYPE << 6 | rat;
+	SetRoadOwner(t, RoadTramType::Road, road);
 	SetRoadTypes(t, road_rt, tram_rt);
 	SetRoadOwner(t, RoadTramType::Tram, tram);
 }
@@ -712,8 +725,9 @@ inline void MakeRoadDepot(Tile tile, Owner owner, DepotID depot_id, DiagDirectio
 	tile.m4() = INVALID_ROADTYPE;
 	tile.m5() = to_underlying(RoadTileType::Depot) << 6 | to_underlying(dir);
 	SB(tile.m6(), 2, 6, 0);
-	tile.m7() = owner.base();
+	tile.m7() = 0;
 	tile.m8() = INVALID_ROADTYPE << 6;
+	SetRoadOwner(tile, RoadTramType::Road, owner);
 	SetRoadType(tile, GetRoadTramType(rt), rt);
 	SetRoadOwner(tile, RoadTramType::Tram, owner);
 }

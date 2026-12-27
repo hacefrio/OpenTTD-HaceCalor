@@ -651,7 +651,7 @@ private:
 		/* Disallow other company colours for the primary colour */
 		if (this->livery_class < LiveryClass::GroupRail && this->sel.schemes.Test(LiveryScheme::Default) && primary) {
 			for (const Company *c : Company::Iterate()) {
-				if (c->index != _local_company) used_colours.Set(c->colour);
+				if (IsCompanyColourTaken(c->colour, _local_company)) used_colours.Set(c->colour);
 			}
 		}
 

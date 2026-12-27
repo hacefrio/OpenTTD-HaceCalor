@@ -76,6 +76,19 @@
 
 extern Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid());
 
+/** Give the special owners of everything outside of the map their new numbers. */
+static void ConvertOldOwners()
+{
+	for (Vehicle *v : Vehicle::Iterate()) v->owner = ConvertOldOwner(v->owner);
+	for (BaseStation *st : BaseStation::Iterate()) st->owner = ConvertOldOwner(st->owner);
+	for (RoadStop *rs : RoadStop::Iterate()) rs->builder = ConvertOldOwner(rs->builder);
+	for (Industry *i : Industry::Iterate()) {
+		i->founder = ConvertOldOwner(i->founder);
+		i->exclusive_supplier = ConvertOldOwner(i->exclusive_supplier);
+		i->exclusive_consumer = ConvertOldOwner(i->exclusive_consumer);
+	}
+}
+
 /**
  * Makes a tile canal or water depending on the surroundings.
  *
@@ -163,7 +176,7 @@ static void ConvertTownOwner()
 		switch (GetTileType(tile)) {
 			case TileType::Road:
 				if (GB(tile.m5(), 4, 2) == to_underlying(RoadTileType::Crossing) && HasBit(tile.m3(), 7)) {
-					tile.m3() = OWNER_TOWN.base();
+					tile.m3() = EncodeOwner(OWNER_TOWN);
 				}
 				[[fallthrough]];
 
@@ -561,6 +574,9 @@ static void StartScripts()
 bool AfterLoadGame()
 {
 	SetSignalHandlers();
+
+	/* The special owners used to come right after 15 companies. In the map they still have their old numbers. */
+	if (IsSavegameVersionBefore(SaveLoadVersion::HundredCompanies)) ConvertOldOwners();
 
 	extern TileIndex _cur_tileloop_tile; // From landscape.cpp.
 	/* The LFSR used in RunTileLoop iteration cannot have a zeroed state, make it non-zeroed. */
@@ -1196,7 +1212,7 @@ bool AfterLoadGame()
 					if (!IsStationRoadStop(t)) break;
 
 					if (fix_roadtypes) SB(t.m7(), 6, 2, GB(t.m3(), 0, 3));
-					SB(t.m7(), 0, 5, (HasBit(t.m6(), 2) ? OWNER_TOWN : GetTileOwner(t)).base());
+					SB(t.m7(), 0, 5, EncodeOwner(HasBit(t.m6(), 2) ? OWNER_TOWN : GetTileOwner(t)));
 					SB(t.m3(), 4, 4, t.m1());
 					t.m4() = 0;
 					break;
@@ -1207,8 +1223,8 @@ bool AfterLoadGame()
 						if (fix_roadtypes) SB(t.m7(), 6, 2, GB(t.m3(), 0, 3));
 
 						Owner o = GetTileOwner(t);
-						SB(t.m7(), 0, 5, o.base()); // road owner
-						SB(t.m3(), 4, 4, (o == OWNER_NONE ? OWNER_TOWN : o).base()); // tram owner
+						SB(t.m7(), 0, 5, EncodeOwner(o)); // road owner
+						SB(t.m3(), 4, 4, EncodeOwner(o == OWNER_NONE ? OWNER_TOWN : o)); // tram owner
 					}
 					SB(t.m6(), 2, 4, GB(t.m2(), 4, 4)); // bridge type
 					SB(t.m7(), 5, 1, GB(t.m4(), 7, 1)); // snow/desert
@@ -1936,7 +1952,7 @@ bool AfterLoadGame()
 							MakeCanal(t, o, Random());
 						}
 					} else if (IsShipDepot(t)) {
-						Owner o = (Owner)t.m4(); // Original water owner
+						Owner o = DecodeOwner(t.m4()); // Original water owner
 						SetWaterClass(t, o == OWNER_WATER ? WaterClass::Sea : WaterClass::Canal);
 					}
 				}
@@ -2116,15 +2132,15 @@ bool AfterLoadGame()
 
 		/* More companies ... */
 		for (Company *c : Company::Iterate()) {
-			if (c->bankrupt_asked.base() == 0xFF) c->bankrupt_asked.Set();
+			if (c->bankrupt_asked.words[0] == 0xFF) c->bankrupt_asked.Set();
 		}
 
 		for (Engine *e : Engine::Iterate()) {
-			if (e->company_avail.base() == 0xFF) e->company_avail.Set();
+			if (e->company_avail.words[0] == 0xFF) e->company_avail.Set();
 		}
 
 		for (Town *t : Town::Iterate()) {
-			if (t->have_ratings.base() == 0xFF) t->have_ratings.Set();
+			if (t->have_ratings.words[0] == 0xFF) t->have_ratings.Set();
 			t->ratings.fill(RATING_INITIAL);
 		}
 	}

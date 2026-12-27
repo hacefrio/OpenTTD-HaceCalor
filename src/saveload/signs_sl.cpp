@@ -52,6 +52,7 @@ struct SIGNChunkHandler : ChunkHandler {
 		while ((index = SlIterateArray()) != -1) {
 			Sign *si = Sign::CreateAtIndex(SignID(index));
 			SlObject(si, slt);
+			if (IsSavegameVersionBefore(SaveLoadVersion::HundredCompanies)) si->owner = ConvertOldOwner(si->owner);
 			/* Before version 6.1, signs didn't have owner.
 			 * Before version 83, invalid signs were determined by si->str == 0.
 			 * Before version 103, owner could be a bankrupted company.

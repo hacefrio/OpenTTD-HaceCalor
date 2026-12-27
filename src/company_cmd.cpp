@@ -563,7 +563,79 @@ static Colours GenerateCompanyColour()
 	}
 
 	/* Return the first available colour */
-	return colours.at(0);
+	if (!colours.empty()) return colours.front();
+
+	/* There are more companies than colours: share the one the fewest companies have. */
+	EnumIndexArray<uint8_t, Colours, Colours::End> used{};
+	for (const Company *c : Company::Iterate()) used[c->colour]++;
+	Colours best = Colours::Begin;
+	for (Colours colour : EnumRange(Colours::End)) {
+		if (used[colour] < used[best]) best = colour;
+	}
+	return best;
+}
+
+/**
+ * Give the default livery of a company that shares its colour a second colour, so its vehicles look different.
+ * @param c The company.
+ */
+static void SetDistinctSecondColour(Company *c)
+{
+	constexpr uint COUNT = to_underlying(Colours::End);
+	for (uint i = 0; i < COUNT; i++) {
+		/* A step of 5 goes through all colours, and jumps over the similar ones. */
+		const Colours second = static_cast<Colours>((to_underlying(c->colour) + i * 5) % COUNT);
+		bool taken = false;
+		for (const Company *cc : Company::Iterate()) {
+			const Livery &l = cc->livery[LiveryScheme::Default];
+			if (cc != c && l.colour1 == c->colour && l.colour2 == second) taken = true;
+		}
+		if (taken) continue;
+		for (LiveryScheme scheme : EnumRange(LiveryScheme::End)) c->livery[scheme].colour2 = second;
+		return;
+	}
+}
+
+/**
+ * Get the companies that exist.
+ * @return The companies.
+ */
+CompanyMask GetValidCompanies()
+{
+	CompanyMask mask;
+	for (const Company *c : Company::Iterate()) mask.Set(c->index);
+	return mask;
+}
+
+/**
+ * Get the colour of a company for graphs and maps. Companies that share a colour get different shades of it.
+ * @param c The company.
+ * @param shade The shade of the first company with the colour.
+ * @return The colour.
+ */
+PixelColour GetCompanyShade(const Company *c, Shade shade)
+{
+	static constexpr Shade OTHERS[] = {Shade::Dark, Shade::Lightest, Shade::Darker, Shade::Normal, Shade::Lighter, Shade::Light, Shade::Darkest};
+	uint before = 0;
+	for (const Company *cc : Company::Iterate()) {
+		if (cc->index < c->index && cc->colour == c->colour) before++;
+	}
+	return GetColourGradient(c->colour, before == 0 ? shade : OTHERS[(before - 1) % std::size(OTHERS)]);
+}
+
+/**
+ * May a company not choose a colour, because another one has it? With more companies than colours they are shared.
+ * @param colour The colour.
+ * @param except The company that chooses.
+ * @return Whether it is taken while others are free.
+ */
+bool IsCompanyColourTaken(Colours colour, CompanyID except)
+{
+	EnumBitSet<Colours, uint16_t, Colours::End> used{};
+	for (const Company *c : Company::Iterate()) {
+		if (c->index != except) used.Set(c->colour);
+	}
+	return used.Test(colour) && !used.All();
 }
 
 /**
@@ -654,6 +726,7 @@ Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid(
 	c->colour = colour;
 
 	ResetCompanyLivery(c);
+	SetDistinctSecondColour(c);
 	_company_colours[c->index] = c->colour;
 
 	/* Scale the initial loan based on the inflation rounded down to the loan interval. The maximum loan has already been inflation adjusted. */
@@ -681,7 +754,8 @@ Company *DoStartupNewCompany(bool is_ai, CompanyID company = CompanyID::Invalid(
 
 	GeneratePresidentName(c);
 
-	SetWindowDirty(WindowClass::GraphLegend, 0);
+	InvalidateWindowData(WindowClass::GraphLegend, 0, CompanyID::Invalid());
+	InvalidateWindowClassesData(WindowClass::ScriptDebug, -1);
 	InvalidateWindowData(WindowClass::NetworkClientList, 0);
 	InvalidateWindowData(WindowClass::LinkGraphLegend, 0);
 	BuildOwnerLegend();
@@ -761,7 +835,7 @@ static void HandleBankruptcyTakeover(Company *c)
 	 * number of companies. The minimum number of days in a quarter
 	 * is 90: 31 in January, 28 in February and 31 in March.
 	 * Note that the company going bankrupt can't buy itself. */
-	static const int TAKE_OVER_TIMEOUT = 3 * 30 * Ticks::DAY_TICKS / (MAX_COMPANIES - 1);
+	const int take_over_timeout = 3 * 30 * Ticks::DAY_TICKS / std::max<int>(OLD_MAX_COMPANIES - 1, static_cast<int>(Company::GetNumItems()) - 1);
 
 	assert(c->bankrupt_asked.Any());
 
@@ -799,7 +873,7 @@ static void HandleBankruptcyTakeover(Company *c)
 
 	c->bankrupt_asked.Set(best->index);
 
-	c->bankrupt_timeout = TAKE_OVER_TIMEOUT;
+	c->bankrupt_timeout = take_over_timeout;
 
 	AI::NewEvent(best->index, new ScriptEventCompanyAskMerger(c->index, c->bankrupt_value));
 	if (IsInteractiveCompany(best->index)) {
@@ -1157,11 +1231,9 @@ CommandCost CmdSetCompanyColour(DoCommandFlags flags, LiveryScheme scheme, bool 
 
 	Company *c = Company::Get(_current_company);
 
-	/* Ensure no two companies have the same primary colour */
+	/* Ensure no two companies have the same primary colour, while there are enough colours */
 	if (scheme == LiveryScheme::Default && primary) {
-		for (const Company *cc : Company::Iterate()) {
-			if (cc != c && cc->colour == colour) return CMD_ERROR;
-		}
+		if (IsCompanyColourTaken(colour, c->index)) return CMD_ERROR;
 	}
 
 	if (flags.Test(DoCommandFlag::Execute)) {

@@ -123,6 +123,7 @@ public:
 private:
 	std::shared_ptr<LinkGraphOverlay> overlay{};
 	size_t num_cargo = 0;
+	CompanyMask companies{}; ///< The companies there are buttons for.
 
 	void UpdateOverlayCompanies();
 	void UpdateOverlayCargoes();

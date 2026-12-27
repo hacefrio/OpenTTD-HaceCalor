@@ -697,7 +697,8 @@ static const SaveLoad _contract_desc[] = {
 	SaveLoad::Variable<VarFileType::I32>("deadline", SLE_OBJECT_ADDRESS(ContractSave, deadline)),
 	SaveLoad::Variable<VarFileType::Bool>("warned", SLE_OBJECT_ADDRESS(ContractSave, warned)),
 	SaveLoad::Variable<VarFileType::U16>("other_town", SLE_OBJECT_ADDRESS(ContractSave, other_town)),
-	SaveLoad::Array<VarFileType::I64, MAX_COMPANIES>("bids", SLE_OBJECT_ADDRESS(ContractSave, bids)),
+	SaveLoad::Array<VarFileType::I64, OLD_MAX_COMPANIES>("bids", SLE_OBJECT_ADDRESS(ContractSave, bids), SaveLoadVersion::MinVersion, SaveLoadVersion::HundredCompanies),
+	SaveLoad::Array<VarFileType::I64, MAX_COMPANIES>("bids", SLE_OBJECT_ADDRESS(ContractSave, bids), SaveLoadVersion::HundredCompanies),
 };
 
 /** One rule of a signal, for saving. */

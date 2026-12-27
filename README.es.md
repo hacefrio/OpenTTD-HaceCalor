@@ -408,6 +408,7 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
+- **Hasta 100 empresas** en una partida, contando a los rivales de la computadora (el juego original permite 15). De fábrica el máximo sigue en 15; se cambia al crear el servidor, en su página o en la configuración de los competidores. Desde 17 empresas los colores se repiten y se distinguen por el segundo color. Las partidas antiguas se abren sin problemas, pero una partida guardada con esta versión no se abre en versiones anteriores.
 - En red, las opciones del mod que valen para toda la partida solo las puede cambiar el servidor. Los jugadores las ven bloqueadas; las que son solo de su pantalla las siguen eligiendo ellos.
 
 ## Servidor propio y su página
@@ -419,7 +420,7 @@ El mod se compila también para Linux como servidor sin ventanas, y trae una pá
 - **Resumen:** si está andando, fecha del juego, jugadores conectados, empresas, hitos y carga del servidor.
 - **Estadísticas:** gráficos de valor, dinero, ganancia y vehículos de cada empresa, habitantes, líneas que más ganan y ciudades más grandes.
 - **Timelapse:** el juego guarda una imagen de todo el mapa cada mes. Se reproduce como película, con acercamiento y nombres de ciudades, y se puede descargar como video.
-- **Opciones del mod:** el único lugar para cambiarlas en un servidor dedicado.
+- **Opciones del mod:** el único lugar para cambiarlas en un servidor dedicado. También el máximo de empresas y de jugadores.
 - **Administrar:** pausar, guardar, mandar mensajes, expulsar o bloquear, volver a una partida guardada y empezar una nueva. Queda anotado quién hizo qué.
 
 Cómo funciona: el juego y la página se comunican con archivos en la carpeta `backoffice` del servidor, sin abrir puertos. La página solo necesita Python 3 y pide usuario y clave. Es un solo programa: [docs/underground/backoffice](docs/underground/backoffice).

@@ -35,6 +35,7 @@
 #ifndef FRAMERATE_TYPE_H
 #define FRAMERATE_TYPE_H
 
+#include "company_type.h"
 #include "core/enum_type.hpp"
 
 /**
@@ -58,22 +59,8 @@ enum class PerformanceElement : uint8_t {
 	Sound, ///< Speed of mixing audio samples
 	AllScripts, ///< Sum of all GS/AI scripts
 	GameScript, ///< Game script execution
-	AI0, ///< AI execution for player slot 1
-	AI1, ///< AI execution for player slot 2
-	AI2, ///< AI execution for player slot 3
-	AI3, ///< AI execution for player slot 4
-	AI4, ///< AI execution for player slot 5
-	AI5, ///< AI execution for player slot 6
-	AI6, ///< AI execution for player slot 7
-	AI7, ///< AI execution for player slot 8
-	AI8, ///< AI execution for player slot 9
-	AI9, ///< AI execution for player slot 10
-	AI10, ///< AI execution for player slot 11
-	AI11, ///< AI execution for player slot 12
-	AI12, ///< AI execution for player slot 13
-	AI13, ///< AI execution for player slot 14
-	AI14, ///< AI execution for player slot 15
-	End, ///< End of enum, must be last.
+	AI0, ///< AI execution for the first company; the other companies follow.
+	End = AI0 + MAX_COMPANIES, ///< End of enum, must be last.
 };
 DECLARE_ENUM_AS_SEQUENTIAL(PerformanceElement)
 

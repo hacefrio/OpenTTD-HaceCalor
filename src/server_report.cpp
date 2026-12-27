@@ -46,6 +46,7 @@
 #include "rev.h"
 #include "road_map.h"
 #include "rock_map.h"
+#include "settings_func.h"
 #include "settings_type.h"
 #include "station_base.h"
 #include "station_map.h"
@@ -483,6 +484,8 @@ static void WriteStatus()
 		{"rival_road_vehicles", _gameplay_options.rival_road_vehicles},
 		{"road_joining", to_underlying(_gameplay_options.road_joining)},
 		{"year_length", _settings_game.economy.minutes_per_calendar_year},
+		{"max_companies", _settings_client.network.max_companies},
+		{"max_clients", _settings_client.network.max_clients},
 	};
 	auto &clients = json["clients"] = nlohmann::json::array();
 	for (NetworkClientSocket *cs : NetworkClientSocket::Iterate()) {
@@ -544,6 +547,12 @@ static std::string DoBackofficeOrder(const nlohmann::json &order)
 	if (action == "option") {
 		const std::string name = text("name");
 		const auto value = number("value");
+		if (name == "max_companies" || name == "max_clients") {
+			const bool companies = name == "max_companies";
+			if (!value.has_value() || !IsInsideMM(*value, companies ? 1 : 2, (companies ? MAX_COMPANIES : MAX_CLIENTS) + 1)) return "wrong option";
+			IConsoleSetSetting(fmt::format("network.{}", name), static_cast<int>(*value));
+			return {};
+		}
 		const auto it = std::ranges::find(OPTION_NAMES, name, &std::pair<std::string_view, GameplayOption>::first);
 		if (it == std::end(OPTION_NAMES) || !value.has_value() || *value > UINT16_MAX) return "wrong option";
 		return Command<Commands::SetGameplayOptions>::Post(it->second, static_cast<uint16_t>(*value)) ? "" : "refused";

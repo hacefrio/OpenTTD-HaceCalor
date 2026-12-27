@@ -689,6 +689,7 @@ struct ScriptDebugWindow : public Window {
 	int highlight_row = -1; ///< The output row that matches the given string, or -1
 	Scrollbar *vscroll = nullptr; ///< Cache of the vertical scrollbar.
 	Scrollbar *hscroll = nullptr; ///< Cache of the horizontal scrollbar.
+	CompanyMask companies{}; ///< The companies there are buttons for.
 	FilterState filter{};
 
 	ScriptLogTypes::LogData &GetLogData() const
@@ -757,6 +758,7 @@ struct ScriptDebugWindow : public Window {
 		this->filter = ScriptDebugWindow::initial_state;
 		this->break_string_filter = {&this->filter.case_sensitive_break_check, false};
 
+		this->companies = GetValidCompanies();
 		this->CreateNestedTree();
 		this->vscroll = this->GetScrollbar(WID_SCRD_VSCROLLBAR);
 		this->hscroll = this->GetScrollbar(WID_SCRD_HSCROLLBAR);
@@ -1090,6 +1092,10 @@ struct ScriptDebugWindow : public Window {
 	void OnInvalidateData([[maybe_unused]] int data = 0, [[maybe_unused]] bool gui_scope = true) override
 	{
 		if (this->show_break_box != _settings_client.gui.ai_developer_tools) this->ReInit();
+		if (gui_scope && this->companies != GetValidCompanies()) {
+			this->companies = GetValidCompanies();
+			this->ReInit();
+		}
 
 		/* If the log message is related to the active company tab, check the break string.
 		 * This needs to be done in gameloop-scope, so the AI is suspended immediately. */
@@ -1203,7 +1209,7 @@ struct ScriptDebugWindow : public Window {
 /** Make a number of rows with buttons for each company for the Script debug window. @copydoc NWidgetFunctionType */
 std::unique_ptr<NWidgetBase> MakeCompanyButtonRowsScriptDebug()
 {
-	return MakeCompanyButtonRows(WID_SCRD_COMPANY_BUTTON_START, WID_SCRD_COMPANY_BUTTON_END, Colours::Grey, 5, STR_AI_DEBUG_SELECT_AI_TOOLTIP, false);
+	return MakeCompanyButtonRows(WID_SCRD_COMPANY_BUTTON_START, WID_SCRD_COMPANY_BUTTON_END, Colours::Grey, 15, STR_AI_DEBUG_SELECT_AI_TOOLTIP, false);
 }
 
 /** Widgets for the Script debug window. */

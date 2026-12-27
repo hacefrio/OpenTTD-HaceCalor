@@ -149,6 +149,7 @@ inline void SetTileType(Tile tile, TileType type)
 	 * the upper edges of the map are also VOID tiles. */
 	assert(IsInnerTile(tile) == (type != TileType::Void));
 	SB(tile.type(), 4, TILE_TYPE_BITS, to_underlying(type));
+	tile.m9() = 0; // Every kind of tile sets its owners after its type.
 	if (type != TileType::Rock && type != TileType::Void) Map::SetBuiltHint(static_cast<uint>(tile));
 }
 
@@ -195,7 +196,7 @@ inline Owner GetTileOwner(Tile tile)
 	assert(!IsTileType(tile, TileType::House));
 	assert(!IsTileType(tile, TileType::Industry));
 
-	return static_cast<Owner>(GB(tile.m1(), 0, 5));
+	return DecodeOwner(GB(tile.m1(), 0, 5) | GB(tile.m9(), 0, 3) << 5);
 }
 
 /**
@@ -215,7 +216,9 @@ inline void SetTileOwner(Tile tile, Owner owner)
 	assert(!IsTileType(tile, TileType::House));
 	assert(!IsTileType(tile, TileType::Industry));
 
-	SB(tile.m1(), 0, 5, owner.base());
+	const uint8_t code = EncodeOwner(owner);
+	SB(tile.m1(), 0, 5, GB(code, 0, 5));
+	SB(tile.m9(), 0, 3, GB(code, 5, 3));
 }
 
 /**

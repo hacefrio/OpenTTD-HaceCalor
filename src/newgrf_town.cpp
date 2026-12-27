@@ -171,8 +171,8 @@ static uint32_t GetNearbyTileInformation(uint8_t parameter, TileIndex tile, bool
 		case 0xAB: return GB(this->t->ratings[CompanyID{6}], 8, 8);
 		case 0xAC: return this->t->ratings[CompanyID{7}];
 		case 0xAD: return GB(this->t->ratings[CompanyID{7}], 8, 8);
-		case 0xAE: return this->t->have_ratings.base();
-		case 0xB2: return this->t->statues.base();
+		case 0xAE: return this->t->have_ratings.OldBits();
+		case 0xB2: return this->t->statues.OldBits();
 		case 0xB6: return ClampTo<uint16_t>(this->t->cache.num_houses);
 		case 0xB9: return this->t->growth_rate / Ticks::TOWN_GROWTH_TICKS;
 		case 0xBA: return TownProductionHistoryHelper(this->t, CT_PASSENGERS, THIS_MONTH, &Town::SuppliedHistory::production);

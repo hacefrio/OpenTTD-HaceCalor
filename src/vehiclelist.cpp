@@ -22,14 +22,15 @@
  */
 WindowNumber VehicleListIdentifier::ToWindowNumber() const
 {
-	uint8_t c = this->company == OWNER_NONE ? 0xF : this->company.base();
-	assert(c < (1 << 4));
+	const uint8_t c = this->company.base();
+	assert(c < (1 << 7));
 	assert(to_underlying(this->vtype) < (1 << 2));
 	assert(this->index < (1 << 20));
 	assert(this->type < VehicleListType::End);
 	static_assert(to_underlying(VehicleListType::End) <= (1 << 3));
 
-	return c << 28 | to_underlying(this->type) << 23 | to_underlying(this->vtype) << 26 | this->index;
+	/* The company takes the top 4 bits and the 3 bits above the index. */
+	return GB(c, 0, 4) << 28 | GB(c, 4, 3) << 20 | to_underlying(this->type) << 23 | to_underlying(this->vtype) << 26 | this->index;
 }
 
 /**

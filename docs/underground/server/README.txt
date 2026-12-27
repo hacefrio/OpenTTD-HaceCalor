@@ -53,6 +53,7 @@ Sections:
 - Timelapse: a picture of the map for every month in the game, with buttons to play it and to make a
   video. Of the oldest ones, one picture a year is kept.
 - Mod options: they can only be changed here. Players see them, but locked.
+  The maximum of companies (up to 100) and of players is here too.
 - Manage: pause, save, send messages, kick or ban players, go back to a savegame and start a new game.
 
 A year in the game takes 12 real minutes, so a whole day with somebody connected is about 100 years.

@@ -38,6 +38,7 @@ struct SRNDChunkHandler : ChunkHandler {
 
 		Owner index;
 		while ((index = (Owner)SlIterateArray()) != (Owner)-1) {
+			if (IsSavegameVersionBefore(SaveLoadVersion::HundredCompanies)) index = ConvertOldOwner(index);
 			SlObject(&ScriptObject::GetRandomizer(index), _randomizer_desc);
 		}
 	}

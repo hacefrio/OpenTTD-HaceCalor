@@ -76,6 +76,9 @@
 #include "town.h"
 #include "widgets/smallmap_widget.h"
 #include "graph_gui.h"
+#include "league_gui.h"
+#include "linkgraph/linkgraph_gui.h"
+#include "script/script_gui.h"
 #include "smallmap_gui.h"
 #include "strings_func.h"
 #include "table/strings.h"
@@ -1192,6 +1195,15 @@ static void WatchRivalsTest()
 		else if (IsUndergroundTile(st->xy)) r.metro.insert(st->index);
 	}
 	if (!quarter) return;
+	{
+		static auto since = std::chrono::steady_clock::now();
+		static auto tick = TimerGameTick::counter;
+		const auto now = std::chrono::steady_clock::now();
+		const double ms = std::chrono::duration<double, std::milli>(now - since).count() / std::max<double>(1, TimerGameTick::counter - tick);
+		test.Log(fmt::format("INFO {}-{:02} {} companies, {} vehicles, {:.2f} ms each tick", TimerGameEconomy::year.base(), static_cast<int>(TimerGameEconomy::month) + 1, Company::GetNumItems(), Vehicle::GetNumItems(), ms));
+		since = now;
+		tick = TimerGameTick::counter;
+	}
 
 	for (const auto &[id, r] : records) {
 		const Company *c = Company::GetIfValid(id);
@@ -1411,7 +1423,7 @@ static void WatchRivalsTest()
 		}
 		expect(r.profit > 0, fmt::format("the vehicles of {} make money: {}", r.name, r.profit.base()));
 	}
-	expect(names.size() == records.size() && colours.size() == records.size(), fmt::format("{} names and {} colours for {} rivals", names.size(), colours.size(), records.size()));
+	expect(names.size() == records.size() && colours.size() == std::min<size_t>(records.size(), to_underlying(Colours::End)), fmt::format("{} names and {} colours for {} rivals", names.size(), colours.size(), records.size()));
 	const bool saved = SaveOrLoad("ug_test.sav", SaveLoadOperation::Save, DetailedFileType::GameFile, Subdirectory::Save, false) == SaveLoadResult::Ok;
 	expect(saved, "saved the game as ug_test.sav");
 	test.Log(fmt::format("RESULT {}: rivals test", ok ? "PASS" : "FAIL"));
@@ -2017,8 +2029,10 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		/* All the characters of the rival AI at once, or only one. */
 		const uint only = argv.size() > 3 ? ParseInteger<uint>(argv[3]).value_or(0) : 0;
 		if (argv.size() > 4) _gameplay_options.rival_road_vehicles = ParseInteger<uint16_t>(argv[4]).value_or(0);
-		for (uint i = 1; i <= 10; i++) {
-			if (only != 0 && only != i) continue;
+		const uint copies = argv.size() > 5 ? ParseInteger<uint>(argv[5]).value_or(1) : 1;
+		for (uint n = 0; n < 10 * copies; n++) {
+			const uint i = n % 10 + 1;
+			if ((only != 0 && only != i) || Company::GetNumItems() == MAX_COMPANIES) continue;
 			if (StringID error = StartRival(i, 2); error != STR_NULL) log(fmt::format("FAIL character {}: {}", i, GetString(error)));
 		}
 		_ai_test = std::make_unique<AiTestState>();
@@ -5450,6 +5464,18 @@ bool ConUndergroundTest(std::span<std::string_view> argv)
 		return true;
 	}
 
+	if (argv.size() > 1 && argv[1] == "companies") {
+		extern void RunCompaniesTest(std::optional<FileHandle> &&file);
+		RunCompaniesTest(std::move(file));
+		return true;
+	}
+
+	if (argv.size() > 1 && argv[1] == "owners") {
+		extern void RunOwnersTest(std::optional<FileHandle> &&file);
+		RunOwnersTest(std::move(file));
+		return true;
+	}
+
 	if (argv.size() > 1 && argv[1] == "challenges") {
 		extern void RunChallengeTest(std::optional<FileHandle> &&file);
 		RunChallengeTest(std::move(file));
@@ -6904,6 +6930,17 @@ static const IntervalTimer<TimerWindow> _pending_view_interval = {std::chrono::m
 			}
 		}
 		ShowFaresWindow(most);
+	} else if (v.action == "league") {
+		ShowPerformanceLeagueTable();
+	} else if (v.action == "flowlegend") {
+		ShowLinkGraphLegend();
+	} else if (v.action == "aidebug") {
+		ShowScriptDebugWindow();
+	} else if (v.action == "companygraph") {
+		ShowCompanyValueGraph();
+		if (Window *w = FindWindowByClass(WindowClass::CompanyValueGraph); w != nullptr) w->OnClick({}, WID_GRAPH_KEY_BUTTON, 1);
+	} else if (v.action == "ratings") {
+		ShowPerformanceRatingDetail();
 	} else if (v.action == "challenges") {
 		ShowChallengesWindow();
 	} else if (v.action == "towngrowth") {
@@ -7138,7 +7175,7 @@ static void WatchNetCheck()
 		Tile tile(t);
 		NetHash(h, t.base());
 		NetHash(h, tile.type() | (tile.height() << 8) | (tile.m1() << 16) | (uint64_t{tile.m2()} << 24) | (uint64_t{tile.m3()} << 40) | (uint64_t{tile.m4()} << 48));
-		NetHash(h, tile.m5() | (tile.m6() << 8) | (tile.m7() << 16) | (uint64_t{tile.m8()} << 24));
+		NetHash(h, tile.m5() | (tile.m6() << 8) | (tile.m7() << 16) | (uint64_t{tile.m8()} << 24) | (uint64_t{tile.m9()} << 40));
 	}
 	uint vehicles = 0, ug_vehicles = 0;
 	for (const Vehicle *v : Vehicle::Iterate()) {

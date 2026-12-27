@@ -13,6 +13,7 @@
 /** Widget of the #PerformanceLeagueWindow class. */
 enum PerformanceLeagueWidgets : WidgetID {
 	WID_PLT_BACKGROUND, ///< Background of the window.
+	WID_PLT_SCROLLBAR, ///< Scrollbar of the companies.
 };
 
 /** Widget of the #ScriptLeagueWindow class. */
