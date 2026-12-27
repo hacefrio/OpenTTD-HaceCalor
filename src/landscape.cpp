@@ -863,12 +863,26 @@ void RunTileLoop()
 		count--;
 	}
 
+	/* Get the next tile in sequence using a Galois LFSR. */
+	auto next = [feedback](TileIndex t) { return TileIndex{(t.base() >> 1) ^ (-(int32_t)(t.base() & 1) & feedback)}; };
+
+	/* The sequence jumps all over the map, so on big maps nearly every tile has to come from the slow memory.
+	 * The tiles that come next are known already: ask for them in time. */
+	static constexpr uint TILES_AHEAD = 12;
+	TileIndex ahead = tile;
+	for (uint i = 0; i < TILES_AHEAD; i++) {
+		Map::PrefetchTile(ahead);
+		ahead = next(ahead);
+	}
+
 	while (count--) {
+		Map::PrefetchTile(ahead);
+		ahead = next(ahead);
+
 		_tile_type_procs[GetTileType(tile)]->tile_loop_proc(tile);
 		RunTileLoopBelow(tile);
 
-		/* Get the next tile in sequence using a Galois LFSR. */
-		tile = TileIndex{(tile.base() >> 1) ^ (-(int32_t)(tile.base() & 1) & feedback)};
+		tile = next(tile);
 	}
 
 	_cur_tileloop_tile = tile;

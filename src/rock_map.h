@@ -62,6 +62,7 @@ inline void SetRockDeposit(Tile t, RockDeposit deposit)
 {
 	assert(IsTileType(t, TileType::Rock) && !IsRockExcavated(t));
 	SB(t.m5(), 1, 2, to_underlying(deposit));
+	Map::SetLoopHint(static_cast<uint>(t)); // Stations can mine it.
 }
 
 inline void MakeRock(Tile t, bool excavated)

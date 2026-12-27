@@ -33,6 +33,8 @@
 /* static */ std::vector<std::vector<Tile::UndergroundPage *>> Tile::stored_pages; ///< Those pages.
 /* static */ std::unique_ptr<uint8_t[]> Tile::built_hint; ///< Whether something may be built on the layers, per surface tile.
 
+/* static */ std::unique_ptr<uint64_t[]> Tile::loop_hint; ///< Whether a layer may need the tile loop, one bit per surface tile.
+
 /* static */ uint Map::layer_count; ///< Number of layers, surface included.
 /* static */ int Map::top_level; ///< Height level of underground layer 1.
 
@@ -135,10 +137,13 @@ static inline uint PageOfOffset(uint offset)
 /* static */ void Map::RebuildBuiltHints()
 {
 	std::fill_n(Tile::built_hint.get(), Map::size, static_cast<uint8_t>(0));
+	std::fill_n(Tile::loop_hint.get(), Map::size / 64, uint64_t{0});
 	for (TileIndex t : Map::IterateUnderground()) {
 		const TileType type = GetTileType(t);
 		if (type == TileType::Void) continue;
 		if (type != TileType::Rock || GB(Tile(t).type(), 2, 2) != 0) Map::SetBuiltHint(t.base());
+		/* Rock with a deposit that is not dug out yet, as in Map::ForEachActiveLayer(). */
+		if (type == TileType::Rock && (Tile(t).m5() & 1) == 0 && (Tile(t).m5() & 6) != 0) Map::SetLoopHint(t.base());
 	}
 }
 
@@ -278,6 +283,7 @@ static inline uint PageOfOffset(uint offset)
 	Tile::stored_pages.clear();
 	Tile::stored_pages.resize(PagesPerLayer());
 	Tile::built_hint = std::make_unique<uint8_t[]>(Map::size);
+	Tile::loop_hint = std::make_unique<uint64_t[]>(Map::size / 64);
 
 	AllocateWaterRegions();
 	InitializeUndergroundLayer();

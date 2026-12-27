@@ -15,6 +15,25 @@
 #include "map_type.h"
 #include "direction_func.h"
 
+#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+#	include <xmmintrin.h>
+#endif
+
+/**
+ * Ask the processor to load an address into its cache, without waiting for it.
+ * @param address The address.
+ */
+static inline void PrefetchMemory(const void *address)
+{
+#if defined(__GNUC__) || defined(__clang__)
+	__builtin_prefetch(address);
+#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_IX86))
+	_mm_prefetch(static_cast<const char *>(address), _MM_HINT_T0);
+#else
+	(void)address;
+#endif
+}
+
 /**
  * Wrapper class to abstract away the way the tiles are stored. It is
  * intended to be used to access the "map" data of a single tile.
@@ -71,6 +90,8 @@ private:
 	static std::vector<std::vector<uint16_t>> stored_layers; ///< Per page position, the underground layers that have a page there, sorted.
 	static std::vector<std::vector<UndergroundPage *>> stored_pages; ///< The pages of #stored_layers, in the same order.
 	static std::unique_ptr<uint8_t[]> built_hint; ///< Per surface tile, 0 when nothing at all is built on the layers at that place.
+
+	static std::unique_ptr<uint64_t[]> loop_hint; ///< One bit per surface tile, clear when no layer needs the tile loop at that place.
 
 	static UndergroundPage &GetUndergroundPage(uint index);
 	static uint GetUndergroundPageOffset(uint index);
@@ -519,6 +540,8 @@ public:
 	template <typename Tfunc>
 	static inline void ForEachActiveLayer(TileIndex tile, Tfunc func)
 	{
+		/* Nearly always there is nothing; this looks at far less memory than the pages. */
+		if ((Tile::loop_hint[tile.base() >> 6] >> (tile.base() & 63) & 1) == 0) return;
 		const uint page = ((tile.base() >> (Map::log_x + UNDERGROUND_PAGE_BITS)) << (Map::log_x - UNDERGROUND_PAGE_BITS)) | ((tile.base() & (Map::size_x - 1)) >> UNDERGROUND_PAGE_BITS);
 		if (Tile::stored_pages[page].empty()) return;
 		const uint offset = Tile::GetUndergroundPageOffset(tile.base());
@@ -531,12 +554,39 @@ public:
 	}
 
 	/**
+	 * Remember that a tile of a layer needs the tile loop. Surface tiles are ignored.
+	 * @param index The tile index.
+	 */
+	[[debug_inline]] static inline void SetLoopHint(uint index)
+	{
+		if (index < Map::size) return;
+		index &= Map::tile_mask;
+		Tile::loop_hint[index >> 6] |= uint64_t{1} << (index & 63);
+	}
+
+	/**
+	 * Ask the processor to bring a surface tile and the tiles next to it closer, because they are needed soon.
+	 * This changes nothing in the game.
+	 * @param tile A tile on the surface.
+	 */
+	static inline void PrefetchTile(TileIndex tile)
+	{
+		const uint index = tile.base();
+		PrefetchMemory(&Tile::base_tiles[index]);
+		PrefetchMemory(&Tile::base_tiles[(index - Map::size_x) & Map::tile_mask]);
+		PrefetchMemory(&Tile::base_tiles[(index + Map::size_x) & Map::tile_mask]);
+		PrefetchMemory(&Tile::extended_tiles[index]);
+		PrefetchMemory(&Tile::loop_hint[index >> 6]);
+	}
+
+	/**
 	 * Remember that something is built on a tile of a layer. Surface tiles are ignored.
 	 * @param index The tile index.
 	 */
 	[[debug_inline]] static inline void SetBuiltHint(uint index)
 	{
 		if (index >= Map::size) Tile::built_hint[index & Map::tile_mask] = 1;
+		Map::SetLoopHint(index);
 	}
 
 	/**
