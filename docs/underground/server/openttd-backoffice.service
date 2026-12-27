@@ -1,0 +1,20 @@
+[Unit]
+Description=Backoffice of the OpenTTD Underground server
+After=network.target
+
+[Service]
+User=openttd
+ExecStart=/usr/bin/python3 /opt/openttd/backoffice/backoffice.py --game /var/lib/openttd --port 8080
+Restart=always
+RestartSec=5
+# The game goes first when the server is short of time.
+Nice=10
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/openttd
+
+[Install]
+WantedBy=multi-user.target

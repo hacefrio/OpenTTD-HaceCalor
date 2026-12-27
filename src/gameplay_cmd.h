@@ -42,7 +42,7 @@ DEF_CMD_TRAIT(Commands::BidTender, CmdBidTender, {}, CommandType::OtherManagemen
 DEF_CMD_TRAIT(Commands::BuildTenderHighway, CmdBuildTenderHighway, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::BuildTownHighway, CmdBuildTownHighway, CommandFlag::NoTest, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::StartChallenge, CmdStartChallenge, {}, CommandType::OtherManagement)
-DEF_CMD_TRAIT(Commands::SetGameplayOptions, CmdSetGameplayOptions, {}, CommandType::ServerSetting)
+DEF_CMD_TRAIT(Commands::SetGameplayOptions, CmdSetGameplayOptions, CommandFlag::Server, CommandType::ServerSetting)
 DEF_CMD_TRAIT(Commands::SetLineTargetInterval, CmdSetLineTargetInterval, {}, CommandType::RouteManagement)
 DEF_CMD_TRAIT(Commands::RenewAllTrack, CmdRenewAllTrack, {}, CommandType::LandscapeConstruction)
 DEF_CMD_TRAIT(Commands::SetTrackRenewal, CmdSetTrackRenewal, {}, CommandType::OtherManagement)

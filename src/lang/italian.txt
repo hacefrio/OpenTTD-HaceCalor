@@ -820,6 +820,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Le citt�
 STR_CONTRACTS_INFO                                              :{BLACK}I contratti pagano un premio oltre alle normali entrate, e la città apprezza di più la compagnia. Se non li compi in tempo, la apprezza meno. I sussidi sono diversi: pagano di più per una tratta.{}In una gara ricevi il 25% quando vinci e il resto a lavoro finito; se sei in ritardo, restituisci l'anticipo e paghi una multa del 10%. L'autostrada deve avere una carreggiata per direzione, in gran parte tua. Il treno deve aver guadagnato. Si controlla ogni mese
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opzioni della mod
 STR_MOD_OPTIONS_GAME                                            :Per tutta la partita e ogni giocatore
+STR_MOD_OPTIONS_GAME_SERVER                                     :Per tutta la partita: solo il server può cambiarle
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Autobus e camion di ogni rivale, al massimo
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Ogni giocatore del computer può avere questo numero di veicoli stradali. Con meno, le partite lunghe vanno più veloci: i rivali vendono quelli che rendono meno e ne comprano di più grandi. I tuoi veicoli non contano
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Nessun limite

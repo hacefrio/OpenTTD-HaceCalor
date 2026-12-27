@@ -21,6 +21,7 @@ Versión modificada de [OpenTTD](https://www.openttd.org) en la que se puede **c
 - [Contratos, desafíos, eventos y desgaste](#contratos-desafíos-eventos-y-desgaste)
 - [Estadísticas y mapas](#estadísticas-y-mapas)
 - [Inteligencia artificial y multijugador](#inteligencia-artificial-y-multijugador)
+- [Servidor propio y su página](#servidor-propio-y-su-página)
 - [Rendimiento](#rendimiento)
 - [Vehículos extra](#vehículos-extra)
 - [Compilar y probar](#compilar-y-probar)
@@ -407,6 +408,23 @@ Los eventos, el desgaste, los avisos y los paraderos nuevos de los pueblos se pu
 - Todos son la misma IA, **MetroRival**. También se puede iniciar desde la consola: `start_ai MetroRival personality=6,difficulty=3`.
 - Las IA pueden usar el subsuelo mediante la API de scripts. Incluye **MetroDemo**, una IA de ejemplo que construye un metro: abre la consola (tecla º o ~) y escribe `start_ai MetroDemo`.
 - Las partidas en red funcionan si todos usan esta misma versión. Pegar y construir un plan van de a pocas piezas, así que las obras grandes tardan unos segundos en aparecer.
+- En red, las opciones del mod que valen para toda la partida solo las puede cambiar el servidor. Los jugadores las ven bloqueadas; las que son solo de su pantalla las siguen eligiendo ellos.
+
+## Servidor propio y su página
+
+El mod se compila también para Linux como servidor sin ventanas, y trae una página web ("backoffice") para administrarlo. Está en español e inglés y funciona en el celular.
+
+![Página del servidor: timelapse del mapa](docs/underground/img/backoffice.png)
+
+- **Resumen:** si está andando, fecha del juego, jugadores conectados, empresas, hitos y carga del servidor.
+- **Estadísticas:** gráficos de valor, dinero, ganancia y vehículos de cada empresa, habitantes, líneas que más ganan y ciudades más grandes.
+- **Timelapse:** el juego guarda una imagen de todo el mapa cada mes. Se reproduce como película, con acercamiento y nombres de ciudades, y se puede descargar como video.
+- **Opciones del mod:** el único lugar para cambiarlas en un servidor dedicado.
+- **Administrar:** pausar, guardar, mandar mensajes, expulsar o bloquear, volver a una partida guardada y empezar una nueva. Queda anotado quién hizo qué.
+
+Cómo funciona: el juego y la página se comunican con archivos en la carpeta `backoffice` del servidor, sin abrir puertos. La página solo necesita Python 3 y pide usuario y clave. Es un solo programa: [docs/underground/backoffice](docs/underground/backoffice).
+
+Para instalarlo en un VPS con Ubuntu 24.04 sigue la guía [docs/underground/server/LEEME.txt](docs/underground/server/LEEME.txt). El paquete se arma con [build.sh](docs/underground/server/build.sh).
 
 ## Rendimiento
 

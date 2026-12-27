@@ -825,6 +825,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}街は�
 STR_CONTRACTS_INFO                                              :{BLACK}契約は通常の収入に加えて報酬を払い、街からの評価も上がります。期限に遅れると評価が下がります。助成金は別のもので、特定の経路の収入を増やします。{}入札では、落札時に25%、完成時に残りを受け取ります。遅れると前金を返し、10%の違約金を払います。高速道路は各方向に車線が必要で、大部分が自社のものでなければなりません。列車は利益を出している必要があります。確認は毎月行われます
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}MODの設定
 STR_MOD_OPTIONS_GAME                                            :ゲーム全体・全プレイヤー共通
+STR_MOD_OPTIONS_GAME_SERVER                                     :ゲーム全体の設定: 変更できるのはサーバーだけです
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :ライバル1社あたりのバスとトラックの上限
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}各コンピュータプレイヤーが持てる自動車の数です。少ないほど長いゲームが速く動きます。ライバルは稼ぎの少ない車を売り、より大きな車を買います。自社の車両は含みません
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :制限なし

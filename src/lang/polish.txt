@@ -1204,6 +1204,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Miasta b
 STR_CONTRACTS_INFO                                              :{BLACK}Kontrakty dają nagrodę ponad zwykły przychód, a miasto bardziej lubi firmę. Niewykonane na czas sprawiają, że lubi ją mniej. Dotacje są inne: płacą więcej za jedną trasę.{}W przetargu dostajesz 25% po wygranej i resztę po ukończeniu; przy spóźnieniu oddajesz zaliczkę i płacisz 10% kary. Autostrada musi mieć jezdnię w każdym kierunku, w większości twoją. Pociąg musi zarobić. Sprawdzane jest to co miesiąc
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opcje moda
 STR_MOD_OPTIONS_GAME                                            :Dla całej gry i każdego gracza
+STR_MOD_OPTIONS_GAME_SERVER                                     :Dla całej gry: może je zmienić tylko serwer
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Autobusy i ciężarówki każdego rywala, najwyżej
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Tyle pojazdów drogowych może mieć każdy gracz komputerowy. Przy mniejszej liczbie długie gry działają szybciej: rywale sprzedają te, które zarabiają najmniej, i kupują większe. Twoje pojazdy się nie liczą
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Bez limitu

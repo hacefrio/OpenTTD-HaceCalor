@@ -1,0 +1,21 @@
+[Unit]
+Description=OpenTTD Underground server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=openttd
+ExecStart=/opt/openttd/start.sh
+Restart=on-failure
+RestartSec=10
+# The game saves before it stops.
+TimeoutStopSec=120
+StandardInput=null
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/openttd
+
+[Install]
+WantedBy=multi-user.target

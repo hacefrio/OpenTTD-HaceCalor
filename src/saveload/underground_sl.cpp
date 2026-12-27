@@ -901,6 +901,13 @@ struct JAMSChunkHandler : ChunkHandler {
 	void Load() const override { LoadTileCounts(_jam_last_month); }
 };
 
+/** Where vehicles stand still this month, so players that join see the same next month. */
+struct JAMTChunkHandler : ChunkHandler {
+	JAMTChunkHandler() : ChunkHandler("JAMT", ChunkType::Table) {}
+	void Save() const override { SaveTileCounts(_jam_this_month); }
+	void Load() const override { LoadTileCounts(_jam_this_month); }
+};
+
 /** A vehicle, for saving. */
 struct VehicleRefSave {
 	uint32_t vehicle = 0; ///< The vehicle.
@@ -1099,6 +1106,7 @@ static const CNTRChunkHandler CNTR;
 static const CHALChunkHandler CHAL;
 static const TWEAChunkHandler TWEA;
 static const JAMSChunkHandler JAMS;
+static const JAMTChunkHandler JAMT;
 static const INFAChunkHandler INFA;
 static const LSELChunkHandler LSEL;
 static const PLANChunkHandler PLAN;
@@ -1124,6 +1132,7 @@ static const ChunkHandlerRef underground_chunk_handlers[] = {
 	CHAL,
 	TWEA,
 	JAMS,
+	JAMT,
 	INFA,
 	LSEL,
 	PLAN,

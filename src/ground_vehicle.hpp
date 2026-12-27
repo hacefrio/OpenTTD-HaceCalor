@@ -12,6 +12,7 @@
 
 #include "vehicle_base.h"
 #include "landscape.h"
+#include "tunnelbridge_map.h"
 #include "window_func.h"
 #include "tunnel_map.h"
 #include "vehicle_func.h"

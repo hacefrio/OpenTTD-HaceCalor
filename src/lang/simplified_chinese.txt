@@ -825,6 +825,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}城镇�
 STR_CONTRACTS_INFO                                              :{BLACK}合同会在正常收入之外支付奖金，城镇也会更喜欢该公司。未按时完成则好感下降。补贴不同：它为某一路线提高报酬。{}招标中标时先付 25%，完工后付其余部分；逾期则退回预付款并罚款 10%。高速公路每个方向都要有车道，且大部分属于你。列车必须有盈利。每月检查一次
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}模组选项
 STR_MOD_OPTIONS_GAME                                            :适用于整局游戏和所有玩家
+STR_MOD_OPTIONS_GAME_SERVER                                     :影响整局游戏：只有服务器可以更改
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :每个对手的公共汽车和卡车上限
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}每个电脑玩家可拥有的汽车数量。越少，长期游戏运行越快：对手会出售收益最低的车辆，改买更大的。你自己的车辆不计入
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :无限制

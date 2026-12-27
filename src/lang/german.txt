@@ -826,6 +826,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Städte 
 STR_CONTRACTS_INFO                                              :{BLACK}Verträge zahlen eine Prämie zusätzlich zu den normalen Einnahmen, und die Stadt mag die Firma lieber. Nicht rechtzeitig erfüllt, mag sie sie weniger. Subventionen sind anders: Sie zahlen mehr für eine Strecke.{}Bei einer Ausschreibung gibt es 25 % beim Zuschlag und den Rest bei Fertigstellung; wer zu spät ist, zahlt den Vorschuss zurück und 10 % Strafe. Die Autobahn braucht eine Fahrbahn je Richtung, größtenteils eigene. Der Zug muss Geld verdient haben. Geprüft wird jeden Monat
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Optionen der Mod
 STR_MOD_OPTIONS_GAME                                            :Für das ganze Spiel und alle Spieler
+STR_MOD_OPTIONS_GAME_SERVER                                     :Für das ganze Spiel: nur der Server kann sie ändern
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Busse und Lastwagen jedes Rivalen, höchstens
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}So viele Straßenfahrzeuge darf jeder Computerspieler haben. Mit weniger laufen lange Spiele schneller: Rivalen verkaufen die mit dem geringsten Verdienst und kaufen größere. Die eigenen Fahrzeuge zählen nicht
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Keine Grenze

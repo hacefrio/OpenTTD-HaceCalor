@@ -826,6 +826,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Les vill
 STR_CONTRACTS_INFO                                              :{BLACK}Les contrats versent une prime en plus des recettes normales, et la ville apprécie davantage la compagnie. Non remplis à temps, elle l'apprécie moins. Les subventions sont autre chose : elles paient plus pour un trajet.{}Un appel d'offres verse 25 % quand vous gagnez et le reste quand c'est prêt ; en retard, vous rendez l'avance et payez 10 % d'amende. L'autoroute demande une chaussée par sens, surtout à vous. Le train doit avoir gagné de l'argent. Contrôle une fois par mois
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Options du mod
 STR_MOD_OPTIONS_GAME                                            :Pour toute la partie et tous les joueurs
+STR_MOD_OPTIONS_GAME_SERVER                                     :Pour toute la partie : seul le serveur peut les changer
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Bus et camions par rival, au plus
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Chaque joueur ordinateur peut avoir ce nombre de véhicules routiers. Avec moins, les longues parties vont plus vite : les rivaux vendent les moins rentables et en achètent de plus grands. Vos véhicules ne comptent pas
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Sans limite

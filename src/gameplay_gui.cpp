@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "gameplay.h"
 #include "gameplay_cmd.h"
+#include "network/network.h"
 #include "window_gui.h"
 #include "dropdown_func.h"
 #include "dropdown_type.h"
@@ -360,6 +361,7 @@ struct ModOptionsWindow : Window {
 
 	std::string GetWidgetString(WidgetID widget, StringID stringid) const override
 	{
+		if (widget == WID_MO_GAME) return GetString(_networking && !_network_server ? STR_MOD_OPTIONS_GAME_SERVER : STR_MOD_OPTIONS_GAME);
 		if (widget == WID_MO_YEAR_LENGTH) {
 			for (const auto &[minutes, str] : YEAR_LENGTHS) if (minutes == _settings_game.economy.minutes_per_calendar_year) return GetString(str);
 			return GetString(STR_MOD_OPTIONS_YEAR_LENGTH_OTHER, _settings_game.economy.minutes_per_calendar_year);
@@ -374,6 +376,8 @@ struct ModOptionsWindow : Window {
 	void OnInvalidateData([[maybe_unused]] int data = 0, bool gui_scope = true) override
 	{
 		if (!gui_scope) return;
+		/* In a network game these belong to the server. */
+		this->SetWidgetsDisabledState(_networking && !_network_server, WID_MO_EVENTS, WID_MO_WEAR, WID_MO_ALERTS, WID_MO_TOWN_STOPS, WID_MO_TOWN_GROWTH, WID_MO_RIVAL_VEHICLES, WID_MO_ROAD_JOINING, WID_MO_YEAR_LENGTH);
 		this->SetWidgetLoweredState(WID_MO_EVENTS, _gameplay_options.events);
 		this->SetWidgetLoweredState(WID_MO_WEAR, _gameplay_options.track_wear);
 		this->SetWidgetLoweredState(WID_MO_ALERTS, _gameplay_options.alerts);
@@ -393,7 +397,7 @@ static constexpr std::initializer_list<NWidgetPart> _nested_mod_options_widgets 
 	EndContainer(),
 	NWidget(WWT_PANEL, Colours::Brown),
 		NWidget(NWID_VERTICAL), SetPIP(0, WidgetDimensions::unscaled.vsep_normal, 0), SetPadding(WidgetDimensions::unscaled.sparse),
-			NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Gold), SetStringTip(STR_MOD_OPTIONS_GAME),
+			NWidget(WWT_TEXT, Colours::Invalid, WID_MO_GAME), SetFill(1, 0), SetTextStyle(TextColour::Gold),
 			NWidget(NWID_HORIZONTAL), SetPIP(0, WidgetDimensions::unscaled.hsep_wide, 0),
 				NWidget(WWT_TEXT, Colours::Invalid), SetFill(1, 0), SetTextStyle(TextColour::Black), SetStringTip(STR_CONTRACTS_OPTION_EVENTS, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),
 				NWidget(WWT_BOOLBTN, Colours::Brown, WID_MO_EVENTS), SetAlternateColourTip(Colours::Grey, STR_CONTRACTS_OPTION_EVENTS_TOOLTIP),

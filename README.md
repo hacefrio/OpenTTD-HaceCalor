@@ -23,6 +23,7 @@ A modified version of [OpenTTD](https://www.openttd.org) in which you can **buil
 - [Contracts, challenges, events and wear](#contracts-challenges-events-and-wear)
 - [Statistics and maps](#statistics-and-maps)
 - [Artificial intelligence and multiplayer](#artificial-intelligence-and-multiplayer)
+- [Your own server and its page](#your-own-server-and-its-page)
 - [Performance](#performance)
 - [Extra vehicles](#extra-vehicles)
 - [Compiling and testing](#compiling-and-testing)
@@ -412,6 +413,23 @@ Events, wear, alerts and the new town stops can be turned off in "My network" > 
 - They are all the same AI, **MetroRival**. It can also be started from the console: `start_ai MetroRival personality=6,difficulty=3`.
 - AIs can use the underground through the script API. It includes **MetroDemo**, an example AI that builds a metro: open the console (the key left of 1) and type `start_ai MetroDemo`.
 - Network games work if everybody uses this same version. Pasting and building a plan go a few pieces at a time, so large works take some seconds to appear.
+- In a network game, only the server can change the options of the mod that are for the whole game. Players see them locked; those that are only for their own screen stay theirs.
+
+## Your own server and its page
+
+The mod can also be compiled for Linux as a server without windows, and has a web page (the "backoffice") to manage it. It is in English and Spanish and works on a phone.
+
+![Page of the server: timelapse of the map](docs/underground/img/backoffice.png)
+
+- **Summary:** whether it runs, game date, connected players, companies, milestones and server load.
+- **Statistics:** charts of value, money, profit and vehicles of every company, population, the lines that earn most and the biggest towns.
+- **Timelapse:** the game keeps a picture of the whole map every month. It plays like a film, with zoom and town names, and can be downloaded as a video.
+- **Mod options:** the only place to change them on a dedicated server.
+- **Manage:** pause, save, send messages, kick or ban, go back to a savegame and start a new game. It keeps a list of who did what.
+
+How it works: the game and the page exchange files in the folder `backoffice` of the server, without opening any port. The page only needs Python 3, and asks for a user and password. It is a single program: [docs/underground/backoffice](docs/underground/backoffice).
+
+To install it on a VPS with Ubuntu 24.04, follow [docs/underground/server/README.txt](docs/underground/server/README.txt). The package is made with [build.sh](docs/underground/server/build.sh).
 
 ## Performance
 

@@ -257,7 +257,7 @@ namespace {
 static TimingMeasurement GetPerformanceTimer()
 {
 	using namespace std::chrono;
-	return (TimingMeasurement)time_point_cast<microseconds>(high_resolution_clock::now()).time_since_epoch().count();
+	return (TimingMeasurement)time_point_cast<microseconds>(steady_clock::now()).time_since_epoch().count();
 }
 
 
@@ -1144,4 +1144,13 @@ void ProcessPendingPerformanceMeasurements()
 		_sound_perf_measurements.clear();
 		_sound_perf_pending.store(false, std::memory_order_relaxed);
 	}
+}
+
+/**
+ * How busy this computer is with the game itself, over the last seconds.
+ * @return Part of the time there is for a tick; the game can not keep its speed from 1 up.
+ */
+double GetGameLoopLoad()
+{
+	return _pf_data[PerformanceElement::GameLoop].GetAverageDurationMilliseconds(NUM_FRAMERATE_POINTS) / MILLISECONDS_PER_TICK;
 }

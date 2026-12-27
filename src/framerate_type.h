@@ -120,6 +120,7 @@ public:
 };
 
 void ShowFramerateWindow();
+double GetGameLoopLoad();
 void ProcessPendingPerformanceMeasurements();
 
 #endif /* FRAMERATE_TYPE_H */

@@ -826,6 +826,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}As cidad
 STR_CONTRACTS_INFO                                              :{BLACK}Os contratos pagam um prêmio além da receita normal, e a cidade gosta mais da empresa. Se não forem cumpridos a tempo, gosta menos. Os subsídios são diferentes: pagam mais por uma rota.{}Numa licitação você recebe 25% ao ganhar e o resto quando estiver pronta; se atrasar, devolve o adiantamento e paga multa de 10%. A rodovia precisa de uma pista por sentido, na maior parte sua. O trem precisa ter ganho dinheiro. A verificação é mensal
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Opções do mod
 STR_MOD_OPTIONS_GAME                                            :Para o jogo inteiro e todos os jogadores
+STR_MOD_OPTIONS_GAME_SERVER                                     :Para toda a partida: só o servidor pode mudar isto
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Ônibus e caminhões de cada rival, no máximo
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Cada jogador do computador pode ter esta quantidade de veículos rodoviários. Com menos, jogos longos rodam mais rápido: os rivais vendem os que menos rendem e compram maiores. Seus veículos não contam
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :Sem limite

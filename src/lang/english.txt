@@ -825,6 +825,7 @@ STR_CONTRACTS_OPTION_TOWN_STOPS_TOOLTIP                         :{BLACK}Towns bu
 STR_CONTRACTS_INFO                                              :{BLACK}Contracts pay a reward on top of the normal income, and the town likes the company more. Not done in time, the town likes it less. Subsidies are different: they pay more for one route.{}In a tender you get 25% when you win and the rest when it is ready; if you are late, you give the advance back and pay a fine of 10%. The highway needs a carriageway for each direction, most of it yours. The train must have earned money. It is checked every month
 STR_MOD_OPTIONS_CAPTION                                         :{WHITE}Options of the mod
 STR_MOD_OPTIONS_GAME                                            :For the whole game and every player
+STR_MOD_OPTIONS_GAME_SERVER                                     :For the whole game: only the server can change these
 STR_MOD_OPTIONS_RIVAL_VEHICLES                                  :Buses and lorries of each rival, at most
 STR_MOD_OPTIONS_RIVAL_VEHICLES_TOOLTIP                          :{BLACK}Every computer player may have this many road vehicles. With fewer, long games run faster: rivals sell those that earn least, and buy bigger ones. Your own vehicles do not count
 STR_MOD_OPTIONS_RIVAL_VEHICLES_NONE                             :No limit

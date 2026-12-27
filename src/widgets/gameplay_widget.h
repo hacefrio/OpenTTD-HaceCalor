@@ -22,6 +22,7 @@ enum ContractsWidgets : WidgetID {
 /** Widgets of the #ModOptionsWindow class. */
 enum ModOptionsWidgets : WidgetID {
 	WID_MO_EVENTS, ///< Random events on or off.
+	WID_MO_GAME, ///< Title of the options of the game.
 	WID_MO_WEAR, ///< Track wear on or off.
 	WID_MO_ALERTS, ///< Smart alerts on or off.
 	WID_MO_TOWN_GROWTH, ///< Growth of towns by the quality of their transport on or off.

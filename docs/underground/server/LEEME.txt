@@ -1,0 +1,105 @@
+SERVIDOR DE OPENTTD SUBTERRÁNEO PARA LINUX
+==========================================
+
+Trae el juego en versión servidor (sin ventanas), una página web para administrarlo
+("backoffice") y un instalador.
+
+
+QUÉ NECESITAS
+- Un VPS con Ubuntu 24.04 de 64 bits (x86-64). Para un mapa de 2048 x 2048 con jugadores y sin
+  rivales: 2 núcleos, 4 GB de memoria y 40 GB de disco. Importa la velocidad de cada núcleo, no cuántos son.
+- Que todos jueguen con el paquete de Windows de la misma versión que este servidor. Si las
+  versiones son distintas, el servidor no los deja entrar.
+- Opcional: un dominio o subdominio que apunte a la IP del VPS, para abrir la página con HTTPS.
+
+
+INSTALAR
+1. Desde tu PC con Windows, abre PowerShell en la carpeta donde está el archivo y cópialo al VPS
+   (cambia USUARIO y LA.IP.DEL.VPS por los que te dio el proveedor):
+
+     scp openttd-server-linux.tar.gz USUARIO@LA.IP.DEL.VPS:
+
+2. Entra al VPS:
+
+     ssh USUARIO@LA.IP.DEL.VPS
+
+3. Descomprime e instala:
+
+     tar xzf openttd-server-linux.tar.gz
+     cd openttd-server
+     sudo ./install.sh
+
+   Te pregunta el nombre del servidor, la clave para jugar, el tamaño del mapa, el usuario y la
+   clave de la página (10 caracteres o más) y el dominio.
+
+   La primera vez crea el mapa, que en los tamaños grandes demora un par de minutos; mientras tanto
+   nadie puede entrar todavía.
+
+
+JUGAR
+En el juego: Multijugador > Añadir servidor > LA.IP.DEL.VPS:3979 y luego la clave.
+El servidor no aparece en la lista pública de OpenTTD. Cuando no hay nadie conectado se pausa solo.
+
+
+LA PÁGINA (BACKOFFICE)
+- Con dominio: https://TU.DOMINIO
+- Sin dominio: en tu PC deja abierto en PowerShell
+     ssh -L 8080:127.0.0.1:8080 USUARIO@LA.IP.DEL.VPS
+  y abre http://127.0.0.1:8080 en el navegador. La página no se ve desde internet.
+
+Secciones:
+- Resumen: estado, fecha del juego, jugadores, empresas y carga del servidor. Si la carga llega a
+  100 %, el VPS ya no alcanza a mantener la velocidad del juego.
+- Estadísticas: gráficos de cada empresa, líneas que más ganan y ciudades más grandes.
+- Timelapse: una imagen del mapa por cada mes del juego, con botón para reproducir y para crear un
+  video. De lo más antiguo queda una imagen por año.
+- Opciones del mod: solo se pueden cambiar aquí. Los jugadores las ven, pero bloqueadas.
+- Administrar: pausar, guardar, mandar mensajes, expulsar o bloquear jugadores, volver a una partida
+  guardada y empezar una nueva.
+
+Un año del juego dura 12 minutos reales, así que en un día completo con gente conectada pasan unos
+100 años. Para que dure más, alarga el año en "Opciones del mod" antes de empezar en serio.
+
+
+SI EL VPS TIENE OTRAS COSAS
+El juego usa casi un núcleo completo, los puertos 3979 (hacia afuera) y 8080 (solo por dentro). El
+instalador no toca tus otras aplicaciones. Si ya tienes un servidor web, agrégale tú el sitio. Con nginx:
+     location / {
+       proxy_pass http://127.0.0.1:8080;
+       proxy_set_header X-Forwarded-For $remote_addr;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+Si otro programa ya usa el puerto 8080, cambia el número en
+/etc/systemd/system/openttd-backoffice.service y corre sudo systemctl daemon-reload.
+
+
+ACTUALIZAR
+Copia el paquete nuevo y repite el paso 3. Se conservan la partida, los ajustes y el historial.
+Los jugadores tienen que actualizar su juego al mismo tiempo.
+
+
+COMANDOS ÚTILES
+  sudo systemctl status openttd            ver si está andando
+  sudo journalctl -u openttd -f            ver los mensajes del juego
+  sudo systemctl restart openttd           reiniciar (guarda antes y sigue la misma partida)
+  sudo systemctl restart openttd-backoffice
+Cambiar la clave de la página, o agregar otra persona:
+  sudo -u openttd python3 /opt/openttd/backoffice/backoffice.py --game /var/lib/openttd --set-user NOMBRE
+
+
+DÓNDE QUEDA TODO
+  /opt/openttd                    el programa
+  /var/lib/openttd                partidas (save), ajustes (openttd.cfg) y claves (secrets.cfg)
+  /var/lib/openttd/backoffice     historial, imágenes y video
+Para respaldar todo basta con copiar /var/lib/openttd.
+Para cambiar los ajustes: detén el juego (sudo systemctl stop openttd), edita openttd.cfg y vuelve
+a iniciarlo.
+
+
+SEGURIDAD
+- Si el cortafuegos (ufw) está activo, el instalador abre el puerto 3979 del juego y, si diste un
+  dominio, los puertos 80 y 443. Si está apagado no lo enciende. Para usarlo en un VPS sin nada más:
+     sudo ufw allow OpenSSH && sudo ufw allow 3979 && sudo ufw allow 80,443/tcp && sudo ufw enable
+- La página bloquea por 15 minutos a quien falla 6 veces la clave. Usa una clave que no uses en
+  otro sitio.
+- Entra al VPS con llave SSH en vez de clave, si tu proveedor lo permite.

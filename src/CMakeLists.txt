@@ -467,6 +467,7 @@ add_files(
     settingentry_gui.h
     section_copy.cpp
     section_copy.h
+    server_report.cpp
     settings.cpp
     settings_cmd.h
     settings_func.h
